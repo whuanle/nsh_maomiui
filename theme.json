@@ -1,0 +1,53 @@
+{
+  "name": "Maomi NSH UI",
+  "cssVars": {
+    "theme": {
+      "radius": "6px"
+    },
+    "light": {
+      "background": "#f4f7fb",
+      "foreground": "#172033",
+      "card": "#ffffff",
+      "card-foreground": "var(--foreground)",
+      "popover": "#f8f8fb",
+      "popover-foreground": "var(--foreground)",
+      "primary": "#1d6fd8",
+      "primary-foreground": "#ffffff",
+      "secondary": "#eef3fa",
+      "secondary-foreground": "var(--foreground)",
+      "muted": "#edf2f7",
+      "muted-foreground": "#6f7b8d",
+      "accent": "#edf4fd",
+      "accent-foreground": "var(--foreground)",
+      "destructive": "#d43a4a",
+      "border": "#dde6f1",
+      "input": "#d6dfeb",
+      "ring": "#1d6fd8",
+      "chart-1": "#1d6fd8",
+      "chart-2": "#22a06b",
+      "chart-3": "#7c5cff",
+      "chart-4": "#e9a23b",
+      "chart-5": "#d95c76"
+    },
+    "dark": {
+      "background": "#16191f",
+      "foreground": "#eeeff1",
+      "card": "#1f2228",
+      "card-foreground": "var(--foreground)",
+      "popover": "#1f2228",
+      "popover-foreground": "var(--foreground)",
+      "primary": "#b8df5a",
+      "primary-foreground": "#11150a",
+      "secondary": "#303339",
+      "secondary-foreground": "var(--foreground)",
+      "muted": "#2a2d33",
+      "muted-foreground": "#a0a4ab",
+      "accent": "#303339",
+      "accent-foreground": "var(--foreground)",
+      "destructive": "#ff6170",
+      "border": "#31343a",
+      "input": "#393c42",
+      "ring": "#5d636e"
+    }
+  }
+}

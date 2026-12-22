@@ -1,0 +1,62 @@
+# Native Shell Fluent UI 框架
+
+本目录定义一套面向 Native Shell（NSH）的桌面原生 UI 框架。目标不是制作静态主题，也不是移植一个网页组件库，而是复刻和封装一套可复用的：
+
+- Fluent 2 桌面视觉体系
+- TSX 声明式组件模型
+- Signal-First 状态通信与数据流
+- 原生交互、无障碍、布局和渲染约定
+
+## 文档导航
+
+- [框架定位与复刻目标](./01-overview.md)
+- [架构决策](./02-architecture.md)
+- [状态与通信规范](./03-state-and-interaction.md)
+- [UI 视觉规范](./04-ui-system.md)
+- [组件契约规范](./05-component-contract.md)
+- [开发约束与禁止事项](./06-constraints.md)
+- [实施路线图](./07-roadmap.md)
+- [第一阶段实施计划](./08-implementation-plan.md)
+- [NSH 原生能力与组件清单](./09-component-inventory.md)
+- [组件规格模板](./10-component-spec-template.md)
+- [核心组件详细规格](./11-core-component-specs.md)
+- [Theme、Token 与密度规范](./12-theme-tokens.md)
+- [交互状态机规范](./13-state-machines.md)
+- [生命周期、资源与性能规范](./14-lifecycle-performance.md)
+- [测试与质量门禁](./15-testing-quality.md)
+- [包结构与 API兼容策略](./16-package-api-policy.md)
+- [组件稳定度与实施台账](./17-stability-and-roadmap-ledger.md)
+- [剩余组件逐项规格矩阵](./18-component-detail-matrix.md)
+- [国际化、Context 与应用环境](./19-i18n-context.md)
+- [弹窗、浮层、Portal 与子窗体](./20-overlay-window.md)
+- [工作周期与任务拆分](./21-work-cycles.md)
+- [C4–C8 实施状态与验证缺口](./23-implementation-status.md)
+- [首个候选发布清单](./release-candidate-checklist.md)
+- [架构决策记录](./adr/README.md)
+
+## 一句话定义
+
+> Fluent 2 为视觉与交互提供桌面语言，Native Shell 提供原生渲染能力，TSX 提供声明式组件接口，Signal 提供细粒度响应式状态。
+
+## 核心决策
+
+| 问题 | 采用方案 |
+| --- | --- |
+| 状态架构 | Signal-First，MVVM-lite，不采用大而全的全局 Store |
+| 数据流 | 默认单向数据流：Store → View；事件：View → Store |
+| 双向绑定 | 只提供受控组件语法糖：`value + onChange` |
+| 视觉语言 | Microsoft Fluent 2，Windows-first，高密度桌面模式 |
+| 组件实现 | 原生 Host 优先，TSX 负责组合，不在 JS 中模拟原生交互 |
+| 跨组件通信 | Props、Callback、Context、Store 四种，并明确适用边界 |
+| 异步状态 | 使用 NSH `resource()`，禁止组件自行管理不可取消请求 |
+| 主题实现 | 语义 Token + Light/Dark/High Contrast，不暴露组件随机色值 |
+| 国际化 | 组件不内置文案，产品通过 Context 注入标签和格式化器 |
+
+## 不在本阶段复刻的内容
+
+- 复刻完整 Fluent 官方实现源码
+- 将网页 CSS 框架直接移植到 NSH
+- 复刻第三方组件库的具体私有 API
+- 制作全平台精确样式分支
+- 在 JS 中手写原生控件的焦点、Tab 和按键逻辑
+

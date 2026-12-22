@@ -1,0 +1,4 @@
+.nsh/
+target/
+/.playwright-cli/
+/output/playwright/

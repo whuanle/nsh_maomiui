@@ -1,0 +1,10 @@
+# 架构决策记录
+
+| 编号 | 决策 | 状态 |
+| --- | --- | --- |
+| [ADR-001](./001-signal-first-mvvm-lite.md) | 采用 Signal-First MVVM-lite | 已接受 |
+| [ADR-002](./002-fluent-two-desktop.md) | 采用 Fluent 2 Desktop 视觉语言 | 已接受 |
+| [ADR-003](./003-controlled-components.md) | 优先受控组件和单向数据流 | 已接受 |
+| [ADR-004](./004-environment-context-i18n.md) | 环境 Context 与多语言边界 | 已接受 |
+| [ADR-005](./005-overlay-and-window.md) | Overlay 与独立 Window 分离 | 已接受 |
+
