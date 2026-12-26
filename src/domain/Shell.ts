@@ -1,4 +1,5 @@
-export type ApplicationRoute = "overview" | "orders" | "analytics" | "settings" | "showcase";
+export const applicationRoutes = ["overview", "orders", "analytics", "performance", "settings", "showcase"] as const;
+export type ApplicationRoute = typeof applicationRoutes[number];
 
 export interface ShellNavigationState {
   route: ApplicationRoute;

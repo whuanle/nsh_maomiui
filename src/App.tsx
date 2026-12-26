@@ -1,3 +1,4 @@
+import { dataTableReport } from "../bench/data-table/windows-results";
 import { signal, token, View } from "nsh";
 import { createPlatformEnvironment, EnvironmentProvider } from "./framework/context";
 import { createThemeEnvironment } from "./framework/theme";
@@ -8,13 +9,20 @@ import { createOrdersStore, createMemoryOrdersRepository, type OrdersRepository 
 import { createSettingsStore, type SettingsStorage } from "./stores/settingsStore";
 import { createAnalyticsStore } from "./stores/analyticsStore";
 import { OverviewPage } from "./pages/Overview";
+import { PerformancePage, type PerformanceReport } from "./pages/Performance";
+import { createOverviewStore } from "./stores/overviewStore";
 import { OrdersPage } from "./pages/Orders";
 import { AnalyticsPage } from "./pages/Analytics";
 import { SettingsPage } from "./pages/Settings";
 import { ShowcasePage } from "./pages/Showcase";
 import { demoOrders } from "./application/demoOrders";
 
-export function App(props: { settingsStorage?: SettingsStorage; ordersRepository?: OrdersRepository } = {}) {
+export function App(props: {
+  settingsStorage?: SettingsStorage;
+  ordersRepository?: OrdersRepository;
+  performanceReport?: PerformanceReport | null;
+} = {}) {
+  const report = () => props.performanceReport === undefined ? dataTableReport : props.performanceReport;
   const appStore = createAppStore("overview");
   const environment = {
     theme: createThemeEnvironment(appStore.environment),
@@ -44,7 +52,8 @@ export function App(props: { settingsStorage?: SettingsStorage; ordersRepository
     pendingRoute.set(null);
     if (discard && route) appStore.navigate(route);
   };
-  const analyticsStore = createAnalyticsStore();
+  const overviewStore = createOverviewStore();
+  const analyticsStore = createAnalyticsStore(overviewStore.days);
 
   return (
     <EnvironmentProvider environment={environment}>
@@ -55,9 +64,10 @@ export function App(props: { settingsStorage?: SettingsStorage; ordersRepository
           children={(route) => {
             if (route === "orders") return <OrdersPage store={ordersStore} />;
             if (route === "analytics") return <AnalyticsPage store={analyticsStore} />;
+            if (route === "performance") return <PerformancePage report={report()} />;
             if (route === "settings") return <SettingsPage store={settingsStore} leaving={!!pendingRoute()} onLeave={finishLeave} />;
             if (route === "showcase") return <ShowcasePage store={appStore} />;
-            return <OverviewPage />;
+            return <OverviewPage store={overviewStore} />;
           }}
         />
       </View>

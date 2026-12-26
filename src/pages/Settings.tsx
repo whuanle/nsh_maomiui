@@ -1,3 +1,4 @@
+import { CommandBar, PageHeader } from "../application/Workbench";
 import { signal, Text, token, View } from "nsh";
 import { Dialog } from "nsh/base";
 import { typography, useTheme } from "../framework/theme";
@@ -25,7 +26,7 @@ export function SettingsPage(props: SettingsPageProps) {
 
   return (
     <View testID="settings-page" style={{ flex: 1, gap: 12, padding: theme.metrics.gutter, backgroundColor: theme.tokens.canvas }}>
-      <Text style={{ ...typography.heading, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("settings.title")}</Text>
+      <PageHeader title={i18n.t("settings.title")} />
 
       <Form accessibilityLabel={i18n.t("settings.title")} onSubmit={store.submit} children={({ submit, submitting }) => (
         <View style={{ gap: 12 }}>
@@ -75,7 +76,7 @@ export function SettingsPage(props: SettingsPageProps) {
             <Text style={{ color: token("primary") }}>{i18n.t("settings.saved")}</Text>
           </If>
 
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <CommandBar label={i18n.t("settings.title")}>
             <Button
               label={i18n.t("common.reset")}
               appearance="secondary"
@@ -91,7 +92,7 @@ export function SettingsPage(props: SettingsPageProps) {
               onPress={() => void submit()}
               testID="settings-save"
             />
-          </View>
+          </CommandBar>
         </View>
       )} />
 

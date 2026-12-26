@@ -1,8 +1,9 @@
+import { Inspector, PageHeader, StatusBadge } from "../application/Workbench";
 import { computed, signal, Text, token, View } from "nsh";
 import type { DataTableColumn } from "nsh/base";
 import type { createOrdersStore } from "../stores/ordersStore";
 import { OrderEditorWindow } from "../application/OrderEditorWindow";
-import { Button, DataTable, FilterBar, Inspector, Pagination, SearchBox, Select, typography, useI18n, useTheme } from "../framework";
+import { Button, DataTable, FilterBar, Pagination, SearchBox, Select, typography, useI18n, useTheme } from "../framework";
 import type { OrderFilter, OrderRow } from "../domain/Order";
 
 export interface OrdersPageProps {
@@ -37,7 +38,7 @@ export function OrdersPage(props: OrdersPageProps) {
 
   return (
     <View testID="orders-page" style={{ flex: 1, gap: 12, padding: theme.metrics.gutter, backgroundColor: theme.tokens.canvas }}>
-      <Text style={{ ...typography.heading, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("orders.title")}</Text>
+      <PageHeader title={i18n.t("orders.title")} />
       <FilterBar
         resetLabel={i18n.t("common.reset")}
         onReset={store.resetFilters}
@@ -90,7 +91,7 @@ export function OrdersPage(props: OrdersPageProps) {
           <If when={store.selected() !== null}>
             <Text style={{ ...typography.body, color: theme.tokens.text }}>{store.selected()?.id}</Text>
             <Text style={{ ...typography.body, color: theme.tokens.text }}>{store.selected()?.customer}</Text>
-            <Text style={{ ...typography.body, color: theme.tokens.text }}>{i18n.t(`orders.status.${store.selected()?.status}`)}</Text>
+            <StatusBadge label={i18n.t(`orders.status.${store.selected()?.status}`)} />
             <Button label={i18n.t("orders.edit")} appearance="secondary" onPress={() => edit(store.selected())} testID="orders-edit" />
           </If>
           <If when={store.selected() === null}>

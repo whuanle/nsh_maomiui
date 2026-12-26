@@ -1,3 +1,4 @@
+import { dataTableReport } from "../bench/data-table/windows-results";
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
 import { AppShell } from "../src/application/AppShell";
@@ -6,6 +7,8 @@ import { createOrdersStore, createMemoryOrdersRepository } from "../src/stores/o
 import { createSettingsStore } from "../src/stores/settingsStore";
 import { createAnalyticsStore } from "../src/stores/analyticsStore";
 import { OverviewPage } from "../src/pages/Overview";
+import { PerformancePage } from "../src/pages/Performance";
+import { createOverviewStore } from "../src/stores/overviewStore";
 import { OrdersPage } from "../src/pages/Orders";
 import { AnalyticsPage } from "../src/pages/Analytics";
 import { SettingsPage } from "../src/pages/Settings";
@@ -18,7 +21,8 @@ export function ApplicationC6C8Case() {
   const ordersRepository = createMemoryOrdersRepository(ordersFixture);
   const ordersStore = createOrdersStore(ordersRepository);
   const settingsStore = createSettingsStore({ locale: "zh-CN", density: "standard", notifications: true });
-  const analyticsStore = createAnalyticsStore();
+  const overviewStore = createOverviewStore();
+  const analyticsStore = createAnalyticsStore(overviewStore.days);
 
   return (
     <ApplicationI18nProvider locale={appStore.environment().locale}>
@@ -27,9 +31,10 @@ export function ApplicationC6C8Case() {
         children={(route) => {
           if (route === "orders") return <OrdersPage store={ordersStore} />;
           if (route === "analytics") return <AnalyticsPage store={analyticsStore} />;
+          if (route === "performance") return <PerformancePage report={dataTableReport} />;
           if (route === "settings") return <SettingsPage store={settingsStore} />;
           if (route === "showcase") return <ShowcasePage store={appStore} />;
-          return <OverviewPage />;
+          return <OverviewPage store={overviewStore} />;
         }}
       />
     </ApplicationI18nProvider>

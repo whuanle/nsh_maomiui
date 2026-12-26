@@ -1,6 +1,12 @@
 import { computed, signal } from "nsh";
+import { sampleDays, summarize, type BusinessDay } from "./businessSample";
 
 export type AnalyticsPeriod = "7d" | "30d" | "90d";
+const periods = {
+  "7d": { length: 7, step: 1 },
+  "30d": { length: 30, step: 5 },
+  "90d": { length: 90, step: 15 },
+};
 
 export interface AnalyticsRow {
   label: string;
@@ -9,28 +15,30 @@ export interface AnalyticsRow {
   conversion: number;
 }
 
-export function createAnalyticsStore() {
+export function createAnalyticsStore(days: () => readonly BusinessDay[] = sampleDays) {
   const period = signal<AnalyticsPeriod>("30d");
-  const rows = signal<readonly AnalyticsRow[]>([
-    { label: "Week 1", revenue: 420, visitors: 8120, conversion: 6.8 },
-    { label: "Week 2", revenue: 486, visitors: 8480, conversion: 7.2 },
-    { label: "Week 3", revenue: 532, visitors: 9010, conversion: 7.6 },
-    { label: "Week 4", revenue: 614, visitors: 9340, conversion: 8.1 },
-  ]);
-
-  const totalRevenue = computed(() => rows().reduce((sum, row) => sum + row.revenue, 0));
-  const totalVisitors = computed(() => rows().reduce((sum, row) => sum + row.visitors, 0));
-  const averageConversion = computed(() => {
-    const values = rows();
-    return values.length === 0 ? 0 : values.reduce((sum, row) => sum + row.conversion, 0) / values.length;
+  const selected = computed(() => days().slice(-periods[period()].length));
+  const totals = computed(() => summarize(selected()));
+  const rows = computed(() => {
+    const { step } = periods[period()];
+    const values = selected();
+    const result: AnalyticsRow[] = [];
+    for (let i = 0; i < values.length; i += step) {
+      const group = values.slice(i, i + step);
+      const first = group[0].date.slice(5);
+      const last = group[group.length - 1].date.slice(5);
+      const { revenue, visitors, conversion } = summarize(group);
+      result.push({ label: first === last ? first : `${first} – ${last}`, revenue, visitors, conversion });
+    }
+    return result;
   });
 
   return {
     period,
     rows,
-    totalRevenue,
-    totalVisitors,
-    averageConversion,
+    totalRevenue: () => totals().revenue,
+    totalVisitors: () => totals().visitors,
+    averageConversion: () => totals().conversion,
     setPeriod(nextPeriod: AnalyticsPeriod) {
       period.set(nextPeriod);
     },

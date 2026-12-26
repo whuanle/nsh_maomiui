@@ -1,4 +1,5 @@
-import { signal } from "nsh";
+import { computed, signal } from "nsh";
+import { sampleDays, summarize } from "./businessSample";
 
 export interface OverviewKpi {
   id: "revenue" | "orders" | "conversion" | "latency";
@@ -20,33 +21,33 @@ export interface OverviewPoint {
 }
 
 export function createOverviewStore() {
-  const kpis = signal<readonly OverviewKpi[]>([
-    { id: "revenue", value: 248600, trend: 8.4 },
-    { id: "orders", value: 1284, trend: 5.2 },
-    { id: "conversion", value: 7.8, trend: 1.1 },
-    { id: "latency", value: 184, trend: -6.3 },
-  ]);
-  const chart = signal<readonly OverviewPoint[]>([
-    { label: "Mon", revenue: 28, orders: 142 },
-    { label: "Tue", revenue: 34, orders: 158 },
-    { label: "Wed", revenue: 31, orders: 151 },
-    { label: "Thu", revenue: 43, orders: 176 },
-    { label: "Fri", revenue: 39, orders: 169 },
-    { label: "Sat", revenue: 47, orders: 194 },
-    { label: "Sun", revenue: 52, orders: 209 },
-  ]);
-  const activity = signal<readonly OverviewActivity[]>([
-    { id: "act-1", orderId: "ORD-2026-1042", description: "overview.activityStatus", occurredAt: "2026-12-21T09:20:00+08:00" },
-    { id: "act-2", orderId: "ORD-2026-1041", description: "overview.activityPayment", occurredAt: "2026-12-21T08:45:00+08:00" },
-    { id: "act-3", orderId: "ORD-2026-1040", description: "overview.activityShipment", occurredAt: "2026-12-20T17:10:00+08:00" },
-  ]);
+  const offset = signal(0);
+  const days = computed(() => sampleDays(offset()));
+  const week = computed(() => days().slice(-7));
+  const asOf = () => week()[6].date;
+  const kpis = computed(() => {
+    const current = summarize(week());
+    const previous = summarize(days().slice(-14, -7));
+    return (["revenue", "orders", "conversion", "latency"] as const).map((id): OverviewKpi => ({
+      id, value: current[id], trend: (current[id] / previous[id] - 1) * 100,
+    }));
+  });
+  const chart = computed(() => week().map(({ date, revenue, orders }): OverviewPoint => ({
+    label: date.slice(5), revenue, orders,
+  })));
+  const activity = computed(() => ["overview.activityStatus", "overview.activityPayment", "overview.activityShipment"]
+    .map((description, i): OverviewActivity => ({
+      id: `act-${i}`, orderId: `ORD-${asOf().slice(0, 4)}-${1042 + offset() * 3 - i}`, description,
+      occurredAt: `${asOf()}T${["09:20", "08:45", "08:10"][i]}:00+08:00`,
+    })));
   const status = signal<"idle" | "loading" | "ready">("ready");
-
   const refresh = async () => {
+    if (status() === "loading") return;
     status.set("loading");
     await Promise.resolve();
+    offset.update((day) => day + 1);
     status.set("ready");
   };
 
-  return { kpis, chart, activity, status, refresh };
+  return { days, asOf, kpis, chart, activity, status, refresh };
 }
