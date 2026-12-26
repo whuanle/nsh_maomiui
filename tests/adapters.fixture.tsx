@@ -1,4 +1,5 @@
 import { cleanup, mount, platform, signal, Text, View } from "nsh";
+import { canMountWebView } from "../src/extensions/webview";
 import { Button } from "../src/framework";
 import { Editor } from "../src/framework/editing";
 import { canMount, createNavStack, NavPage, NavStack, PlatformGate, Window } from "../src/framework/platform";
@@ -32,7 +33,7 @@ function AdapterFixture() {
           });
           return <Button label={label} onPress={fail} />;
         }} />
-      <PlatformGate feature="WebView" fallback={<Text>WebView denied</Text>}
+      <PlatformGate feature={canMountWebView} fallback={<Text>WebView denied</Text>}
         render={() => <Text>WebView allowed</Text>} />
       <Text>{"Route " + route()}</Text>
       <NavStack state={stack} style={{ flex: 1 }} onChange={({ routes }) => route.set(routes.join("/"))}>

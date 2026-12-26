@@ -70,7 +70,7 @@ Windows 0.8.1 连续输入时，原样回传每个旧的 `onChange` 值可能覆
 
 ## 平台能力与资源
 
-从 [platform](../src/framework/platform.tsx) 导入原生组件及 `PlatformGate`。直接导入的控件遵循宿主契约，不会自动套用守卫。单独判断时写 `await canMount(feature)`，WebView 有异步探测。终端界面及名称和系统不匹配的自定义平台采取保守降级。预检只决定是否尝试挂载。宿主未提供媒体解码、可选模块或系统托盘的完整探测，构建配置或业务条件不满足时传 `enabled={false}`。
+从 [platform](../src/framework/platform.tsx) 导入原生组件及 `PlatformGate`。直接导入的控件遵循宿主契约，不会自动套用守卫。WebView 和 Terminal 从[独立扩展包](packaging.md#按需添加扩展)导入。预检时将扩展提供的函数传给 `PlatformGate`，例如 `feature={canMountWebView}`。也可单独调用 `await canMountWebView()` 或 `canMountTerminal()`。终端界面及名称和系统不匹配的自定义平台采取保守降级。预检只决定是否尝试挂载。宿主未提供媒体解码、可选模块或系统托盘的完整探测，构建配置或业务条件不满足时传 `enabled={false}`。
 
 ```tsx
 import { Text } from "nsh";
@@ -93,8 +93,8 @@ export function LocalPreview(props: { src: string; mediaEnabled: boolean; title:
 | TitleBar | 仅桌面隐藏标题栏窗口使用，让宿主处理拖拽和窗口控制。其他场景保留系统标题栏。随窗口释放。 | 拖拽、双击、全屏和控制区避让。 |
 | MenuBar | Windows、Linux 自绘标题栏读取 `Menu.setApplicationMenu`。macOS 用系统菜单，Web 用页内菜单。由应用统一设置并在结束时恢复。 | 守卫已测，菜单项、快捷键和系统角色待测。 |
 | Tray | 桌面系统托盘存在时使用。Linux 还依赖桌面面板。应用根调用一次 `useTray(() => options)`，卸载时执行 `Tray.set(null)`。保留窗口内入口。 | [托盘计时器](tray.md)已测 Windows 图标注册、移除和重开，临时隐藏及恢复，Web 页内回退。Explorer 的图标和菜单点击待测。 |
-| Terminal | 图形宿主并保留 term 特性。只负责显示和 `onData`，通过 ref 写入和读取。无会话时可显示静态日志。外部连接和进程由创建方关闭。 | 仅测试本地缓冲区读写。输入转发、复制、滚动、缩放和进程退出待测。 |
-| WebView | 额外检查 `WebView.available()`，Windows 缺 WebView2 仍可能在挂载时失败。限制来源和导航，脚本与输入另查 `evaluateAvailable/inputAvailable`。失败显示摘要，离开时停止加载并解除消息订阅。 | 仅测预检流程。授权拒绝、引擎缺失、导航和跨源消息待测。 |
+| maomi-ui-terminal | 图形宿主并保留 term 特性。只负责显示和 `onData`，通过 ref 写入和读取。无会话时可显示静态日志。外部连接和进程由创建方关闭。 | 仅测试本地缓冲区读写。输入转发、复制、滚动、缩放和进程退出待测。 |
+| maomi-ui-webview | 额外检查 `WebView.available()`，Windows 缺 WebView2 仍可能在挂载时失败。限制来源和导航，脚本与输入另查 `evaluateAvailable/inputAvailable`。失败显示摘要，离开时停止加载并解除消息订阅。 | 独立扩展与兼容包均在 Windows 和 Web 收到离线 HTML 的 onLoad，Headless 只验证挂载。授权拒绝、引擎缺失、导航和跨源消息待测。 |
 | Video | 图形宿主、运行时媒体模块和可用编解码器，显式控制 paused，错误退回海报或说明。离开时卸载，忽略过期回调。 | [本地视频](local-video.md)已测 Windows、Web 解码、暂停、跳转播放、结束重播、切源失败与恢复。声音、系统音频焦点和长期资源占用待测。 |
 | Canvas | 图形宿主按尺寸或读取的信号重绘。不要保留 draw 上下文。禁用时给出相同含义的文本，卸载时停掉外部动画。 | [双热源分布](graphics.md)已测 Windows 和 Web 的参数更新及缩放重绘。重绘性能和内存待测。 |
 | Shader、ShaderEffect、ShaderTransition、ScreenEffect、ScreenTransition | 用 `feature="Shader"` 读取响应式 `shadersAvailable()`。复用源代码并只更新 uniforms，减少动态效果时停用，回退到静态内容。 | Windows 已观察到 Shader 等值线。Web 预检通过但曾显示空白，示例固定使用 Canvas。未验证其他效果、设备丢失或硬件加速。 |

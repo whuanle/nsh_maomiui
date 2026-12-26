@@ -1,9 +1,10 @@
 import { cleanup, mount, signal, Text, View } from "nsh";
+import { canMountTerminal, Terminal, type TerminalRef } from "../src/extensions/terminal";
 import { Button } from "../src/framework";
 import {
   Carousel, CarouselContent, CarouselItem, CarouselNext, createRichEditor, DockArea, EmojiPicker, RichEditor,
 } from "../src/framework/experimental";
-import { PlatformGate, Terminal, Window, type TerminalRef } from "../src/framework/platform";
+import { PlatformGate, Window } from "../src/framework/platform";
 
 function NativeAdapters() {
   const editor = createRichEditor({ content: "Session text" });
@@ -27,7 +28,7 @@ function NativeAdapters() {
       <Text>{"Page " + (page() + 1)}</Text>
       <EmojiPicker groups={["recent"]} recent={["🐱"]} searchable={false} style={{ height: 90 }}
         itemStyle={{ width: 36, height: 36 }} renderItem={({ emoji }) => <Text>{"Recent " + emoji}</Text>} />
-      <PlatformGate feature="Terminal" fallback={<Text>Log unavailable</Text>}
+      <PlatformGate feature={canMountTerminal} fallback={<Text>Log unavailable</Text>}
         render={() => (
           <Terminal accessibilityLabel="Local buffer" style={{ height: 84 }}
             ref={(ref) => { terminal = ref; }} />

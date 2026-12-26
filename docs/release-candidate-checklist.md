@@ -2,7 +2,9 @@
 
 当前状态为本地开发预览。应用清单中的 `1.0.0` 和早期候选说明的 `1.0.0-rc.1` 均不表示组件库已发布。没有执行外部发布或签名。
 
-组件库版本为 `maomi-ui 0.1.0-preview.2`。导入路径、主题及迁移步骤见[接入文档](packaging.md)，行为变化见[变更记录](../CHANGELOG.md)。本轮运行环境为 Windows 11 10.0.26300 x64、i5-13600KF、约 63.8 GiB RAM、RTX 4060 Ti、2560 × 1440 @ 60 Hz、96 DPI、系统配置缩放 100%，NSH 0.8.1 (98b97b1)。
+组件库版本为 `maomi-ui 0.1.0-preview.3`。导入路径、主题及迁移步骤见[接入文档](packaging.md)，行为变化见[变更记录](../CHANGELOG.md)。本轮运行环境为 Windows 11 10.0.26300 x64、i5-13600KF、约 63.8 GiB RAM、RTX 4060 Ti、2560 × 1440 @ 60 Hz、96 DPI、系统配置缩放 100%，NSH 0.8.1 (98b97b1)。
+
+preview.3 拆包后在独立副本完成 Headless 全量 133/133，Windows 和 Web 复测适配器各 13/13。三端各通过 WebView 单装、Terminal 单装、旧入口兼容三个独立工程的测试。Windows 和 Web 要求离线网页触发 onLoad，Headless 仅验挂载。用 `extensions.json` 核对扩展依赖和归档哈希。下表是拆包前的历史记录。
 
 | 干净检出与覆盖范围 | Headless | Windows | Web |
 | --- | ---: | ---: | ---: |
@@ -15,10 +17,10 @@
 
 Windows 和 Web 的[视频画面检查](local-video.md)分别耗时 3194 毫秒和 3116 毫秒从中点播放至结束。海报与末帧各命中九个预期色点，暂停后两次采样的 741 个点均无变化。[托盘探针](tray.md)确认 Windows Shell 图标注册变化。系统图标和菜单点击仍需人工验证。
 
-独立消费项目（包源码 `2eb9049`）从 ZIP 解压后通过类型检查、Release 构建，Headless、Windows、Web 各通过 5/5，均无跳过。用下列命令重建并验证。成功后在 `output/verification/package/` 中核对 `maomi-ui-0.1.0-preview.2.zip` 和 `summary.json` 中的 SHA-256。该目录还保存独立项目的依赖锁文件与各端 JUnit 报告。
+preview.3 默认消费项目从 ZIP 解压后通过类型检查、Release 构建，Headless、Windows、Web 各通过 5/5，均无跳过。用下列命令重建并验证。成功后在 `output/verification/package/` 中核对 `maomi-ui-0.1.0-preview.3.zip` 和 `summary.json` 中的 SHA-256。该目录还保存独立项目的依赖锁文件与各端 JUnit 报告。
 
 ```powershell
-./scripts/verify-package.ps1 -Targets headless,windows,web
+./scripts/verify-package.ps1 -Targets headless,windows,web -Extensions
 ```
 
 ## 可重复验证

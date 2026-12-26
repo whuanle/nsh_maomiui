@@ -1,5 +1,11 @@
 # Maomi UI 变更记录
 
+## 0.1.0-preview.3
+
+- 默认包移除了 `maomi-ui/platform` 的 WebView 和 Terminal 导出及字符串预检。需要它们时分别安装 `maomi-ui-webview` 和 `maomi-ui-terminal`，控件与 Props、Ref 一起迁移。
+- `PlatformGate` 和 `canMount` 接受同步或异步探测函数。禁用时跳过探测，错误或拒绝进入降级分支。
+- 旧导入可使用单独的 `0.1.0-legacy.3` 兼容包。查看[依赖配置与迁移示例](docs/packaging.md#按需添加扩展)。
+
 ## 0.1.0-preview.2 · 2026-12-26
 
 - `TextField` 新增可选的 `autoFocus`，向 NSH 输入框传递挂载时的聚焦请求。原来的调用方式保持有效。

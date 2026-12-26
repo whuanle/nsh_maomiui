@@ -32,7 +32,7 @@ jobs:
         run: ./scripts/verify.ps1 -Targets headless,windows,web -Screenshots
       - name: Verify the archived preview with a standalone consumer
         shell: pwsh
-        run: ./scripts/verify-package.ps1 -Targets headless,windows,web
+        run: ./scripts/verify-package.ps1 -Targets headless,windows,web -Extensions
       - name: Check the Windows order editor focus outline
         shell: pwsh
         run: ./scripts/check-order-focus.ps1

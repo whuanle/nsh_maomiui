@@ -4,6 +4,10 @@
 
 当前交付为 [Maomi UI 本地开发预览](./packaging.md)。工作台提供六个页面，演练场可检索 74 个名称。独立消费项目只通过公开入口搭建设置与订单页面。以下记录保留了初始问题、原计划和各轮实测范围。按组件查询可查看[验收证据表](./27-verification-matrix.md)。
 
+## 可选扩展
+
+从 preview.3 起，WebView 和 Terminal 分别通过[独立扩展包](packaging.md#按需添加扩展)交付。普通桌面项目只安装核心包。两项扩展的后续开发和验收各自在独立消费工程进行。下表保留拆分前的开发记录。
+
 ## 实施记录
 
 | 阶段 | 集成提交 | 验证与限制 |
@@ -128,7 +132,7 @@
 
 - [x] 对照[逐项规格](./18-component-detail-matrix.md)补齐其余关键控件。先做 Toggle/Group、TextArea、OtpInput、Slider、Progress、TimeField、DatePicker、Calendar，再做 Link、Collapsible、HoverCard、Command、AvatarGroup、Image、Scroll 和 Overlay。每批独立出案例与交互测试。
 - [x] 在 `src/application` 抽取 Sidebar、PageHeader、CommandBar、KpiCard、StatusBadge、Inspector。Overview 刷新后能观察数据更新，Analytics 切 7/30/90 天时指标、图表与表格同步。Performance 从已保存的基准报告读数，无报告显示空状态。Showcase 按公开导出索引提供示例。
-- [x] 独立安排 Editor、TextView、DiffView 与绘图适配。RichEditor、DockArea、Carousel、ColorPicker、EmojiPicker 留在实验入口。Window、TitleBar、Tray、Terminal、媒体等按能力提供平台入口。逐项说明支持范围、降级、生命周期及升级条件。
+- [x] 独立安排 Editor、TextView、DiffView 与绘图适配。RichEditor、DockArea、Carousel、ColorPicker、EmojiPicker 留在实验入口。Window、TitleBar、Tray、媒体等按能力提供平台入口。逐项说明支持范围、降级、生命周期及升级条件。
 - [x] 按[包策略](./16-package-api-policy.md)明确根入口导出清单，分离实验和平台入口。独立消费项目只通过公开入口创建设置与订单页。提供模板、最小示例、迁移说明和变更记录。当前版本处于预览阶段。
 - [x] 在本地保存类型检查、Release 构建、三端 JUnit 结果、环境和 Windows 截图。在 [CI](../.github/workflows/native-ui.yml) 中配置工作台与独立预览包验证及归档。
 - [ ] 在发布提交上核对托管 CI 结果。依照[设备验收清单](./release-candidate-checklist.md)补 Windows 键盘、系统输入法、读屏、系统高对比、多 DPI 和各目标浏览器实测，补 macOS、Linux 验证。移动端另列范围。

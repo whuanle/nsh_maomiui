@@ -3,7 +3,8 @@
 param(
     [ValidateNotNullOrEmpty()]
     [ValidateSet('headless', 'windows', 'web', 'macos', 'linux')]
-    [string[]]$Targets = @('headless')
+    [string[]]$Targets = @('headless'),
+    [switch]$Extensions
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,12 +13,26 @@ $output = Join-Path $repo 'output/verification/package'
 New-Item -Path $output -ItemType Directory -Force | Out-Null
 # Clear reports even if reading the manifest fails. Preserve other versions.
 Get-ChildItem -LiteralPath $output -File | Where-Object {
-    $_.Name -match '^(summary\.json|nsh\.lock|(?:check|build)\.log|(?:headless|windows|web|macos|linux)\.(?:xml|log))$'
+    $_.Name -match '^(summary\.json|nsh\.lock|(?:check|build)\.log|(?:headless|windows|web|macos|linux)\.(?:xml|log))$' -or
+        ($Extensions -and $_.Name -match '^(extensions\.json|(?:webview|terminal|legacy)(?:\.lock|-(?:headless|windows|web|macos|linux)\.xml))$')
 } | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
 $manifest = Get-Content -LiteralPath "$repo/src/framework/nsh.json" -Raw | ConvertFrom-Json
 if ($manifest.version -notmatch '^\d+\.\d+\.\d+-preview\.\d+$') { throw 'Expected a local preview version' }
 $zip = Join-Path $output "maomi-ui-$($manifest.version).zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
+if ($Extensions) {
+    $legacy = $manifest.version.Replace('-preview.', '-legacy.')
+    $archives = @("maomi-ui-$legacy.zip")
+    foreach ($kind in 'webview','terminal') {
+        $version = (Get-Content -Raw "$repo/src/extensions/$kind/nsh.json" | ConvertFrom-Json).version
+        if ($version -notmatch '^\d+\.\d+\.\d+-preview\.\d+$') { throw "Invalid $kind preview version" }
+        $archives += "maomi-ui-$kind-$version.zip"
+    }
+    foreach ($name in $archives) {
+        $old = Join-Path $output $name
+        if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old }
+    }
+}
 $work = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("maomi-ui-" + [guid]::NewGuid().ToString('N')))
 try {
     # Allow-list both trees. Never collect an editor backup, .nsh cache, or app sources by recursion.
@@ -40,6 +55,9 @@ try {
     Copy-Item -LiteralPath "$repo/theme.json" -Destination $consumer
     Copy-Item -LiteralPath "$repo/docs/packaging.md" -Destination "$work/stage/README.md"
     Copy-Item -LiteralPath "$repo/CHANGELOG.md" -Destination "$work/stage"
+    # The archive places packaging.md at the root.
+    $changes = Get-Content -Raw "$work/stage/CHANGELOG.md"
+    $changes.Replace('](docs/packaging.md', '](README.md') | Set-Content "$work/stage/CHANGELOG.md" -NoNewline
 
     [IO.Compression.ZipFile]::CreateFromDirectory("$work/stage", "$work/preview.zip")
     [IO.Compression.ZipFile]::ExtractToDirectory("$work/preview.zip", "$work/unpacked")
@@ -57,6 +75,10 @@ try {
         Copy-Item -LiteralPath nsh.lock -Destination $output -Force
         nsh build --release 2>&1 | Tee-Object -FilePath "$output/build.log"
         if ($LASTEXITCODE) { throw 'Standalone consumer Release build failed' }
+        $bundle = Get-Content -Raw -LiteralPath '.nsh/out/bundle.js'
+        if ($bundle -cmatch 'WebView|\bwebview\b|Terminal|maomi-ui-(webview|terminal)') {
+            throw 'Default consumer unexpectedly links an optional extension'
+        }
 
         $reports = foreach ($target in $Targets) {
             $report = "$work/$target.xml"
@@ -82,6 +104,9 @@ try {
             if ($result.exitCode -or $result.tests -lt 5 -or $result.failures -or $result.errors -or $result.skipped) {
                 throw "Standalone consumer tests failed or incomplete on $($result.target)"
             }
+        }
+        if ($Extensions) {
+            & "$PSScriptRoot/verify-extensions.ps1" -Work $work.FullName -OutputDirectory $output -Targets $Targets
         }
         Copy-Item -LiteralPath "$work/preview.zip" -Destination $zip -Force
         [ordered]@{

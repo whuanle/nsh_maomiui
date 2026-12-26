@@ -1,4 +1,5 @@
 import { expect, open, test } from "nsh/test";
+import * as platformAdapters from "../src/framework/platform";
 
 const entry = "../cases/adapters-case.tsx";
 const fixture = "./adapters.fixture.tsx";
@@ -108,6 +109,44 @@ test("PlatformGate probes without opening a page and disposes failed and disable
   await app.waitFor("Disposed 4");
   await app.press("Previous error");
   expect(app.shows("New error")).toBe(true);
+});
+
+test("the default platform entry excludes optional views and their probes", () => {
+  for (const name of ["WebView", "Terminal", "canMountWebView", "canMountTerminal"]) {
+    expect(name in platformAdapters).toBe(false);
+  }
+});
+
+test("canMount keeps synchronous checks synchronous and treats probe errors as unavailable", async () => {
+  const { canMount } = platformAdapters;
+  const builtIn: boolean = canMount("Canvas");
+  const custom: boolean = canMount(() => true);
+  expect(typeof builtIn).toBe("boolean");
+  expect(custom).toBe(true);
+  expect(canMount(() => false)).toBe(false);
+  expect(canMount(() => { throw new Error("missing backend"); })).toBe(false);
+  expect(await canMount(() => Promise.reject(new Error("unavailable")))).toBe(false);
+});
+
+test("PlatformGate skips disabled probes, handles errors and ignores stale results", async () => {
+  const app = await open("./adapters-probe.fixture.tsx", desktop);
+  await app.waitFor("Sync fallback");
+  await app.waitFor("Async fallback");
+  expect(app.shows("Disabled")).toBe(true);
+  expect(app.shows("Probes 0 mounts 0 disposals 0")).toBe(true);
+  await app.press("Toggle");
+  await app.waitFor("Checking");
+  await app.press("Toggle");
+  await app.waitFor("Disabled");
+  await app.press("Toggle");
+  await app.waitFor("Probes 2 mounts 0 disposals 0");
+  await app.press("Resolve oldest");
+  expect(app.shows("Checking")).toBe(true);
+  expect(app.shows("Probes 2 mounts 0 disposals 0")).toBe(true);
+  await app.press("Resolve oldest");
+  await app.waitFor("Mounted");
+  await app.press("Toggle");
+  await app.waitFor("Probes 2 mounts 1 disposals 1");
 });
 
 test("NavStack pushes a page and reports the routes again after pop", async () => {

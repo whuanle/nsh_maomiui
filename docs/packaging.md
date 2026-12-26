@@ -1,6 +1,6 @@
 # Maomi UI 本地开发预览
 
-`maomi-ui` 的 `0.1.0-preview.2` 是 NSH 本地源码包。实测工具为 Windows 版 NSH 0.8.1（98b97b1）和 PowerShell 7。包内没有工作台、业务仓库、构建缓存或二进制运行时。各入口仍在预览期，尚未对外发布或签名。
+`maomi-ui` 的 `0.1.0-preview.3` 是 NSH 本地源码包。实测工具为 Windows 版 NSH 0.8.1（98b97b1）和 PowerShell 7。包内没有工作台、业务仓库、构建缓存或二进制运行时。各入口仍在预览期，尚未对外发布或签名。
 
 ## 生成并运行
 
@@ -9,7 +9,7 @@
 ```powershell
 ./scripts/verify-package.ps1 -Targets headless,windows,web
 $starter = Join-Path ([IO.Path]::GetTempPath()) ("maomi-starter-" + [guid]::NewGuid())
-Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.2.zip -DestinationPath $starter
+Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.3.zip -DestinationPath $starter
 Set-Location "$starter/consumer"
 nsh check
 nsh build --release
@@ -27,7 +27,7 @@ nsh run
 {
   "theme": "theme.json",
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.2", "path": "../maomi-ui" }
+    "maomi-ui": { "version": "=0.1.0-preview.3", "path": "../maomi-ui" }
   }
 }
 ```
@@ -49,13 +49,56 @@ mount(() => {
 });
 ```
 
+## 按需添加扩展
+
+普通窗口、表单和表格只依赖 `maomi-ui`。从仓库根目录运行 `./scripts/verify-package.ps1 -Extensions` 可另外生成以下 ZIP。把需要的包解压到与 `maomi-ui` 并列的目录。两个扩展各自只引用 NSH，互不依赖。带上 `-Targets headless,windows,web` 可分别检查独立工程与兼容工程。Windows 需要可用的 WebView2 运行时，Windows 与 Web 都要求收到离线页面的加载成功事件，Headless 只检查控件挂载。
+
+| 场景 | ZIP 文件 | 导入和预检 | 原生宿主特性 |
+| --- | --- | --- | --- |
+| 嵌入网页，Windows 使用 WebView2 | `maomi-ui-webview-0.1.0-preview.1.zip` | `import { WebView, canMountWebView } from "maomi-ui-webview"` | `webview` |
+| 显示终端缓冲区 | `maomi-ui-terminal-0.1.0-preview.1.zip` | `import { Terminal, canMountTerminal } from "maomi-ui-terminal"` | `term` |
+
+例如只用终端时，在应用的 `nsh.json` 中合并以下内容。保留已有特性和依赖。
+
+```json
+{
+  "features": ["term"],
+  "dependencies": {
+    "maomi-ui": { "version": "=0.1.0-preview.3", "path": "../maomi-ui" },
+    "maomi-ui-terminal": { "version": "=0.1.0-preview.1", "path": "../maomi-ui-terminal" }
+  }
+}
+```
+
+```tsx
+import { Text } from "nsh";
+import { PlatformGate } from "maomi-ui/platform";
+import { Terminal, canMountTerminal } from "maomi-ui-terminal";
+
+export function LocalLog() {
+  return <PlatformGate feature={canMountTerminal} fallback={<Text>Local log</Text>}
+    render={() => <Terminal accessibilityLabel="Local log" style={{ height: 120 }}
+      ref={ref => ref.write("Local log")} />} />;
+}
+```
+
+这个示例只写本地缓冲区，不启动 Shell。只用 WebView 时，将清单中两处 `maomi-ui-terminal` 改为 `maomi-ui-webview`，将 `term` 改为 `webview`。用 `feature={canMountWebView}` 处理异步预检，挂载后仍要通过 `onError={fail}` 处理缺少引擎等错误。只授予应用需要的网页访问范围。离线示例关闭 JavaScript，禁止 HTTP 和 HTTPS 导航。
+
+这两个特性由 NSH 宿主提供。预编译宿主可能已包含全部特性，源码拆包不保证原生可执行文件缩小。裁剪宿主时须保留实际使用的特性，缺少 `term` 可能在导入时就失败。源码仓库的示例位于 `examples/extensions/webview.tsx` 和 `examples/extensions/terminal.tsx`。
+
+### 从 preview.2 迁移
+
+旧版从 `maomi-ui/platform` 导入的两组控件、Props 和 Ref 分别移到上表的独立包。其他窗口 API 保持原路径。将 `feature="Terminal"` 改为 `feature={canMountTerminal}`，将 `feature="WebView"` 改为 `feature={canMountWebView}`。直接预检改用 `canMountTerminal()` 或 `await canMountWebView()`。向守卫传函数，使禁用时可以跳过探测。
+
+暂时保留旧代码时，可使用同一次构建的 `maomi-ui-0.1.0-legacy.3.zip`，在新目录解压，依赖指向其中的 `maomi-ui` 并锁定 `=0.1.0-legacy.3`。该版本内置两个扩展并支持旧字符串预检，和普通版二选一。兼容入口计划保留到 0.2.x 结束。仅普通版随附消费模板。
+
 ## 用模板验证两页流程
 
 1. 进入设置，直接保存会提示填写经办人。输入 Lin，启用紧凑布局并保存。中号按钮高度从 32 降至 28，订单页也显示 Lin。
 2. 在订单中输入 `102`，选中 PO-102 并点发货。核对经办人和客户，按 Escape 取消。再次发货并确认，状态变为已发货。切回设置再返回，仍可看到更新后的订单。搜索也支持客户名，例如 `松涛 STUDIO`。
 3. 在消费者目录运行 `nsh test --target windows` 或 `nsh test --target web`。五个测试覆盖四个子入口的隔离、最小窗口、初始焦点、表单校验与密度、筛选和取消及确认发货。
 
-从 preview.1 升级时替换本地源码包并将依赖版本同步改为 `=0.1.0-preview.2`。设置页用 `<TextField autoFocus ... />` 请求初始焦点。打开模板后直接按 Enter，空的经办人栏应显示“请填写经办人”。独立桌面子窗还需要主动激活窗口，部分宿主需要先按一次 Tab 进入首个字段。
+设置页用 `<TextField autoFocus ... />` 请求初始焦点。打开模板后直接按 Enter，空的经办人栏应显示“请填写经办人”。独立桌面子窗还需要主动激活窗口，部分宿主需要先按一次 Tab 进入首个字段。
 
 | 模板 | 可替换的部分 |
 | --- | --- |
