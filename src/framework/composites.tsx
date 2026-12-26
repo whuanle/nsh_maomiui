@@ -1,5 +1,5 @@
 import { dataTableStyles, useTheme, typography } from "./theme";
-import { Button } from "./controls";
+import { Button, Select } from "./controls";
 import { useI18n } from "./i18n";
 import type { JSX } from "nsh";
 import { List as BaseList, cleanup, signal, Text, token, View } from "nsh";
@@ -538,6 +538,11 @@ export function Toolbar(props: ToolbarProps) {
 export interface PaginationProps {
   page: number;
   pageSize?: number;
+  pageSizes?: readonly number[];
+  pageSizeLabel?: string;
+  formatPageSize?: (size: number) => string;
+  previousLabel?: string;
+  nextLabel?: string;
   pageCount: number;
   onPageChange: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
@@ -548,16 +553,38 @@ export interface PaginationProps {
 }
 
 export function Pagination(props: PaginationProps) {
+  const theme = useTheme();
+  const disabled = () => props.disabled || props.loading;
   return (
-    <BasePagination
-      page={props.page}
-      totalPages={props.pageCount}
-      disabled={props.disabled || props.loading}
-      accessibilityLabel={props.accessibilityLabel ?? "Pagination"}
-      testID={props.testID}
-      itemStyle={{ height: 32, minWidth: 32, paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: token("border"), backgroundColor: token("card"), color: token("foreground") }}
-      onChange={({ page }) => props.onPageChange(page)}
-    />
+    <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+      <If when={props.pageSize !== undefined && !!props.onPageSizeChange}>
+        <Select
+          testID={props.testID ? `${props.testID}-size` : undefined}
+          accessibilityLabel={props.pageSizeLabel ?? "Page size"}
+          disabled={disabled()}
+          value={String(props.pageSize)}
+          items={(props.pageSizes ?? [10, 25, 50]).map((size) => ({
+            value: String(size), title: props.formatPageSize?.(size) ?? String(size),
+          }))}
+          onChange={(value) => {
+            if (value && !disabled()) props.onPageSizeChange?.(Number(value));
+          }}
+        />
+      </If>
+      <BasePagination
+        page={props.page}
+        totalPages={Math.max(1, props.pageCount)}
+        disabled={disabled()}
+        accessibilityLabel={props.accessibilityLabel ?? "Pagination"}
+        previousAccessibilityLabel={props.previousLabel}
+        nextAccessibilityLabel={props.nextLabel}
+        testID={props.testID}
+        style={{ gap: 4 }}
+        itemClass="bg-card text-foreground selected:bg-primary selected:text-primary-foreground disabled:opacity-50 focus-visible:border-ring"
+        itemStyle={{ height: theme.metrics.control.medium, minWidth: 32, paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: token("border"), alignItems: "center", justifyContent: "center" }}
+        onChange={({ page }) => props.onPageChange(page)}
+      />
+    </View>
   );
 }
 
@@ -679,6 +706,9 @@ export interface DataTableProps<T = unknown> {
   rows: readonly T[];
   rowCount?: number;
   rowHeight?: number;
+  accessibilityLabel?: string;
+  dataStart?: number;
+  onVisibleRowsChange?: (range: import("nsh/base").DataTableRange) => void;
   selection?: DataTableSelection | null;
   defaultSelection?: DataTableSelection | null;
   onSelectionChange?: (selection: DataTableSelection | null) => void;
@@ -695,36 +725,36 @@ export interface DataTableProps<T = unknown> {
 export function DataTable<T>(props: DataTableProps<T>) {
   const theme = useTheme();
   const draftSelection = signal<DataTableSelection | null>(props.defaultSelection ?? null);
-  const selection = () => props.selection ?? draftSelection();
-  const data = props.rows as T[];
-
+  const selection = () => props.selection === undefined ? draftSelection() : props.selection;
   return (
-    <View style={[{ gap: 6 }, props.style]}>
-      {props.loading ? <Skeleton shape="row" count={5} /> : null}
-      {props.rows.length === 0 && props.empty ? props.empty : null}
-      <BaseDataTable<T>
-        testID={props.testID}
-        style={props.loading || props.rows.length === 0 ? { height: 180 } : undefined}
-        columns={props.columns.map((column) => ({ ...column }))}
-        data={data}
-        rowCount={props.rowCount ?? props.rows.length}
-        styles={dataTableStyles()}
-        headerHeight={theme.metrics.row.medium}
-        rowHeight={props.rowHeight ?? theme.metrics.row.medium}
-        rowSelectable
-        selection={selection()}
-        sort={props.sortKey ? { key: props.sortKey, direction: props.sortDirection } : null}
-        onSelectionChange={({ selection: next }) => {
-          if (props.selection === undefined) draftSelection.set(next);
-          props.onSelectionChange?.(next);
-        }}
-        onRowPress={({ row, clicks }) => {
-          if (clicks === 2) props.onActivate?.(row);
-        }}
-        onRowActivate={({ row }) => props.onActivate?.(row)}
-        onSortChange={({ sort }) => props.onSortChange?.(sort?.key ?? "", sort?.direction ?? null)}
-      />
-    </View>
+    <BaseDataTable<T>
+      testID={props.testID}
+      accessibilityLabel={props.accessibilityLabel}
+      style={props.style ?? { flex: 1 }}
+      columns={[...props.columns]}
+      data={props.rows as T[]}
+      dataStart={props.dataStart}
+      rowCount={props.rowCount}
+      onVisibleRowsChange={props.onVisibleRowsChange ? ({ range }) => props.onVisibleRowsChange?.(range) : undefined}
+      styles={dataTableStyles()}
+      headerHeight={theme.metrics.row.medium}
+      rowHeight={props.rowHeight ?? theme.metrics.row.medium}
+      empty={props.empty}
+      loading={props.loading}
+      loadingView={<Skeleton shape="row" count={5} />}
+      rowSelectable
+      selection={selection()}
+      sort={props.sortKey ? { key: props.sortKey, direction: props.sortDirection } : null}
+      onSelectionChange={({ selection: next }) => {
+        if (props.selection === undefined) draftSelection.set(next);
+        props.onSelectionChange?.(next);
+      }}
+      onDoublePress={({ target }) => {
+        if (target.row != null) props.onActivate?.(target.row);
+      }}
+      onRowActivate={({ row }) => props.onActivate?.(row)}
+      onSortChange={({ sort }) => props.onSortChange?.(sort?.key ?? "", sort?.direction ?? null)}
+    />
   );
 }
 

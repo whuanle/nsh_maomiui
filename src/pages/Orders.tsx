@@ -1,11 +1,8 @@
-import { signal, Text, token, View } from "nsh";
-import { DataTable, type DataTableColumn } from "nsh/base";
+import { computed, signal, Text, token, View } from "nsh";
+import type { DataTableColumn } from "nsh/base";
 import type { createOrdersStore } from "../stores/ordersStore";
-import type { OrderEditorResult } from "../application/OrderEditorWindow";
 import { OrderEditorWindow } from "../application/OrderEditorWindow";
-import { dataTableStyles, typography, useTheme } from "../framework/theme";
-import { useI18n } from "../framework/i18n";
-import { Button, Select, TextField } from "../framework/controls";
+import { Button, DataTable, FilterBar, Inspector, Pagination, SearchBox, Select, typography, useI18n, useTheme } from "../framework";
 import type { OrderFilter, OrderRow } from "../domain/Order";
 
 export interface OrdersPageProps {
@@ -15,132 +12,118 @@ export interface OrdersPageProps {
 export function OrdersPage(props: OrdersPageProps) {
   const i18n = useI18n();
   const theme = useTheme();
+  const store = props.store.openPage();
   const editing = signal<OrderRow | null>(null);
-  const editorResult = signal<OrderEditorResult | null>(null);
+  const edit = (order: OrderRow | null) => {
+    if (order && !editing()) editing.set({ ...order });
+  };
 
-  const columns: DataTableColumn[] = [
-    { key: "id", title: i18n.t("orders.id"), width: 150, fixed: true },
-    { key: "customer", title: i18n.t("orders.customer"), width: 180 },
-    { key: "status", title: i18n.t("orders.status"), width: 110 },
-    { key: "totalMinor", title: i18n.t("orders.total"), width: 120, align: "end" },
-  ];
-
-  const statusItems = [
-    { value: "all", title: i18n.t("orders.statusAll") },
-    { value: "draft", title: i18n.t("orders.statusDraft") },
-    { value: "processing", title: i18n.t("orders.statusProcessing") },
-    { value: "paid", title: i18n.t("orders.statusPaid") },
-    { value: "shipped", title: i18n.t("orders.statusShipped") },
-    { value: "cancelled", title: i18n.t("orders.statusCancelled") },
-  ];
+  const columns = computed((): DataTableColumn[] => [
+    { key: "id", title: i18n.t("orders.id"), width: 150, fixed: true, sortable: true },
+    { key: "customer", title: i18n.t("orders.customer"), width: 180, grow: 1, sortable: true },
+    { key: "status", title: i18n.t("orders.status"), width: 110, sortable: true },
+    { key: "totalMinor", title: i18n.t("orders.total"), width: 120, align: "end", sortable: true },
+  ]);
+  const tableRows = computed(() => store.rows().map((row) => [
+    row.id, row.customer, i18n.t(`orders.status.${row.status}`), i18n.formatNumber(row.totalMinor / 100),
+  ]));
+  const statusItems = computed(() => (["all", "draft", "processing", "paid", "shipped", "cancelled"] as const)
+    .map((value) => ({ value, title: i18n.t(value === "all" ? "orders.statusAll" : `orders.status.${value}`) })));
+  const summary = computed(() => {
+    const { page, pageSize } = store.filter();
+    const start = (page - 1) * pageSize;
+    return store.total() ? `${start + 1}–${start + store.rows().length} / ${store.total()}` : "0 / 0";
+  });
 
   return (
     <View testID="orders-page" style={{ flex: 1, gap: 12, padding: theme.metrics.gutter, backgroundColor: theme.tokens.canvas }}>
       <Text style={{ ...typography.heading, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("orders.title")}</Text>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", flexWrap: "wrap", gap: 8 }}>
-        <TextField
-          value={props.store.filter().query}
-          onChange={props.store.setQuery}
-          onSubmit={props.store.setQuery}
+      <FilterBar
+        resetLabel={i18n.t("common.reset")}
+        onReset={store.resetFilters}
+        resetTestID="orders-reset"
+        actions={<Button label={i18n.t("common.refresh")} loading={store.loading()} onPress={store.reload} testID="orders-refresh" />}
+      >
+        <SearchBox
+          query={store.filter().query}
+          onQueryChange={store.setQuery}
+          onSubmit={store.setQuery}
           placeholder={i18n.t("orders.searchPlaceholder")}
           label={i18n.t("orders.search")}
+          clearLabel={i18n.t("orders.clear")}
           testID="orders-search"
         />
-        <Select
-          value={props.store.filter().status}
-          onChange={(value) => {
-            if (value) props.store.setStatus(value as OrderFilter["status"]);
-          }}
-          items={statusItems}
+        <Select<OrderFilter["status"]>
+          value={store.filter().status}
+          onChange={(value) => store.setStatus(value ?? "all")}
+          items={statusItems()}
           accessibilityLabel={i18n.t("orders.status")}
           testID="orders-status-filter"
         />
-        <Button
-          label={i18n.t("common.reset")}
-          appearance="secondary"
-          onPress={() => props.store.resetFilters()}
-          testID="orders-reset"
-        />
-        <Button
-          label={props.store.status() === "loading" ? i18n.t("common.loading") : i18n.t("common.refresh")}
-          appearance="primary"
-          loading={props.store.status() === "loading"}
-          onPress={() => void props.store.reload()}
-          testID="orders-refresh"
-        />
-      </View>
-      <If when={props.store.status() === "failed"}>
-        <Text style={{ color: token("destructive") }}>{props.store.error() ?? i18n.t("orders.loadFailed")}</Text>
-      </If>
+      </FilterBar>
       <View style={{ flex: 1, flexDirection: "row", gap: 12 }}>
         <DataTable
           testID="orders-data-table"
-          style={{ flex: 1, minHeight: 300 }}
-          columns={columns}
-          data={props.store.rows().map((row) => [row.id, row.customer, i18n.t(`orders.status.${row.status}`), i18n.formatNumber(row.totalMinor / 100)])}
-          rowCount={props.store.rows().length}
-          styles={dataTableStyles()}
-          headerHeight={theme.metrics.row.medium}
-          rowHeight={theme.metrics.row.medium}
-          rowSelectable
-          selection={props.store.selectedId() ? { row: props.store.rows().findIndex((row) => row.id === props.store.selectedId()) } : null}
-          onSelectionChange={({ selection }) => {
-            if (selection?.row != null) props.store.selectedId.set(props.store.rows()[selection.row]?.id ?? null);
+          accessibilityLabel={i18n.t("orders.title")}
+          style={{ flex: 1 }}
+          columns={columns()}
+          rows={tableRows()}
+          loading={store.loading()}
+          empty={
+            <Text style={{ ...typography.body, color: store.failed() ? token("destructive") : theme.tokens.textSecondary }}>
+              {i18n.t(store.failed() ? "orders.loadFailed" : "orders.empty")}
+            </Text>
+          }
+          selection={store.selectedIndex() < 0 ? null : { row: store.selectedIndex() }}
+          onSelectionChange={(selection) => store.select(selection?.row ?? null)}
+          sortKey={store.filter().sort?.key}
+          sortDirection={store.filter().sort?.direction}
+          onSortChange={(key, direction) => {
+            if (!direction) store.setSort(null);
+            else if (key === "id" || key === "customer" || key === "status" || key === "totalMinor") {
+              store.setSort({ key, direction });
+            }
           }}
-          onRowActivate={({ row }) => {
-            props.store.selectedId.set(props.store.rows()[row]?.id ?? null);
-          }}
-          onRowPress={({ row }) => {
-            props.store.selectedId.set(props.store.rows()[row]?.id ?? null);
-          }}
+          onActivate={(row) => edit(store.rows()[row])}
         />
-        <View testID="orders-inspector" style={{ width: 260, gap: 8, padding: theme.metrics.panel, backgroundColor: theme.tokens.base, borderWidth: 1, borderRadius: 8, borderColor: token("border") }}>
-          <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("orders.inspector")}</Text>
-          <If when={props.store.selected() !== null}>
-            <Text style={{ ...typography.body, color: theme.tokens.text }}>{props.store.selected()?.id}</Text>
-            <Text style={{ ...typography.body, color: theme.tokens.text }}>{props.store.selected()?.customer}</Text>
-            <Text style={{ ...typography.body, color: theme.tokens.text }}>{props.store.selected() ? i18n.t(`orders.status.${props.store.selected()?.status}`) : ""}</Text>
-            <Button
-              label={i18n.t("orders.edit")}
-              appearance="secondary"
-              onPress={() => {
-                const order = props.store.selected();
-                if (order && !editing()) editing.set({ ...order });
-              }}
-              testID="orders-edit"
-            />
+        <Inspector testID="orders-inspector" title={i18n.t("orders.inspector")}>
+          <If when={store.selected() !== null}>
+            <Text style={{ ...typography.body, color: theme.tokens.text }}>{store.selected()?.id}</Text>
+            <Text style={{ ...typography.body, color: theme.tokens.text }}>{store.selected()?.customer}</Text>
+            <Text style={{ ...typography.body, color: theme.tokens.text }}>{i18n.t(`orders.status.${store.selected()?.status}`)}</Text>
+            <Button label={i18n.t("orders.edit")} appearance="secondary" onPress={() => edit(store.selected())} testID="orders-edit" />
           </If>
-          <If when={props.store.selected() === null}>
-            <Text style={{ ...typography.caption, color: token("muted-foreground") }}>{i18n.t("orders.selectHint")}</Text>
+          <If when={store.selected() === null}>
+            <Text style={{ ...typography.caption, color: theme.tokens.textSecondary }}>{i18n.t("orders.selectHint")}</Text>
           </If>
-        </View>
+        </Inspector>
       </View>
-
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text style={{ ...typography.caption, color: token("muted-foreground") }}>
-          {i18n.formatNumber(props.store.filter().page)}
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+        <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>
+          {store.loading() || store.failed() ? "" : summary()}
         </Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <Button label={i18n.t("pagination.previous")} appearance="secondary" disabled={props.store.filter().page <= 1} onPress={() => props.store.setPage(props.store.filter().page - 1)} />
-          <Button label={i18n.t("pagination.next")} appearance="secondary" onPress={() => props.store.setPage(props.store.filter().page + 1)} />
-        </View>
+        <Pagination
+          testID="orders-pagination"
+          page={store.filter().page}
+          pageSize={store.filter().pageSize}
+          pageCount={store.pageCount()}
+          onPageChange={store.setPage}
+          onPageSizeChange={store.setPageSize}
+          loading={store.loading()}
+          disabled={store.failed()}
+          previousLabel={i18n.t("pagination.previous")}
+          nextLabel={i18n.t("pagination.next")}
+          accessibilityLabel={i18n.t("orders.pages")}
+          pageSizeLabel={i18n.t("pagination.size")}
+          formatPageSize={(size) => i18n.t("pagination.perPage", { size })}
+        />
       </View>
-
-      <If when={editorResult() !== null}>
-        <Text testID="order-editor-result" style={{ ...typography.caption, color: token("primary") }}>
-          {editorResult()?.id} · {editorResult()?.customer}
-        </Text>
-      </If>
-
       <OrderEditorWindow
         open={editing() !== null}
         order={editing()}
-        onClose={(reason, result) => {
+        onClose={(_, result) => {
           editing.set(null);
-          editorResult.set(result);
-          if (result) {
-            props.store.rows.update((rows) => rows.map((row) => row.id === result.id ? { ...row, customer: result.customer, status: result.status } : row));
-          }
+          if (result) store.save(result);
         }}
       />
     </View>

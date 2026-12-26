@@ -2,7 +2,7 @@ import { mount } from "nsh";
 import { Window } from "nsh/desktop";
 import { AppShell } from "../src/application/AppShell";
 import { createAppStore } from "../src/stores/appStore";
-import { createOrdersStore } from "../src/stores/ordersStore";
+import { createOrdersStore, createMemoryOrdersRepository } from "../src/stores/ordersStore";
 import { createSettingsStore } from "../src/stores/settingsStore";
 import { createAnalyticsStore } from "../src/stores/analyticsStore";
 import { OverviewPage } from "../src/pages/Overview";
@@ -15,20 +15,10 @@ import { ApplicationI18nProvider } from "../src/application/ApplicationI18n";
 
 export function ApplicationC6C8Case() {
   const appStore = createAppStore("overview");
-  const ordersStore = createOrdersStore({
-    list: async (filter) => {
-      const query = filter.query.trim().toLowerCase();
-      return ordersFixture.filter((row) => {
-        const matchesQuery = query.length === 0 || row.id.toLowerCase().includes(query) || row.customer.toLowerCase().includes(query);
-        const matchesStatus = filter.status === "all" || row.status === filter.status;
-        return matchesQuery && matchesStatus;
-      });
-    },
-  });
+  const ordersRepository = createMemoryOrdersRepository(ordersFixture);
+  const ordersStore = createOrdersStore(ordersRepository);
   const settingsStore = createSettingsStore({ locale: "zh-CN", density: "standard", notifications: true });
   const analyticsStore = createAnalyticsStore();
-
-  void ordersStore.reload();
 
   return (
     <ApplicationI18nProvider locale={appStore.environment().locale}>

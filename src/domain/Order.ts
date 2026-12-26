@@ -9,10 +9,22 @@ export interface OrderRow {
   updatedAt: string;
 }
 
+export type OrderEdit = Pick<OrderRow, "id" | "customer" | "status">;
+
+export interface OrderSort {
+  key: "id" | "customer" | "status" | "totalMinor";
+  direction: "ascending" | "descending";
+}
+
 export interface OrderFilter {
   query: string;
   status: "all" | OrderStatus;
+  sort: OrderSort | null;
   page: number;
   pageSize: number;
 }
 
+export interface OrderPage {
+  rows: readonly OrderRow[];
+  total: number;
+}

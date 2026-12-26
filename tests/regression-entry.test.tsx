@@ -35,6 +35,6 @@ test("C7 Orders renders the fixture order in the table", async () => {
   const app = await open("../cases/application-c6-c8-case.tsx", { platform: "windows", width: 1280, height: 800 });
   await app.press("id:nav-orders");
   await app.waitFor("id:orders-data-table");
-  expect(app.shows("ORD-2026-1042")).toBe(true);
+  await app.waitFor("role:cell[ORD-2026-1042]");
 });
 
