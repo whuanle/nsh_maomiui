@@ -12,10 +12,11 @@ test("C5 data surfaces render official native components", async () => {
   const app = await open("../cases/data-surfaces-case.tsx", { platform: "windows", width: 1280, height: 800 });
   await app.waitFor("id:orders-table");
   await app.waitFor("id:recent-orders");
-  expect(app.shows("case.dataSurfaces")).toBe(true);
+  expect(app.shows("数据表面")).toBe(true);
+  expect(app.shows("case.dataSurfaces")).toBe(false);
 });
 
-test("C6 application shell changes routes without remounting the environment", async () => {
+test("C6 application shell navigates to Orders", async () => {
   const app = await open("../cases/application-shell-case.tsx", { platform: "windows", width: 1200, height: 800 });
   await app.press("id:nav-orders");
   await app.waitFor("text:/^订单$/");
@@ -30,7 +31,7 @@ test("C7 Analytics page exposes computed KPIs and native plot", async () => {
   expect(app.shows("分析")).toBe(true);
 });
 
-test("C7 Orders selection separates activation and opens an editor window", async () => {
+test("C7 Orders renders the fixture order in the table", async () => {
   const app = await open("../cases/application-c6-c8-case.tsx", { platform: "windows", width: 1280, height: 800 });
   await app.press("id:nav-orders");
   await app.waitFor("id:orders-data-table");

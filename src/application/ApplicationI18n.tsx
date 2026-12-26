@@ -301,5 +301,20 @@ export function createApplicationI18n(locale: ApplicationLocale): I18n {
 }
 
 export function ApplicationI18nProvider(props: { locale: ApplicationLocale; children?: JSX.Element }) {
-  return I18nProvider({ value: createApplicationI18n(props.locale), children: props.children });
+  const locales = {
+    "zh-CN": createApplicationI18n("zh-CN"),
+    "en-US": createApplicationI18n("en-US"),
+  };
+  const current = () => locales[props.locale];
+  const value: I18n = {
+    locale: () => current().locale(),
+    direction: () => current().direction(),
+    t: (key, params) => current().t(key, params),
+    formatNumber: (n, options) => current().formatNumber(n, options),
+    formatPercent: (n, options) => current().formatPercent(n, options),
+    formatDate: (date, options) => current().formatDate(date, options),
+    formatRelativeTime: (n, unit) => current().formatRelativeTime(n, unit),
+    formatList: (values, options) => current().formatList(values, options),
+  };
+  return <I18nProvider value={value}>{props.children}</I18nProvider>;
 }

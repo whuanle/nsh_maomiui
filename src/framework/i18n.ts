@@ -88,7 +88,7 @@ export function I18nProvider(props: {
   value: I18n;
   children?: JSX.Element;
 }) {
-  return I18nContext.Provider({ value: props.value, children: props.children });
+  return I18nContext.Provider({ value: props.value, get children() { return props.children; } });
 }
 
 export function useI18n(): I18n {

@@ -1,4 +1,5 @@
 import { signal, Text, token, View } from "nsh";
+import { Dialog } from "../framework/composites";
 import { useI18n } from "../framework/i18n";
 import { Button, Checkbox, Radio, Select, Switch, TextField } from "../framework/controls";
 import type { createAppStore } from "../stores/appStore";
@@ -9,6 +10,7 @@ export interface ShowcasePageProps {
 
 export function ShowcasePage(props: ShowcasePageProps = {}) {
   const i18n = useI18n();
+  const dialogOpen = signal(false);
   const checked = signal(false);
   const switched = signal(true);
   const radioValue = signal("standard");
@@ -83,7 +85,13 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
         <View testID="playground-composites" style={{ minWidth: 240, flex: 1, gap: 8, padding: 12, borderWidth: 1, borderRadius: 8, borderColor: token("border") }}>
           <Text style={{ fontSize: 13, fontWeight: "600" }}>{i18n.t("playground.composites")}</Text>
           <Text>{i18n.t("playground.compositeSample")}</Text>
-          <Button label={i18n.t("playground.openDialog")} appearance="secondary" testID="playground-dialog-entry" />
+          <Button label={i18n.t("playground.openDialog")} appearance="secondary"
+            testID="playground-dialog-entry" onPress={() => dialogOpen.set(true)} />
+          <Dialog open={dialogOpen()} role="dialog" title={i18n.t("playground.composites")}
+            onOpenChange={(open) => dialogOpen.set(open)}>
+            <Button label={i18n.t("common.cancel")} testID="playground-dialog-close"
+              onPress={() => dialogOpen.set(false)} />
+          </Dialog>
         </View>
       </View>
     </View>

@@ -38,7 +38,7 @@ export function Button(props: ButtonProps) {
   const height = props.size === "small" ? 28 : props.size === "large" ? 40 : 32;
   const pad = props.size === "small" ? 10 : props.size === "large" ? 16 : 12;
   const appearance = props.appearance ?? "primary";
-  const disabled = props.disabled || props.loading;
+  const disabled = () => props.disabled || props.loading;
   const restStyle: ViewStyle = {
     height,
     paddingHorizontal: pad,
@@ -63,20 +63,20 @@ export function Button(props: ButtonProps) {
 
   return (
     <BaseButton
-      disabled={disabled}
+      disabled={disabled()}
       busy={props.loading}
       selected={props.selected}
       expanded={props.expanded}
       hasPopup={props.hasPopup}
       onPress={() => {
-        if (!disabled) props.onPress?.();
+        if (!disabled()) props.onPress?.();
       }}
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       accessibilityHint={props.loading ? "Operation in progress" : undefined}
       style={[restStyle, fill]}
-      hoverStyle={disabled ? undefined : appearance === "subtle" ? { backgroundColor: token("accent") } : { opacity: 0.92 }}
-      activeStyle={disabled ? undefined : { opacity: 0.84, transform: [{ scale: 0.98 }] }}
+      hoverStyle={disabled() ? undefined : appearance === "subtle" ? { backgroundColor: token("accent") } : { opacity: 0.92 }}
+      activeStyle={disabled() ? undefined : { opacity: 0.84, transform: [{ scale: 0.98 }] }}
       focusVisibleStyle={{ borderColor: token("ring"), outlineStyle: "solid", outlineWidth: 2, outlineColor: token("ring") }}
       disabledStyle={{ opacity: 0.5 }}
     >
