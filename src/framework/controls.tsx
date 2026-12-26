@@ -1,6 +1,7 @@
-import type { JSX, InputStyle, ViewRef, ViewStyle } from "nsh";
+import type { JSX, InputHostProps, InputStyle, ViewRef, ViewStyle } from "nsh";
 import { useTheme, typography } from "./theme";
 import { useI18n } from "./i18n";
+import { stringField } from "./field-feedback";
 import { signal, Text, token, View } from "nsh";
 import {
   Button as BaseButton,
@@ -8,12 +9,9 @@ import {
   Combobox as BaseCombobox,
   Input as BaseInput,
   NumberInput as BaseNumberInput,
-  OtpInput as BaseOtpInput,
-  Progress as BaseProgress,
   Radio as BaseRadio,
   RadioGroup as BaseRadioGroup,
   Select as BaseSelect,
-  Slider as BaseSlider,
   Switch as BaseSwitch,
 } from "nsh/base";
 
@@ -299,9 +297,12 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
   );
 }
 
-export interface TextFieldProps {
+export interface TextFieldProps extends Pick<InputHostProps, "submitBehavior" | "pasteBehavior" | "onPaste" | "selectedRange" | "onSelectionChange" | "onCompositionChange"> {
+  rows?: number;
+  accessibilityLabel?: string;
+  accessibilityDescribedBy?: ViewRef | null;
   size?: ControlSize;
-  value?: string;
+  value?: string | null;
   defaultValue?: string;
   onChange?: (value: string) => void;
   placeholder?: string;
@@ -319,19 +320,20 @@ export interface TextFieldProps {
 }
 
 export function TextField(props: TextFieldProps) {
-  const draft = signal(props.defaultValue ?? "");
-  const value = () => props.value ?? draft();
+  const { value, change, displayed } = stringField(props);
+  const invalid = () => props.invalid || !!props.errorMessage;
   const keyboardType = props.type === "email" ? "email-address" : props.type === "url" ? "url" : props.type === "search" ? "default" : "default";
   const theme = useTheme();
   const errorRef = signal<ViewRef | null>(null);
   const style = (): InputStyle => ({
-    height: props.multiline ? theme.metrics.row.medium * 2 : theme.metrics.control[props.size ?? "medium"],
+    height: props.multiline ? (props.rows === undefined ? theme.metrics.row.medium * 2 :
+      Math.max(1, Math.floor(props.rows)) * typography.body.lineHeight + theme.metrics.paddingX.medium * 2 + 2) : theme.metrics.control[props.size ?? "medium"],
     paddingHorizontal: theme.metrics.paddingX[props.size ?? "medium"],
-    paddingVertical: props.multiline ? 8 : 0,
+    paddingVertical: props.multiline ? (props.rows === undefined ? 8 : theme.metrics.paddingX.medium) : 0,
     borderRadius: token("radius") as number,
     borderCurve: "continuous",
     borderWidth: 1,
-    borderColor: props.invalid ? token("destructive") : token("input"),
+    borderColor: invalid() ? token("destructive") : token("input"),
     backgroundColor: props.disabled ? token("muted") : token("card"),
     color: token("foreground"),
     placeholderColor: token("muted-foreground"),
@@ -342,25 +344,30 @@ export function TextField(props: TextFieldProps) {
     <View style={{ gap: 4 }}>
       {props.label ? <Text style={{ ...typography.body, fontWeight: "500", color: token("foreground") }}>{props.label}</Text> : null}
       <BaseInput
-        value={value()}
+        value={displayed()}
         defaultValue={props.value === undefined ? props.defaultValue : undefined}
         placeholder={props.placeholder}
         masked={props.type === "password"}
         keyboardType={keyboardType}
         multiline={props.multiline}
+        submitBehavior={props.submitBehavior}
+        selectedRange={props.selectedRange}
+        onSelectionChange={props.onSelectionChange}
+        onCompositionChange={props.onCompositionChange}
+        pasteBehavior={props.pasteBehavior}
+        onPaste={props.onPaste}
         maxLength={props.maxLength}
         readonly={props.readOnly}
         disabled={props.disabled}
         testID={props.testID}
-        accessibilityLabel={props.label}
+        accessibilityLabel={props.accessibilityLabel ?? props.label}
         accessibilityHint={props.description}
-        accessibilityDescribedBy={props.errorMessage ? errorRef() : null}
-        accessibilityState={{ disabled: props.disabled, invalid: props.invalid }}
+        accessibilityDescribedBy={props.errorMessage ? errorRef() : props.accessibilityDescribedBy}
+        accessibilityState={{ disabled: props.disabled, invalid: invalid() }}
         onChange={({ value: next }) => {
-          if (props.value === undefined) draft.set(next);
-          props.onChange?.(next);
+          if (!props.disabled && !props.readOnly) change(next);
         }}
-        onSubmit={({ text }) => props.onSubmit?.(text)}
+        onSubmit={() => { if (!props.disabled && !props.readOnly) props.onSubmit?.(value()); }}
         style={style()}
         focusVisibleStyle={{ borderColor: token("ring"), outlineStyle: "solid", outlineWidth: 2, outlineColor: token("ring") }}
         disabledStyle={{ opacity: 0.5 }}
@@ -369,6 +376,12 @@ export function TextField(props: TextFieldProps) {
       {props.errorMessage ? <Text ref={errorRef.set} style={{ ...typography.caption, color: token("destructive") }}>{props.errorMessage}</Text> : null}
     </View>
   );
+}
+
+export interface TextAreaProps extends Omit<TextFieldProps, "type" | "multiline"> {}
+
+export function TextArea(props: TextAreaProps) {
+  return <TextField {...props} multiline rows={props.rows ?? 3} />;
 }
 
 export interface SelectOption<T extends string = string> {
@@ -620,131 +633,4 @@ export function NumberInput(props: NumberInputProps) {
   );
 }
 
-export interface OtpInputProps {
-  value?: string;
-  defaultValue?: string;
-  onChange?: (value: string) => void;
-  onComplete?: (value: string) => void;
-  length: number;
-  validationType?: "numeric" | "alphanumeric";
-  masked?: boolean;
-  disabled?: boolean;
-  invalid?: boolean;
-  errorMessage?: string;
-  accessibilityLabel?: string;
-  testID?: string;
-}
-
-export function OtpInput(props: OtpInputProps) {
-  const draft = signal(props.defaultValue ?? "");
-  const value = () => props.value ?? draft();
-
-  return (
-    <View style={{ gap: 4 }}>
-      <BaseOtpInput
-        length={props.length}
-        value={value()}
-        validationType={props.validationType}
-        masked={props.masked}
-        disabled={props.disabled}
-        accessibilityLabel={props.accessibilityLabel}
-        accessibilityState={{ disabled: props.disabled, invalid: props.invalid }}
-        testID={props.testID}
-        onChange={({ value: next }) => {
-          if (props.value === undefined) draft.set(next);
-          props.onChange?.(next);
-        }}
-        onComplete={({ value: next }) => props.onComplete?.(next)}
-        cellStyle={{
-          width: 36,
-          height: 36,
-          borderRadius: token("radius") as number,
-          borderWidth: 1,
-          borderColor: props.invalid ? token("destructive") : token("input"),
-          backgroundColor: token("card"),
-          color: token("foreground"),
-        }}
-      />
-      {props.errorMessage ? <Text style={{ ...typography.caption, color: token("destructive") }}>{props.errorMessage}</Text> : null}
-    </View>
-  );
-}
-
-export interface SliderProps {
-  value?: number | [number, number];
-  defaultValue?: number | [number, number];
-  onChange?: (value: number | [number, number]) => void;
-  onChangeEnd?: (value: number | [number, number]) => void;
-  min?: number;
-  max?: number;
-  step?: number;
-  orientation?: "horizontal" | "vertical";
-  disabled?: boolean;
-  invalid?: boolean;
-  accessibilityLabel?: string;
-  testID?: string;
-}
-
-export function Slider(props: SliderProps) {
-  const draft = signal<number | [number, number]>(props.defaultValue ?? (props.min ?? 0));
-  const value = () => props.value ?? draft();
-
-  return (
-    <BaseSlider
-      value={value()}
-      min={props.min}
-      max={props.max}
-      step={props.step}
-      axis={props.orientation ?? "horizontal"}
-      disabled={props.disabled}
-      accessibilityLabel={props.accessibilityLabel}
-      accessibilityState={{ disabled: props.disabled, invalid: props.invalid }}
-      testID={props.testID}
-      onChange={({ value: next }) => {
-        if (props.value === undefined) draft.set(next);
-        props.onChange?.(next);
-      }}
-      onChangeEnd={({ value: next }) => props.onChangeEnd?.(next)}
-      trackStyle={{ height: 24, justifyContent: "center" }}
-      indicatorStyle={{ height: 6, borderRadius: 3, backgroundColor: token("secondary") }}
-      rangeStyle={{ height: 6, borderRadius: 3, backgroundColor: token("primary") }}
-      thumbStyle={{
-        width: 16,
-        height: 16,
-        borderRadius: 8,
-        borderWidth: 2,
-        borderColor: token("primary"),
-        backgroundColor: token("card"),
-      }}
-    />
-  );
-}
-
-export interface ProgressProps {
-  value?: number;
-  indeterminate?: boolean;
-  label?: string;
-  status?: "idle" | "running" | "completed" | "failed";
-  testID?: string;
-}
-
-export function Progress(props: ProgressProps) {
-  const value = props.indeterminate ? undefined : props.value;
-  return (
-    <View style={{ gap: 4 }}>
-      <BaseProgress
-        value={value}
-        indeterminate={props.indeterminate}
-        accessibilityLabel={props.label}
-        testID={props.testID}
-        trackStyle={{ height: 8, borderRadius: 4, backgroundColor: token("secondary") }}
-        indicatorStyle={{
-          height: 8,
-          borderRadius: 4,
-          backgroundColor: props.status === "failed" ? token("destructive") : token("primary"),
-        }}
-      />
-      {props.label ? <Text style={{ ...typography.caption, color: token("muted-foreground") }}>{props.label}</Text> : null}
-    </View>
-  );
-}
+export { OtpInput, Slider, Progress, type OtpInputProps, type SliderProps, type ProgressProps } from "./inputs";

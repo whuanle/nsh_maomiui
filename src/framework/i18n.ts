@@ -38,8 +38,10 @@ export interface I18nOptions {
 
 // Only framework actions have defaults. Business vocabulary belongs to the consumer.
 const actions = {
-  zh: { "common.loading": "加载中…", "common.confirm": "确认", "common.cancel": "取消" },
-  en: { "common.loading": "Loading…", "common.confirm": "Confirm", "common.cancel": "Cancel" },
+  zh: { "common.loading": "加载中…", "common.confirm": "确认", "common.cancel": "取消",
+    "date.choose": "选择日期", "date.clear": "清空日期", "date.previous": "上一页", "date.next": "下一页" },
+  en: { "common.loading": "Loading…", "common.confirm": "Confirm", "common.cancel": "Cancel",
+    "date.choose": "Choose a date", "date.clear": "Clear date", "date.previous": "Previous", "date.next": "Next" },
 };
 
 export function createI18n(options: I18nOptions): I18n {
