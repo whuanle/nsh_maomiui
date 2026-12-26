@@ -41,6 +41,7 @@ import {
   Tree as BaseTree,
   type ColumnVisibility,
   type DataTableColumn,
+  type DataTableRef,
   type DataTableSelection,
   type OpenChangeReason,
   type SheetDetent,
@@ -702,6 +703,7 @@ export function Table(props: TableProps) {
 }
 
 export interface DataTableProps<T = unknown> {
+  tableRef?: (table: DataTableRef) => void;
   columns: readonly DataTableColumn[];
   rows: readonly T[];
   rowCount?: number;
@@ -728,6 +730,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const selection = () => props.selection === undefined ? draftSelection() : props.selection;
   return (
     <BaseDataTable<T>
+      ref={(table) => props.tableRef?.(table)}
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel}
       style={props.style ?? { flex: 1 }}
