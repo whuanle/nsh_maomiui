@@ -1,6 +1,7 @@
 import { cleanup, Image, mount, signal, Text, token, View } from "nsh";
 import { Button, typography } from "../src/framework";
-import { PlatformGate, Video, Window, type VideoRef } from "../src/framework/platform";
+import { PlatformGate, Window } from "../src/framework/platform";
+import { canMountVideo, Video, type VideoRef } from "../src/extensions/video";
 import clip from "./media/dawn.mp4";
 import still from "./media/dawn.png";
 
@@ -92,7 +93,7 @@ function Demo() {
     <View style={{ flex: 1, padding: 24, gap: 14, backgroundColor: token("background") }}>
       <View style={{ width: "100%", maxWidth: 760, gap: 14, alignSelf: "center" }}>
         <Text style={{ ...typography.heading, color: token("foreground"), fontWeight: "600" }}>山间日出</Text>
-        <PlatformGate feature="Video" enabled={enabled()} resourceKey={attempt()}
+        <PlatformGate feature={canMountVideo} enabled={enabled()} resourceKey={attempt()}
           render={fail => <Player invalid={invalid()} fail={fail} />}
           fallback={
             <View style={{ gap: 12 }}>

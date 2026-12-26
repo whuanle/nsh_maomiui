@@ -9,12 +9,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+$catalog = Import-PowerShellDataFile "$PSScriptRoot/extensions.psd1"
 $output = Join-Path $repo 'output/verification/package'
 New-Item -Path $output -ItemType Directory -Force | Out-Null
+$reportKinds = (@($catalog.Keys) + "legacy") -join "|"
 # Clear reports even if reading the manifest fails. Preserve other versions.
 Get-ChildItem -LiteralPath $output -File | Where-Object {
     $_.Name -match '^(summary\.json|nsh\.lock|(?:check|build)\.log|(?:headless|windows|web|macos|linux)\.(?:xml|log))$' -or
-        ($Extensions -and $_.Name -match '^(extensions\.json|(?:webview|terminal|legacy)(?:\.lock|-(?:headless|windows|web|macos|linux)\.xml))$')
+        ($Extensions -and $_.Name -match "^(extensions\.json|(?:$reportKinds)(?:\.lock|-(?:headless|windows|web|macos|linux)\.xml))$")
 } | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
 $manifest = Get-Content -LiteralPath "$repo/src/framework/nsh.json" -Raw | ConvertFrom-Json
 if ($manifest.version -notmatch '^\d+\.\d+\.\d+-preview\.\d+$') { throw 'Expected a local preview version' }
@@ -23,7 +25,7 @@ if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
 if ($Extensions) {
     $legacy = $manifest.version.Replace('-preview.', '-legacy.')
     $archives = @("maomi-ui-$legacy.zip")
-    foreach ($kind in 'webview','terminal') {
+    foreach ($kind in $catalog.Keys) {
         $version = (Get-Content -Raw "$repo/src/extensions/$kind/nsh.json" | ConvertFrom-Json).version
         if ($version -notmatch '^\d+\.\d+\.\d+-preview\.\d+$') { throw "Invalid $kind preview version" }
         $archives += "maomi-ui-$kind-$version.zip"
@@ -42,7 +44,7 @@ try {
         'nsh.json', 'index.ts', 'context.ts', 'theme.ts', 'i18n.ts', 'field-feedback.tsx',
         'primitives.tsx', 'controls.tsx', 'inputs.tsx', 'dates.tsx', 'forms.tsx', 'filters.tsx',
         'composites.tsx', 'layout.tsx', 'interaction.tsx', 'command.tsx', 'media.tsx',
-        'platform.tsx', 'window-adapter.tsx', 'editing.tsx', 'plot.tsx', 'experimental.ts'
+        'platform.tsx', 'window-adapter.tsx', 'experimental.ts'
     )
     foreach ($file in $files) {
         Copy-Item -LiteralPath "$repo/src/framework/$file" -Destination $package
@@ -76,7 +78,7 @@ try {
         nsh build --release 2>&1 | Tee-Object -FilePath "$output/build.log"
         if ($LASTEXITCODE) { throw 'Standalone consumer Release build failed' }
         $bundle = Get-Content -Raw -LiteralPath '.nsh/out/bundle.js'
-        if ($bundle -cmatch 'WebView|\bwebview\b|Terminal|maomi-ui-(webview|terminal)') {
+        if ($catalog.Keys.Where({ $bundle -cmatch $catalog[$_].link }).Count) {
             throw 'Default consumer unexpectedly links an optional extension'
         }
 

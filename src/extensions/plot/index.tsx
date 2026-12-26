@@ -1,7 +1,6 @@
 import { computed, split, Text, View } from "nsh";
 import { Plot as BasePlot, type PlotProps as BasePlotProps } from "nsh/base/plot";
-import { useI18n } from "./i18n";
-import { typography, useTheme } from "./theme";
+import { typography, useI18n, useTheme } from "maomi-ui";
 
 export {
   Arc, Area, Bar, Cell, Dot, Grid, Line, Pie, PlotAppearScope, PlotAxis, PlotLabel,

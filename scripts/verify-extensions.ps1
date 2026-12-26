@@ -9,45 +9,63 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $core = Get-Content -Raw "$Work/stage/maomi-ui/nsh.json" | ConvertFrom-Json
-$reports = foreach ($kind in 'webview','terminal','legacy') {
+$catalog = Import-PowerShellDataFile "$PSScriptRoot/extensions.psd1"
+$kinds = @($catalog.Keys | Sort-Object)
+$entries = @{}
+foreach ($kind in $kinds) {
+    $name = "maomi-ui-$kind"
+    $info = Get-Content -Raw "$repo/src/extensions/$kind/nsh.json" | ConvertFrom-Json
+    $entry = $info.exports.$name
+    if ($info.name -ne $name -or $entry -cnotmatch '^index\.tsx?$' -or
+        @($info.exports.PSObject.Properties).Count -ne 1) { throw "Unexpected entry for $kind" }
+    if ($kind -eq 'plot') {
+        if ($info.dependencies.'maomi-ui' -ne "=$($core.version)") { throw 'Plot must use the matching UI context' }
+    } elseif ($info.dependencies) { throw "Unexpected dependencies for $kind" }
+    $entries[$kind] = $entry
+}
+
+$reports = foreach ($kind in $kinds + 'legacy') {
     $root = "$Work/$kind"
     $stage = New-Item -ItemType Directory "$root/stage" -Force
     $app = New-Item -ItemType Directory "$root/project/app" -Force
     $manifest = Get-Content -Raw "$repo/examples/consumer/nsh.json" | ConvertFrom-Json -AsHashtable
     $dependencies = $manifest.dependencies
     if ($kind -eq 'legacy') {
-        # Only the migration build includes both adapters and the old string probes.
+        $included = $kinds
         $package = "$stage/maomi-ui"
         Copy-Item -Recurse -LiteralPath "$Work/stage/maomi-ui" -Destination $package
         Copy-Item -LiteralPath "$repo/scripts/legacy-platform.tsx" -Destination $package
-        foreach ($adapter in 'webview','terminal') {
-            Copy-Item -LiteralPath "$repo/src/extensions/$adapter/index.ts" -Destination "$package/$adapter.ts"
+        foreach ($adapter in $kinds) {
+            $extension = [IO.Path]::GetExtension($entries[$adapter])
+            Copy-Item -LiteralPath "$repo/src/extensions/$adapter/$($entries[$adapter])" -Destination "$package/$adapter$extension"
         }
-        $info = Get-Content -Raw "$package/nsh.json" | ConvertFrom-Json
+        'export * from "./editor";', 'export * from "./text-view";' | Set-Content "$package/editing.ts"
+        'export * from "./rich-editor";', 'export * from "./emoji";' | Add-Content "$package/experimental.ts"
+        $info = Get-Content -Raw "$package/nsh.json" | ConvertFrom-Json -AsHashtable
         $info.version = $core.version.Replace('-preview.', '-legacy.')
         $info.exports.'maomi-ui/platform' = 'legacy-platform.tsx'
+        $info.exports.'maomi-ui/editing' = 'editing.ts'
+        $info.exports.'maomi-ui/plot' = 'plot.tsx'
         $info | ConvertTo-Json -Depth 5 | Set-Content "$package/nsh.json"
         $dependencies.'maomi-ui'.version = "=$($info.version)"
     } else {
+        $included = @($kind)
         $name = "maomi-ui-$kind"
         $package = New-Item -ItemType Directory "$stage/$name"
-        foreach ($file in 'nsh.json','index.ts') {
+        foreach ($file in 'nsh.json',$entries[$kind]) {
             Copy-Item -LiteralPath "$repo/src/extensions/$kind/$file" -Destination $package
         }
         $info = Get-Content -Raw "$package/nsh.json" | ConvertFrom-Json
-        if ($info.name -ne $name -or $info.dependencies) { throw "Unexpected dependencies or name in $kind" }
         $dependencies[$name] = @{ version = "=$($info.version)"; path = "../$name" }
         Copy-Item -Recurse -LiteralPath "$Work/stage/maomi-ui" -Destination "$root/project/maomi-ui"
     }
-    $manifest.features = @(
-        if ($kind -ne 'terminal') { 'webview' }
-        if ($kind -ne 'webview') { 'term' }
-    )
+    $manifest.features = @($included | ForEach-Object { $catalog[$_].features })
     $zip = "$root/$($info.name)-$($info.version).zip"
     [IO.Compression.ZipFile]::CreateFromDirectory($stage.FullName, $zip)
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, "$root/project")
     $manifest | ConvertTo-Json -Depth 5 | Set-Content "$app/nsh.json"
     Copy-Item -LiteralPath "$repo/examples/extensions/$kind.tsx" -Destination "$app/App.tsx"
+    if ($kind -eq 'video') { Copy-Item -LiteralPath "$repo/cases/media/dawn.mp4" -Destination $app }
     Copy-Item -LiteralPath "$repo/examples/consumer/tsconfig.json","$repo/theme.json" -Destination $app
     Push-Location $app
     try {
@@ -58,17 +76,23 @@ $reports = foreach ($kind in 'webview','terminal','legacy') {
         nsh build --release | Out-Host
         if ($LASTEXITCODE) { throw "$kind consumer build failed" }
         $bundle = Get-Content -Raw '.nsh/out/bundle.js'
-        if (($bundle -cmatch 'WebView|\bwebview\b') -ne ($kind -ne 'terminal') -or
-            ($bundle -cmatch 'Terminal') -ne ($kind -ne 'webview')) { throw "Wrong linked controls in $kind" }
+        foreach ($adapter in $kinds) {
+            if (($bundle -cmatch $catalog[$adapter].link) -ne ($adapter -in $included)) {
+                throw "Unexpected linkage for $adapter in $kind"
+            }
+        }
         foreach ($target in $Targets) {
-            # Headless mounts the view but does not load the document.
-            $preview = if ($target -eq 'headless') { 'id:page' } else { 'Preview loaded' }
+            $checks = if ($kind -eq 'legacy') { 'webview','terminal' } else { $kind }
+            $selectors = foreach ($key in $checks) {
+                $spec = $catalog[$key]
+                if ($spec[$target]) { $spec[$target] } else { $spec.check }
+            }
+            $expected = ConvertTo-Json -InputObject @($selectors) -Compress
             @"
 import { open, test } from "nsh/test";
 test("$kind mounts the requested adapters on $target", async () => {
   const app = await open("./App.tsx", { platform: "windows", width: 680, height: 480 });
-  if (["webview", "legacy"].includes("$kind")) await app.waitFor("$preview");
-  if (["terminal", "legacy"].includes("$kind")) await app.waitFor("id:log");
+  for (const selector of $expected) await app.waitFor(selector);
 });
 "@ | Set-Content 'consumer.test.tsx'
             $report = "$OutputDirectory/$kind-$target.xml"
@@ -87,7 +111,7 @@ test("$kind mounts the requested adapters on $target", async () => {
         Pop-Location
     }
 }
-foreach ($kind in 'webview','terminal','legacy') {
+foreach ($kind in $kinds + 'legacy') {
     Copy-Item -Path "$Work/$kind/*.zip" -Destination $OutputDirectory -Force
 }
 $reports | ConvertTo-Json -Depth 4 | Set-Content "$OutputDirectory/extensions.json"

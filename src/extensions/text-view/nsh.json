@@ -1,0 +1,8 @@
+{
+  "name": "maomi-ui-text-view",
+  "version": "0.1.0-preview.1",
+  "nsh": ">=0.8.1",
+  "exports": {
+    "maomi-ui-text-view": "index.tsx"
+  }
+}

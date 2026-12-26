@@ -1,6 +1,6 @@
 import { cleanup, mount, signal, Text, token, View } from "nsh";
 import { Button, Toggle, typography } from "../src/framework";
-import { createRichEditor, RichEditor, StarterKit, type RichNodeJSON } from "../src/framework/experimental";
+import { createRichEditor, RichEditor, StarterKit, type RichNodeJSON } from "../src/extensions/rich-editor";
 import { Window } from "../src/framework/platform";
 
 function Note() {

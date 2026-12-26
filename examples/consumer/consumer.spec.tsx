@@ -1,20 +1,23 @@
 import { expect, open, test } from "nsh/test";
 import * as ui from "maomi-ui";
 import * as platform from "maomi-ui/platform";
-import { Editor } from "maomi-ui/editing";
-import { Plot } from "maomi-ui/plot";
-import { ColorPicker } from "maomi-ui/experimental";
+import * as experimental from "maomi-ui/experimental";
 
 const desktop = { platform: "windows", width: 820, height: 560 } as const;
 
 test("specialized exports are available only from their subpaths", () => {
-  for (const [name, component] of Object.entries({ WindowAdapter: platform.WindowAdapter, Editor, Plot, ColorPicker })) {
+  for (const [name, component] of Object.entries({ WindowAdapter: platform.WindowAdapter, ColorPicker: experimental.ColorPicker })) {
     expect(typeof component).toBe("function");
     expect(name in ui).toBe(false);
   }
-  for (const name of ["WebView", "Terminal", "canMountWebView", "canMountTerminal"]) {
+  for (const name of [
+    "WebView", "Terminal", "Video", "Shader", "ScreenEffect", "shadersAvailable",
+    "RichEditor", "createRichEditor", "EmojiPicker", "Editor", "DiffView", "TextView", "Plot",
+    "canMountWebView", "canMountTerminal", "canMountVideo", "canMountShader",
+  ]) {
     expect(name in ui).toBe(false);
     expect(name in platform).toBe(false);
+    expect(name in experimental).toBe(false);
   }
 });
 

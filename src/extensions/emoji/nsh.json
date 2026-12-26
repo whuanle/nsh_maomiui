@@ -1,0 +1,8 @@
+{
+  "name": "maomi-ui-emoji",
+  "version": "0.1.0-preview.1",
+  "nsh": ">=0.8.1",
+  "exports": {
+    "maomi-ui-emoji": "index.ts"
+  }
+}

@@ -1,15 +1,8 @@
-import { cleanup, effect, platform, resource, shadersAvailable, signal, type JSX } from "nsh";
+import { cleanup, effect, platform, resource, signal, type JSX } from "nsh";
 import { isAvailable, Tray, type TrayOptions } from "nsh/desktop";
 
-export {
-  Canvas, ScreenEffect, ScreenTransition, Shader, ShaderEffect, ShaderTransition,
-  shadersAvailable, Video,
-} from "nsh";
-export type {
-  CanvasProps, CanvasRenderingContext2D, CanvasSize, ShaderProps, ShaderEffectProps,
-  ShaderTransitionProps, ScreenEffectProps, ScreenTransitionProps,
-  VideoProps, VideoRef,
-} from "nsh";
+export { Canvas } from "nsh";
+export type { CanvasProps, CanvasRenderingContext2D, CanvasSize } from "nsh";
 export { WindowAdapter, type WindowAdapterProps, type WindowCloseReason } from "./window-adapter";
 export { Menu, Tray, Window, currentWindow, titleBar, windowState } from "nsh/desktop";
 export type {
@@ -22,7 +15,7 @@ export type {
 } from "nsh/base";
 
 export type PlatformFeature = "Window" | "TitleBar" | "MenuBar" | "Tray"
-  | "Video" | "Canvas" | "Shader" | "Scrollbar" | "NavStack";
+  | "Canvas" | "Scrollbar" | "NavStack";
 export type PlatformProbe = () => boolean | Promise<boolean>;
 
 /** Preflight only. Custom probes check their own platform requirements.
@@ -46,9 +39,6 @@ export function canMount(feature: PlatformFeature | PlatformProbe): boolean | Pr
       return isAvailable;
     case "MenuBar":
       return isAvailable && (platform.os === "windows" || platform.os === "linux");
-    case "Shader":
-      return shadersAvailable();
-    case "Video":
     case "Canvas":
     case "Scrollbar":
     case "NavStack":

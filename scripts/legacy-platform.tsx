@@ -4,6 +4,8 @@ import {
   type PlatformGateProps as GateProps, type PlatformProbe,
 } from "./platform";
 import { canMountTerminal } from "./terminal";
+import { canMountVideo } from "./video";
+import { canMountShader } from "./shader";
 import { canMountWebView } from "./webview";
 
 export * from "./platform";
@@ -12,7 +14,10 @@ export { Terminal, type TerminalProps, type TerminalRef } from "./terminal";
 /** @deprecated Import from maomi-ui-webview. */
 export { WebView, type WebViewProps, type WebViewRef } from "./webview";
 
-export type PlatformFeature = Builtin | "WebView" | "Terminal";
+export * from "./video";
+export * from "./shader";
+
+export type PlatformFeature = Builtin | "WebView" | "Terminal" | "Video" | "Shader";
 export interface PlatformGateProps extends Omit<GateProps, "feature"> {
   feature: PlatformFeature | PlatformProbe;
 }
@@ -20,6 +25,8 @@ export interface PlatformGateProps extends Omit<GateProps, "feature"> {
 function resolve(feature: PlatformGateProps["feature"]) {
   if (feature === "WebView") return canMountWebView;
   if (feature === "Terminal") return canMountTerminal;
+  if (feature === "Video") return canMountVideo;
+  if (feature === "Shader") return canMountShader;
   return feature;
 }
 

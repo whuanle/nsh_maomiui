@@ -32,6 +32,9 @@ test("Editor restores the parent value when a proposed edit is rejected", async 
   await app.type("id:veto", "x");
   await app.waitFor("text:/Proposal .*x/");
   expect(app.value("id:veto")).toBe("saved");
+  await app.type("id:veto", "y");
+  await app.waitFor("text:/Proposal .*y/");
+  expect(app.value("id:veto")).toBe("saved");
 });
 
 test("TextView updates Markdown and reports a local anchor without opening a URL", async () => {
@@ -112,7 +115,7 @@ test("PlatformGate probes without opening a page and disposes failed and disable
 });
 
 test("the default platform entry excludes optional views and their probes", () => {
-  for (const name of ["WebView", "Terminal", "canMountWebView", "canMountTerminal"]) {
+  for (const name of ["WebView", "Terminal", "Video", "Shader", "shadersAvailable", "canMountWebView", "canMountTerminal", "canMountVideo", "canMountShader"]) {
     expect(name in platformAdapters).toBe(false);
   }
 });

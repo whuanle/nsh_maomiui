@@ -1,6 +1,7 @@
 import { mount, platform, signal, Text, token, View } from "nsh";
 import { Button, Toggle, typography } from "../src/framework";
-import { canMount, Canvas, PlatformGate, Shader, Window } from "../src/framework/platform";
+import { Canvas, PlatformGate, Window } from "../src/framework/platform";
+import { canMountShader, Shader } from "../src/extensions/shader";
 
 const colors = ["#101f46", "#225bb0", "#17bfb6", "#ffda68", "#eb5139"];
 // Both renderers use a normalized 2:1 field, independent of the physical window.
@@ -44,7 +45,7 @@ function HeatMap() {
   const wide = signal(false);
   const canvasOnly = signal(false);
   // NSH 0.8.1's Web test host advertised Shader but rendered an empty surface.
-  const switchable = () => platform.os !== "web" && canMount("Shader");
+  const switchable = () => platform.os !== "web" && canMountShader();
   const center = () => right() ? 0.7 : 0.3;
   const radius = () => wide() ? 35 : 20;
   const summary = () => "主热源在" + (right() ? "右侧" : "左侧") + "，扩散半径 " + radius() + "%";
@@ -89,7 +90,7 @@ function HeatMap() {
         <Button testID="reset" label="重置热源" appearance="secondary" onPress={() => { right.set(false); wide.set(false); }} />
       </View>
       <View style={{ flex: 1, gap: 12, padding: 16, backgroundColor: token("card"), borderRadius: 12 }}>
-        <PlatformGate feature="Shader" enabled={switchable() && !canvasOnly()}
+        <PlatformGate feature={canMountShader} enabled={switchable() && !canvasOnly()}
           fallback={<PlatformGate feature="Canvas" render={() => <SampledMap />}
             fallback={<Text style={label}>{"图形不可用 · " + summary()}</Text>} />}
           render={() => (

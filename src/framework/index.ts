@@ -1,5 +1,5 @@
 // Preview API. Keep this list explicit so implementation helpers stay private.
-// Platform, editing, plot and experimental features have separate nshm entries.
+// Platform and experimental controls use subpaths. Specialized controls ship separately.
 export {
   ThemeContext, ThemeProvider, createThemeEnvironment, dataTableStyles, typography, useTheme,
 } from "./theme";

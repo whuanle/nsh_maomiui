@@ -1,9 +1,10 @@
 import { signal, Text, token, View } from "nsh";
 import { Button, Toggle, typography, useI18n, useTheme } from "../src/framework";
-import { DiffView, Editor, TextView, type DiffStats } from "../src/framework/editing";
+import { DiffView, Editor, type DiffStats } from "../src/extensions/editor";
+import { TextView } from "../src/extensions/text-view";
 import { ColorPicker, ColorSwatch } from "../src/framework/experimental";
 import { Canvas, PlatformGate } from "../src/framework/platform";
-import { Bar, Plot, PlotAxis } from "../src/framework/plot";
+import { Bar, Plot, PlotAxis } from "../src/extensions/plot";
 
 function exampleStyles() {
   const theme = useTheme();

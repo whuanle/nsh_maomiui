@@ -1,15 +1,12 @@
 import { effect, signal, split, token, untracked } from "nsh";
 import {
-  DiffView as BaseDiffView, Editor as BaseEditor, TextView as BaseTextView,
+  DiffView as BaseDiffView, Editor as BaseEditor,
   type DiffLineRange, type DiffStats, type DiffViewProps as BaseDiffViewProps, type DiffViewRef,
-  type EditorProps as BaseEditorProps, type EditorSelection, type TextViewDocument,
-  type TextViewProps as BaseTextViewProps,
+  type EditorProps as BaseEditorProps, type EditorSelection,
 } from "nsh/base";
-import { controlledDisplay } from "./field-feedback";
 
 export type {
-  DiffLayout, DiffLineRange, DiffStats, EditorCommand, EditorDiagnostic, EditorRef,
-  EditorSelection, TextViewDocument, TextViewLinkPressEvent, TextViewRef, TextViewSelectionEvent,
+  DiffLayout, DiffLineRange, DiffStats, EditorCommand, EditorDiagnostic, EditorRef, EditorSelection,
 } from "nsh/base";
 
 export interface EditorProps extends Omit<BaseEditorProps,
@@ -28,7 +25,7 @@ export function Editor(props: EditorProps) {
   const initial = untracked(() => options.value);
   let nativeText = initial;
   const replacement = signal<string | null>(null);
-  const display = controlledDisplay(replacement);
+  const echo = signal<string | null>(null);
   effect(() => {
     const next = options.value;
     if (next !== nativeText) {
@@ -38,7 +35,7 @@ export function Editor(props: EditorProps) {
   });
   const locked = () => options.readOnly || !options.onChange;
   return (
-    <BaseEditor {...native} defaultValue={initial} value={display.displayed()} readOnly={locked()}
+    <BaseEditor {...native} defaultValue={initial} value={echo() ?? replacement()} readOnly={locked()}
       focusVisibleStyle={native.focusVisibleStyle ?? { outlineStyle: "solid", outlineWidth: 2, outlineColor: token("ring") }}
       onChange={({ value }) => {
         nativeText = value;
@@ -48,22 +45,14 @@ export function Editor(props: EditorProps) {
         } else {
           nativeText = options.value;
           replacement.set(nativeText);
-          display.reconcile(value);
+          // NSH skips unchanged values. Echo the rejected edit before restoring
+          // the parent's value so repeated rejections also update the native view.
+          echo.set(value);
+          queueMicrotask(() => echo.set(null));
         }
       }}
       onSelectionChange={({ selections }) => options.onSelectionChange?.(selections)} />
   );
-}
-
-export type TextViewProps = Omit<BaseTextViewProps, "links" | "markdown" | "html" | "document"> & (
-  | { markdown: string; html?: never; document?: never }
-  | { html: string; markdown?: never; document?: never }
-  | { document: TextViewDocument; markdown?: never; html?: never }
-);
-
-/** Link presses are reported to the caller. The view never launches an external app. */
-export function TextView(props: TextViewProps) {
-  return <BaseTextView {...props} links="report" selectable={props.selectable ?? true} />;
 }
 
 export type ReadOnlyDiffRef = Omit<DiffViewRef, "acceptHunk" | "revertHunk">;

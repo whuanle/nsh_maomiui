@@ -1,7 +1,7 @@
 import { cleanup, mount, platform, signal, Text, View } from "nsh";
 import { canMountWebView } from "../src/extensions/webview";
 import { Button } from "../src/framework";
-import { Editor } from "../src/framework/editing";
+import { Editor } from "../src/extensions/editor";
 import { canMount, createNavStack, NavPage, NavStack, PlatformGate, Window } from "../src/framework/platform";
 
 function AdapterFixture() {

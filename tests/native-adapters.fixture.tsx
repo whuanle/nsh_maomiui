@@ -1,8 +1,10 @@
 import { cleanup, mount, signal, Text, View } from "nsh";
+import { EmojiPicker } from "../src/extensions/emoji";
+import { createRichEditor, RichEditor } from "../src/extensions/rich-editor";
 import { canMountTerminal, Terminal, type TerminalRef } from "../src/extensions/terminal";
 import { Button } from "../src/framework";
 import {
-  Carousel, CarouselContent, CarouselItem, CarouselNext, createRichEditor, DockArea, EmojiPicker, RichEditor,
+  Carousel, CarouselContent, CarouselItem, CarouselNext, DockArea,
 } from "../src/framework/experimental";
 import { PlatformGate, Window } from "../src/framework/platform";
 

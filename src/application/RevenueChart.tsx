@@ -1,5 +1,5 @@
 import { computed } from "nsh";
-import { Bar, Line, Plot, PlotAxis } from "../framework/plot";
+import { Bar, Line, Plot, PlotAxis } from "../extensions/plot";
 import { useI18n } from "../framework/i18n";
 import { typography, useTheme } from "../framework/theme";
 
