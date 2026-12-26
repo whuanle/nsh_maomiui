@@ -2,13 +2,14 @@
 
 适用 NSH 0.8.1（98b97b1）。从项目根目录运行 `nsh run cases/adapters-case.tsx`。也可以把 [EditingExample、PlotExample、PlatformExample、ExperimentalExample](../cases/adapter-views.tsx) 单独放进自己的页面。示例只读写内存，链接指向本页锚点。
 
-这四个入口独立于框架根入口。编辑和绘图提供框架约定，实验控件、平台控件保留宿主 API。下表最后一列是扩大支持范围前还要补的验证。macOS、Linux、移动设备、终端界面和自定义宿主未实测。裁剪版运行时要在构建时保留所导入的 `editor`、`rich-editor`、`term`、`plot` 等特性。运行时的降级组件无法挽救模块导入失败。
+[独立扩展](packaging.md#按需添加扩展)与核心包分开安装。编辑和绘图提供框架约定，实验控件、平台控件保留宿主 API。下表最后一列是扩大支持范围前还要补的验证。macOS、Linux、移动设备、终端界面和自定义宿主未实测。裁剪版运行时要在构建时保留所导入的 `editor`、`rich-editor`、`term`、`plot` 等特性。运行时的降级组件无法挽救模块导入失败。
 
 ## 文档和差异
 
 ```tsx
 import { signal, View } from "nsh";
-import { Editor, DiffView, TextView } from "./src/framework/editing";
+import { Editor, DiffView } from "maomi-ui-editor";
+import { TextView } from "maomi-ui-text-view";
 
 export function Review() {
   const draft = signal("待发货");
@@ -32,7 +33,7 @@ Windows 0.8.1 连续输入时，原样回传每个旧的 `onChange` 值可能覆
 
 ## 图表
 
-[RevenueChart](../src/application/RevenueChart.tsx) 从 [plot](../src/framework/plot.tsx) 导入 `Plot`、`PlotAxis`、`Bar` 和 `Line`。由调用方提供 `data` 和本地化的 `summary`，同时更新横轴格式化函数。两个周期的点数相同时也要更换函数，否则宿主可能复用旧标签。
+[RevenueChart](../src/application/RevenueChart.tsx) 从 [maomi-ui-plot](../src/extensions/plot/index.tsx) 导入 `Plot`、`PlotAxis`、`Bar` 和 `Line`。由调用方提供 `data` 和本地化的 `summary`，同时更新横轴格式化函数。两个周期的点数相同时也要更换函数，否则宿主可能复用旧标签。
 
 | 入口 | 行为、降级和生命周期 | 进一步验证 |
 | --- | --- | --- |
@@ -42,7 +43,7 @@ Windows 0.8.1 连续输入时，原样回传每个旧的 `onChange` 值可能覆
 
 ## 实验入口
 
-从 [experimental](../src/framework/experimental.ts) 按需导入。没有统一的弹出、持久化和自动播放策略。
+DockArea、Carousel、ColorPicker 由 [experimental](../src/framework/experimental.ts) 导出。富文本从 `maomi-ui-rich-editor` 导入，表情从 `maomi-ui-emoji` 导入。没有统一的弹出、持久化和自动播放策略。
 
 | 入口 | 行为、降级和生命周期 | 进一步验证 |
 | --- | --- | --- |
@@ -70,22 +71,23 @@ Windows 0.8.1 连续输入时，原样回传每个旧的 `onChange` 值可能覆
 
 ## 平台能力与资源
 
-从 [platform](../src/framework/platform.tsx) 导入原生组件及 `PlatformGate`。直接导入的控件遵循宿主契约，不会自动套用守卫。WebView 和 Terminal 从[独立扩展包](packaging.md#按需添加扩展)导入。预检时将扩展提供的函数传给 `PlatformGate`，例如 `feature={canMountWebView}`。也可单独调用 `await canMountWebView()` 或 `canMountTerminal()`。终端界面及名称和系统不匹配的自定义平台采取保守降级。预检只决定是否尝试挂载。宿主未提供媒体解码、可选模块或系统托盘的完整探测，构建配置或业务条件不满足时传 `enabled={false}`。
+从 [platform](../src/framework/platform.tsx) 导入原生组件及 `PlatformGate`。直接导入的控件遵循宿主契约，不会自动套用守卫。WebView、Terminal、Video 和 Shader 从[独立扩展包](packaging.md#按需添加扩展)导入。预检时将扩展提供的函数传给 `PlatformGate`，例如 `feature={canMountWebView}`。也可单独调用 `await canMountWebView()` 或 `canMountTerminal()`。终端界面及名称和系统不匹配的自定义平台采取保守降级。预检只决定是否尝试挂载。宿主未提供媒体解码、可选模块或系统托盘的完整探测，构建配置或业务条件不满足时传 `enabled={false}`。
 
 ```tsx
 import { Text } from "nsh";
-import { PlatformGate, Video } from "./src/framework/platform";
+import { PlatformGate } from "maomi-ui/platform";
+import { canMountVideo, Video } from "maomi-ui-video";
 
 export function LocalPreview(props: { src: string; mediaEnabled: boolean; title: string }) {
   return (
-    <PlatformGate feature="Video" enabled={props.mediaEnabled} resourceKey={props.src}
+    <PlatformGate feature={canMountVideo} enabled={props.mediaEnabled} resourceKey={props.src}
       fallback={<Text>{props.title}</Text>}
       render={(fail) => <Video src={props.src} paused controls onError={fail} style={{ height: 180 }} />} />
   );
 }
 ```
 
-只有通过检查才调用 `render`。检查中可用 `pending` 占位。调用 `fail()`、禁用或替换资源会卸载旧子树。用 `resourceKey` 区分文件、网址或重试次数，旧回调不会使新资源降级。业务订阅在 `render` 所属作用域中注册 `cleanup`。本次用模拟错误验证了清理、重试和旧回调，未播放视频或加载网页。
+只有通过检查才调用 `render`。检查中可用 `pending` 占位。调用 `fail()`、禁用或替换资源会卸载旧子树。用 `resourceKey` 区分文件、网址或重试次数，旧回调不会使新资源降级。业务订阅在 `render` 所属作用域中注册 `cleanup`。适配器测试用模拟错误验证清理、重试和旧回调。独立消费工程另行验证本地视频与离线网页。
 
 | 入口 | 平台条件、降级和生命周期 | 进一步验证 |
 | --- | --- | --- |
@@ -97,7 +99,7 @@ export function LocalPreview(props: { src: string; mediaEnabled: boolean; title:
 | maomi-ui-webview | 额外检查 `WebView.available()`，Windows 缺 WebView2 仍可能在挂载时失败。限制来源和导航，脚本与输入另查 `evaluateAvailable/inputAvailable`。失败显示摘要，离开时停止加载并解除消息订阅。 | 独立扩展与兼容包均在 Windows 和 Web 收到离线 HTML 的 onLoad，Headless 只验证挂载。授权拒绝、引擎缺失、导航和跨源消息待测。 |
 | Video | 图形宿主、运行时媒体模块和可用编解码器，显式控制 paused，错误退回海报或说明。离开时卸载，忽略过期回调。 | [本地视频](local-video.md)已测 Windows、Web 解码、暂停、跳转播放、结束重播、切源失败与恢复。声音、系统音频焦点和长期资源占用待测。 |
 | Canvas | 图形宿主按尺寸或读取的信号重绘。不要保留 draw 上下文。禁用时给出相同含义的文本，卸载时停掉外部动画。 | [双热源分布](graphics.md)已测 Windows 和 Web 的参数更新及缩放重绘。重绘性能和内存待测。 |
-| Shader、ShaderEffect、ShaderTransition、ScreenEffect、ScreenTransition | 用 `feature="Shader"` 读取响应式 `shadersAvailable()`。复用源代码并只更新 uniforms，减少动态效果时停用，回退到静态内容。 | Windows 已观察到 Shader 等值线。Web 预检通过但曾显示空白，示例固定使用 Canvas。未验证其他效果、设备丢失或硬件加速。 |
+| Shader、ShaderEffect、ShaderTransition、ScreenEffect、ScreenTransition | 用 `feature={canMountShader}` 读取响应式 `shadersAvailable()`。复用源代码并只更新 uniforms，减少动态效果时停用，回退到静态内容。 | Windows 已观察到 Shader 等值线。Web 预检通过但曾显示空白，示例固定使用 Canvas。未验证其他效果、设备丢失或硬件加速。 |
 | Scrollbar | 图形宿主通过 `scroll` 绑定目标 ref。自绘时关闭目标原生指示器，降级时恢复。不要跨页面保留失效 ref。 | 原生导出。拖拽、方向、长列表及键盘待测。 |
 | NavStack、NavPage | 图形宿主可用 `createNavStack` 管理路由。桌面和 Web 自行提供 header，移动端有系统导航。栈内页面保持挂载，隐藏时暂停订阅，移出后清理。可降级为单页切换。 | 已测 push、pop 和 onChange。系统返回、浏览器历史、恢复和移动端手势待测。 |
 

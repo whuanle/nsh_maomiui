@@ -4,9 +4,9 @@
 
 ## 在独立项目中试用
 
-用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.3.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。
+用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.4.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。
 
-WebView（Windows 使用 WebView2）和 Terminal 是[两个独立扩展包](docs/packaging.md#按需添加扩展)。普通桌面应用只需 `maomi-ui`。
+普通桌面应用只需 `maomi-ui`。编辑器、文档阅读、富文本、表情、图表、视频、Shader、WebView 和终端可从[九个扩展包](docs/packaging.md#按需添加扩展)中按需选择。打包时附加 `-Extensions` 可验证每个扩展的独立工程和旧版兼容工程。
 
 [安装和迁移](docs/packaging.md) · [示例源码](examples/consumer/App.tsx) · [变更记录](CHANGELOG.md)
 

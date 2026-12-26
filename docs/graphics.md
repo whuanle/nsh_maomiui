@@ -12,6 +12,8 @@ nsh run cases/graphics-case.tsx --target windows
 
 ## 绘制与降级
 
+Canvas 和 PlatformGate 从 `maomi-ui/platform` 导入。仅绘制 Canvas 时无需着色器包。启用着色器时从 `maomi-ui-shader` 导入 Shader 与 canMountShader，向守卫传入 `feature={canMountShader}`。
+
 图中强度是两个高斯峰的和，上限为 100%，次峰的权重为 0.66。图例从深蓝到红色，每隔 25% 设置一个色标。坐标按 2∶1 的模拟区域归一化，再铺满可用空间，窗口宽高比会影响峰的形状。数据用于演示相对强度，不代表实测温度。
 
 - Shader 使用固定 WGSL 源码，更新 `uniforms.center` 和 `uniforms.radius`，在 10% 至 90% 之间每隔 10% 画一条等值线。时钟保持暂停。

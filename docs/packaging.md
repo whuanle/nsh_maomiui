@@ -1,6 +1,6 @@
 # Maomi UI 本地开发预览
 
-`maomi-ui` 的 `0.1.0-preview.3` 是 NSH 本地源码包。实测工具为 Windows 版 NSH 0.8.1（98b97b1）和 PowerShell 7。包内没有工作台、业务仓库、构建缓存或二进制运行时。各入口仍在预览期，尚未对外发布或签名。
+`maomi-ui` 的 `0.1.0-preview.4` 是 NSH 本地源码包。实测工具为 Windows 版 NSH 0.8.1（98b97b1）和 PowerShell 7。包内没有工作台、业务仓库、构建缓存或二进制运行时。各入口仍在预览期，尚未对外发布或签名。
 
 ## 生成并运行
 
@@ -9,7 +9,7 @@
 ```powershell
 ./scripts/verify-package.ps1 -Targets headless,windows,web
 $starter = Join-Path ([IO.Path]::GetTempPath()) ("maomi-starter-" + [guid]::NewGuid())
-Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.3.zip -DestinationPath $starter
+Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.4.zip -DestinationPath $starter
 Set-Location "$starter/consumer"
 nsh check
 nsh build --release
@@ -27,7 +27,7 @@ nsh run
 {
   "theme": "theme.json",
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.3", "path": "../maomi-ui" }
+    "maomi-ui": { "version": "=0.1.0-preview.4", "path": "../maomi-ui" }
   }
 }
 ```
@@ -51,12 +51,21 @@ mount(() => {
 
 ## 按需添加扩展
 
-普通窗口、表单和表格只依赖 `maomi-ui`。从仓库根目录运行 `./scripts/verify-package.ps1 -Extensions` 可另外生成以下 ZIP。把需要的包解压到与 `maomi-ui` 并列的目录。两个扩展各自只引用 NSH，互不依赖。带上 `-Targets headless,windows,web` 可分别检查独立工程与兼容工程。Windows 需要可用的 WebView2 运行时，Windows 与 Web 都要求收到离线页面的加载成功事件，Headless 只检查控件挂载。
+窗口、表单、列表和表格只需 `maomi-ui`。默认包提供根入口、`maomi-ui/platform` 和 `maomi-ui/experimental`。工作台展示多种专业组件，其依赖范围大于默认消费模板。
 
-| 场景 | ZIP 文件 | 导入和预检 | 原生宿主特性 |
+在仓库根目录运行 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`，从 `output/verification/package` 选择需要的 ZIP。下表中的扩展版本均为 `0.1.0-preview.1`，文件名为包名加版本，例如 `maomi-ui-editor-0.1.0-preview.1.zip`。解压后各包与核心目录并列。扩展之间没有相互依赖。图表通过核心包共享主题和语言上下文，请将核心版本锁定为 `=0.1.0-preview.4`。其余八个扩展只引用 NSH。
+
+| 场景 | 包名 | 主要导出 | NSH 宿主特性 |
 | --- | --- | --- | --- |
-| 嵌入网页，Windows 使用 WebView2 | `maomi-ui-webview-0.1.0-preview.1.zip` | `import { WebView, canMountWebView } from "maomi-ui-webview"` | `webview` |
-| 显示终端缓冲区 | `maomi-ui-terminal-0.1.0-preview.1.zip` | `import { Terminal, canMountTerminal } from "maomi-ui-terminal"` | `term` |
+| 编辑代码与比较文件 | `maomi-ui-editor` | Editor、DiffView | `editor` |
+| 阅读 Markdown、HTML 或结构化文档 | `maomi-ui-text-view` | TextView | 高亮与公式按内容使用 `highlight`、`math` |
+| 富文本便笺 | `maomi-ui-rich-editor` | RichEditor、createRichEditor、StarterKit、TableKit | `rich-editor` |
+| 表情选择 | `maomi-ui-emoji` | EmojiPicker | `emoji-picker` |
+| 统计图表 | `maomi-ui-plot` | Plot、PlotAxis、Bar、Line 等 | `plot` |
+| 视频播放 | `maomi-ui-video` | Video、canMountVideo | Windows 使用 `media` |
+| 着色器和屏幕特效 | `maomi-ui-shader` | Shader、ShaderEffect、ScreenEffect、canMountShader 等 | `shader` |
+| 嵌入网页 | `maomi-ui-webview` | WebView、canMountWebView | `webview`，Windows 需要 WebView2 |
+| 终端缓冲区 | `maomi-ui-terminal` | Terminal、canMountTerminal | `term` |
 
 例如只用终端时，在应用的 `nsh.json` 中合并以下内容。保留已有特性和依赖。
 
@@ -64,7 +73,7 @@ mount(() => {
 {
   "features": ["term"],
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.3", "path": "../maomi-ui" },
+    "maomi-ui": { "version": "=0.1.0-preview.4", "path": "../maomi-ui" },
     "maomi-ui-terminal": { "version": "=0.1.0-preview.1", "path": "../maomi-ui-terminal" }
   }
 }
@@ -84,19 +93,28 @@ export function LocalLog() {
 
 这个示例只写本地缓冲区，不启动 Shell。只用 WebView 时，将清单中两处 `maomi-ui-terminal` 改为 `maomi-ui-webview`，将 `term` 改为 `webview`。用 `feature={canMountWebView}` 处理异步预检，挂载后仍要通过 `onError={fail}` 处理缺少引擎等错误。只授予应用需要的网页访问范围。离线示例关闭 JavaScript，禁止 HTTP 和 HTTPS 导航。
 
-这两个特性由 NSH 宿主提供。预编译宿主可能已包含全部特性，源码拆包不保证原生可执行文件缩小。裁剪宿主时须保留实际使用的特性，缺少 `term` 可能在导入时就失败。源码仓库的示例位于 `examples/extensions/webview.tsx` 和 `examples/extensions/terminal.tsx`。
+NSH 的预编译宿主可能包含全部特性，拆分源码不保证可执行文件缩小。使用裁剪宿主时保留实际导入的特性，缺少 `term` 等模块可能在导入时就失败。各扩展的最小应用见仓库的 `examples/extensions/<短名>.tsx`。运行视频示例时，将 `cases/media/dawn.mp4` 放到入口文件旁。
 
-### 从 preview.2 迁移
+### 从 preview.2 或 preview.3 迁移
 
-旧版从 `maomi-ui/platform` 导入的两组控件、Props 和 Ref 分别移到上表的独立包。其他窗口 API 保持原路径。将 `feature="Terminal"` 改为 `feature={canMountTerminal}`，将 `feature="WebView"` 改为 `feature={canMountWebView}`。直接预检改用 `canMountTerminal()` 或 `await canMountWebView()`。向守卫传函数，使禁用时可以跳过探测。
+按上表把控件与对应类型一同导入新包。同时使用草稿编辑、差异对比与文档阅读时可这样导入。只读文档项目保留最后一条导入即可。
 
-暂时保留旧代码时，可使用同一次构建的 `maomi-ui-0.1.0-legacy.3.zip`，在新目录解压，依赖指向其中的 `maomi-ui` 并锁定 `=0.1.0-legacy.3`。该版本内置两个扩展并支持旧字符串预检，和普通版二选一。兼容入口计划保留到 0.2.x 结束。仅普通版随附消费模板。
+```tsx
+import { Editor, DiffView, type DiffStats } from "maomi-ui-editor";
+import { TextView } from "maomi-ui-text-view";
+```
+
+原 `maomi-ui/plot` 改为 `maomi-ui-plot`。原 `maomi-ui/experimental` 保留 DockArea、Carousel 和 ColorPicker 系列。RichEditor 和 EmojiPicker 移到各自的包。平台入口保留窗口、托盘、菜单、导航、滚动条与 Canvas。
+
+原 `feature="Video"` 迁移为 `feature={canMountVideo}`。Shader、WebView、Terminal 也按上表传入探测函数，禁用时可跳过探测。单独判断时调用 `canMountShader()` 或 `await canMountWebView()`。预检通过仍需要处理视频和网页的运行时错误。
+
+旧代码可改用 `maomi-ui-0.1.0-legacy.4.zip`。在新目录解压，依赖指向其中的 `maomi-ui` 并锁定 `=0.1.0-legacy.4`。兼容版包含九个扩展，并恢复原四个子入口与字符串预检。兼容版和普通版二选一，避免同名包覆盖。兼容入口计划保留到 0.2.x 结束。仅普通版随附消费模板。
 
 ## 用模板验证两页流程
 
 1. 进入设置，直接保存会提示填写经办人。输入 Lin，启用紧凑布局并保存。中号按钮高度从 32 降至 28，订单页也显示 Lin。
 2. 在订单中输入 `102`，选中 PO-102 并点发货。核对经办人和客户，按 Escape 取消。再次发货并确认，状态变为已发货。切回设置再返回，仍可看到更新后的订单。搜索也支持客户名，例如 `松涛 STUDIO`。
-3. 在消费者目录运行 `nsh test --target windows` 或 `nsh test --target web`。五个测试覆盖四个子入口的隔离、最小窗口、初始焦点、表单校验与密度、筛选和取消及确认发货。
+3. 在消费者目录运行 `nsh test --target windows` 或 `nsh test --target web`。五个测试覆盖核心与扩展的隔离、最小窗口、初始焦点、表单校验与密度、筛选和取消及确认发货。
 
 设置页用 `<TextField autoFocus ... />` 请求初始焦点。打开模板后直接按 Enter，空的经办人栏应显示“请填写经办人”。独立桌面子窗还需要主动激活窗口，部分宿主需要先按一次 Tab 进入首个字段。
 
@@ -116,9 +134,9 @@ export function LocalLog() {
 | --- | --- | --- |
 | `../src/framework` 下的表单、表格、导航、反馈、主题和语言 | `maomi-ui` | 显式列出的组件、类型和辅助函数，完整清单在包内 `index.ts` |
 | 原根入口的 `WindowAdapter`、`WindowAdapterProps`、`WindowCloseReason`，以及 `../src/framework/platform` | `maomi-ui/platform` | Window、Tray、Canvas 等宿主能力需按平台检查，预检成功仍可能缺少编解码器或系统服务 |
-| `../src/framework/editing` | `maomi-ui/editing` | Editor、TextView、DiffView，依赖宿主编辑能力 |
-| `../src/framework/plot` | `maomi-ui/plot` | Plot 需提供文字摘要，其余图元按宿主能力使用 |
-| `../src/framework/experimental` | `maomi-ui/experimental` | RichEditor、DockArea、Carousel、ColorPicker、EmojiPicker，契约可能变化 |
+| `../src/framework/editing` | `maomi-ui-editor`、`maomi-ui-text-view` | 按编辑、阅读分别安装 |
+| `../src/framework/plot` | `maomi-ui-plot` | Plot 需提供文字摘要，其余图元按宿主能力使用 |
+| `../src/framework/experimental` | `maomi-ui/experimental` | DockArea、Carousel、ColorPicker 系列，契约可能变化 |
 
 例如将原先同一条语句里的 Button 与 WindowAdapter 拆开导入。不要把业务页面、Store、示例或包内相对路径当作公开接口。
 

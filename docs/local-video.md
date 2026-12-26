@@ -7,7 +7,7 @@
 3. 播放时选“测试无效片源”，案例会尝试把 PNG 当作视频解码。预期显示“视频无法播放”和静帧。Windows 日志会包含该片源的格式错误。按“重新加载原片”以新的暂停状态挂载。
 4. “仅看静帧”卸载播放器。重新启用时保留片源选择，若上次选择了无效片源，按“重新加载原片”恢复。
 
-[示例代码](../cases/video-case.tsx)将一次播放的状态放在 Player 内部。每次选片或重试都更新 PlatformGate 的 `resourceKey`。旧视图的回调在卸载后失效，不能修改新播放器。重用到自己的项目时，把 MP4 和 PNG 放入应用目录，从 `maomi-ui/platform` 导入 Video 和 PlatformGate。视频文件导入结果是 URL，图片用于 `poster` 时取 `.url`。
+[示例代码](../cases/video-case.tsx)将一次播放的状态放在 Player 内部。每次选片或重试都更新 PlatformGate 的 `resourceKey`。旧视图的回调在卸载后失效，不能修改新播放器。重用到自己的项目时，把 MP4 和 PNG 放入应用目录，从 `maomi-ui-video` 导入 Video、VideoRef 和 canMountVideo，从 `maomi-ui/platform` 导入 PlatformGate，使用 `feature={canMountVideo}`。视频文件导入结果是 URL，图片用于 `poster` 时取 `.url`。
 
 ## 验证
 

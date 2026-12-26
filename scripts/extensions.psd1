@@ -6,7 +6,7 @@
     'emoji'       = @{ features = @('emoji-picker'); link = '\bEmojiPicker\b';       check = @('Recent 🐱') }
     'plot'        = @{ features = @('plot');         link = 'nsh/base/plot';         check = @('id:chart') }
     'video'       = @{ features = @('media');        link = '\b(Video|video)\b';     check = @('Clip loaded'); headless = @('id:clip') }
-    'shader'      = @{ features = @('shader');       link = '\b(Shader|shader|shadersAvailable)\b'; check = @('id:shader') }
+    'shader'      = @{ features = @('shader');       link = '\b(Shader|shader|shadersAvailable)\b'; check = @('label:Blue to green gradient'); web = @('id:gradient-canvas'); headless = @('id:shader') }
     'webview'     = @{ features = @('webview');      link = '\b(WebView|webview)\b'; check = @('Preview loaded'); headless = @('id:page') }
     'terminal'    = @{ features = @('term');         link = '\bTerminal\b';          check = @('id:log') }
 }

@@ -2,7 +2,17 @@
 
 当前状态为本地开发预览。应用清单中的 `1.0.0` 和早期候选说明的 `1.0.0-rc.1` 均不表示组件库已发布。没有执行外部发布或签名。
 
-组件库版本为 `maomi-ui 0.1.0-preview.3`。导入路径、主题及迁移步骤见[接入文档](packaging.md)，行为变化见[变更记录](../CHANGELOG.md)。本轮运行环境为 Windows 11 10.0.26300 x64、i5-13600KF、约 63.8 GiB RAM、RTX 4060 Ti、2560 × 1440 @ 60 Hz、96 DPI、系统配置缩放 100%，NSH 0.8.1 (98b97b1)。
+组件库版本为 `maomi-ui 0.1.0-preview.4`。导入路径、主题及迁移步骤见[接入文档](packaging.md)，行为变化见[变更记录](../CHANGELOG.md)。本轮运行环境为 Windows 11 10.0.26300 x64、i5-13600KF、约 63.8 GiB RAM、RTX 4060 Ti、2560 × 1440 @ 60 Hz、96 DPI、系统配置缩放 100%，NSH 0.8.1 (98b97b1)。
+
+本次用 `-Extensions` 额外验证九个单装工程和一个兼容工程。核对 `extensions.json` 中的 ZIP、依赖锁与目标平台，查看各工程独立的 JUnit 结果。Windows 与 Web 验证事件回报，Headless 只检查视频和网页控件的挂载。Web 的 Shader 示例验证 Canvas 回退。兼容工程挂载 WebView 和 Terminal，其他七项验证旧导入或预检。
+
+### preview.4 验收
+
+`114fc15` 的 Headless 与 Web 各 133/133。Windows 首轮 130/133，原生和框架表格往返滚动、预览标签拆分与合并超过单项 30 秒。用 `dac4c1f` 对照时，放宽单项时限后，原生表格用时 33.1 秒，标签拖动用时 32.4 秒。`dc85f55` 只把这三个场景的上限调整为 75 秒，测试距离和断言未变。重跑这两个测试文件，三端各 4/4，无跳过。Windows 全量及复测按文件和用例名合计覆盖 133 项，未在调整后重跑整套 Windows 测试。
+
+本地报告保存在 `output/verification/preview4`。默认应用及扩展归档使用独立目录验证。九个包一同引入时，另用自定义 `plot.empty` 文案核实图表与应用使用同一个语言上下文。此项为本地补充验证。未验证托管 CI、原生运行时裁剪后的文件大小或硬件加速。
+
+### 历史回归
 
 preview.3 拆包后在独立副本完成 Headless 全量 133/133，Windows 和 Web 复测适配器各 13/13。三端各通过 WebView 单装、Terminal 单装、旧入口兼容三个独立工程的测试。Windows 和 Web 要求离线网页触发 onLoad，Headless 仅验挂载。用 `extensions.json` 核对扩展依赖和归档哈希。下表是拆包前的历史记录。
 
@@ -17,7 +27,9 @@ preview.3 拆包后在独立副本完成 Headless 全量 133/133，Windows 和 W
 
 Windows 和 Web 的[视频画面检查](local-video.md)分别耗时 3194 毫秒和 3116 毫秒从中点播放至结束。海报与末帧各命中九个预期色点，暂停后两次采样的 741 个点均无变化。[托盘探针](tray.md)确认 Windows Shell 图标注册变化。系统图标和菜单点击仍需人工验证。
 
-preview.3 默认消费项目从 ZIP 解压后通过类型检查、Release 构建，Headless、Windows、Web 各通过 5/5，均无跳过。用下列命令重建并验证。成功后在 `output/verification/package/` 中核对 `maomi-ui-0.1.0-preview.3.zip` 和 `summary.json` 中的 SHA-256。该目录还保存独立项目的依赖锁文件与各端 JUnit 报告。
+### 当前组件包
+
+preview.4 默认消费项目从 ZIP 解压后通过类型检查、Release 构建，Headless、Windows、Web 各通过 5/5，均无跳过。用下列命令重建并验证。成功后在 `output/verification/package/` 中核对 `maomi-ui-0.1.0-preview.4.zip` 和 `summary.json` 中的 SHA-256。该目录还保存独立项目的依赖锁文件与各端 JUnit 报告。
 
 ```powershell
 ./scripts/verify-package.ps1 -Targets headless,windows,web -Extensions

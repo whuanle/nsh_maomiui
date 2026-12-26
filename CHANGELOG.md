@@ -1,5 +1,11 @@
 # Maomi UI 变更记录
 
+## 0.1.0-preview.4
+
+- 编辑和文档阅读分别使用 `maomi-ui-editor`、`maomi-ui-text-view`，图表改用 `maomi-ui-plot`。`maomi-ui-plot 0.1.0-preview.1` 依赖 `maomi-ui 0.1.0-preview.4` 共享主题和语言上下文。
+- 富文本、表情、视频和着色器各有独立包。默认平台入口保留 Canvas。Video 和 Shader 的守卫改传 `canMountVideo` 和 `canMountShader`。
+- 旧入口集中保留在 `0.1.0-legacy.4`。详见[包清单与迁移](docs/packaging.md#按需添加扩展)。
+
 ## 0.1.0-preview.3
 
 - 默认包移除了 `maomi-ui/platform` 的 WebView 和 Terminal 导出及字符串预检。需要它们时分别安装 `maomi-ui-webview` 和 `maomi-ui-terminal`，控件与 Props、Ref 一起迁移。
