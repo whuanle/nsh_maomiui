@@ -68,6 +68,44 @@ Windows 0.8.1 连续输入时，原样回传每个旧的 `onChange` 值可能覆
 
 示例用 `layout` 和 `onLayoutChange` 管理 DockArea，草稿归工作区所有。只保留当前窗口内最近一次布局快照，关闭窗口会丢弃快照和草稿。[专项回归](../tests/dock-area.test.tsx)检查标签切换、两种布局下的关闭与重开、最新稿件内容和分栏坐标。运行 `nsh test tests/dock-area.test.tsx`，加 `--target windows` 或 `--target web` 复测对应宿主。
 
+## 自定义窗体
+
+从 `maomi-ui/platform` 导入 `CustomWindow`。它负责创建窗口、绘制边框和标题栏，并把拖拽、双击、调整大小和控制按钮交给桌面宿主。下面的保存操作可直接替换成业务回调。
+
+```tsx
+import { mount, signal } from "nsh";
+import { Button, Text, View } from "maomi-ui";
+import { CustomWindow } from "maomi-ui/platform";
+
+mount(() => {
+  const saved = signal(false);
+  return (
+    <CustomWindow id="main" title="项目笔记" logo={<Text>猫</Text>}
+      defaultSize={{ width: 720, height: 480 }} minSize={{ width: 420, height: 260 }}
+      backdrop="popover" tintOpacity={0.62} shadow
+      borderWidth={1} borderColor="#768eac" cornerRadius={10}
+      actions={<Button label="保存" size="small" onPress={() => saved.set(true)} />}>
+      <View style={{ flex: 1, padding: 20 }}>
+        <Text>{saved() ? "已保存" : "待保存"}</Text>
+      </View>
+    </CustomWindow>
+  );
+});
+```
+
+| 需求 | 接入方式 |
+| --- | --- |
+| 标题与操作 | `title` 同步到系统窗口名。用 `subtitle`、`logo`、`menu`、`actions` 放置副标题、图标、菜单和按钮。用 `titleBarHeight`、`titleBarColor` 调整高度与颜色。见[工作台](../src/application/AppShell.tsx)。 |
+| 边框与缩放 | `borderWidth={0}` 隐藏描边，`resizable={false}` 禁止用户缩放。普通窗口有四边和四角共八个缩放区。最大化、全屏时收起边框、圆角和缩放区。 |
+| 窗口控制 | `minimizable`、`maximizable`、`closable`、`movable` 分别控制最小化、最大化、关闭和移动。设置 `closeOnPress={false}` 后可在 `onClosePress` 中询问是否保存。设置 `systemControls` 可让宿主负责按钮、外框与缩放区域，见[订单编辑窗](../src/application/OrderEditorWindow.tsx)。 |
+| 系统材质 | Windows 11 22H2 及以上由 DWM 提供 `window`（Mica）、`sidebar`（Mica Alt）、`popover` 或 `hud`（Acrylic）。`backdrop="none"` 关闭材质。实际效果由系统和用户的透明效果设置决定。内容区铺满实色时，材质只在露出的区域可见。 |
+| 透明窗体 | 创建窗口时传 `transparent`，使用自绘外框。Windows 切换透明通道需要重新打开窗口。运行中可用 `tintColor` 和 `tintOpacity`（0 到 1）调整背景，文字与按钮保持各自的不透明度。透明窗口的阴影由平台决定。见[透明窗体演示](../cases/adapter-views.tsx)。 |
+| 主题与回退 | `ThemeProvider` 放在窗体外层。高对比度模式使用不透明背景。Web 使用页内标题和操作区，隐藏桌面按钮和缩放区。 |
+
+已有 `<Window frame="none">` 可单独挂载 `<WindowTitleBar title="项目笔记" />`，由调用方布置缩放区域。已有 `titleBar={{ style: "hidden" }}` 的原生窗口可配合 `<WindowTitleBar systemControls title="项目笔记" />` 为系统按钮留出空间。
+
+在 Windows 用 PowerShell 7 运行 `./scripts/check-window-chrome.ps1` 检查原生命中区域、拖动位移、双击最大化、还原、最小化、子窗关闭和 DWM 材质。脚本启动测试专用窗口，截图在 `output/verification/window-chrome/`。运行 `nsh test tests/custom-window.test.tsx` 检查菜单、输入保留、主题与透明度，追加 `--target windows` 或 `--target web` 可复测对应宿主。
+
 ## 平台能力与资源
 
 从 [platform](../src/framework/platform.tsx) 导入原生组件及 `PlatformGate`。直接导入的控件遵循宿主契约，不会自动套用守卫。WebView 和 Terminal 从[独立扩展包](packaging.md#按需添加扩展)导入。预检时将扩展提供的函数传给 `PlatformGate`，例如 `feature={canMountWebView}`。也可单独调用 `await canMountWebView()` 或 `canMountTerminal()`。终端界面及名称和系统不匹配的自定义平台采取保守降级。预检只决定是否尝试挂载。宿主未提供媒体解码、可选模块或系统托盘的完整探测，构建配置或业务条件不满足时传 `enabled={false}`。
@@ -91,6 +129,7 @@ export function LocalPreview(props: { src: string; mediaEnabled: boolean; title:
 | --- | --- | --- |
 | Window | 桌面窗口能力取 `nsh/desktop.isAvailable`。Windows、macOS、Linux 可尝试独立窗口，Web 使用页面内编辑器。用稳定 id 管理开关，关闭、父窗退出和卸载时都要能取消任务。 | Windows 和 Web 已核对守卫，另见[窗口流程](../tests/overlay-flow.test.tsx)。补多屏恢复、缩放和父子焦点。 |
 | TitleBar | 仅桌面隐藏标题栏窗口使用，让宿主处理拖拽和窗口控制。其他场景保留系统标题栏。随窗口释放。 | 拖拽、双击、全屏和控制区避让。 |
+| [CustomWindow、WindowTitleBar](#自定义窗体) | 桌面自绘窗体或保留系统控制区。Web 显示页内标题和操作。 | Windows 已验证拖动、双击和按钮，跨屏 DPI、macOS、Linux 待测。 |
 | MenuBar | Windows、Linux 自绘标题栏读取 `Menu.setApplicationMenu`。macOS 用系统菜单，Web 用页内菜单。由应用统一设置并在结束时恢复。 | 守卫已测，菜单项、快捷键和系统角色待测。 |
 | Tray | 桌面系统托盘存在时使用。Linux 还依赖桌面面板。应用根调用一次 `useTray(() => options)`，卸载时执行 `Tray.set(null)`。保留窗口内入口。 | [托盘计时器](tray.md)已测 Windows 图标注册、移除和重开，临时隐藏及恢复，Web 页内回退。Explorer 的图标和菜单点击待测。 |
 | maomi-ui-terminal | 图形宿主并保留 term 特性。只负责显示和 `onData`，通过 ref 写入和读取。无会话时可显示静态日志。外部连接和进程由创建方关闭。 | 仅测试本地缓冲区读写。输入转发、复制、滚动、缩放和进程退出待测。 |

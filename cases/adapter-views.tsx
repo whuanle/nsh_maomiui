@@ -1,8 +1,8 @@
 import { signal, Text, token, View } from "nsh";
-import { Button, Toggle, typography, useI18n, useTheme } from "../src/framework";
+import { Button, Slider, Toggle, typography, useI18n, useTheme } from "../src/framework";
 import { DiffView, Editor, TextView, type DiffStats } from "../src/framework/editing";
 import { ColorPicker, ColorSwatch } from "../src/framework/experimental";
-import { Canvas, PlatformGate } from "../src/framework/platform";
+import { canMount, Canvas, CustomWindow, PlatformGate } from "../src/framework/platform";
 import { Bar, Plot, PlotAxis } from "../src/framework/plot";
 
 function exampleStyles() {
@@ -78,12 +78,46 @@ export function PlotExample() {
   );
 }
 
+function WindowPreview() {
+  const { copy, body, row } = exampleStyles();
+  const open = signal(false);
+  const border = signal(true);
+  const rounded = signal(true);
+  const opacity = signal(68);
+  const title = () => copy("透明窗体", "Transparent window");
+  const tintLabel = () => copy("背景不透明度", "Background opacity");
+  return (
+    <View style={row}>
+      <Button testID="window-preview-open" label={copy("打开透明窗体", "Open transparent window")}
+        onPress={() => open.set(true)} />
+      <CustomWindow id="preview" parent="main" title={title()} transparent shadow={false} closeOnEscape
+        titleBarColor={token("card")}
+        defaultPosition="parentCenter" defaultSize={{ width: 510, height: 300 }} minSize={{ width: 380, height: 240 }}
+        open={open()} onOpenChange={event => open.set(event.open)} tintOpacity={opacity() / 100}
+        borderColor={token("primary")} borderWidth={border() ? 2 : 0} cornerRadius={rounded() ? 18 : 0}>
+        <View style={{ flex: 1, padding: 18, justifyContent: "flex-end" }}>
+          <View style={{ gap: 12, padding: 16, backgroundColor: token("card"), borderRadius: 10 }}>
+            <Text style={body()}>{tintLabel() + " · " + opacity() + "%"}</Text>
+            <Slider testID="preview-opacity" accessibilityLabel={tintLabel()} value={opacity()}
+              min={0} max={100} step={1} onChange={value => { if (typeof value === "number") opacity.set(value); }} />
+            <View style={row}>
+              <Toggle testID="preview-border" label={copy("边框", "Border")} pressed={border()} onPressedChange={border.set} />
+              <Toggle testID="preview-radius" label={copy("圆角", "Rounded corners")} pressed={rounded()} onPressedChange={rounded.set} />
+            </View>
+          </View>
+        </View>
+      </CustomWindow>
+    </View>
+  );
+}
+
 export function PlatformExample() {
   const { copy, panel, body, row } = exampleStyles();
   const enabled = signal(false);
   const summary = () => copy("已完成 75%", "75% complete");
   return (
     <View style={panel()} testID="platform-example">
+      <If when={canMount("Window")}><WindowPreview /></If>
       <View style={row}>
         <Toggle testID="canvas-toggle" label={copy("启用画布", "Use canvas")} pressed={enabled()} onPressedChange={enabled.set} />
         <PlatformGate feature="Canvas" enabled={enabled()}

@@ -1,7 +1,7 @@
 import { expect, open, test, type App } from "nsh/test";
 import * as framework from "../src/framework";
 import * as editing from "../src/framework/editing";
-import { Canvas, PlatformGate, WindowAdapter } from "../src/framework/platform";
+import { Canvas, CustomWindow, PlatformGate, WindowAdapter, WindowTitleBar } from "../src/framework/platform";
 import { Bar, Plot, PlotAxis } from "../src/framework/plot";
 import { ColorPicker, ColorSwatch } from "../src/framework/experimental";
 import { findComponents, showcaseGroups, showcaseIndex } from "../src/pages/showcaseCatalog";
@@ -28,7 +28,7 @@ test("each public component and editing adapter resolves to one group by name", 
   expect(new Set(names).size).toBe(names.length);
   expect(new Set(showcaseGroups.map(group => group.id)).size).toBe(showcaseGroups.length);
   const exports = {
-    ...framework, ...editing, Canvas, PlatformGate, WindowAdapter, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
+    ...framework, ...editing, Canvas, PlatformGate, WindowAdapter, CustomWindow, WindowTitleBar, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
   };
   const components = Object.keys(exports).filter(name =>
     /^[A-Z]/.test(name) && !name.endsWith("Context") && typeof exports[name as keyof typeof exports] === "function");
