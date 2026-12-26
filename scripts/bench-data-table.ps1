@@ -81,11 +81,19 @@ test("$name", () => runBenchmark("../bench/data-table/scroll.fixture.tsx", "$var
             if (-not $result -or -not $scroll.Count -or $result.rows -ne $size -or $result.variant -ne $variant) {
                 throw "Invalid log $log"
             }
+            # The Windows driver emits precision wheel deltas in points. 1120 / 28 = 40 rows.
+            $expected = '40,80,120,160,200,240'
+            if ($LongScroll) { $expected += ',1000,0' }
+            $actual = $result.steps.start -join ','
+            if ($actual -ne $expected) { throw "Unexpected first rows for $name ($actual), expected $expected" }
             foreach ($key in @($result.metrics.Keys)) { $result.metrics[$key] = [math]::Round($result.metrics[$key], 3) }
             foreach ($step in $result.steps) { $step.buildMs = [math]::Round($step.buildMs, 3) }
             $result.scrollP95MaxMs = ($scroll | ForEach-Object { $_.p95 } | Measure-Object -Maximum).Maximum
             $result.peakMB = [math]::Round($peak / 1e6, 2)
-            $result.afterUnmountMB = [math]::Round($last / 1e6, 2)
+            $idle = @($samples | Where-Object { $_.phase -eq 'idle' })
+            if (-not $idle.Count) { throw "No working set sample after unmount for $name" }
+            $result.afterUnmountMB = $idle[-1].workingSetMB
+            $result.lastBeforeExitMB = [math]::Round($last / 1e6, 2)
             $result.hostExited = $child.HasExited
             $runs += $result
             $result.samples = $samples
