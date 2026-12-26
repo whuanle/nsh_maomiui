@@ -2,3 +2,4 @@
 target/
 /.playwright-cli/
 /output/playwright/
+/output/verification/
