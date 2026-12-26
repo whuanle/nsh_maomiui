@@ -40,6 +40,7 @@ namespace Maomi {
 
 Push-Location (Split-Path -Parent $PSScriptRoot)
 $entry = $null
+$runner = $null
 try {
     $out = 'output/verification/tray/shell-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
     New-Item -ItemType Directory -Path $out,'.nsh' -Force | Out-Null
@@ -62,8 +63,10 @@ test("tray registration changes", async () => {
     ) -RedirectStandardError "$out/events.log" -RedirectStandardOutput "$out/stdout.log"
     Write-Host "Recording icon registration in $out"
     $child = $null
+    $elapsed = [Diagnostics.Stopwatch]::StartNew()
     $samples = [Collections.Generic.List[object]]::new()
     while (-not $runner.WaitForExit(120)) {
+        if ($elapsed.Elapsed.TotalSeconds -gt 75) { throw 'Tray test exceeded 75 seconds' }
         if (!$child) {
             $child = Get-Process -Name nsh-windows-host -ErrorAction SilentlyContinue |
                 Where-Object { $_.Parent.Id -eq $runner.Id } | Select-Object -First 1
@@ -100,6 +103,11 @@ test("tray registration changes", async () => {
     } |
         ConvertTo-Json -Depth 4 | Set-Content "$out/summary.json"
 } finally {
+    # Only stop the test tree we started, never other running NSH sessions.
+    if ($runner -and !$runner.HasExited) {
+        $runner.Kill($true)
+        [void]$runner.WaitForExit(5000)
+    }
     if ($entry -and (Test-Path -LiteralPath $entry)) { Remove-Item -LiteralPath $entry }
     Pop-Location
 }
