@@ -47,6 +47,7 @@ function OrderEditorSession(props: Pick<OrderEditorWindowProps, "onClose"> & { o
     <Window
       id="order-editor"
       kind="panel"
+      activate
       parent="main"
       title={i18n.t("orders.edit")}
       open
@@ -60,6 +61,7 @@ function OrderEditorSession(props: Pick<OrderEditorWindowProps, "onClose"> & { o
       <View testID="order-editor-window" style={{ flex: 1, padding: theme.metrics.gutter, gap: 12, backgroundColor: theme.tokens.canvas }}>
         <Text style={{ ...typography.title, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("orders.edit")}</Text>
         <TextField
+          autoFocus
           value={draftCustomer()}
           onChange={draftCustomer.set}
           label={i18n.t("orders.customer")}

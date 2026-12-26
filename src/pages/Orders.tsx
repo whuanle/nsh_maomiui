@@ -1,6 +1,7 @@
 import { Inspector, PageHeader, StatusBadge } from "../application/Workbench";
 import { computed, signal, Text, token, View } from "nsh";
-import type { DataTableColumn } from "nsh/base";
+import { Window } from "nsh/desktop";
+import type { DataTableColumn, DataTableRef } from "nsh/base";
 import type { createOrdersStore } from "../stores/ordersStore";
 import { OrderEditorWindow } from "../application/OrderEditorWindow";
 import { Button, DataTable, FilterBar, Pagination, SearchBox, Select, typography, useI18n, useTheme } from "../framework";
@@ -14,6 +15,7 @@ export function OrdersPage(props: OrdersPageProps) {
   const i18n = useI18n();
   const theme = useTheme();
   const store = props.store.openPage();
+  let table: DataTableRef | undefined;
   const editing = signal<OrderRow | null>(null);
   const edit = (order: OrderRow | null) => {
     if (order && !editing()) editing.set({ ...order });
@@ -64,6 +66,7 @@ export function OrdersPage(props: OrdersPageProps) {
       </FilterBar>
       <View style={{ flex: 1, flexDirection: "row", gap: 12 }}>
         <DataTable
+          tableRef={(ref) => { table = ref; }}
           testID="orders-data-table"
           accessibilityLabel={i18n.t("orders.title")}
           style={{ flex: 1 }}
@@ -122,9 +125,14 @@ export function OrdersPage(props: OrdersPageProps) {
       <OrderEditorWindow
         open={editing() !== null}
         order={editing()}
-        onClose={(_, result) => {
+        onClose={(reason, result) => {
           editing.set(null);
           if (result) store.save(result);
+          // Native panels and the table have separate keyboard focus.
+          if (reason !== "parentClose" && reason !== "blur") {
+            Window.get("main")?.focus();
+            table?.focus();
+          }
         }}
       />
     </View>

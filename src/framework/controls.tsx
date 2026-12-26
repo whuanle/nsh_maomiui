@@ -297,7 +297,7 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
   );
 }
 
-export interface TextFieldProps extends Pick<InputHostProps, "submitBehavior" | "pasteBehavior" | "onPaste" | "selectedRange" | "onSelectionChange" | "onCompositionChange"> {
+export interface TextFieldProps extends Pick<InputHostProps, "autoFocus" | "submitBehavior" | "pasteBehavior" | "onPaste" | "selectedRange" | "onSelectionChange" | "onCompositionChange"> {
   rows?: number;
   accessibilityLabel?: string;
   accessibilityDescribedBy?: ViewRef | null;
@@ -344,6 +344,7 @@ export function TextField(props: TextFieldProps) {
     <View style={{ gap: 4 }}>
       {props.label ? <Text style={{ ...typography.body, fontWeight: "500", color: token("foreground") }}>{props.label}</Text> : null}
       <BaseInput
+        autoFocus={props.autoFocus}
         value={displayed()}
         defaultValue={props.value === undefined ? props.defaultValue : undefined}
         placeholder={props.placeholder}
