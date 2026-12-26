@@ -178,6 +178,22 @@ test("framework ignores corrupt and incompatible layout preferences", async () =
   expect(app.layout("id:history-pane")?.height).toBe(260);
 });
 
+test("a controlled three-panel layout retains the hidden middle size on drag", async () => {
+  const app = await surfaces("framework");
+  await app.press("id:three-columns");
+  expect(app.layout("id:order-middle")?.width).toBe(200);
+  await app.press("id:toggle-middle");
+  expect(app.shows("id:order-middle")).toBe(false);
+  await app.drag("role:adjustable[调整订单分栏]", { x: 150 });
+  expect(app.layout("id:order-left")?.width).toBe(300);
+  expect(app.layout("id:order-right")?.width).toBe(980);
+  expect(app.shows("300 / 200 / 980")).toBe(true);
+  await app.press("id:toggle-middle");
+  expect(app.layout("id:order-left")?.width).toBe(300);
+  expect(app.layout("id:order-middle")?.width).toBe(200);
+  expect(app.layout("id:order-right")?.width).toBe(780);
+});
+
 test("compact split shows a single column and returns to the tree", async () => {
   const app = await open(entry, { ...desktop, width: 520 });
   await app.press("id:framework");

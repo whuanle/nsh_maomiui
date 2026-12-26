@@ -130,9 +130,37 @@ function OrderPanels(props: { native: boolean }) {
   );
 }
 
+function ControlledColumns() {
+  const showCustomer = signal(true);
+  const layout = signal<readonly number[]>([220, 200, 860]);
+  const order = ordersFixture[0];
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: "row", padding: 8, gap: 12, alignItems: "center" }}>
+        <Button testID="toggle-middle" label="切换客户栏" onPress={() => showCustomer.update(value => !value)} />
+        <Text>首选宽度</Text>
+        <Text>{layout().join(" / ")}</Text>
+      </View>
+      <ResizablePanelGroup layout={layout()} onLayoutChange={layout.set}
+        style={{ flex: 1 }} handleAccessibilityLabel="调整订单分栏">
+        <ResizablePanel fixed minSize={160} maxSize={300}>
+          <View testID="order-left" style={{ flex: 1, padding: 12 }}><Text>{order.id}</Text></View>
+        </ResizablePanel>
+        <ResizablePanel fixed visible={showCustomer()}>
+          <View testID="order-middle" style={{ flex: 1, padding: 12 }}><Text>{order.customer}</Text></View>
+        </ResizablePanel>
+        <ResizablePanel>
+          <View testID="order-right" style={{ flex: 1, padding: 12 }}><Summary native={false} /></View>
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    </View>
+  );
+}
+
 export function DataSurfacesCase() {
   const i18n = useI18n();
-  const native = signal(true);
+  const mode = signal<"native" | "framework" | "columns">("native");
+  const native = () => mode() === "native";
   const visibility = signal<ColumnVisibility>("all");
   let split: { visibility(): ColumnVisibility; setVisibility(value: ColumnVisibility): void };
   const expanded = signal<readonly string[]>(["workspace"]);
@@ -166,11 +194,12 @@ export function DataSurfacesCase() {
     <View testID={`surfaces-${platform.os}`} style={{ flex: 1 }}>
       <View style={{ flexDirection: "row", alignItems: "center", padding: 8, gap: 8 }}>
         <Text style={{ fontSize: 18, fontWeight: "600" }}>{i18n.t("case.dataSurfaces")}</Text>
-        <Button testID="native" label="NSH" selected={native()} onPress={() => native.set(true)} />
-        <Button testID="framework" label="Maomi" selected={!native()} onPress={() => native.set(false)} />
-        <Button testID="toggle-sidebar" label="切换侧栏" onPress={toggle} />
+        <Button testID="native" label="NSH" selected={native()} onPress={() => mode.set("native")} />
+        <Button testID="framework" label="Maomi" selected={mode() === "framework"} onPress={() => mode.set("framework")} />
+        <Button testID="three-columns" label="三栏" selected={mode() === "columns"} onPress={() => mode.set("columns")} />
+        {mode() !== "columns" ? <Button testID="toggle-sidebar" label="切换侧栏" onPress={toggle} /> : null}
       </View>
-      {native() ? (
+      {mode() === "columns" ? <ControlledColumns /> : native() ? (
         <NativeSplit
           testID="data-surfaces-case" style={{ flex: 1 }}
           columnVisibility={visibility()} onColumnVisibilityChange={event => visibility.set(event.columnVisibility)}

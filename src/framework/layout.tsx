@@ -54,9 +54,12 @@ export interface ResizablePanelGroupProps {
   persistKey?: string;
   disabled?: boolean;
   handleAccessibilityLabel?: string;
-  /** Native drag results, in visible order. */
+  /** With a complete layout, returns all sizes in child order, including hidden
+   * panels. Otherwise reports native drag results in visible order. */
   onLayoutChange?: (layout: readonly number[]) => void;
   groupRef?: (group: { toggle(index: number): void }) => void;
+  /** Use a fixed sequence of direct ResizablePanel children. Toggle visible or
+   * collapsed instead of inserting, removing or reordering mounted panels. */
   children?: JSX.Element;
   testID?: string;
   style?: ViewStyle;
@@ -112,6 +115,7 @@ export function ResizablePanelGroup(props: ResizablePanelGroupProps) {
       return panel.size ?? size(i) ?? panel.defaultSize ?? null;
     });
     memory.set({ sizes, collapsed: flags });
+    return sizes;
   }
 
   props.groupRef?.({
@@ -134,8 +138,10 @@ export function ResizablePanelGroup(props: ResizablePanelGroupProps) {
         handleThumbStyle={{ height: 20, width: 3, backgroundColor: token("muted-foreground") }}
         handleAccessibilityLabel={props.handleAccessibilityLabel}
         onResize={({ sizes }) => {
-          save(sizes);
-          props.onLayoutChange?.(sizes);
+          const all = save(sizes);
+          // A controlled parent can pass this array straight back as layout.
+          const complete = props.layout?.length === panels.length && all.every(n => typeof n === "number");
+          props.onLayoutChange?.(complete ? all : sizes);
         }}
       >
         {props.children}
