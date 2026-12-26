@@ -16,17 +16,18 @@
       "secondary": "#eef3fa",
       "secondary-foreground": "var(--foreground)",
       "muted": "#edf2f7",
-      "muted-foreground": "#6f7b8d",
+      "muted-foreground": "#566174",
       "accent": "#edf4fd",
       "accent-foreground": "var(--foreground)",
-      "destructive": "#d43a4a",
+      "destructive": "#be3040",
+      "destructive-foreground": "#ffffff",
       "border": "#dde6f1",
       "input": "#d6dfeb",
       "ring": "#1d6fd8",
       "chart-1": "#1d6fd8",
-      "chart-2": "#22a06b",
+      "chart-2": "#14734f",
       "chart-3": "#7c5cff",
-      "chart-4": "#e9a23b",
+      "chart-4": "#8a5200",
       "chart-5": "#d95c76"
     },
     "dark": {
@@ -44,10 +45,16 @@
       "muted-foreground": "#a0a4ab",
       "accent": "#303339",
       "accent-foreground": "var(--foreground)",
-      "destructive": "#ff6170",
-      "border": "#31343a",
-      "input": "#393c42",
-      "ring": "#5d636e"
+      "destructive": "#ff8590",
+      "destructive-foreground": "#111111",
+      "border": "#444953",
+      "input": "#737a88",
+      "ring": "#94d9ff",
+      "chart-1": "#8dbbff",
+      "chart-2": "#57db9f",
+      "chart-3": "#b6a2ff",
+      "chart-4": "#ffd185",
+      "chart-5": "#ff8899"
     }
   }
 }

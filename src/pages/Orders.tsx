@@ -3,6 +3,7 @@ import { DataTable, type DataTableColumn } from "nsh/base";
 import type { createOrdersStore } from "../stores/ordersStore";
 import type { OrderEditorResult } from "../application/OrderEditorWindow";
 import { OrderEditorWindow } from "../application/OrderEditorWindow";
+import { dataTableStyles, typography, useTheme } from "../framework/theme";
 import { useI18n } from "../framework/i18n";
 import { Button, Select, TextField } from "../framework/controls";
 import type { OrderFilter } from "../domain/Order";
@@ -13,6 +14,7 @@ export interface OrdersPageProps {
 
 export function OrdersPage(props: OrdersPageProps) {
   const i18n = useI18n();
+  const theme = useTheme();
   const editorOpen = signal(false);
   const editorResult = signal<OrderEditorResult | null>(null);
 
@@ -33,8 +35,8 @@ export function OrdersPage(props: OrdersPageProps) {
   ];
 
   return (
-    <View testID="orders-page" style={{ flex: 1, gap: 12, padding: 16 }}>
-      <Text style={{ fontSize: 20, fontWeight: "600" }}>{i18n.t("orders.title")}</Text>
+    <View testID="orders-page" style={{ flex: 1, gap: 12, padding: theme.metrics.gutter, backgroundColor: theme.tokens.canvas }}>
+      <Text style={{ ...typography.heading, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("orders.title")}</Text>
       <View style={{ flexDirection: "row", alignItems: "flex-end", flexWrap: "wrap", gap: 8 }}>
         <TextField
           value={props.store.filter().query}
@@ -77,7 +79,9 @@ export function OrdersPage(props: OrdersPageProps) {
           columns={columns}
           data={props.store.rows().map((row) => [row.id, row.customer, i18n.t(`orders.status.${row.status}`), i18n.formatNumber(row.totalMinor / 100)])}
           rowCount={props.store.rows().length}
-          rowHeight={32}
+          styles={dataTableStyles()}
+          headerHeight={theme.metrics.row.medium}
+          rowHeight={theme.metrics.row.medium}
           rowSelectable
           selection={props.store.selectedId() ? { row: props.store.rows().findIndex((row) => row.id === props.store.selectedId()) } : null}
           onSelectionChange={({ selection }) => {
@@ -90,12 +94,12 @@ export function OrdersPage(props: OrdersPageProps) {
             props.store.selectedId.set(props.store.rows()[row]?.id ?? null);
           }}
         />
-        <View testID="orders-inspector" style={{ width: 260, gap: 8, padding: 12, borderWidth: 1, borderRadius: 8, borderColor: token("border") }}>
-          <Text style={{ fontSize: 14, fontWeight: "600" }}>{i18n.t("orders.inspector")}</Text>
+        <View testID="orders-inspector" style={{ width: 260, gap: 8, padding: theme.metrics.panel, backgroundColor: theme.tokens.base, borderWidth: 1, borderRadius: 8, borderColor: token("border") }}>
+          <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("orders.inspector")}</Text>
           <If when={props.store.selected() !== null}>
-            <Text style={{ fontSize: 13 }}>{props.store.selected()?.id}</Text>
-            <Text style={{ fontSize: 13 }}>{props.store.selected()?.customer}</Text>
-            <Text style={{ fontSize: 13 }}>{props.store.selected() ? i18n.t(`orders.status.${props.store.selected()?.status}`) : ""}</Text>
+            <Text style={{ ...typography.body, color: theme.tokens.text }}>{props.store.selected()?.id}</Text>
+            <Text style={{ ...typography.body, color: theme.tokens.text }}>{props.store.selected()?.customer}</Text>
+            <Text style={{ ...typography.body, color: theme.tokens.text }}>{props.store.selected() ? i18n.t(`orders.status.${props.store.selected()?.status}`) : ""}</Text>
             <Button
               label={i18n.t("orders.edit")}
               appearance="secondary"
@@ -104,13 +108,13 @@ export function OrdersPage(props: OrdersPageProps) {
             />
           </If>
           <If when={props.store.selected() === null}>
-            <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{i18n.t("orders.selectHint")}</Text>
+            <Text style={{ ...typography.caption, color: token("muted-foreground") }}>{i18n.t("orders.selectHint")}</Text>
           </If>
         </View>
       </View>
 
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text style={{ fontSize: 12, color: token("muted-foreground") }}>
+        <Text style={{ ...typography.caption, color: token("muted-foreground") }}>
           {i18n.formatNumber(props.store.filter().page)}
         </Text>
         <View style={{ flexDirection: "row", gap: 8 }}>
@@ -120,7 +124,7 @@ export function OrdersPage(props: OrdersPageProps) {
       </View>
 
       <If when={editorResult() !== null}>
-        <Text testID="order-editor-result" style={{ fontSize: 12, color: token("primary") }}>
+        <Text testID="order-editor-result" style={{ ...typography.caption, color: token("primary") }}>
           {editorResult()?.id} · {editorResult()?.customer}
         </Text>
       </If>
@@ -139,4 +143,3 @@ export function OrdersPage(props: OrdersPageProps) {
     </View>
   );
 }
-

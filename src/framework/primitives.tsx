@@ -1,5 +1,6 @@
-import type { JSX, TextProps, TextStyle, ViewProps, ViewStyle } from "nsh";
+import type { JSX, TextProps, ViewProps, ViewStyle } from "nsh";
 import { Text as NSHText, token, View as NSHView } from "nsh";
+import { typography, useTheme } from "./theme";
 import { Avatar as BaseAvatar, type AvatarStatus } from "nsh/base";
 
 export interface ViewPropsWithChildren extends Omit<ViewProps, "children"> {
@@ -16,6 +17,42 @@ export interface TextPropsWithChildren extends Omit<TextProps, "children"> {
 
 export function Text(props: TextPropsWithChildren) {
   return <NSHText {...props} />;
+}
+
+export interface IconProps {
+  glyph: string;
+  size?: number;
+  color?: string;
+  accessibilityLabel?: string;
+  testID?: string;
+}
+
+export function Icon(props: IconProps) {
+  return (
+    <NSHText
+      testID={props.testID}
+      accessibilityElementsHidden={!props.accessibilityLabel}
+      accessibilityLabel={props.accessibilityLabel}
+      style={{ fontSize: props.size ?? 16, lineHeight: props.size ?? 16, color: props.color ?? token("foreground") }}
+    >
+      {props.glyph}
+    </NSHText>
+  );
+}
+
+export interface SpacerProps {
+  size?: number;
+  testID?: string;
+}
+
+export function Spacer(props: SpacerProps) {
+  return (
+    <NSHView
+      testID={props.testID}
+      accessibilityElementsHidden
+      style={props.size === undefined ? { flex: 1, alignSelf: "stretch" } : { width: props.size, height: props.size }}
+    />
+  );
 }
 
 export interface SeparatorProps {
@@ -52,8 +89,15 @@ export interface BadgeProps {
 }
 
 export function Badge(props: BadgeProps) {
-  const tone = props.tone ?? "neutral";
-  const toneColor = tone === "danger" ? token("destructive") : tone === "accent" ? token("primary") : token("muted-foreground");
+  const theme = useTheme();
+  const toneColor = () => {
+    if (props.tone === "danger") return token("destructive");
+    if (props.tone === "success") return token("chart-2");
+    if (props.tone === "warning") return token("chart-4");
+    if (props.tone === "accent") return token("primary");
+    return token("foreground");
+  };
+  const outlined = () => props.outline || theme.appearance === "highContrast";
   return (
     <NSHView
       testID={props.testID}
@@ -62,18 +106,17 @@ export function Badge(props: BadgeProps) {
         minHeight: 20,
         paddingHorizontal: 8,
         borderRadius: 10,
-        borderWidth: props.outline ? 1 : 0,
-        borderColor: props.outline ? toneColor : undefined,
-        backgroundColor: props.outline ? "transparent" : tone === "neutral" ? token("muted") : token("accent"),
+        borderWidth: outlined() ? 1 : 0,
+        borderColor: outlined() ? toneColor() : undefined,
+        backgroundColor: outlined() ? "transparent" : token("muted"),
         justifyContent: "center",
       }}
     >
       <NSHText
         style={{
-          fontSize: 12,
-          lineHeight: 16,
+          ...typography.caption,
           fontWeight: "500",
-          color: tone === "neutral" ? token("foreground") : toneColor,
+          color: toneColor(),
           numberOfLines: 1,
         }}
       >
@@ -95,7 +138,8 @@ export interface AvatarProps {
 }
 
 export function Avatar(props: AvatarProps) {
-  const size = props.size ?? 32;
+  const theme = useTheme();
+  const size = () => props.size ?? theme.metrics.control.medium;
   return (
     <BaseAvatar
       name={props.name}
@@ -105,9 +149,9 @@ export function Avatar(props: AvatarProps) {
       accessibilityLabel={props.accessibilityLabel}
       onStatusChange={props.onStatusChange ? ({ status }) => props.onStatusChange?.(status) : undefined}
       style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
+        width: size(),
+        height: size(),
+        borderRadius: size() / 2,
         borderWidth: 1,
         borderColor: token("border"),
         backgroundColor: token("muted"),
@@ -118,7 +162,7 @@ export function Avatar(props: AvatarProps) {
         alignItems: "center",
         justifyContent: "center",
       }}
-      fallbackClass=""
+      fallbackClass="text-foreground"
     />
   );
 }

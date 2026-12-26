@@ -1,5 +1,5 @@
 import type { JSX } from "nsh";
-import { context, platform } from "nsh";
+import { context, pixelRatio, platform, safeAreaInsets } from "nsh";
 import { ThemeProvider, type ThemeEnvironment } from "./theme";
 import { I18nProvider, type I18n } from "./i18n";
 
@@ -31,6 +31,15 @@ const defaultPlatform: PlatformEnvironment = {
   safeArea: { top: 0, right: 0, bottom: 0, left: 0 },
 };
 
+export function createPlatformEnvironment(): PlatformEnvironment {
+  const insets = safeAreaInsets();
+  return {
+    ...defaultPlatform,
+    get scaleFactor() { return pixelRatio(); },
+    get safeArea() { return insets(); },
+  };
+}
+
 export const PlatformContext = context<PlatformEnvironment>(defaultPlatform);
 
 export function usePlatform(): PlatformEnvironment {
@@ -41,7 +50,7 @@ export function PlatformProvider(props: {
   value: PlatformEnvironment;
   children?: JSX.Element;
 }) {
-  return PlatformContext.Provider({ value: props.value, children: props.children });
+  return PlatformContext.Provider({ value: props.value, get children() { return props.children; } });
 }
 
 export function EnvironmentProvider(props: {
@@ -50,12 +59,16 @@ export function EnvironmentProvider(props: {
 }) {
   return ThemeProvider({
     value: props.environment.theme,
-    children: I18nProvider({
-      value: props.environment.locale.i18n,
-      children: PlatformProvider({
-        value: props.environment.platform,
-        children: props.children,
-      }),
-    }),
+    get children() {
+      return I18nProvider({
+        value: props.environment.locale.i18n,
+        get children() {
+          return PlatformProvider({
+            value: props.environment.platform,
+            get children() { return props.children; },
+          });
+        },
+      });
+    },
   });
 }

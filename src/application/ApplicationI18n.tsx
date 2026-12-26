@@ -106,7 +106,15 @@ const zh: Record<string, string> = {
   "playground.primitives": "基础元素",
   "playground.controls": "基础控件",
   "playground.composites": "复合组件",
-  "playground.textSample": "示例文本",
+  "playground.textSample": "本地化格式",
+  "playground.disabled": "禁用操作",
+  "playground.error": "请输入有效邮箱",
+  "playground.email": "联系邮箱",
+  "playground.tooltip": "显示操作提示",
+  "playground.focus": "按 Tab 移动焦点，按空格执行操作。",
+  "playground.motion": "减少动效",
+  "playground.rtl": "从右到左",
+  "playground.long": "这是一段较长的说明文字。调整窗口大小，检查换行后各行是否仍能完整显示。",
   "playground.primaryAction": "主要操作",
   "playground.checkbox": "受控复选框",
   "playground.switch": "受控开关",
@@ -243,7 +251,15 @@ const en: Record<string, string> = {
   "playground.primitives": "Primitives",
   "playground.controls": "Controls",
   "playground.composites": "Composites",
-  "playground.textSample": "Sample text",
+  "playground.textSample": "Local formats",
+  "playground.disabled": "Disabled action",
+  "playground.error": "Enter a valid email address",
+  "playground.email": "Contact email",
+  "playground.tooltip": "Show action hint",
+  "playground.focus": "Press Tab to move focus and Space to activate.",
+  "playground.motion": "Reduce motion",
+  "playground.rtl": "Right to left",
+  "playground.long": "Resize the window to check that every line of this longer description remains readable when the text wraps.",
   "playground.primaryAction": "Primary action",
   "playground.checkbox": "Controlled checkbox",
   "playground.switch": "Controlled switch",
@@ -300,13 +316,13 @@ export function createApplicationI18n(locale: ApplicationLocale): I18n {
   };
 }
 
-export function ApplicationI18nProvider(props: { locale: ApplicationLocale; children?: JSX.Element }) {
+function createReactiveApplicationI18n(readLocale: () => ApplicationLocale): I18n {
   const locales = {
     "zh-CN": createApplicationI18n("zh-CN"),
     "en-US": createApplicationI18n("en-US"),
   };
-  const current = () => locales[props.locale];
-  const value: I18n = {
+  const current = () => locales[readLocale()];
+  return {
     locale: () => current().locale(),
     direction: () => current().direction(),
     t: (key, params) => current().t(key, params),
@@ -316,5 +332,20 @@ export function ApplicationI18nProvider(props: { locale: ApplicationLocale; chil
     formatRelativeTime: (n, unit) => current().formatRelativeTime(n, unit),
     formatList: (values, options) => current().formatList(values, options),
   };
+}
+
+export function createApplicationLocale(readLocale: () => ApplicationLocale) {
+  const i18n = createReactiveApplicationI18n(readLocale);
+  return {
+    get locale() { return i18n.locale(); },
+    get direction() { return i18n.direction(); },
+    get messages() { return readLocale() === "zh-CN" ? zh : en; },
+    fallbackLocale: "zh-CN",
+    i18n,
+  };
+}
+
+export function ApplicationI18nProvider(props: { locale: ApplicationLocale; children?: JSX.Element }) {
+  const value = createReactiveApplicationI18n(() => props.locale);
   return <I18nProvider value={value}>{props.children}</I18nProvider>;
 }

@@ -1,5 +1,7 @@
 import { token, View } from "nsh";
-import { ApplicationI18nProvider } from "./application/ApplicationI18n";
+import { createPlatformEnvironment, EnvironmentProvider } from "./framework/context";
+import { createThemeEnvironment } from "./framework/theme";
+import { createApplicationLocale } from "./application/ApplicationI18n";
 import { AppShell } from "./application/AppShell";
 import { createAppStore } from "./stores/appStore";
 import { createOrdersStore } from "./stores/ordersStore";
@@ -21,6 +23,11 @@ const demoOrders: readonly OrderRow[] = [
 
 export function App() {
   const appStore = createAppStore("overview");
+  const environment = {
+    theme: createThemeEnvironment(appStore.environment),
+    locale: createApplicationLocale(() => appStore.environment().locale),
+    platform: createPlatformEnvironment(),
+  };
   const ordersStore = createOrdersStore({
     list: async (filter) => {
       const query = filter.query.trim().toLowerCase();
@@ -42,7 +49,7 @@ export function App() {
   void ordersStore.reload();
 
   return (
-    <ApplicationI18nProvider locale={appStore.environment().locale}>
+    <EnvironmentProvider environment={environment}>
       <View testID="app-root" style={{ flex: 1, backgroundColor: token("background") }}>
         <AppShell
           store={appStore}
@@ -55,6 +62,6 @@ export function App() {
           }}
         />
       </View>
-    </ApplicationI18nProvider>
+    </EnvironmentProvider>
   );
 }

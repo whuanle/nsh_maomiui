@@ -1,5 +1,6 @@
 import { signal, Text, token, View } from "nsh";
 import { Dialog } from "nsh/base";
+import { typography, useTheme } from "../framework/theme";
 import { useI18n } from "../framework/i18n";
 import { Button, Radio, Select, Switch } from "../framework/controls";
 import type { createSettingsStore } from "../stores/settingsStore";
@@ -10,15 +11,16 @@ export interface SettingsPageProps {
 
 export function SettingsPage(props: SettingsPageProps) {
   const i18n = useI18n();
+  const theme = useTheme();
   const discardOpen = signal(false);
 
   return (
-    <View testID="settings-page" style={{ flex: 1, gap: 12, padding: 16 }}>
-      <Text style={{ fontSize: 20, fontWeight: "600" }}>{i18n.t("settings.title")}</Text>
+    <View testID="settings-page" style={{ flex: 1, gap: 12, padding: theme.metrics.gutter, backgroundColor: theme.tokens.canvas }}>
+      <Text style={{ ...typography.heading, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("settings.title")}</Text>
 
-      <View style={{ maxWidth: 620, gap: 16, padding: 16, borderWidth: 1, borderRadius: 8, borderColor: token("border") }}>
+      <View style={{ maxWidth: 620, gap: 16, padding: theme.metrics.panel, backgroundColor: theme.tokens.base, borderWidth: 1, borderRadius: 8, borderColor: token("border") }}>
         <View style={{ gap: 8 }}>
-          <Text style={{ fontSize: 13, fontWeight: "600" }}>{i18n.t("settings.locale")}</Text>
+          <Text style={{ ...typography.body, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("settings.locale")}</Text>
           <Radio
             name="settings-locale"
             value="zh-CN"
@@ -36,7 +38,7 @@ export function SettingsPage(props: SettingsPageProps) {
         </View>
 
         <View style={{ gap: 8 }}>
-          <Text style={{ fontSize: 13, fontWeight: "600" }}>{i18n.t("settings.density")}</Text>
+          <Text style={{ ...typography.body, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("settings.density")}</Text>
           <Select
             value={props.store.draft().density}
             onChange={(value) => {
@@ -94,10 +96,10 @@ export function SettingsPage(props: SettingsPageProps) {
         role="alertdialog"
         accessibilityLabel={i18n.t("settings.discardTitle")}
         onOpenChange={({ open }) => discardOpen.set(open)}
-        style={{ margin: "auto", width: 360, padding: 16, borderRadius: 8 }}
+        style={{ margin: "auto", width: 360, padding: theme.metrics.panel, backgroundColor: theme.tokens.raised, borderWidth: 1, borderColor: theme.tokens.border, borderRadius: 10 }}
       >
-        <Text style={{ fontSize: 16, fontWeight: "600" }}>{i18n.t("settings.discardTitle")}</Text>
-        <Text style={{ marginTop: 8 }}>{i18n.t("settings.discardDescription")}</Text>
+        <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("settings.discardTitle")}</Text>
+        <Text style={{ marginTop: 8, color: theme.tokens.text }}>{i18n.t("settings.discardDescription")}</Text>
         <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
           <Button label={i18n.t("common.keepEditing")} appearance="secondary" onPress={() => discardOpen.set(false)} />
           <Button label={i18n.t("common.discard")} appearance="danger" onPress={() => { discardOpen.set(false); props.store.reset(); }} />
@@ -106,4 +108,3 @@ export function SettingsPage(props: SettingsPageProps) {
     </View>
   );
 }
-

@@ -1,3 +1,4 @@
+import { dataTableStyles, useTheme, typography } from "./theme";
 import type { JSX } from "nsh";
 import { List as BaseList, signal, Text, token, View } from "nsh";
 import {
@@ -47,7 +48,7 @@ import { Window as BaseWindow, type WindowCloseCause, type WindowOptions } from 
 
 export interface TooltipProps {
   label: string;
-  children: JSX.Element;
+  children?: JSX.Element;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean, reason: string) => void;
@@ -58,37 +59,30 @@ export interface TooltipProps {
 }
 
 export function Tooltip(props: TooltipProps) {
-  return (
-    <View
-      testID={props.testID}
-      tooltip={
-        <BaseTooltip
-          open={props.open}
-          defaultOpen={props.defaultOpen}
-          placement={props.placement ?? "top"}
-          delay={props.delay}
-          disabled={props.disabled}
-          onOpenChange={({ open, reason }) => props.onOpenChange?.(open, reason)}
-        >
-          <View
-            style={{
-              maxWidth: 260,
-              paddingHorizontal: 8,
-              paddingVertical: 6,
-              borderRadius: 6,
-              borderWidth: 1,
-              borderColor: token("border"),
-              backgroundColor: token("foreground"),
-            }}
-          >
-            <Text style={{ fontSize: 12, lineHeight: 16, color: token("background") }}>{props.label}</Text>
-          </View>
-        </BaseTooltip>
-      }
+  const bubble = () => (
+    <BaseTooltip
+      open={props.open}
+      defaultOpen={props.defaultOpen}
+      placement={props.placement ?? "top"}
+      delay={props.delay}
+      disabled={props.disabled}
+      onOpenChange={({ open, reason }) => props.onOpenChange?.(open, reason)}
+      style={{
+        maxWidth: 260,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 6,
+        borderWidth: 1,
+        borderColor: token("border"),
+        backgroundColor: token("foreground"),
+      }}
     >
-      {props.children}
-    </View>
+      <Text style={{ ...typography.body, color: token("background") }}>{props.label}</Text>
+    </BaseTooltip>
   );
+  // A control can own the tooltip directly, keeping keyboard focus on its native host.
+  if (props.children === undefined) return bubble();
+  return <View testID={props.testID} tooltip={bubble()}>{props.children}</View>;
 }
 
 export interface TabOption<T extends string = string> {
@@ -300,6 +294,7 @@ export interface DialogProps {
 }
 
 export function Dialog(props: DialogProps) {
+  const theme = useTheme();
   const draft = signal(props.defaultOpen ?? false);
   const open = () => props.open ?? draft();
   return (
@@ -314,12 +309,12 @@ export function Dialog(props: DialogProps) {
         margin: "auto",
         width: 380,
         maxWidth: "90%",
-        padding: 16,
-        gap: 10,
+        padding: theme.metrics.panel,
+        gap: 12,
         borderRadius: token("radius") as number,
         borderWidth: 1,
         borderColor: token("border"),
-        backgroundColor: token("card"),
+        backgroundColor: token("popover"),
       }}
       onOpenChange={({ open: next, reason }) => {
         if (props.open === undefined) draft.set(next);
@@ -583,6 +578,7 @@ export interface TableProps {
 }
 
 export function Table(props: TableProps) {
+  const theme = useTheme();
   return (
     <BaseTable testID={props.testID} accessibilityLabel={typeof props.caption === "string" ? props.caption : undefined}>
       {props.caption ? (
@@ -593,7 +589,7 @@ export function Table(props: TableProps) {
       <TableHeader>
         <TableRow>
           {props.columns.map((column) => (
-            <TableHead style={{ paddingHorizontal: 8, paddingVertical: 6 }}>
+            <TableHead style={{ paddingHorizontal: theme.metrics.paddingX.medium, height: theme.metrics.row.medium, justifyContent: "center" }}>
               <Text style={{ textAlign: column.align ?? "start", fontSize: 12, fontWeight: "600", color: token("muted-foreground") }}>{column.title}</Text>
             </TableHead>
           ))}
@@ -609,7 +605,7 @@ export function Table(props: TableProps) {
             {props.columns.map((column, columnIndex) => {
               const value = row.cells[columnIndex];
               return (
-                <TableCell style={{ paddingHorizontal: 8, paddingVertical: 6 }}>
+                <TableCell style={{ paddingHorizontal: theme.metrics.paddingX.medium, height: theme.metrics.row.medium, justifyContent: "center" }}>
                   <Text style={{ textAlign: column.align ?? "start", fontSize: 13, color: token("foreground") }}>{value === null || value === undefined ? "" : String(value)}</Text>
                 </TableCell>
               );
@@ -649,6 +645,7 @@ export interface DataTableProps<T = unknown> {
 }
 
 export function DataTable<T>(props: DataTableProps<T>) {
+  const theme = useTheme();
   const draftSelection = signal<DataTableSelection | null>(props.defaultSelection ?? null);
   const selection = () => props.selection ?? draftSelection();
   const data = props.rows as T[];
@@ -663,7 +660,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
         columns={props.columns.map((column) => ({ ...column }))}
         data={data}
         rowCount={props.rowCount ?? props.rows.length}
-        rowHeight={props.rowHeight}
+        styles={dataTableStyles()}
+        headerHeight={theme.metrics.row.medium}
+        rowHeight={props.rowHeight ?? theme.metrics.row.medium}
         rowSelectable
         selection={selection()}
         sort={props.sortKey ? { key: props.sortKey, direction: props.sortDirection } : null}
@@ -967,12 +966,12 @@ export interface ToastProps {
 }
 
 export function Toast(props: ToastProps) {
-  const tone = props.tone ?? "neutral";
-  const background = tone === "danger" ? token("destructive")
-    : tone === "success" ? token("primary")
-      : tone === "warning" ? token("accent")
+  const background = () => props.tone === "danger" ? token("destructive")
+    : props.tone === "success" ? token("primary")
+      : props.tone === "warning" ? token("accent")
         : token("popover");
-  const text = tone === "danger" || tone === "success" ? token("primary-foreground") : token("foreground");
+  const text = () => props.tone === "danger" ? token("destructive-foreground")
+    : props.tone === "success" ? token("primary-foreground") : token("foreground");
   return (
     <View
       testID={props.testID}
@@ -986,14 +985,14 @@ export function Toast(props: ToastProps) {
         borderRadius: token("radius") as number,
         borderWidth: 1,
         borderColor: token("border"),
-        backgroundColor: background,
+        backgroundColor: background(),
       }}
     >
-      <Text style={{ fontSize: 13, fontWeight: "600", color: text }}>{props.title}</Text>
-      {props.description ? <Text style={{ fontSize: 12, color: text }}>{props.description}</Text> : null}
+      <Text style={{ fontSize: 13, fontWeight: "600", color: text() }}>{props.title}</Text>
+      {props.description ? <Text style={{ fontSize: 12, color: text() }}>{props.description}</Text> : null}
       {props.actionLabel ? (
         <View role="button" accessibilityLabel={props.actionLabel} onPress={() => props.onAction?.()} style={{ height: 28, alignSelf: "flex-end", justifyContent: "center", paddingHorizontal: 8 }}>
-          <Text style={{ fontSize: 12, fontWeight: "600", color: text }}>{props.actionLabel}</Text>
+          <Text style={{ fontSize: 12, fontWeight: "600", color: text() }}>{props.actionLabel}</Text>
         </View>
       ) : null}
     </View>

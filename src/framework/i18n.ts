@@ -94,3 +94,11 @@ export function I18nProvider(props: {
 export function useI18n(): I18n {
   return I18nContext();
 }
+
+/** A short UTC calendar date. Some NSH hosts provide only English Intl date patterns. */
+export function formatCalendarDate(i18n: I18n, date: Date): string {
+  if (i18n.locale() === "zh-CN") {
+    return `${date.getUTCFullYear()}年${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
+  }
+  return i18n.formatDate(date, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+}

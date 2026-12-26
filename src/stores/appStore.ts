@@ -1,3 +1,4 @@
+import type { ThemeMotion } from "../framework/theme";
 import { signal } from "nsh";
 import type { ApplicationRoute, ShellNavigationState } from "../domain/Shell";
 
@@ -11,6 +12,7 @@ export interface ApplicationEnvironmentSnapshot {
   appearance: ApplicationAppearance;
   density: ApplicationDensity;
   locale: ApplicationLocale;
+  motion: ThemeMotion;
 }
 
 export function createAppStore(initialRoute: ApplicationRoute = "overview") {
@@ -19,6 +21,7 @@ export function createAppStore(initialRoute: ApplicationRoute = "overview") {
     appearance: "light",
     density: "standard",
     locale: "zh-CN",
+    motion: "normal",
   });
 
   return {
@@ -36,9 +39,11 @@ export function createAppStore(initialRoute: ApplicationRoute = "overview") {
     setDensity(density: ApplicationDensity) {
       environment.update((state) => ({ ...state, density }));
     },
+    setMotion(motion: ThemeMotion) {
+      environment.update((state) => ({ ...state, motion }));
+    },
     setLocale(locale: ApplicationLocale) {
       environment.update((state) => ({ ...state, locale }));
     },
   };
 }
-
