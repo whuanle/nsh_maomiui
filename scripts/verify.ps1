@@ -43,7 +43,7 @@ try {
         nsh @arguments 2>&1 | Tee-Object -FilePath "$root/$target.log"
         if ($LASTEXITCODE -ne 0) { $failed += $target }
     }
-    if ($Screenshots) { & "$PSScriptRoot/capture-windows.ps1" -AllPages }
+    if ($Screenshots) { & "$PSScriptRoot/capture-windows.ps1" -AllPages -ShowcaseMatrix }
     if ($failed.Count) { throw "Failed NSH targets: $($failed -join ', ')" }
 } finally {
     Pop-Location

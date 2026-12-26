@@ -1,4 +1,6 @@
-# C4–C8 实施状态
+# C4–C8 初始实施状态（历史记录）
+
+以下为 `754f74a` 时的基线。后续[分阶段验收](25-delivery-roadmap.md)、[工作台试用](26-workbench-trial.md)和 [Windows 表格基准](../bench/README.md)记录了这些缺口的处理结果。
 
 本文件记录工作区骨架的已完成内容、未完成范围和验证缺口。官方源码目录 `F:\sourcecode\nsh` 未修改。
 

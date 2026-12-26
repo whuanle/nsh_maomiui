@@ -3,7 +3,8 @@
 param(
     [ValidateRange(1024, 3840)] [int]$Width = 1280,
     [ValidateRange(720, 2160)] [int]$Height = 800,
-    [switch]$AllPages
+    [switch]$AllPages,
+    [switch]$ShowcaseMatrix
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,6 +43,7 @@ try {
     $directory = "output/verification/windows-${Width}x${Height}"
     New-Item -ItemType Directory -Force -Path $directory | Out-Null
     $pages = if ($AllPages) { '["overview","orders","analytics","settings"]' } else { '[]' }
+    $matrix = $ShowcaseMatrix.IsPresent.ToString().ToLowerInvariant()
     # NSH drives the actual window. Allow the native menu dismissal to finish
     # before sampling pixels. Each theme starts on a fresh app instance.
     foreach ($variant in @(
@@ -78,6 +80,34 @@ for (const route of $pages) {
   }
   await app.wait(350);
   await app.screenshot("$directory/$name-" + route + ".png");
+}
+if ($matrix) {
+  if ($pages.length) await app.press("id:nav-showcase");
+  await app.waitFor("id:playground-input");
+  await app.type("id:playground-input", "draft-42");
+  for (const [locale, labels] of [
+    ["zh", ["紧凑", "标准", "宽松"]],
+    ["en", ["Compact", "Standard", "Comfortable"]]
+  ]) {
+    if (locale === "en") {
+      await app.press("id:playground-locale");
+      await app.press("English");
+      await app.waitFor("Component Playground");
+    }
+    for (const [index, mode] of ["compact", "standard", "comfortable"].entries()) {
+      const height = [28, 32, 36][index];
+      if (app.layout("id:playground-primary")?.height !== height) {
+        await app.press("id:playground-density");
+        await app.press("role:option[" + labels[index] + "]");
+      }
+      await app.wait(350);
+      if (app.layout("id:playground-primary")?.height !== height ||
+          app.value("id:playground-input") !== "draft-42") {
+        throw new Error("State mismatch in $name " + locale + " " + mode);
+      }
+      await app.screenshot("$directory/$name-" + locale + "-" + mode + ".png");
+    }
+  }
 }
 "@
         $log = $steps | nsh test App.tsx --target windows -v 2>&1

@@ -1,4 +1,6 @@
-# C6–C8 应用候选说明
+# C6–C8 初始应用骨架（历史记录）
+
+本文记录早期 9 项 Headless 验证。“1.0.0-rc.1”是当时的拟定标记，未发布。当前实现见[交付记录](25-delivery-roadmap.md)，当前发布状态见[发布清单](release-candidate-checklist.md)。
 
 ## 候选范围
 

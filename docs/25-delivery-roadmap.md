@@ -14,8 +14,10 @@
 | C | `09d8c45` | Headless 29/29，设置专项 Windows 和 Web 各 10/10。包括启动读取与失败重试交错、写入期间继续编辑、确认离开和重置。Windows、Web 驱动不支持 compose，仅验证中文上屏。组字取消由 Headless 覆盖 |
 | D | `7de8ee5` | 全量 Headless、Windows 各 38/38。Web 浮层 9/9，原 C4 通过。Windows 父窗关闭实测一次 parentClose 空结果，Web 使用内联编辑器。Headless 也可能先卸载父节点而不再回调 |
 | E | `6c89ff1` | [试用步骤与限制](./26-workbench-trial.md)。Headless、Web 各 45/45。Windows 首次 43/45，增加开关状态日志后复测 45/45。设置的两项间歇失败仍需跟踪 |
+| F 表格 | `76dded3`、`bf29570` | [Windows 实测与复测方法](../bench/README.md)。Headless 48/48，Windows 短程回归 2/2、三种规模共 6/6、100k 长滚 2/2。最多传入 256 行，整数重排依赖连续唯一键，每组单次测量 |
+| 设置复核 | `f23cb95` | 三端设置专项各 11/11。新增点击后即时检查，以及从密度选择器按 Tab 到通知开关再用空格复原的用例。直接点击后的焦点行为有后端差异 |
 
-在 PowerShell 7 运行 `./scripts/verify.ps1 -Targets headless,windows -Screenshots` 进行类型检查、Release 构建和回归，报告在 `output/verification`。单独采图用 `./scripts/capture-windows.ps1 -AllPages`。浅色标准、深色紧凑、高对比宽松分别验证主按钮高度与首个订单号所在单元格的明暗变化。像素抽查用于发现空白单元格，不能替代读屏和对比度审查。
+在 PowerShell 7 运行 `./scripts/verify.ps1 -Targets headless,windows -Screenshots` 进行类型检查、Release 构建和回归，报告在 `output/verification`。单独采图用 `./scripts/capture-windows.ps1 -AllPages -ShowcaseMatrix`。演练页另采集三种主题、三档密度、中英文的 18 种组合，检查切换后保留输入。浅色标准、深色紧凑、高对比宽松分别验证主按钮高度与首个订单号所在单元格的明暗变化。像素抽查用于发现空白单元格，不能替代读屏和对比度审查。
 
 ## 初始基线
 
@@ -68,34 +70,36 @@
 
 ## 每轮验收清单
 
+勾选表示已实现这一轮的主要路径并有可重放的测试，具体范围和例外见实施记录。稳定发布另按质量门禁评估。
+
 ### B · 先让一个控件在所有环境中正确工作
 
-- [ ] 在 `src/App.tsx`、`src/framework/context.ts`、`theme.ts` 组合 EnvironmentProvider。保留子树延迟求值，切换时不重建 Store。用实际颜色和 Windows 截图验证 Tokens 警告的影响。先做根背景、主按钮和焦点框的最小案例，再扩展到所有控件。
-- [ ] 在 `theme.json` 和 `src/application/AppShell.tsx` 消除固定浅色。按[密度表](./12-theme-tokens.md)统一 Button、TextField、Select、表格行和页面间距。新增 `tests/environment.test.tsx`，断言中号按钮三档高度 28/32/36，切换后保持输入值、焦点和路由。
-- [ ] 用 `src/pages/Showcase.tsx` 验收 Icon、Spacer、Badge、Avatar、Checkbox、Switch、Tooltip。展示禁用、加载、错误、长文案和焦点状态。补齐多语言格式化、RTL 样例和减少动效。高对比要有独立视觉结果，不能只记录 system。
+- [x] 在 `src/App.tsx`、`src/framework/context.ts`、`theme.ts` 组合 EnvironmentProvider。保留子树延迟求值，切换时不重建 Store。用实际颜色和 Windows 截图验证 Tokens 警告的影响。先做根背景、主按钮和焦点框的最小案例，再扩展到所有控件。
+- [x] 在 `theme.json` 和 `src/application/AppShell.tsx` 消除固定浅色。按[密度表](./12-theme-tokens.md)统一 Button、TextField、Select、表格行和页面间距。新增 `tests/environment.test.tsx`，断言中号按钮三档高度 28/32/36，切换后保持输入值、焦点和路由。
+- [x] 用 `src/pages/Showcase.tsx` 验收 Icon、Spacer、Badge、Avatar、Checkbox、Switch、Tooltip。展示禁用、加载、错误、长文案和焦点状态。补齐多语言格式化、RTL 样例和减少动效。高对比要有独立视觉结果，不能只记录 system。
 
 ### C · 用设置表单验证数据流
 
-- [ ] 新建 `src/framework/forms.tsx` 和 `tests/settings-flow.test.tsx`。Form 管理提交状态，FormField 关联标签、说明和错误。RadioGroup、Select、Combobox、NumberInput 验证父级拒绝修改、显式清空、禁用、输入法组合和延迟提交。
-- [ ] 在 `src/stores/settingsStore.ts` 提交前捕获快照，只有成功才把该快照写入 saved 并同步应用环境。失败保留草稿。保存 A 期间改成 B，A 返回后 B 仍显示未保存。重复点击只发一次请求。
-- [ ] 在 `src/pages/Settings.tsx` 与 `src/application/AppShell.tsx` 接通保存、重置和离开确认。用可注入的本地存储适配器测试失败与重试。区分演练页即时预览和设置页已保存偏好，预览不能覆盖待保存草稿。
+- [x] 新建 `src/framework/forms.tsx` 和 `tests/settings-flow.test.tsx`。Form 管理提交状态，FormField 关联标签、说明和错误。RadioGroup、Select、Combobox、NumberInput 验证父级拒绝修改、显式清空、禁用、输入法组合和延迟提交。
+- [x] 在 `src/stores/settingsStore.ts` 提交前捕获快照，只有成功才把该快照写入 saved 并同步应用环境。失败保留草稿。保存 A 期间改成 B，A 返回后 B 仍显示未保存。重复点击只发一次请求。
+- [x] 在 `src/pages/Settings.tsx` 与 `src/application/AppShell.tsx` 接通保存、重置和离开确认。用可注入的本地存储适配器测试失败与重试。区分演练页即时预览和设置页已保存偏好，预览不能覆盖待保存草稿。
 
 ### D · 用订单编辑验证跨窗口生命周期
 
-- [ ] 在 `src/framework/composites.tsx`、`cases/overlay-window-case.tsx` 和 `tests/overlay-flow.test.tsx` 验证 Dialog、Sheet、Menu、ContextMenu、Popover。确认、取消、外部关闭和 Escape 分开记录，嵌套时只关顶层，模态 Tab 不逃逸，关闭后焦点回触发点。
-- [ ] Toast 验证暂停时不消耗剩余时间、恢复后只到期一次、动作只调用一次、卸载后定时器和 manager 均释放。不要把窗口资源放在模块全局。
-- [ ] 在 `src/application/OrderEditorWindow.tsx` 以打开时的订单快照初始化草稿。先打开 A、取消、再打开 B，客户名不得串单。同 ID 不重复开启，父窗关闭取消任务，保存和宿主关闭回调不会提交两次。
+- [x] 在 `src/framework/composites.tsx`、`cases/overlay-window-case.tsx` 和 `tests/overlay-flow.test.tsx` 验证 Dialog、Sheet、Menu、ContextMenu、Popover。确认、取消、外部关闭和 Escape 分开记录，嵌套时只关顶层，模态 Tab 不逃逸，关闭后焦点回触发点。
+- [x] Toast 验证暂停时不消耗剩余时间、恢复后只到期一次、动作只调用一次、卸载后定时器和 manager 均释放。不要把窗口资源放在模块全局。
+- [x] 在 `src/application/OrderEditorWindow.tsx` 以打开时的订单快照初始化草稿。先打开 A、取消、再打开 B，客户名不得串单。同 ID 不重复开启，父窗关闭取消任务，保存和宿主关闭回调不会提交两次。
 
 ### E · 用订单页验收公开组件
 
-- [ ] 在 `src/domain/Order.ts` 和 `src/stores/ordersStore.ts` 明确查询、排序、页码和总数。提供可取消的数据源，过滤后排序再切页。新请求完成后旧请求返回不得覆盖数据，离开时清理。编辑写入同一数据源，刷新后仍可读。
-- [ ] 在 `src/framework/filters.tsx` 提供 SearchBox、FilterBar。将 `src/pages/Orders.tsx` 接到框架 DataTable、Pagination 和 Inspector，筛选提交与重置回到第一页。单击只选中，双击或 Enter 激活一次。排序后按订单 ID 找回选择，当前页无该 ID 时清空详情。
-- [ ] 在 `cases/data/orders.fixture.ts` 提供 53 条确定性样本，新增 `tests/orders-flow.test.tsx`。每页 25 条时依次看到 25、25、3 条，末页禁用下一页。再覆盖零结果、失败重试、快速重复搜索、编辑取消和保存后刷新。保留原四条样本供已有测试使用。
+- [x] 在 `src/domain/Order.ts` 和 `src/stores/ordersStore.ts` 明确查询、排序、页码和总数。提供可取消的数据源，过滤后排序再切页。新请求完成后旧请求返回不得覆盖数据，离开时清理。编辑写入同一数据源，刷新后仍可读。
+- [x] 在 `src/framework/filters.tsx` 提供 SearchBox、FilterBar。将 `src/pages/Orders.tsx` 接到框架 DataTable、Pagination 和 Inspector，筛选提交与重置回到第一页。单击只选中，双击或 Enter 激活一次。排序后按订单 ID 找回选择，当前页无该 ID 时清空详情。
+- [x] 在 `cases/data/orders.fixture.ts` 提供 53 条确定性样本，新增 `tests/orders-flow.test.tsx`。每页 25 条时依次看到 25、25、3 条，末页禁用下一页。再覆盖零结果、失败重试、快速重复搜索、编辑取消和保存后刷新。保留原四条样本供已有测试使用。
 
 ### F · 数据规模与复杂布局
 
-- [ ] 拆分 `bench/data-table/scroll.fixture.tsx` 的数据生成与挂载入口。10k、100k、1M 分别运行原生与框架版本，使用相同数据、窗口、行高和动作。分别记录构造数据、首屏、滚动、排序、选择、列固定/移动/调整和切主题的耗时、帧时间分布、内存峰值与关闭后占用。
-- [ ] 单独复现大跨度滚动超时。先比较短滚动、连续短滚动和一次长滚动，再区分输入耗时、可见行通知延迟与数据构造。对照实际首尾行和选中 ID，记录空行、错行、重复激活。先建立同机基线，再定性能阈值。
+- [x] 拆分 `bench/data-table/scroll.fixture.tsx` 的数据生成与挂载入口。10k、100k、1M 分别运行原生与框架版本，使用相同数据、窗口、行高和动作。分别记录构造数据、首屏、滚动、排序、选择、列固定/移动/调整和切主题的耗时、帧时间分布、内存峰值与关闭后占用。
+- [x] 单独复现大跨度滚动超时。先比较短滚动、连续短滚动和一次长滚动，再区分输入耗时、可见行通知延迟与数据构造。对照实际首尾行和选中 ID，记录空行、错行、重复激活。先建立同机基线，再定性能阈值。
 - [ ] 在 `cases/data-surfaces-case.tsx` 和 `tests/layout-flow.test.tsx` 验证 Tree 折叠展开和键盘、List 复用、Table 语义、SplitView 和 ResizablePanelGroup 的最小尺寸、折叠及重开恢复。保留原生对照与框架用例。
 
 ### G / H · 完整范围与发布
