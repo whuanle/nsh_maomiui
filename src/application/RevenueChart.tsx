@@ -1,5 +1,5 @@
 import { computed } from "nsh";
-import { Bar, Line, Plot, PlotAxis } from "nsh/base/plot";
+import { Bar, Line, Plot, PlotAxis } from "../framework/plot";
 import { useI18n } from "../framework/i18n";
 import { typography, useTheme } from "../framework/theme";
 
@@ -31,7 +31,7 @@ export function RevenueChart(props: RevenueChartProps) {
       x="label" y="revenue"
       xScale={props.bars ? { type: "band", paddingInner: 0.24, paddingOuter: 0.12 } : { type: "point" }}
       yScale={{ type: "linear" }}
-      accessibilityLabel={summary()}
+      summary={summary()}
       tooltipPlacement="top"
       style={{
         flex: 1, marginLeft: 58, marginRight: props.bars ? 8 : 46, marginTop: 12, marginBottom: 28,

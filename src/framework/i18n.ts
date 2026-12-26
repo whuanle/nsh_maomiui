@@ -40,11 +40,11 @@ export interface I18nOptions {
 const actions = {
   zh: { "common.loading": "加载中…", "common.confirm": "确认", "common.cancel": "取消",
     "command.search": "搜索命令", "command.list": "命令列表", "command.empty": "没有匹配的命令",
-    "avatar.more": "另有 {count} 人", "image.error": "图片不可用",
+    "avatar.more": "另有 {count} 人", "image.error": "图片不可用", "plot.empty": "暂无图表数据",
     "date.choose": "选择日期", "date.clear": "清空日期", "date.previous": "上一页", "date.next": "下一页" },
   en: { "common.loading": "Loading…", "common.confirm": "Confirm", "common.cancel": "Cancel",
     "command.search": "Search commands", "command.list": "Commands", "command.empty": "No matching commands",
-    "avatar.more": "{count} more", "image.error": "Image unavailable",
+    "avatar.more": "{count} more", "image.error": "Image unavailable", "plot.empty": "No chart data",
     "date.choose": "Choose a date", "date.clear": "Clear date", "date.previous": "Previous", "date.next": "Next" },
 };
 
