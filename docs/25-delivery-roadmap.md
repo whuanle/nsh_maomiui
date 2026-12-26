@@ -20,6 +20,7 @@
 | G 导航和语言 | `9f0893a`、`a647893` | 三端导航 4/4、语言及空状态 2/2。连续按方向键、Home、End 时保留标签焦点。相同的控件可独立于工作台加载语言资源 |
 | G 集成复测 | `a647893` | 独立归档运行类型检查、Release 构建和全量回归。Headless、Windows、Web 各 67/67，含原两项间歇失败用例 |
 | G 输入 | `65db903` | [九个输入和日期控件](./controls-input.md)。Headless 全量 77/77，专项三端各 10/10，追加双端及垂直滑块拖动三端各 1/1。日历视图由宿主管理，时间输入有中间值 |
+| G 交互 | `e65536f` | [八个交互和媒体控件](./controls-interaction.md)。Headless 全量 93/93，专项三端各 15/15，包含查询被拒绝时保持当前命令与同时替换列表。图片成功解码由 Windows 与 Web 验证 |
 
 在 PowerShell 7 运行 `./scripts/verify.ps1 -Targets headless,windows -Screenshots` 进行类型检查、Release 构建和回归，报告在 `output/verification`。单独采图用 `./scripts/capture-windows.ps1 -AllPages -ShowcaseMatrix`。演练页另采集三种主题、三档密度、中英文的 18 种组合，检查切换后保留输入。浅色标准、深色紧凑、高对比宽松分别验证主按钮高度与首个订单号所在单元格的明暗变化。像素抽查用于发现空白单元格，不能替代读屏和对比度审查。
 
@@ -108,7 +109,7 @@
 
 ### G / H · 完整范围与发布
 
-- [ ] 对照[逐项规格](./18-component-detail-matrix.md)补齐其余关键控件。先做 Toggle/Group、TextArea、OtpInput、Slider、Progress、TimeField、DatePicker、Calendar，再做 Link、Collapsible、HoverCard、Command、AvatarGroup、Image、Scroll 和 Overlay。每批独立出案例与交互测试。
+- [x] 对照[逐项规格](./18-component-detail-matrix.md)补齐其余关键控件。先做 Toggle/Group、TextArea、OtpInput、Slider、Progress、TimeField、DatePicker、Calendar，再做 Link、Collapsible、HoverCard、Command、AvatarGroup、Image、Scroll 和 Overlay。每批独立出案例与交互测试。
 - [ ] 在 `src/application` 抽取 Sidebar、PageHeader、CommandBar、KpiCard、StatusBadge、Inspector。Overview 刷新后能观察数据更新，Analytics 切 7/30/90 天时指标、图表与表格同步。Performance 从已保存的基准报告读数，无报告显示空状态。Showcase 按公开导出索引提供示例。
 - [ ] 独立安排 Editor、TextView、DiffView 与绘图适配。RichEditor、DockArea、Carousel、ColorPicker、EmojiPicker 留在实验入口。Window、TitleBar、Tray、Terminal、媒体等按能力提供平台入口。逐项说明支持范围、降级、生命周期及升级条件。
 - [ ] 按[包策略](./16-package-api-policy.md)将 `src/framework/index.ts` 改为已验收导出的明确清单，区分稳定、实验和平台入口。用独立消费示例验证无需导入内部文件就能创建设置与订单页。补齐模板、最小示例、迁移说明和变更记录。

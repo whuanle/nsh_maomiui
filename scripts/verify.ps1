@@ -37,12 +37,31 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'NSH release build failed' }
 
     $failed = @()
+    $reports = @()
     foreach ($target in $Targets) {
-        $arguments = @('test', '--junit', "$root/$target.xml")
+        $report = "$root/$target.xml"
+        if (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report }
+        $arguments = @('test', '--junit', $report)
         if ($target -ne 'headless') { $arguments += @('--target', $target) }
         nsh @arguments 2>&1 | Tee-Object -FilePath "$root/$target.log"
-        if ($LASTEXITCODE -ne 0) { $failed += $target }
+        $exitCode = $LASTEXITCODE
+        $suite = if (Test-Path -LiteralPath $report) {
+            ([xml](Get-Content -Raw -Encoding utf8 -LiteralPath $report)).testsuites
+        }
+        $reports += [pscustomobject]@{
+            target = $target
+            tests = [int]$suite.tests
+            failures = [int]$suite.failures
+            errors = [int]$suite.errors
+            skipped = [int]$suite.skipped
+            exitCode = $exitCode
+        }
+        if ($exitCode -ne 0 -or [int]$suite.tests -eq 0 -or [int]$suite.failures -or [int]$suite.errors) {
+            $failed += $target
+        }
     }
+    $reports | Format-Table
+    ConvertTo-Json -InputObject $reports | Set-Content -Encoding utf8 "$root/summary.json"
     if ($Screenshots) { & "$PSScriptRoot/capture-windows.ps1" -AllPages -ShowcaseMatrix }
     if ($failed.Count) { throw "Failed NSH targets: $($failed -join ', ')" }
 } finally {
