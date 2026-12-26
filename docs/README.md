@@ -9,6 +9,8 @@
 
 ## 文档导航
 
+- [本地源码包、独立示例与迁移](./packaging.md)
+- [预览版变更记录](../CHANGELOG.md)
 - [当前进度、交付顺序与验收标准（2026-12-26）](./25-delivery-roadmap.md)
 - [运行桌面工作台并验证设置与订单](./26-workbench-trial.md)
 - [输入与日期控件](./controls-input.md)

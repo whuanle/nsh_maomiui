@@ -2,6 +2,14 @@
 
 基于 Native Shell 的 TSX 桌面组件库和示例工作台。当前供本地试用，以 Windows 为主要验证平台。
 
+## 在独立项目中试用
+
+用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.1.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。
+
+[安装和迁移](docs/packaging.md) · [示例源码](examples/consumer/App.tsx) · [变更记录](CHANGELOG.md)
+
+## 运行工作台
+
 在装有 NSH 0.8.1 的项目根目录执行以下命令。
 
 ```powershell
@@ -11,7 +19,7 @@ nsh run
 
 首次体验可以先试三件事。
 
-- 在**组件演练**输入文字，然后切换语言、主题和密度，检查输入是否保留。
+- 在**组件演练**中搜索 `Slider`、`Command` 或 `DiffView`。16 组案例覆盖 74 个名称。编辑时切换语言、主题和密度，检查输入是否保留。
 - 在**订单**按客户名筛选，单击查看详情，按 Enter 编辑，保存后刷新。53 条示例订单只在当前应用实例中修改。**设置**中的偏好另存于 NSH Storage。
 - 在**概览**刷新一次，转到**分析**查看近 7 天的收入。两个页面共用本地样本。**性能**页展示已保存的 Windows 表格测量结果。
 

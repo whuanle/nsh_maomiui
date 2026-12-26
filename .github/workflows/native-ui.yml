@@ -30,6 +30,9 @@ jobs:
       - name: Check types, compile and run Headless, Windows and Web
         shell: pwsh
         run: ./scripts/verify.ps1 -Targets headless,windows,web -Screenshots
+      - name: Verify the archived preview with a standalone consumer
+        shell: pwsh
+        run: ./scripts/verify-package.ps1 -Targets headless,windows,web
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -2,7 +2,7 @@
 
 2026-12-26 · 仓库基线 `754f74a` · NSH 0.8.1 (98b97b1) · Windows 优先
 
-建议先交付一个能由其他项目导入的桌面工作台。开发者应能用公开组件完成设置表单和订单管理，两条流程都能切换环境、处理失败并用键盘操作。先拿这两条流程验证组件边界，再补齐其余组件和页面。
+当前交付为 [Maomi UI 本地开发预览](./packaging.md)。工作台提供六个页面，演练场可检索 74 个名称。独立消费项目只通过公开入口搭建设置与订单页面。以下记录保留了初始问题、原计划和各轮实测范围。按组件查询可查看[验收证据表](./27-verification-matrix.md)。
 
 ## 实施记录
 
@@ -25,6 +25,8 @@
 | G 活动复核 | `990c0ba` | 刷新后活动从已有样本轮换。三端工作台专项各 4/4，覆盖在订单页搜索 ORD-2026-1039 并核对“已取消”。自定义订单仓库下隐藏样本活动 |
 | G 专用入口 | `6b03aba` | [适配说明](./adapters.md)。Headless 全量 107/107，Windows 和 Web 适配各 10/10、工作台各 4/4。修复编辑器连续输入乱序与资源切换时旧回调误关闭。未实测的系统能力保持平台限定 |
 | G 演练场 | `c6a64b1` | [16 个分组](../src/pages/showcaseCatalog.ts)，当时根入口 64 个名称和专用入口 10 个名称。Headless 全量 113/113，Windows 与 Web 专项各 6/6，含切换分组、保留查询及树选择。数据对照保留部分中文样本 |
+| H 公开入口 | `cc21c6f` | 将 WindowAdapter 迁至平台入口，保留 74 个索引项。干净检出的代码通过类型检查、Release 构建，Headless、Windows、Web 全量各 113/113，均无跳过。生成 48 张 1280 × 800 Windows 截图 |
+| H 独立消费 | `253a3e7` | [预览包](./packaging.md)解压到仓库外后通过类型检查和 Release 构建。Headless、Windows、Web 各 4/4，均无跳过。覆盖公开入口隔离、最小窗口、设置校验和订单发货确认 |
 
 在 PowerShell 7 运行 `./scripts/verify.ps1 -Targets headless,windows -Screenshots` 进行类型检查、Release 构建和回归，报告在 `output/verification`。单独采图用 `./scripts/capture-windows.ps1 -AllPages -ShowcaseMatrix`。演练页另采集三种主题、三档密度、中英文的 18 种组合，检查切换后保留输入。浅色标准、深色紧凑、高对比宽松分别验证主按钮高度与首个订单号所在单元格的明暗变化。像素抽查用于发现空白单元格，不能替代读屏和对比度审查。
 
@@ -116,8 +118,9 @@
 - [x] 对照[逐项规格](./18-component-detail-matrix.md)补齐其余关键控件。先做 Toggle/Group、TextArea、OtpInput、Slider、Progress、TimeField、DatePicker、Calendar，再做 Link、Collapsible、HoverCard、Command、AvatarGroup、Image、Scroll 和 Overlay。每批独立出案例与交互测试。
 - [x] 在 `src/application` 抽取 Sidebar、PageHeader、CommandBar、KpiCard、StatusBadge、Inspector。Overview 刷新后能观察数据更新，Analytics 切 7/30/90 天时指标、图表与表格同步。Performance 从已保存的基准报告读数，无报告显示空状态。Showcase 按公开导出索引提供示例。
 - [x] 独立安排 Editor、TextView、DiffView 与绘图适配。RichEditor、DockArea、Carousel、ColorPicker、EmojiPicker 留在实验入口。Window、TitleBar、Tray、Terminal、媒体等按能力提供平台入口。逐项说明支持范围、降级、生命周期及升级条件。
-- [ ] 按[包策略](./16-package-api-policy.md)将 `src/framework/index.ts` 改为已验收导出的明确清单，区分稳定、实验和平台入口。用独立消费示例验证无需导入内部文件就能创建设置与订单页。补齐模板、最小示例、迁移说明和变更记录。
-- [ ] 从 A 起在 CI 保存类型检查、Headless、Windows 测试及 JUnit 结果。每轮记录提交、NSH 版本、OS、后端、CPU、内存、DPI、缩放和截图。发布前补 Windows 键盘、IME、读屏、高对比与多 DPI 实测，列明 macOS、Linux、Web 实测结果或限制。移动端另列范围。
+- [x] 按[包策略](./16-package-api-policy.md)明确根入口导出清单，分离实验和平台入口。独立消费项目只通过公开入口创建设置与订单页。提供模板、最小示例、迁移说明和变更记录。当前版本处于预览阶段。
+- [x] 在本地保存类型检查、Release 构建、三端 JUnit 结果、环境和 Windows 截图。在 [CI](../.github/workflows/native-ui.yml) 中配置工作台与独立预览包验证及归档。
+- [ ] 在发布提交上核对托管 CI 结果。依照[设备验收清单](./release-candidate-checklist.md)补 Windows 键盘、系统输入法、读屏、系统高对比、多 DPI 和各目标浏览器实测，补 macOS、Linux 验证。移动端另列范围。
 
 ## 进度怎么记
 

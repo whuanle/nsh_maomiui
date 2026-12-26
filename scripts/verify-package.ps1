@@ -10,14 +10,14 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $output = Join-Path $repo 'output/verification/package'
 New-Item -Path $output -ItemType Directory -Force | Out-Null
-$manifest = Get-Content -LiteralPath "$repo/src/framework/nsh.json" -Raw | ConvertFrom-Json
-if ($manifest.version -notmatch '^\d+\.\d+\.\d+-preview\.\d+$') { throw 'Expected a local preview version' }
-$zip = Join-Path $output "maomi-ui-$($manifest.version).zip"
-# A failed run must leave no stale success reports. Preserve other versions.
-if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
+# Clear reports even if reading the manifest fails. Preserve other versions.
 Get-ChildItem -LiteralPath $output -File | Where-Object {
     $_.Name -match '^(summary\.json|nsh\.lock|(?:check|build)\.log|(?:headless|windows|web|macos|linux)\.(?:xml|log))$'
 } | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
+$manifest = Get-Content -LiteralPath "$repo/src/framework/nsh.json" -Raw | ConvertFrom-Json
+if ($manifest.version -notmatch '^\d+\.\d+\.\d+-preview\.\d+$') { throw 'Expected a local preview version' }
+$zip = Join-Path $output "maomi-ui-$($manifest.version).zip"
+if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
 $work = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("maomi-ui-" + [guid]::NewGuid().ToString('N')))
 try {
     # Allow-list both trees. Never collect an editor backup, .nsh cache, or app sources by recursion.

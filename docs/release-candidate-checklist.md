@@ -2,6 +2,19 @@
 
 当前状态为本地开发预览。应用清单中的 `1.0.0` 和早期候选说明的 `1.0.0-rc.1` 均不表示组件库已发布。没有执行外部发布或签名。
 
+组件库版本为 `maomi-ui 0.1.0-preview.1`。导入路径、主题及迁移步骤见[接入文档](packaging.md)，行为变化见[变更记录](../CHANGELOG.md)。本轮运行环境为 Windows 11 10.0.26300 x64、i5-13600KF、约 63.8 GiB RAM、RTX 4060 Ti、2560 × 1440 @ 60 Hz、96 DPI、系统配置缩放 100%，NSH 0.8.1 (98b97b1)。
+
+| 干净检出 `cc21c6f` | Headless | Windows | Web |
+| --- | ---: | ---: | ---: |
+| 工作台和框架回归通过数 | 113/113 | 113/113 | 113/113 |
+| 跳过数 | 0 | 0 | 0 |
+
+独立消费项目（`253a3e7`）从 ZIP 解压后通过类型检查、Release 构建，Headless、Windows、Web 各通过 4/4，均无跳过。用下列命令重建并验证。成功后在 `output/verification/package/` 中核对 `maomi-ui-0.1.0-preview.1.zip` 和 `summary.json` 中的 SHA-256。该目录还保存独立项目的依赖锁文件与各端 JUnit 报告。
+
+```powershell
+./scripts/verify-package.ps1 -Targets headless,windows,web
+```
+
 ## 可重复验证
 
 在 Windows 上使用 NSH 0.8.1 和 PowerShell 7。以干净的提交执行 [verify.ps1](../scripts/verify.ps1)，保留同次运行生成的 `environment.json`、`summary.json`、各端日志、JUnit XML 和截图。不把上次的测试计数沿用到新提交。
