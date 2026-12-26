@@ -10,6 +10,8 @@
 
 ## 演练环境与保存设置
 
+组件索引提供 16 组示例。可按导出名搜索，按 Enter 进入首个匹配组。输入 `DiffView`，编辑草稿并切换到英文，确认文字保留、差异计数更新。输入 `Command`，在命令列表中键入 `save`，再切换语言，结果仍匹配“保存副本”。`DataTable` 组可直接打开订单页。查找 `Tree` 可切换原生与框架视图，部分对照样本保留中文。切换分组会卸载上一个示例，业务草稿需要由父级或 Store 保管。
+
 在“组件演练”输入一段文字，依次切到深色、紧凑、English，检查标题、控件、选项和输入值。切换密度后按空格可重新打开菜单，Escape 关闭。高对比模式下检查订单号、坐标轴和弹窗文字。
 
 演练页的外观、语言、密度和动效用于即时预览。“设置”单独保存语言、密度与通知。修改后点击其他页面，“继续编辑”保留草稿，“放弃”恢复上次保存值并前往所选页面。重置只恢复设置，不切换路由。保存成功后重新启动应用检验本地偏好。测试进程使用独立存储。
@@ -58,6 +60,7 @@ nsh test tests/orders-flow.test.tsx --target windows
 nsh test tests/layout-flow.test.tsx --target windows
 nsh test tests/navigation.test.tsx --target windows
 nsh test tests/workbench-flow.test.tsx --target windows
+nsh test tests/showcase.test.tsx --target windows
 ./scripts/verify.ps1 -Targets headless,windows,web -Screenshots
 ```
 

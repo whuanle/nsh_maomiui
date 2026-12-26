@@ -22,3 +22,4 @@
 | Sidebar、PageHeader、CommandBar、KpiCard、StatusBadge、Inspector · `0d80595`、`990c0ba` | [工作台](../tests/workbench-flow.test.tsx) | 概览刷新后查订单，7/30/90 天切换，性能报告和空状态 | 使用本地示例数据，未接入外部系统 |
 | Editor、TextView、DiffView、Plot · `6b03aba` | [适配测试](../tests/adapters.test.tsx)和工作台 | 连续输入、替换与拒绝、只读、差异计数、锚点回报、图表摘要和悬停 | 长文档、撤销历史、全部图元、读屏与输入法 |
 | 实验与平台入口 · `6b03aba` | [逐项验证表](adapters.md)和适配测试 | 包括画布降级、导航栈、资源切换、色板、只读富文本等 | 原生透传项保留宿主限制。视频、系统托盘、终端进程、GPU 等未做端到端实测 |
+| 演练场、View 和 Text 子内容 · `c6a64b1` | [组件索引回归](../tests/showcase.test.tsx) | 16 组按需挂载、保留查询、菜单切换语言、树节点选择和订单页跳转 | 额外原生图元、平台与实验入口只展示部分样例。搜索覆盖 74 个名称 |
