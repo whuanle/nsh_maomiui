@@ -1,22 +1,14 @@
 {
   "extends": "./.nsh/tsconfig.json",
   "include": [
-    "src/App.tsx",
-    "src/App.test.tsx",
-    "src/framework/theme.ts",
-    "src/framework/context.ts",
-    "src/framework/i18n.ts",
-    "src/framework/primitives.tsx",
-    "src/framework/controls.tsx",
-    "src/framework/composites.tsx"
-    ,"src/framework/index.ts"
-    ,"src/application/AppShell.tsx"
-    ,"src/application/ApplicationI18n.tsx"
-    ,"src/application/OrderEditorWindow.tsx"
-    ,"src/pages/Overview.tsx"
-    ,"src/pages/Orders.tsx"
-    ,"src/pages/Analytics.tsx"
-    ,"src/pages/Settings.tsx"
-    ,"src/pages/Showcase.tsx"
+    "App.tsx",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "cases/**/*.ts",
+    "cases/**/*.tsx",
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "bench/**/*.ts",
+    "bench/**/*.tsx"
   ]
 }

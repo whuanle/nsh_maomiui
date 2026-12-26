@@ -77,7 +77,7 @@ export function OverlayWindowCase() {
       <Dialog
         open={confirmOpen()}
         accessibilityLabel={i18n.t("case.confirmTitle")}
-        onOpenChange={({ open, reason }: { open: boolean; reason: OpenChangeReason }) => {
+        onOpenChange={({ open, reason }) => {
           confirmOpen.set(open);
           closeLog.set(open ? i18n.t("case.dialogOpened") : i18n.t("case.dialogClosed", { reason }));
         }}
