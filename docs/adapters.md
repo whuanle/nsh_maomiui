@@ -47,7 +47,7 @@ Windows 0.8.1 连续输入时，原样回传每个旧的 `onChange` 值可能覆
 | 入口 | 行为、降级和生命周期 | 进一步验证 |
 | --- | --- | --- |
 | RichEditor | `createRichEditor` 建立会话，`editor` 绑定实例，`editable={false}` 供阅读。用 `cleanup` 解除订阅并释放自建会话。共享会话由创建方释放。降级为 TextView 或纯文本。 | 已测输入、全选加粗、撤销与重做、只读和 JSON 快照恢复。还要验证 schema 迁移、插件、复杂选区和文件粘贴。 |
-| DockArea | 由外部保存布局，中心根节点用 split，tab 绑定稳定面板 ID。面板之外保存需要保留的草稿。 | 已测切换标签、关闭和重开编辑面板、恢复活动标签与左右分栏。拖放、键盘导航和跨版本布局迁移待测。 |
+| DockArea | 由外部保存布局，中心根节点用 split，tab 绑定稳定面板 ID。面板之外保存需要保留的草稿。 | 已测切换标签、关闭和重开编辑面板、恢复活动标签与左右分栏，以及[标签拖放与手柄调整](dock-drag.md)。键盘导航和跨版本布局迁移待测。 |
 | Carousel | 配合 Content、Item、Next、Previous、Pagination、PaginationItem，名称都带 Carousel 前缀。一屏一张时 Item 宽度设为 100%。通过 `index/onChange` 同步，不启动定时器。可降级为静态列表。 | 已测下一页。还要验证拖动、循环、焦点、方向键及自动播放暂停。 |
 | ColorPicker | `value/onChange` 更新预览，按 `onChangeEnd` 提交。ColorArea、ColorField、ColorSlider、ColorSwatch 共享父级颜色，关闭时丢弃未确认草稿。系统无取色器时 ColorEyeDropper 禁用，保留色值输入。 | 已测色板点击和选中态。还要验证通道转换、透明度、键盘和系统取色器。 |
 | EmojiPicker | `query/onQueryChange`、`recent` 由外部维护，按 `onSelect` 返回的 base 更新最近项。关闭时释放查询、清理临时状态，缺字时可显示名称。 | 已测最近项显示。还要验证查询、键盘、肤色、字体回退和本地化。 |
@@ -92,12 +92,12 @@ export function LocalPreview(props: { src: string; mediaEnabled: boolean; title:
 | Window | 桌面窗口能力取 `nsh/desktop.isAvailable`。Windows、macOS、Linux 可尝试独立窗口，Web 使用页面内编辑器。用稳定 id 管理开关，关闭、父窗退出和卸载时都要能取消任务。 | Windows 和 Web 已核对守卫，另见[窗口流程](../tests/overlay-flow.test.tsx)。补多屏恢复、缩放和父子焦点。 |
 | TitleBar | 仅桌面隐藏标题栏窗口使用，让宿主处理拖拽和窗口控制。其他场景保留系统标题栏。随窗口释放。 | 拖拽、双击、全屏和控制区避让。 |
 | MenuBar | Windows、Linux 自绘标题栏读取 `Menu.setApplicationMenu`。macOS 用系统菜单，Web 用页内菜单。由应用统一设置并在结束时恢复。 | 守卫已测，菜单项、快捷键和系统角色待测。 |
-| Tray | 桌面系统托盘存在时使用。Linux 还依赖桌面面板。应用根调用一次 `useTray(() => options)`，卸载时执行 `Tray.set(null)`。保留窗口内入口。 | 守卫已测，实际图标、菜单、隐藏窗口与退出待测。 |
+| Tray | 桌面系统托盘存在时使用。Linux 还依赖桌面面板。应用根调用一次 `useTray(() => options)`，卸载时执行 `Tray.set(null)`。保留窗口内入口。 | [托盘计时器](tray.md)已测 Windows 图标注册、移除和重开，临时隐藏及恢复，Web 页内回退。Explorer 的图标和菜单点击待测。 |
 | Terminal | 图形宿主并保留 term 特性。只负责显示和 `onData`，通过 ref 写入和读取。无会话时可显示静态日志。外部连接和进程由创建方关闭。 | 仅测试本地缓冲区读写。输入转发、复制、滚动、缩放和进程退出待测。 |
 | WebView | 额外检查 `WebView.available()`，Windows 缺 WebView2 仍可能在挂载时失败。限制来源和导航，脚本与输入另查 `evaluateAvailable/inputAvailable`。失败显示摘要，离开时停止加载并解除消息订阅。 | 仅测预检流程。授权拒绝、引擎缺失、导航和跨源消息待测。 |
-| Video | 图形宿主、运行时媒体模块和可用编解码器，显式控制 paused，错误退回海报或说明。离开时暂停并卸载，停止进度订阅。 | 原生导出。真机播放、解码错误、切源、音频焦点和资源释放待测。 |
-| Canvas | 图形宿主按尺寸或读取的信号重绘。不要保留 draw 上下文。禁用时给出相同含义的文本，卸载时停掉外部动画。 | 已测画布与替代文字切换，补缩放、重绘性能和内存。 |
-| Shader、ShaderEffect、ShaderTransition、ScreenEffect、ScreenTransition | 统一用 `feature="Shader"` 读取响应式 `shadersAvailable()`。无 GPU 或浏览器缺 WebGL 2 时可能首次挂载后才变为 false。复用源代码并只更新 uniforms，减少动态效果时停用，回退到静态内容。 | 原生导出。编译失败、设备失效、降低动态效果与显存待测。 |
+| Video | 图形宿主、运行时媒体模块和可用编解码器，显式控制 paused，错误退回海报或说明。离开时卸载，忽略过期回调。 | [本地视频](local-video.md)已测 Windows、Web 解码、暂停、跳转播放、结束重播、切源失败与恢复。声音、系统音频焦点和长期资源占用待测。 |
+| Canvas | 图形宿主按尺寸或读取的信号重绘。不要保留 draw 上下文。禁用时给出相同含义的文本，卸载时停掉外部动画。 | [双热源分布](graphics.md)已测 Windows 和 Web 的参数更新及缩放重绘。重绘性能和内存待测。 |
+| Shader、ShaderEffect、ShaderTransition、ScreenEffect、ScreenTransition | 用 `feature="Shader"` 读取响应式 `shadersAvailable()`。复用源代码并只更新 uniforms，减少动态效果时停用，回退到静态内容。 | Windows 已观察到 Shader 等值线。Web 预检通过但曾显示空白，示例固定使用 Canvas。未验证其他效果、设备丢失或硬件加速。 |
 | Scrollbar | 图形宿主通过 `scroll` 绑定目标 ref。自绘时关闭目标原生指示器，降级时恢复。不要跨页面保留失效 ref。 | 原生导出。拖拽、方向、长列表及键盘待测。 |
 | NavStack、NavPage | 图形宿主可用 `createNavStack` 管理路由。桌面和 Web 自行提供 header，移动端有系统导航。栈内页面保持挂载，隐藏时暂停订阅，移出后清理。可降级为单页切换。 | 已测 push、pop 和 onChange。系统返回、浏览器历史、恢复和移动端手势待测。 |
 

@@ -29,6 +29,16 @@ nsh run
 
 运行 `nsh run cases/dock-area-case.tsx` 试用[稿件工作区](docs/adapters.md#稿件工作区)。点击“左右对照”并保存布局，输入新标题，切回默认布局再恢复。两栏位置应还原，标题仍为最新内容。
 
+## 图形、视频与系统托盘
+
+从源码根目录独立启动。以下案例随工作台源码提供，组件库的最小消费模板只包含设置与发货示例。
+
+| 示例 | 启动命令 | 可以操作什么 |
+| --- | --- | --- |
+| [双热源分布](docs/graphics.md) | `nsh run cases/graphics-case.tsx` | 移动主热源、扩散和缩放。Windows 可对照 Shader 与 Canvas，Web 使用 Canvas |
+| [山间日出](docs/local-video.md) | `nsh run cases/video-case.tsx` | 播放本地无声视频、暂停、从中点播放、切到无效片源并恢复 |
+| [托盘计时器](docs/tray.md) | `nsh run cases/tray-case.tsx` | 主动启用图标、暂停、归零、临时隐藏。Web 保留页内计时器 |
+
 ## 开发验证
 
 ```powershell
@@ -37,9 +47,12 @@ nsh build --release
 # PowerShell 7，在 Windows 上运行
 ./scripts/verify.ps1 -Targets headless,windows,web -Screenshots
 ./scripts/check-order-focus.ps1
+./scripts/check-video-frame.ps1 -Target windows
+./scripts/check-video-frame.ps1 -Target web
+./scripts/check-tray.ps1
 ./scripts/bench-window-cycle.ps1 -Cycles 100
 ```
 
-最后一条命令会重新运行类型检查、构建和三个后端的回归，写入 `output/verification`。其中 `summary.json` 汇总各端计数，`environment.json` 记录环境，XML 为 JUnit 报告。截图脚本使用 1280 × 800 客户区，检查订单号所在单元格的明暗差异、密度、输入保留和图表更新。
+`verify.ps1` 会重新运行类型检查、构建和三个后端的回归，写入 `output/verification`。其中 `summary.json` 汇总各端计数，`environment.json` 记录环境，XML 为 JUnit 报告。截图脚本使用 1280 × 800 客户区，检查订单号所在单元格的明暗差异、密度、输入保留和图表更新。后续命令分别检查焦点框、播放画面、Explorer 中的图标和窗口资源。托盘检查需要交互式 Windows 桌面。
 
 查看[交付记录](docs/25-delivery-roadmap.md)、[平台验证与发布清单](docs/release-candidate-checklist.md)及[设计文档](docs/README.md)。仓库未附带真实订单服务，宿主自动化也未覆盖系统读屏、完整输入法和多显示器场景。

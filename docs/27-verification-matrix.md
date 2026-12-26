@@ -28,4 +28,7 @@
 | 配色 · `02dec45` | [文字和背景对比度](../tests/contrast.test.tsx) | 深色、高对比、浅色各取六对解析颜色，18 对均达 4.5∶1 | 系统原生菜单、半透明状态、其他配色和读屏 |
 | RichEditor · `698a89f` | [便笺交互](../tests/rich-editor.test.tsx) | 正文字重 400 和 700 与粗体标记同步，快照恢复和只读阻止删除 | 窗口内快照，未测文件粘贴和跨版本迁移 |
 | ToastStack · `2ac1d49` | [通知动作和到期](../tests/overlay-flow.test.tsx) | 单独验证原案例消失和退出中第二次按下，同一实例只执行一次动作和关闭 | 保持退出状态的夹具仅用于验证回调，动画时长未测 |
-| DockArea · `d05d33a` | [稿件工作区](../tests/dock-area.test.tsx) | 验证恢复活动标签、面板位置与宽度，标签和分栏下关闭重开均保留新草稿 | 未覆盖拖放、跨版本迁移、键盘移动和重启恢复 |
+| DockArea · `d05d33a`、`b006fe1` | [稿件工作区](../tests/dock-area.test.tsx)、[拖放](../tests/dock-drag.test.tsx) | 恢复活动标签、面板位置与宽度，拖动预览标签分栏再合并，关闭重开保留新草稿 | 未覆盖跨版本迁移、键盘移动和重启恢复 |
+| Shader、Canvas · `5096a86`、`2116f79` | [热力图](graphics.md)、[参数和窗口测试](../tests/graphics.test.tsx) | Shader 和 Canvas 移动热源、改变半径、窗口缩放重绘。Web 固定 Canvas | Web Shader 预检与画面不一致。设备丢失与硬件加速未验证 |
+| Video · `c21f972`、`8edcb18` | [播放器](local-video.md)、[实际画面](../scripts/check-video-frame.ps1) | 本地 H.264 播放、暂停、从中点播放、重播、解码失败与恢复。Windows、Web 暂停时各 741 个采样点一致 | Headless 仅测视图和状态。音频焦点、长时资源和网络视频未测 |
+| Tray · `ca26d62`、`7f6a147` | [计时器](tray.md)、[系统探针](../scripts/check-tray.ps1) | Windows Shell 查询应用图标数为 0 → 1 → 1 → 0 → 1。临时隐藏后主窗自动恢复 | 未点击 Explorer 的图标或菜单，未实测 macOS 和 Linux |

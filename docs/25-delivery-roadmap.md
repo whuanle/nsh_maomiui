@@ -34,6 +34,10 @@
 | K 通知回归 | `2ac1d49` | `2eb9049` 全量 Headless、Web 各 115/115，Windows 114/115。通知消失发生在检查和第二次点击之间。保留真实消失用例，另用可控制退出时机的夹具验证重复点击。专项 Headless、Web 各 4/4，Windows 连续三轮各 4/4 |
 | L 多面板 | `d05d33a` | [稿件工作区](adapters.md#稿件工作区)三端各 2/2。切换标签、关闭与重开、恢复活动标签和分栏，布局快照不会覆盖最新标题。Headless 全量 120/120 |
 | I–L 集成复核 | `2079077`、`d05d33a` | 前者全量三端各 118/118，后者仅增加 DockArea 案例与回归。对照[验收清单](release-candidate-checklist.md)，Windows 与 Web 分批覆盖同一组 120 项。无跳过 |
+| M 图形 | `5096a86`、`2116f79` | [双热源分布](graphics.md)三端各 3/3。Windows 渲染 WGSL 与 Canvas，浏览器预检通过却曾显示空白，Web 示例改用 Canvas。未识别硬件加速路径 |
+| N 本地视频 | `c21f972`、`8edcb18` | [无声日出动画](local-video.md)三端各 3/3。Headless 验证分支与挂载，Windows 和 Web 核对真实播放、错误恢复和暂停画面。Windows 暂停时跳转可能不刷新，示例提供从中点播放 |
+| O 托盘 | `ca26d62`、`7f6a147` | [托盘计时器](tray.md)三端各 2/2。Windows Shell 报告图标数量 0、1、1、0、1。临时隐藏后主窗恢复，Web 保留计时。未操作系统托盘菜单 |
+| P 分栏与标签拖拽 | `b006fe1` | [稿件工作区拖拽](dock-drag.md)三端各 2/2。分栏向右拖动 110 个逻辑点后可恢复原位置与最新稿件。拖动预览标签可分栏和合并 |
 
 在 PowerShell 7 运行 `./scripts/verify.ps1 -Targets headless,windows -Screenshots` 进行类型检查、Release 构建和回归，报告在 `output/verification`。单独采图用 `./scripts/capture-windows.ps1 -AllPages -ShowcaseMatrix`。演练页另采集三种主题、三档密度、中英文的 18 种组合，检查切换后保留输入。浅色标准、深色紧凑、高对比宽松分别验证主按钮高度与首个订单号所在单元格的明暗变化。像素抽查用于发现空白单元格，不能替代读屏和对比度审查。
 

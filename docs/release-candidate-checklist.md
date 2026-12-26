@@ -6,11 +6,14 @@
 
 | 干净检出与覆盖范围 | Headless | Windows | Web |
 | --- | ---: | ---: | ---: |
-| `2079077` 全量 | 118/118 | 118/118 | 118/118 |
-| `d05d33a` 全量或新增专项 | 全量 120/120 | DockArea 2/2 | DockArea 2/2 |
+| `8edcb18` 全量 | 126/126 | 126/126 | 126/126 |
+| `7f6a147` 托盘专项 | 2/2 | 2/2 | 2/2 |
+| `b006fe1` 拖放专项 | 2/2 | 2/2 | 2/2 |
 | 跳过数 | 0 | 0 | 0 |
 
-两次提交之间只增加了 DockArea 案例、测试和对应说明。按 JUnit 中的测试类与名称逐项核对，Windows 和 Web 各自两批的 120 个用例与 Headless 最新全量一致。类型检查和 Release 构建均通过。本机汇总和原始报告在 `output/verification/preview2/`，其中 `regression-preview2` 和 `regression-web2` 是修复 Toast 测试前的记录。
+首轮全量之后只增加了托盘计时器及探针、拖放回归和文档，原有 126 项的源码保持不变。三批合计每个目标 130 项。本轮报告保存在 `output/verification/desktop-mp/`。先前的 `output/verification/preview2/` 记录了含富文本便笺与稿件工作区的 120 项回归。
+
+Windows 和 Web 的[视频画面检查](local-video.md)分别耗时 3194 毫秒和 3116 毫秒从中点播放至结束。海报与末帧各命中九个预期色点，暂停后两次采样的 741 个点均无变化。[托盘探针](tray.md)确认 Windows Shell 图标注册变化。系统图标和菜单点击仍需人工验证。
 
 独立消费项目（包源码 `2eb9049`）从 ZIP 解压后通过类型检查、Release 构建，Headless、Windows、Web 各通过 5/5，均无跳过。用下列命令重建并验证。成功后在 `output/verification/package/` 中核对 `maomi-ui-0.1.0-preview.2.zip` 和 `summary.json` 中的 SHA-256。该目录还保存独立项目的依赖锁文件与各端 JUnit 报告。
 
