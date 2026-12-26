@@ -28,4 +28,4 @@ nsh test tests/graphics.test.tsx --target windows
 nsh test tests/graphics.test.tsx --target web
 ```
 
-[行为测试](../tests/graphics.test.tsx) 覆盖参数、无障碍名称、重置、渲染分支与尺寸。Headless 不绘制像素。Windows 实测截图中，主峰由左向右移动后，图上相对坐标 (0.30, 0.44) 的色值从 `#eb5139` 变为 `#91cd8d`，(0.70, 0.44) 变为 `#eb5139`。窗口从 900 × 560 缩至 640 × 460 时，绘图区从 820 × 328 缩至 560 × 228。Windows 的 Shader 和 Canvas、Web 的 Canvas 均已核对截图。截图可以确认实际出图，无法区分硬件与软件渲染。
+[行为测试](../tests/graphics.test.tsx) 覆盖参数、无障碍名称、重置、渲染分支与尺寸。Headless 不绘制像素。Windows 实测截图中，将主峰从左侧移至右侧，并把扩散半径从 20% 扩大至 35% 后，图上相对坐标 (0.30, 0.44) 的色值从 `#eb5139` 变为 `#91cd8d`，(0.70, 0.44) 变为 `#eb5139`。窗口从 900 × 560 缩至 640 × 460 时，绘图区从 820 × 328 缩至 560 × 228。Windows 的 Shader 和 Canvas、Web 的 Canvas 均已核对截图。截图可以确认实际出图，无法区分硬件与软件渲染。

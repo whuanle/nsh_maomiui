@@ -83,7 +83,8 @@ function HeatMap() {
       <View style={{ ...row, flexWrap: "wrap" }}>
         <Toggle testID="move-source" label="主热源移至右侧" pressed={right()} onPressedChange={right.set} />
         <Toggle testID="widen" label="扩大半径" pressed={wide()} onPressedChange={wide.set} />
-        <Toggle testID="canvas-only" label="仅用 Canvas" pressed={!switchable() || canvasOnly()}
+        <Toggle testID="canvas-only" label={platform.os === "web" ? "浏览器仅用 Canvas" : "仅用 Canvas"}
+          pressed={!switchable() || canvasOnly()}
           disabled={!switchable()} onPressedChange={canvasOnly.set} />
         <Button testID="reset" label="重置热源" appearance="secondary" onPress={() => { right.set(false); wide.set(false); }} />
       </View>

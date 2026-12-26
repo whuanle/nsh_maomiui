@@ -2,6 +2,18 @@ import { expect, open, test } from "nsh/test";
 
 const launch = () => open("../cases/graphics-case.tsx", { platform: "windows", width: 900, height: 560 });
 
+test("browser mode always draws Canvas with the renderer switch disabled", async () => {
+  // A native --target still reports its actual OS even when headless requests Web.
+  const app = await open("../cases/graphics-case.tsx", { platform: "web", width: 900, height: 560 });
+  if (!app.shows("text:浏览器仅用 Canvas")) {
+    expect(app.shows("text:仅用 Canvas")).toBe(true);
+    return;
+  }
+  expect(app.shows("id:heat-canvas")).toBe(true);
+  expect(app.enabled("id:canvas-only")).toBe(false);
+  expect(app.shows("id:heat-shader")).toBe(false);
+});
+
 test("moving and spreading the heat source updates the active renderer and its accessible description", async () => {
   const app = await launch();
   const renderer = app.enabled("id:canvas-only") ? "id:heat-shader" : "id:heat-canvas";
