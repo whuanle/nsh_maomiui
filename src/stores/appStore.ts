@@ -24,6 +24,9 @@ export function createAppStore(initialRoute: ApplicationRoute = "overview") {
     motion: "normal",
   });
 
+  type Preferences = Pick<ApplicationEnvironmentSnapshot, "locale" | "density">;
+  let preview: Partial<Preferences> = {};
+
   return {
     navigation,
     environment,
@@ -36,13 +39,19 @@ export function createAppStore(initialRoute: ApplicationRoute = "overview") {
     setAppearance(appearance: ApplicationAppearance) {
       environment.update((state) => ({ ...state, appearance }));
     },
+    applyPreferences({ locale, density }: Preferences, source: "restore" | "save") {
+      if (source === "save") preview = {};
+      environment.update((state) => ({ ...state, locale, density, ...preview }));
+    },
     setDensity(density: ApplicationDensity) {
+      preview.density = density;
       environment.update((state) => ({ ...state, density }));
     },
     setMotion(motion: ThemeMotion) {
       environment.update((state) => ({ ...state, motion }));
     },
     setLocale(locale: ApplicationLocale) {
+      preview.locale = locale;
       environment.update((state) => ({ ...state, locale }));
     },
   };

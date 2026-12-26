@@ -259,13 +259,15 @@ export interface RadioGroupProps<T extends string = string> {
   invalid?: boolean;
   errorMessage?: string;
   accessibilityLabel?: string;
+  accessibilityDescribedBy?: ViewRef | null;
   onChange?: (value: T) => void;
   testID?: string;
 }
 
 export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
+  const errorRef = signal<ViewRef | null>(null);
   const draft = signal<T | null>(props.defaultValue ?? null);
-  const value = () => props.value ?? draft();
+  const value = () => props.value === undefined ? draft() : props.value;
   const orientation = props.orientation ?? "vertical";
 
   return (
@@ -273,6 +275,7 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
       <BaseRadioGroup
         axis={orientation}
         accessibilityLabel={props.accessibilityLabel}
+        accessibilityDescribedBy={props.errorMessage ? errorRef() : props.accessibilityDescribedBy}
         testID={props.testID}
         style={{ flexDirection: orientation === "horizontal" ? "row" : "column", gap: 8 }}
         accessibilityState={{ disabled: props.disabled, invalid: props.invalid }}
@@ -291,7 +294,7 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
           />
         ))}
       </BaseRadioGroup>
-      {props.errorMessage ? <Text style={{ ...typography.caption, color: token("destructive") }}>{props.errorMessage}</Text> : null}
+      {props.errorMessage ? <Text ref={errorRef.set} style={{ ...typography.caption, color: token("destructive") }}>{props.errorMessage}</Text> : null}
     </View>
   );
 }
@@ -393,6 +396,7 @@ export interface SelectProps<T extends string = string> {
   invalid?: boolean;
   errorMessage?: string;
   accessibilityLabel?: string;
+  accessibilityDescribedBy?: ViewRef | null;
   testID?: string;
 }
 
@@ -400,8 +404,8 @@ export function Select<T extends string>(props: SelectProps<T>) {
   const draftValue = signal<T | null>(props.defaultValue ?? null);
   const draftOpen = signal(props.defaultOpen ?? false);
   const draftQuery = signal("");
-  const value = () => props.value ?? draftValue();
-  const open = () => props.open ?? draftOpen();
+  const value = () => props.value === undefined ? draftValue() : props.value;
+  const open = () => !props.disabled && (props.open ?? draftOpen());
   const query = () => props.query ?? draftQuery();
   const title = () => props.items.find((item) => item.value === value())?.title ?? props.placeholder ?? "Choose";
   const theme = useTheme();
@@ -420,18 +424,21 @@ export function Select<T extends string>(props: SelectProps<T>) {
         placeholder={props.placeholder}
         testID={props.testID}
         accessibilityLabel={props.accessibilityLabel}
-        accessibilityDescribedBy={props.errorMessage ? errorRef() : null}
+        accessibilityDescribedBy={props.errorMessage ? errorRef() : props.accessibilityDescribedBy}
         focusVisibleStyle={{ outlineStyle: "solid", outlineWidth: 2, outlineColor: token("ring") }}
         accessibilityState={{ disabled: props.disabled, invalid: props.invalid }}
         onChange={({ value: next }) => {
+          if (props.disabled) return;
           if (props.value === undefined) draftValue.set(next as T | null);
           props.onChange?.(next as T | null);
         }}
         onOpenChange={({ open: next, reason }) => {
+          if (props.disabled && next) return;
           if (props.open === undefined) draftOpen.set(next);
           props.onOpenChange?.(next, reason);
         }}
         onQueryChange={({ query: next }) => {
+          if (props.disabled) return;
           if (props.query === undefined) draftQuery.set(next);
           props.onQueryChange?.(next);
         }}
@@ -480,15 +487,17 @@ export interface ComboboxProps<T extends string = string> {
   invalid?: boolean;
   errorMessage?: string;
   accessibilityLabel?: string;
+  accessibilityDescribedBy?: ViewRef | null;
   testID?: string;
 }
 
 export function Combobox<T extends string>(props: ComboboxProps<T>) {
+  const errorRef = signal<ViewRef | null>(null);
   const draftValue = signal<T | null>(props.defaultValue ?? null);
   const draftOpen = signal(props.defaultOpen ?? false);
   const draftQuery = signal("");
-  const value = () => props.value ?? draftValue();
-  const open = () => props.open ?? draftOpen();
+  const value = () => props.value === undefined ? draftValue() : props.value;
+  const open = () => !props.disabled && (props.open ?? draftOpen());
   const query = () => props.query ?? draftQuery();
 
 
@@ -505,17 +514,21 @@ export function Combobox<T extends string>(props: ComboboxProps<T>) {
         placeholder={props.placeholder}
         testID={props.testID}
         accessibilityLabel={props.accessibilityLabel}
+        accessibilityDescribedBy={props.errorMessage ? errorRef() : props.accessibilityDescribedBy}
         accessibilityState={{ disabled: props.disabled, invalid: props.invalid }}
         onChange={({ value: next }) => {
+          if (props.disabled) return;
           const nextValue = (next[0] as T | undefined) ?? null;
           if (props.value === undefined) draftValue.set(nextValue);
           props.onChange?.(nextValue);
         }}
         onOpenChange={({ open: next, reason }) => {
+          if (props.disabled && next) return;
           if (props.open === undefined) draftOpen.set(next);
           props.onOpenChange?.(next, reason);
         }}
         onQueryChange={({ query: next }) => {
+          if (props.disabled) return;
           if (props.query === undefined) draftQuery.set(next);
           props.onQueryChange?.(next);
         }}
@@ -533,7 +546,7 @@ export function Combobox<T extends string>(props: ComboboxProps<T>) {
         popupStyle={{ backgroundColor: token("popover"), borderColor: token("border") }}
         itemStyle={{ ...typography.body, color: token("foreground") }}
       />
-      {props.errorMessage ? <Text style={{ ...typography.caption, color: token("destructive") }}>{props.errorMessage}</Text> : null}
+      {props.errorMessage ? <Text ref={errorRef.set} style={{ ...typography.caption, color: token("destructive") }}>{props.errorMessage}</Text> : null}
     </View>
   );
 }
@@ -552,12 +565,21 @@ export interface NumberInputProps {
   errorMessage?: string;
   placeholder?: string;
   accessibilityLabel?: string;
+  accessibilityDescribedBy?: ViewRef | null;
   testID?: string;
 }
 
 export function NumberInput(props: NumberInputProps) {
+  const errorRef = signal<ViewRef | null>(null);
   const draft = signal<number | null>(props.defaultValue ?? null);
-  const value = () => props.value ?? draft();
+  const value = () => props.value === undefined ? draft() : props.value;
+
+  let editing = false;
+  const commit = () => {
+    if (!editing || props.disabled || props.readOnly) return;
+    editing = false;
+    props.onChangeEnd?.(value());
+  };
 
   return (
     <View style={{ gap: 4 }}>
@@ -570,13 +592,17 @@ export function NumberInput(props: NumberInputProps) {
         readonly={props.readOnly}
         placeholder={props.placeholder}
         accessibilityLabel={props.accessibilityLabel}
+        accessibilityDescribedBy={props.errorMessage ? errorRef() : props.accessibilityDescribedBy}
         accessibilityState={{ disabled: props.disabled, invalid: props.invalid }}
         testID={props.testID}
         onChange={({ value: next }) => {
+          if (props.disabled || props.readOnly) return;
+          editing = true;
           if (props.value === undefined) draft.set(next);
           props.onChange?.(next);
         }}
-        onSubmit={({ value: next }) => props.onChangeEnd?.(next)}
+        onSubmit={commit}
+        onBlur={commit}
         inputStyle={{
           height: 32,
           paddingHorizontal: 10,
@@ -589,7 +615,7 @@ export function NumberInput(props: NumberInputProps) {
           fontSize: 13,
         }}
       />
-      {props.errorMessage ? <Text style={{ ...typography.caption, color: token("destructive") }}>{props.errorMessage}</Text> : null}
+      {props.errorMessage ? <Text ref={errorRef.set} style={{ ...typography.caption, color: token("destructive") }}>{props.errorMessage}</Text> : null}
     </View>
   );
 }

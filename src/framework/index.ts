@@ -4,3 +4,4 @@ export * from "./i18n";
 export * from "./primitives";
 export * from "./controls";
 export * from "./composites";
+export * from "./forms";

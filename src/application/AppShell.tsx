@@ -8,6 +8,7 @@ import { useI18n } from "../framework/i18n";
 
 export interface AppShellProps {
   store: ReturnType<typeof createAppStore>;
+  onNavigate?: (route: ApplicationRoute) => void;
   children: (route: ApplicationRoute) => JSX.Element;
 }
 
@@ -83,7 +84,7 @@ export function AppShell(props: AppShellProps) {
               <Tab
                 testID={`nav-${item}`}
                 selected={route() === item}
-                onPress={() => props.store.navigate(item)}
+                onPress={() => (props.onNavigate ?? props.store.navigate)(item)}
                 accessibilityLabel={routeLabel(item)}
                 style={{
                   height: theme.metrics.row.large,
