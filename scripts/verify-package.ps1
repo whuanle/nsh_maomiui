@@ -1,0 +1,104 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+    [ValidateNotNullOrEmpty()]
+    [ValidateSet('headless', 'windows', 'web', 'macos', 'linux')]
+    [string[]]$Targets = @('headless')
+)
+
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+$output = Join-Path $repo 'output/verification/package'
+New-Item -Path $output -ItemType Directory -Force | Out-Null
+$manifest = Get-Content -LiteralPath "$repo/src/framework/nsh.json" -Raw | ConvertFrom-Json
+if ($manifest.version -notmatch '^\d+\.\d+\.\d+-preview\.\d+$') { throw 'Expected a local preview version' }
+$zip = Join-Path $output "maomi-ui-$($manifest.version).zip"
+# A failed run must leave no stale success reports. Preserve other versions.
+if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
+Get-ChildItem -LiteralPath $output -File | Where-Object {
+    $_.Name -match '^(summary\.json|nsh\.lock|(?:check|build)\.log|(?:headless|windows|web|macos|linux)\.(?:xml|log))$'
+} | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
+$work = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("maomi-ui-" + [guid]::NewGuid().ToString('N')))
+try {
+    # Allow-list both trees. Never collect an editor backup, .nsh cache, or app sources by recursion.
+    $package = New-Item -ItemType Directory -Path "$work/stage/maomi-ui" -Force
+    $consumer = New-Item -ItemType Directory -Path "$work/stage/consumer"
+    $files = @(
+        'nsh.json', 'index.ts', 'context.ts', 'theme.ts', 'i18n.ts', 'field-feedback.tsx',
+        'primitives.tsx', 'controls.tsx', 'inputs.tsx', 'dates.tsx', 'forms.tsx', 'filters.tsx',
+        'composites.tsx', 'layout.tsx', 'interaction.tsx', 'command.tsx', 'media.tsx',
+        'platform.tsx', 'window-adapter.tsx', 'editing.tsx', 'plot.tsx', 'experimental.ts'
+    )
+    foreach ($file in $files) {
+        Copy-Item -LiteralPath "$repo/src/framework/$file" -Destination $package
+    }
+    foreach ($file in 'nsh.json','tsconfig.json','App.tsx','Minimal.tsx','Page.tsx','SettingsPage.tsx','OrdersPage.tsx','ShipDialog.tsx') {
+        Copy-Item -LiteralPath "$repo/examples/consumer/$file" -Destination $consumer
+    }
+    # Only the standalone app should discover this test.
+    Copy-Item -LiteralPath "$repo/examples/consumer/consumer.spec.tsx" -Destination "$consumer/consumer.test.tsx"
+    Copy-Item -LiteralPath "$repo/theme.json" -Destination $consumer
+    Copy-Item -LiteralPath "$repo/docs/packaging.md" -Destination "$work/stage/README.md"
+    Copy-Item -LiteralPath "$repo/CHANGELOG.md" -Destination "$work/stage"
+
+    [IO.Compression.ZipFile]::CreateFromDirectory("$work/stage", "$work/preview.zip")
+    [IO.Compression.ZipFile]::ExtractToDirectory("$work/preview.zip", "$work/unpacked")
+    Push-Location "$work/unpacked/consumer"
+    try {
+        nsh check 2>&1 | Tee-Object -FilePath "$output/check.log"
+        if ($LASTEXITCODE) { throw 'Standalone consumer type check failed' }
+        Add-Content -LiteralPath "$output/check.log" -Value 'nsh check passed'
+        $lock = Get-Content -Raw -LiteralPath nsh.lock | ConvertFrom-Json
+        $module = $lock.packages[0]
+        if ($lock.packages.Count -ne 1 -or $module.name -ne 'maomi-ui' -or
+            $module.path -ne '../maomi-ui' -or $module.version -ne $manifest.version) {
+            throw 'Expected exactly one local maomi-ui dependency'
+        }
+        Copy-Item -LiteralPath nsh.lock -Destination $output -Force
+        nsh build --release 2>&1 | Tee-Object -FilePath "$output/build.log"
+        if ($LASTEXITCODE) { throw 'Standalone consumer Release build failed' }
+
+        $reports = foreach ($target in $Targets) {
+            $report = "$work/$target.xml"
+            $arguments = @('test', '--junit', $report)
+            if ($target -ne 'headless') { $arguments += @('--target', $target) }
+            nsh @arguments 2>&1 | Tee-Object -FilePath "$output/$target.log" | Out-Host
+            $code = $LASTEXITCODE
+            $suite = if (Test-Path -LiteralPath $report) {
+                Copy-Item -LiteralPath $report -Destination $output -Force
+                ([xml](Get-Content -Raw -LiteralPath $report)).testsuites
+            }
+            [pscustomobject]@{
+                target = $target
+                tests = [int]$suite.tests
+                failures = [int]$suite.failures
+                errors = [int]$suite.errors
+                skipped = [int]$suite.skipped
+                exitCode = $code
+            }
+        }
+        $reports | Format-Table
+        foreach ($result in $reports) {
+            if ($result.exitCode -or $result.tests -lt 4 -or $result.failures -or $result.errors -or $result.skipped) {
+                throw "Standalone consumer tests failed or incomplete on $($result.target)"
+            }
+        }
+        Copy-Item -LiteralPath "$work/preview.zip" -Destination $zip -Force
+        [ordered]@{
+            package = $manifest.name
+            version = $manifest.version
+            sha256 = (Get-FileHash -LiteralPath $zip).Hash
+            nsh = nsh --version
+            results = @($reports)
+        } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "$output/summary.json"
+        Write-Host "Verified $zip"
+    } finally {
+        Pop-Location
+    }
+} finally {
+    $resolved = (Resolve-Path -LiteralPath $work).Path
+    if ((Split-Path -Parent $resolved) -eq [IO.Path]::GetTempPath().TrimEnd([IO.Path]::DirectorySeparatorChar) -and
+        (Split-Path -Leaf $resolved) -match '^maomi-ui-[0-9a-f]{32}$') {
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
+}

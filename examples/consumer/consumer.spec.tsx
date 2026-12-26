@@ -1,0 +1,70 @@
+import { expect, open, test } from "nsh/test";
+import * as ui from "maomi-ui";
+import { WindowAdapter } from "maomi-ui/platform";
+import { Editor } from "maomi-ui/editing";
+import { Plot } from "maomi-ui/plot";
+import { ColorPicker } from "maomi-ui/experimental";
+
+const desktop = { platform: "windows", width: 820, height: 560 } as const;
+
+test("specialized exports are available only from their subpaths", () => {
+  for (const [name, component] of Object.entries({ WindowAdapter, Editor, Plot, ColorPicker })) {
+    expect(typeof component).toBe("function");
+    expect(name in ui).toBe(false);
+  }
+});
+
+test("minimal entry renders a reactive button", async () => {
+  const app = await open("./Minimal.tsx", desktop);
+  await app.press("label:点击 0");
+  await app.waitFor("label:点击 1");
+});
+
+test("settings validate, apply density and survive a page change", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("id:save");
+  await app.waitFor("请填写经办人");
+  await app.type("id:operator", "Lin");
+  await app.press("id:compact");
+  expect(app.layout("id:orders")?.height).toBe(32);
+  await app.press("id:save");
+  await app.waitFor("已保存 · Lin");
+  expect(app.layout("id:orders")?.height).toBe(28);
+  await app.press("id:orders");
+  await app.waitFor("当前经办人 · Lin");
+  await app.type("id:query", "松涛 STUDIO");
+  await app.waitFor("role:cell[PO-103]");
+  expect(app.shows("role:cell[PO-101]")).toBe(false);
+  await app.press("id:settings");
+  expect(app.value("id:operator")).toBe("Lin");
+});
+
+test("search resets selection, Escape discards and confirmation updates one order", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("id:orders");
+  await app.press("role:cell[PO-101]");
+  expect(app.enabled("id:ship")).toBe(false);
+  await app.press("id:settings");
+  await app.type("id:operator", "Lin");
+  await app.press("id:save");
+  await app.press("id:orders");
+  await app.press("role:cell[PO-101]");
+  expect(app.enabled("id:ship")).toBe(true);
+  await app.type("id:query", "102");
+  expect(app.enabled("id:ship")).toBe(false);
+  expect(app.shows("role:cell[PO-101]")).toBe(false);
+  await app.press("role:cell[PO-102]");
+  await app.press("id:ship");
+  await app.waitFor("Lin · PO-102 · 竹林");
+  await app.keyboard.press("escape");
+  await app.waitFor("role:dialog", { state: "gone" });
+  expect(app.shows("role:cell[待发货]")).toBe(true);
+  await app.press("id:ship");
+  await app.press("label:确认提交");
+  await app.waitFor("role:cell[已发货]");
+  expect(app.enabled("id:ship")).toBe(false);
+  await app.press("id:settings");
+  await app.press("id:orders");
+  expect(app.count("role:cell[已发货]")).toBe(2);
+  expect(app.count("role:cell[待发货]")).toBe(1);
+});
