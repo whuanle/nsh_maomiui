@@ -7,6 +7,36 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# A text selector still matches black-on-black native cells. Measure a cell in
+# the actual screenshot, excluding the outer border and scaling to native DPI.
+function Assert-ReadableTableCell {
+    param([string]$Png, $Cell)
+    Add-Type -AssemblyName System.Drawing
+    $bitmap = [System.Drawing.Bitmap]::new($Png)
+    try {
+        $scaleX = $bitmap.Width / $Width
+        $scaleY = $bitmap.Height / $Height
+        $left = [int](($Cell.x + 3) * $scaleX)
+        $top = [int](($Cell.y + 3) * $scaleY)
+        $right = [int](($Cell.x + $Cell.width - 3) * $scaleX)
+        $bottom = [int](($Cell.y + $Cell.height - 3) * $scaleY)
+        $min = 255
+        $max = 0
+        for ($y = $top; $y -lt $bottom; $y++) {
+            for ($x = $left; $x -lt $right; $x++) {
+                $pixel = $bitmap.GetPixel($x, $y)
+                $level = [int](0.2126 * $pixel.R + 0.7152 * $pixel.G + 0.0722 * $pixel.B)
+                $min = [Math]::Min($min, $level)
+                $max = [Math]::Max($max, $level)
+            }
+        }
+        if (($max - $min) -lt 80) { throw "Order ID cell appears blank in $Png" }
+    } finally {
+        $bitmap.Dispose()
+    }
+}
+
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     $directory = "output/verification/windows-${Width}x${Height}"
@@ -42,12 +72,23 @@ await app.waitUntil(() => !app.shows("role:dialog"))
 for (const route of $pages) {
   await app.press("id:nav-" + route);
   await app.waitFor("id:" + route + "-page");
+  if (route === "orders") {
+    await app.waitFor("text:ORD-2026-1042");
+    console.log("ORDER_CELL", JSON.stringify(app.layout("text:ORD-2026-1042")));
+  }
   await app.wait(350);
   await app.screenshot("$directory/$name-" + route + ".png");
 }
 "@
-        $steps | nsh test App.tsx --target windows
+        $log = $steps | nsh test App.tsx --target windows -v 2>&1
+        $log | ForEach-Object { Write-Output "$_" }
         if ($LASTEXITCODE -ne 0) { throw "Capture failed for $name" }
+        if ($AllPages) {
+            $match = [regex]::Match(($log -join "`n"), 'ORDER_CELL (\{[^\r\n]+\})')
+            if (!$match.Success) { throw 'Missing order cell bounds' }
+            $cell = $match.Groups[1].Value | ConvertFrom-Json
+            Assert-ReadableTableCell (Resolve-Path "$directory/$name-orders.png").Path $cell
+        }
     }
     Write-Output (Resolve-Path -LiteralPath $directory).Path
 } finally {
