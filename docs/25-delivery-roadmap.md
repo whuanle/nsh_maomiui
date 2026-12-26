@@ -4,7 +4,16 @@
 
 建议先交付一个能由其他项目导入的桌面工作台。开发者应能用公开组件完成设置表单和订单管理，两条流程都能切换环境、处理失败并用键盘操作。先拿这两条流程验证组件边界，再补齐其余组件和页面。
 
-## 现状
+## 实施记录
+
+| 阶段 | 集成提交 | 验证与限制 |
+| --- | --- | --- |
+| A | `1f2d778`、`f67d21b`、`03ecd74` | 原四项失败已修复，Headless 和 Windows 各 13/13，Web 新用例 4/4。[大跨度滚动复测](./24-verification-report.md)已定位驱动等待时间 |
+| B | `be1c062` | Headless 18/18，环境测试 Windows、Web 各 5/5。已查三套 Windows 截图，包括演练场、弹窗、概览、订单、分析、设置。修正了高对比表格和坐标轴文字。RTL 仅覆盖样例 |
+
+在 PowerShell 7 运行 `./scripts/verify.ps1 -Targets headless,windows -Screenshots` 进行类型检查、Release 构建和回归，报告在 `output/verification`。单独采图用 `./scripts/capture-windows.ps1 -AllPages`。浅色标准、深色紧凑、高对比宽松分别验证主按钮高度与首个订单号所在单元格的明暗变化。像素抽查用于发现空白单元格，不能替代读屏和对比度审查。
+
+## 初始基线
 
 已有 5 个页面路由、应用壳、Store、组件封装和原生案例。[原九周计划](./21-work-cycles.md) 的 C0–C8 仍可用作需求编号。各阶段都已经有代码，尚未逐项满足退出条件。下表只统计[稳定度台账](./17-stability-and-roadmap-ledger.md)前四组的组件名，按斜杠拆分，环境 Provider 和 Context 单独评估。
 
