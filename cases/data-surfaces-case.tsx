@@ -1,4 +1,4 @@
-import { List as NativeList, mount, signal, Text, View, type JSX } from "nsh";
+import { List as NativeList, mount, platform, signal, Text, View, type JSX } from "nsh";
 import {
   DataTable, ResizablePanel as NativePanel, ResizablePanelGroup as NativeGroup,
   SplitView as NativeSplit, Table as NativeTable, TableBody, TableCaption, TableCell, TableFooter,
@@ -10,9 +10,12 @@ import type { OrderRow } from "../src/domain/Order";
 import { ApplicationI18nProvider } from "../src/application/ApplicationI18n";
 import { Button, List, ResizablePanel, ResizablePanelGroup, SplitView, Table, Tree, useI18n } from "../src/framework";
 
-function OrderLine(props: { order: OrderRow; index: number }) {
+function OrderLine(props: { order: OrderRow; index: number; mountNumber: () => number }) {
+  // A serial assigned on construction, independent of both record ID and position.
+  const instance = props.mountNumber();
   return (
-    <View testID={`recent-${props.order.id}`} style={{ height: 40, justifyContent: "center", paddingHorizontal: 8 }}>
+    <View testID={`recent-${props.order.id}`} style={{ height: 40, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8 }}>
+      <Text testID={`instance-${instance}`}>{`行实例 ${instance}`}</Text>
       <Text>{`${props.index + 1} · ${props.order.id} · ${props.order.customer}`}</Text>
     </View>
   );
@@ -48,6 +51,12 @@ function Summary(props: { native: boolean }) {
 function OrderPanels(props: { native: boolean }) {
   const i18n = useI18n();
   const recent = signal(ordersFixture);
+  let serial = 0;
+  const mountNumber = () => ++serial;
+  const byValue = signal(false);
+  const renderCell = (order: () => OrderRow, index: () => number) => (
+    <OrderLine order={order()} index={index()} mountNumber={mountNumber} />
+  );
   const hidden = signal(false);
   const preset = signal<readonly number[]>();
   let toggle = () => hidden.update(value => !value);
@@ -77,13 +86,19 @@ function OrderPanels(props: { native: boolean }) {
           testID="recent-orders" each={recent()} estimatedItemSize={40}
           keyExtractor={order => order.id} style={{ flex: 1 }}
         >
-          {(order, index) => <OrderLine order={order()} index={index()} />}
+          {renderCell}
         </NativeList>
+      ) : byValue() ? (
+        <List
+          testID="recent-orders" items={recent()} estimatedItemSize={40}
+          getItemKey={order => order.id} style={{ flex: 1 }}
+          renderItem={(order, index) => <OrderLine order={order} index={index} mountNumber={mountNumber} />}
+        />
       ) : (
         <List
           testID="recent-orders" items={recent()} estimatedItemSize={40}
           getItemKey={order => order.id} style={{ flex: 1 }}
-          renderItem={(order, index) => <OrderLine order={order} index={index} />}
+          renderCell={renderCell}
         />
       )}
     </View>
@@ -94,6 +109,7 @@ function OrderPanels(props: { native: boolean }) {
         <Button testID="toggle-history" label="切换汇总" onPress={() => toggle()} />
         <Button testID="refresh-history" label="更新最近订单" onPress={refresh} />
         {!props.native ? <Button testID="preset" label="应用预设" onPress={() => preset.set([420, 220])} /> : null}
+        {!props.native ? <Button testID="list-mode" label={byValue() ? "renderCell" : "renderItem"} onPress={() => byValue.update(value => !value)} /> : null}
       </View>
       {props.native ? (
         <NativeGroup axis="vertical" style={{ flex: 1 }} handleAccessibilityLabel="调整汇总高度">
@@ -147,7 +163,7 @@ export function DataSurfacesCase() {
     else split.setVisibility(next);
   };
   return (
-    <View style={{ flex: 1 }}>
+    <View testID={`surfaces-${platform.os}`} style={{ flex: 1 }}>
       <View style={{ flexDirection: "row", alignItems: "center", padding: 8, gap: 8 }}>
         <Text style={{ fontSize: 18, fontWeight: "600" }}>{i18n.t("case.dataSurfaces")}</Text>
         <Button testID="native" label="NSH" selected={native()} onPress={() => native.set(true)} />

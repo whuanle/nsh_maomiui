@@ -1,4 +1,4 @@
-import { expect, open, test } from "nsh/test";
+import { expect, open, test, type App } from "nsh/test";
 
 const desktop = { platform: "windows", width: 1280, height: 800 } as const;
 const entry = "../cases/data-surfaces-case.tsx";
@@ -7,6 +7,19 @@ async function surfaces(mode: "native" | "framework", storage: Record<string, st
   const app = await open(entry, { ...desktop, storage });
   if (mode === "framework") await app.press("id:framework");
   return app;
+}
+
+// OrderLine assigns this serial only when its component is constructed.
+function instance(app: App, row: string) {
+  const serial = /^行实例 (\d+) /.exec(app.accessibility(row)?.name ?? "")?.[1];
+  if (!serial) throw new Error(`No row instance for ${row}`);
+  expect(app.shows(`${row} >> id:instance-${serial}`)).toBe(true);
+  return Number(serial);
+}
+
+function mounted(app: App) {
+  return app.texts().filter(text => /^行实例 \d+$/.test(text))
+    .map(text => Number(text.slice("行实例 ".length))).sort((a, b) => a - b);
 }
 
 for (const mode of ["native", "framework"] as const) {
@@ -29,6 +42,14 @@ for (const mode of ["native", "framework"] as const) {
     expect(app.accessibility("role:treeitem[概览]")?.selected).toBe(true);
     await app.keyboard.press("down");
     expect(app.accessibility("role:treeitem[设置]")?.selected).toBe(true);
+    await app.keyboard.press("right");
+    await app.keyboard.press("right");
+    await app.press(mode === "framework" ? "id:native" : "id:framework");
+    expect(app.accessibility("role:treeitem[设置]")?.expanded).toBe(true);
+    expect(app.accessibility("role:treeitem[账户]")?.selected).toBe(true);
+    await app.press("id:" + mode);
+    expect(app.accessibility("role:treeitem[账户]")?.selected).toBe(true);
+    await app.press("role:treeitem[设置]");
     await app.keyboard.press("home");
     await app.keyboard.press("left");
     expect(app.shows(order)).toBe(false);
@@ -55,23 +76,51 @@ for (const mode of ["native", "framework"] as const) {
     expect(rows[2].children[0].name).toBe("共 53 笔");
   });
 
-  test(`${mode} list reuses keyed rows after replacement, reorder and scrolling`, async () => {
+  test(`${mode} list preserves native cell identity on reorder and recycles cells on scroll`, async () => {
     const app = await surfaces(mode);
     const list = "id:recent-orders";
     const row = "id:recent-ORD-2026-1042";
+    const second = "id:recent-ORD-2026-1041";
+    const initial = mounted(app);
+    const firstInstance = instance(app, row);
+    const secondInstance = instance(app, second);
+    expect(firstInstance === secondInstance).toBe(false);
     expect(app.shows(row + " >> text:1 · ORD-2026-1042 · Northwind Studio")).toBe(true);
     await app.press("id:refresh-history");
     const changed = row + " >> text:2 · ORD-2026-1042 · Northwind Pro";
     await app.waitFor(changed);
     expect(app.shows("1 · ORD-2026-1041 · Harbor Systems")).toBe(true);
+    // NSH 0.8.1 Web applies an equal-length splice in place. QuickJS moves
+    // both cells with the key, even when the first record is a new object.
+    const byPosition = app.shows("id:surfaces-web");
+    expect(instance(app, row)).toBe(byPosition ? secondInstance : firstInstance);
+    expect(instance(app, second)).toBe(byPosition ? firstInstance : secondInstance);
+    expect(mounted(app)).toEqual(initial);
     await app.scroll(list, 640);
     await app.waitFor("17 · ORD-2026-1026 · Studio 13");
     expect(app.shows(row)).toBe(false);
+    expect(app.shows(second)).toBe(false);
+    // NSH can grow its overscan pool. The old instances now render other orders.
+    expect(app.count(`id:instance-${firstInstance}`)).toBe(1);
+    expect(app.count(`id:instance-${secondInstance}`)).toBe(1);
+    expect(new Set(mounted(app)).size).toBe(mounted(app).length);
     await app.scroll(list, -640);
     await app.waitFor(changed);
     expect(app.count(row)).toBe(1);
   });
 }
+
+test("value-based renderItem refreshes only the two changed rows", async () => {
+  const app = await surfaces("framework");
+  await app.press("id:list-mode");
+  const before = mounted(app);
+  const third = instance(app, "id:recent-ORD-2026-1040");
+  await app.press("id:refresh-history");
+  await app.waitFor("2 · ORD-2026-1042 · Northwind Pro");
+  expect(instance(app, "id:recent-ORD-2026-1040")).toBe(third);
+  const last = Math.max(...before);
+  expect(mounted(app).filter(serial => !before.includes(serial))).toEqual([last + 1, last + 2]);
+});
 
 test("native split and panels clamp dragging, hide and show columns", async () => {
   const app = await surfaces("native");

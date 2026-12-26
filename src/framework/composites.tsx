@@ -815,10 +815,10 @@ export function Tree(props: TreeProps) {
   );
 }
 
-export interface ListProps<T> {
+interface ListOptions<T> {
   items: readonly T[];
+  /** NSH 0.8.1 Web reuses cells by position on replacement, even with a key. */
   getItemKey?: (item: T, index: number) => string;
-  renderItem: (item: T, index: number) => JSX.Element;
   loading?: boolean;
   empty?: JSX.Element;
   estimatedItemSize?: number;
@@ -826,7 +826,15 @@ export interface ListProps<T> {
   style?: import("nsh").ViewStyle;
 }
 
+export type ListProps<T> = ListOptions<T> & (
+  /** Mount once per native cell. Bind the accessors in JSX and keep per-item state keyed by ID. */
+  | { renderCell: import("nsh").ListProps<T>["children"]; renderItem?: never }
+  /** Value-based compatibility path. Recreate row content when its item or index changes. */
+  | { renderItem: (item: T, index: number) => JSX.Element; renderCell?: never }
+);
+
 export function List<T>(props: ListProps<T>) {
+  const renderCell = props.renderCell ?? ((item, index) => () => props.renderItem!(item(), index()));
   return (
     <BaseList
       role="list"
@@ -836,10 +844,8 @@ export function List<T>(props: ListProps<T>) {
       testID={props.testID}
       style={props.style}
       empty={props.loading ? <Skeleton shape="row" count={3} /> : props.empty}
-    >
-      {/* The host creates each cell once. Read both accessors again on reassignment. */}
-      {(item, index) => () => props.renderItem(item(), index())}
-    </BaseList>
+      children={renderCell}
+    />
   );
 }
 
