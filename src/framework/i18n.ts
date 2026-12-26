@@ -60,6 +60,8 @@ const defaultI18n: I18n = {
       "kpi.conversion": "转化率",
       "kpi.latency": "延迟",
       "common.loading": "加载中…",
+      "common.confirm": "确认",
+      "common.cancel": "取消",
       "orders.title": "订单",
       "analytics.title": "分析",
       "settings.title": "设置",

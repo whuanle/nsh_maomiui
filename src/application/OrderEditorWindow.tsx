@@ -1,5 +1,5 @@
-import { signal, Text, View } from "nsh";
-import { Dialog } from "nsh/base";
+import { cleanup, signal, Text, View } from "nsh";
+import { Dialog } from "../framework/composites";
 import { Window, type WindowCloseCause } from "nsh/desktop";
 import { typography, useTheme } from "../framework/theme";
 import { useI18n } from "../framework/i18n";
@@ -19,12 +19,27 @@ export interface OrderEditorWindowProps {
 }
 
 export function OrderEditorWindow(props: OrderEditorWindowProps) {
+  return (
+    <If when={props.open && props.order !== null}>
+      <OrderEditorSession order={props.order!} onClose={props.onClose} />
+    </If>
+  );
+}
+
+function OrderEditorSession(props: Pick<OrderEditorWindowProps, "onClose"> & { order: OrderRow }) {
+  // One owner per opening. Selection and locale changes must leave this draft intact.
+  const { id, customer, status } = props.order;
   const i18n = useI18n();
   const theme = useTheme();
-  const draftCustomer = signal(props.order?.customer ?? "");
+  const draftCustomer = signal(customer);
   const confirmOpen = signal(false);
 
+  let settled = false;
+  cleanup(() => { settled = true; });
+
   const closeResult = (result: OrderEditorResult | null, reason: WindowCloseCause = "close") => {
+    if (settled) return;
+    settled = true;
     props.onClose(reason, result);
   };
 
@@ -34,7 +49,7 @@ export function OrderEditorWindow(props: OrderEditorWindowProps) {
       kind="panel"
       parent="main"
       title={i18n.t("orders.edit")}
-      open={props.open}
+      open
       onOpenChange={({ open, reason }) => {
         if (!open) closeResult(null, reason);
       }}
@@ -59,11 +74,7 @@ export function OrderEditorWindow(props: OrderEditorWindowProps) {
           <Button
             label={i18n.t("common.save")}
             appearance="primary"
-            disabled={!props.order}
-            onPress={() => {
-              if (!props.order) return;
-              closeResult({ id: props.order.id, customer: draftCustomer(), status: props.order.status });
-            }}
+            onPress={() => closeResult({ id, customer: draftCustomer(), status })}
           />
         </View>
       </View>
@@ -71,21 +82,14 @@ export function OrderEditorWindow(props: OrderEditorWindowProps) {
       <Dialog
         open={confirmOpen()}
         role="alertdialog"
-        accessibilityLabel={i18n.t("orders.discardTitle")}
-        accessibilityDescription={i18n.t("orders.discardDescription")}
-        onOpenChange={({ open, reason }) => {
-          confirmOpen.set(open);
-          if (!open && reason === "cancel") closeResult(null, "close");
-        }}
-        style={{ margin: "auto", width: 360, padding: theme.metrics.panel, backgroundColor: theme.tokens.raised, borderWidth: 1, borderColor: theme.tokens.border, borderRadius: 10 }}
-      >
-        <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("orders.discardTitle")}</Text>
-        <Text style={{ marginTop: 8, color: theme.tokens.text }}>{i18n.t("orders.discardDescription")}</Text>
-        <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
-          <Button label={i18n.t("common.keepEditing")} appearance="secondary" onPress={() => confirmOpen.set(false)} />
-          <Button label={i18n.t("common.discard")} appearance="danger" onPress={() => { confirmOpen.set(false); closeResult(null, "close"); }} />
-        </View>
-      </Dialog>
+        title={i18n.t("orders.discardTitle")}
+        description={i18n.t("orders.discardDescription")}
+        onOpenChange={confirmOpen.set}
+        cancelLabel={i18n.t("common.keepEditing")}
+        confirmLabel={i18n.t("common.discard")}
+        destructive
+        onConfirm={() => closeResult(null)}
+      />
     </Window>
   );
 }

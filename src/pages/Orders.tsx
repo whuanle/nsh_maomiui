@@ -6,7 +6,7 @@ import { OrderEditorWindow } from "../application/OrderEditorWindow";
 import { dataTableStyles, typography, useTheme } from "../framework/theme";
 import { useI18n } from "../framework/i18n";
 import { Button, Select, TextField } from "../framework/controls";
-import type { OrderFilter } from "../domain/Order";
+import type { OrderFilter, OrderRow } from "../domain/Order";
 
 export interface OrdersPageProps {
   store: ReturnType<typeof createOrdersStore>;
@@ -15,7 +15,7 @@ export interface OrdersPageProps {
 export function OrdersPage(props: OrdersPageProps) {
   const i18n = useI18n();
   const theme = useTheme();
-  const editorOpen = signal(false);
+  const editing = signal<OrderRow | null>(null);
   const editorResult = signal<OrderEditorResult | null>(null);
 
   const columns: DataTableColumn[] = [
@@ -103,7 +103,10 @@ export function OrdersPage(props: OrdersPageProps) {
             <Button
               label={i18n.t("orders.edit")}
               appearance="secondary"
-              onPress={() => editorOpen.set(true)}
+              onPress={() => {
+                const order = props.store.selected();
+                if (order && !editing()) editing.set({ ...order });
+              }}
               testID="orders-edit"
             />
           </If>
@@ -130,10 +133,10 @@ export function OrdersPage(props: OrdersPageProps) {
       </If>
 
       <OrderEditorWindow
-        open={editorOpen()}
-        order={props.store.selected()}
+        open={editing() !== null}
+        order={editing()}
         onClose={(reason, result) => {
-          editorOpen.set(false);
+          editing.set(null);
           editorResult.set(result);
           if (result) {
             props.store.rows.update((rows) => rows.map((row) => row.id === result.id ? { ...row, customer: result.customer, status: result.status } : row));

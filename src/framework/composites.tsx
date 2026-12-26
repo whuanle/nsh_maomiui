@@ -1,6 +1,8 @@
 import { dataTableStyles, useTheme, typography } from "./theme";
+import { Button } from "./controls";
+import { useI18n } from "./i18n";
 import type { JSX } from "nsh";
-import { List as BaseList, signal, Text, token, View } from "nsh";
+import { List as BaseList, cleanup, signal, Text, token, View } from "nsh";
 import {
   Accordion as BaseAccordion,
   AccordionHeader,
@@ -8,6 +10,7 @@ import {
   AccordionPanel,
   AccordionTrigger,
   Button as BaseButton,
+  ContextMenu as BaseContextMenu,
   DataTable as BaseDataTable,
   Dialog as BaseDialog,
   Menu as BaseMenu,
@@ -42,6 +45,7 @@ import {
   type OpenChangeReason,
   type SheetDetent,
   type ToastEntry,
+  type ToastTransitionStatus,
   type TreeItem,
 } from "nsh/base";
 import { Window as BaseWindow, type WindowCloseCause, type WindowOptions } from "nsh/desktop";
@@ -174,7 +178,7 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
 }
 
 export type OverlayCloseReason = OpenChangeReason;
-export type DialogCloseReason = "cancel" | "backdropPress" | "swipe";
+export type DialogCloseReason = "confirm" | "cancelPress" | "cancel" | "backdropPress" | "swipe";
 export type WindowCloseReason = WindowCloseCause;
 
 export interface PopoverProps {
@@ -192,7 +196,7 @@ export interface PopoverProps {
 
 export function Popover(props: PopoverProps) {
   const draft = signal(props.defaultOpen ?? false);
-  const open = () => props.open ?? draft();
+  const open = () => !props.disabled && (props.open ?? draft());
   return (
     <BasePopover
       open={open()}
@@ -211,6 +215,7 @@ export function Popover(props: PopoverProps) {
         backgroundColor: token("popover"),
       }}
       onOpenChange={({ open: next, reason }) => {
+        if (props.disabled) return;
         if (props.open === undefined) draft.set(next);
         props.onOpenChange?.(next, reason);
       }}
@@ -241,9 +246,55 @@ export interface MenuProps {
   testID?: string;
 }
 
+function MenuItems(props: Pick<MenuProps, "items" | "disabled" | "onSelect">) {
+  return props.items.map((item) => (
+    <MenuItem
+      disabled={props.disabled || item.disabled}
+      destructive={item.destructive}
+      checked={item.checked}
+      onSelect={() => props.onSelect?.(item.id)}
+      style={{ height: 32, paddingHorizontal: 8, justifyContent: "center", borderRadius: 4 }}
+    >
+      <Text style={{ fontSize: 13, color: item.destructive ? token("destructive") : token("foreground") }}>{item.label}</Text>
+    </MenuItem>
+  ));
+}
+
+export type ContextMenuProps = Omit<MenuProps, "placement" | "align">;
+
+export function ContextMenu(props: ContextMenuProps) {
+  const draft = signal(props.defaultOpen ?? false);
+  return (
+    <BaseContextMenu
+      open={!props.disabled && (props.open ?? draft())}
+      trigger={props.trigger}
+      disabled={props.disabled}
+      testID={props.testID}
+      popupStyle={menuStyle()}
+      onOpenChange={({ open, reason }) => {
+        if (props.open === undefined) draft.set(open);
+        props.onOpenChange?.(open, reason);
+      }}
+    >
+      <MenuItems items={props.items} disabled={props.disabled} onSelect={props.onSelect} />
+    </BaseContextMenu>
+  );
+}
+
+function menuStyle() {
+  return {
+    minWidth: 180,
+    padding: 4,
+    borderRadius: token("radius"),
+    borderWidth: 1,
+    borderColor: token("border"),
+    backgroundColor: token("popover"),
+  };
+}
+
 export function Menu(props: MenuProps) {
   const draft = signal(props.defaultOpen ?? false);
-  const open = () => props.open ?? draft();
+  const open = () => !props.disabled && (props.open ?? draft());
   return (
     <BaseMenu
       open={open()}
@@ -252,30 +303,14 @@ export function Menu(props: MenuProps) {
       align={props.align}
       trigger={props.trigger}
       testID={props.testID}
-      popupStyle={{
-        minWidth: 180,
-        padding: 4,
-        borderRadius: token("radius") as number,
-        borderWidth: 1,
-        borderColor: token("border"),
-        backgroundColor: token("popover"),
-      }}
+      popupStyle={menuStyle()}
       onOpenChange={({ open: next, reason }) => {
+        if (props.disabled) return;
         if (props.open === undefined) draft.set(next);
         props.onOpenChange?.(next, reason);
       }}
     >
-      {props.items.map((item) => (
-        <MenuItem
-          disabled={props.disabled || item.disabled}
-          destructive={item.destructive}
-          checked={item.checked}
-          onSelect={() => props.onSelect?.(item.id)}
-          style={{ height: 32, paddingHorizontal: 8, justifyContent: "center", borderRadius: 4 }}
-        >
-          <Text style={{ fontSize: 13, color: item.destructive ? token("destructive") : token("foreground") }}>{item.label}</Text>
-        </MenuItem>
-      ))}
+      <MenuItems items={props.items} disabled={props.disabled} onSelect={props.onSelect} />
     </BaseMenu>
   );
 }
@@ -285,6 +320,9 @@ export interface DialogProps {
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean, reason: DialogCloseReason) => void;
   onConfirm?: () => void;
+  confirmLabel?: string;
+  destructive?: boolean;
+  cancelLabel?: string;
   onCancel?: () => void;
   title?: string;
   description?: string;
@@ -297,10 +335,18 @@ export function Dialog(props: DialogProps) {
   const theme = useTheme();
   const draft = signal(props.defaultOpen ?? false);
   const open = () => props.open ?? draft();
+  const i18n = useI18n();
+  const close = (reason: DialogCloseReason) => {
+    if (!open()) return;
+    if (props.open === undefined) draft.set(false);
+    if (reason === "confirm") props.onConfirm?.();
+    else props.onCancel?.();
+    props.onOpenChange?.(false, reason);
+  };
   return (
     <BaseDialog
       open={open()}
-      role={props.role}
+      role={props.role ?? "dialog"}
       testID={props.testID}
       accessibilityLabel={props.title}
       accessibilityDescription={props.description}
@@ -316,15 +362,17 @@ export function Dialog(props: DialogProps) {
         borderColor: token("border"),
         backgroundColor: token("popover"),
       }}
-      onOpenChange={({ open: next, reason }) => {
-        if (props.open === undefined) draft.set(next);
-        props.onOpenChange?.(next, reason);
-      }}
-      onCancel={() => props.onCancel?.()}
+      onOpenChange={({ reason }) => close(reason)}
     >
       {props.title ? <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: "600", color: token("foreground") }}>{props.title}</Text> : null}
       {props.description ? <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>{props.description}</Text> : null}
       {props.children}
+      <If when={!!props.onConfirm}>
+        <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
+          <Button appearance="secondary" label={props.cancelLabel ?? i18n.t("common.cancel")} onPress={() => close("cancelPress")} />
+          <Button appearance={props.destructive ? "danger" : "primary"} label={props.confirmLabel ?? i18n.t("common.confirm")} onPress={() => close("confirm")} />
+        </View>
+      </If>
     </BaseDialog>
   );
 }
@@ -895,63 +943,75 @@ export interface ToastRecord {
   description?: string;
   actionLabel?: string;
   duration?: number;
+  status?: ToastTransitionStatus;
+  /** A new presentation even when show() replaces an existing id. */
+  readonly instance?: number;
 }
 
-export function createToastStore(initialMaxVisible: number = 3) {
+export function createToastStore(initialMaxVisible = 3, onExpire?: (id: string) => void) {
   const manager = new ToastManager();
-  const items = signal<ToastEntry[]>([]);
+  const items = signal<(ToastRecord & ToastEntry)[]>([]);
   const maxVisible = signal(initialMaxVisible);
+  let sequence = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
+  let paused = false;
+  let disposed = false;
 
-  const sync = () => items.set(manager.visible(maxVisible()));
+  const sync = () => items.set(manager.visible(maxVisible()).map(({ id, value, status }) => ({
+    ...(value as ToastRecord), id, value, status,
+  })));
   const stopTimer = () => {
-    if (timer !== undefined) {
-      clearInterval(timer);
-      timer = undefined;
-    }
+    if (timer !== undefined) clearInterval(timer);
+    timer = undefined;
   };
-  const startTimer = () => {
+  const advance = () => {
+    if (disposed) return;
+    const result = manager.advance(paused);
+    if (result.changed) sync();
+    if (manager.isEmpty()) stopTimer();
+    for (const id of result.ending) onExpire?.(id);
+  };
+  const dismiss = (id: string) => {
+    if (disposed || !manager.dismiss(id)) return false;
+    sync();
+    return true;
+  };
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
     stopTimer();
-    timer = setInterval(() => {
-      const advanced = manager.advance(false);
-      if (advanced.changed) sync();
-      if (manager.isEmpty()) stopTimer();
-    }, 50);
+    manager.dispose();
+    items.set([]);
   };
+  cleanup(dispose);
 
   return {
     items,
     maxVisible,
-    show(input: Omit<ToastRecord, "id"> & { id?: string }): string {
-      const id = input.id ?? `toast-${Date.now()}-${manager.len()}`;
-      manager.push(id, {
-        tone: input.tone,
-        title: input.title,
-        description: input.description,
-        actionLabel: input.actionLabel,
-      }, { timeout: input.duration ?? 4000 });
+    show(input: Omit<ToastRecord, "id" | "status" | "instance"> & { id?: string }): string {
+      if (disposed) throw new Error("Toast store disposed");
+      const instance = ++sequence;
+      const id = input.id ?? `toast-${instance}`;
+      manager.push(id, { ...input, instance }, { timeout: input.duration ?? 4000 });
       sync();
-      startTimer();
+      timer ??= setInterval(advance, 50);
       return id;
     },
-    dismiss(id: string) {
-      if (manager.dismiss(id)) sync();
-    },
+    dismiss,
     dismissAll() {
+      if (disposed) return;
       manager.dismissAll();
       sync();
-      stopTimer();
+      // Keep advancing until the last exit transition has completed.
     },
-    pause(paused: boolean) {
-      if (paused) return;
-      sync();
+    pause(next: boolean) {
+      if (disposed || paused === next) return;
+      // Account for the partial interval on the old clock before switching.
+      advance();
+      paused = next;
     },
-    dispose() {
-      stopTimer();
-      manager.dismissAll();
-      items.set([]);
-      manager.dispose();
-    },
+    dispose,
+    get disposed() { return disposed; },
   };
 }
 
@@ -991,9 +1051,9 @@ export function Toast(props: ToastProps) {
       <Text style={{ fontSize: 13, fontWeight: "600", color: text() }}>{props.title}</Text>
       {props.description ? <Text style={{ fontSize: 12, color: text() }}>{props.description}</Text> : null}
       {props.actionLabel ? (
-        <View role="button" accessibilityLabel={props.actionLabel} onPress={() => props.onAction?.()} style={{ height: 28, alignSelf: "flex-end", justifyContent: "center", paddingHorizontal: 8 }}>
+        <BaseButton accessibilityLabel={props.actionLabel} onPress={() => props.onAction?.()} style={{ height: 28, alignSelf: "flex-end", justifyContent: "center", paddingHorizontal: 8 }}>
           <Text style={{ fontSize: 12, fontWeight: "600", color: text() }}>{props.actionLabel}</Text>
-        </View>
+        </BaseButton>
       ) : null}
     </View>
   );
@@ -1004,6 +1064,8 @@ export interface ToastStackProps {
   maxVisible?: number;
   position?: "topLeft" | "topRight" | "bottomLeft" | "bottomRight";
   onDismiss?: (id: string) => void;
+  onAction?: (id: string) => void;
+  onPauseChange?: (paused: boolean) => void;
   testID?: string;
 }
 
@@ -1012,26 +1074,40 @@ export function ToastStack(props: ToastStackProps) {
     <BaseToastStack
       placement={props.position ?? "bottomRight"}
       testID={props.testID}
-      style={{ position: "absolute", right: 16, bottom: 16, gap: 8 }}
+      style={{ position: "absolute", right: 16, bottom: 16, width: 320 }}
+      onExpandedChange={({ expanded }) => props.onPauseChange?.(expanded)}
       onCancel={() => {
-        const newest = props.items.at(-1);
+        const newest = props.items.filter(item => item.status !== "ending").at(-1);
         if (newest) props.onDismiss?.(newest.id);
       }}
     >
-      {props.items.map((item) => (
-        <BaseToast
-          accessibilityLabel={[item.title, item.description].filter(Boolean).join(". ")}
-          onDismissRequest={() => props.onDismiss?.(item.id)}
-        >
-          <Toast
-            tone={item.tone}
-            title={item.title}
-            description={item.description}
-            actionLabel={item.actionLabel}
-            onDismiss={props.onDismiss ? () => props.onDismiss?.(item.id) : undefined}
-          />
-        </BaseToast>
-      ))}
+      <Each of={props.items} key={(item: ToastRecord) => item.instance ?? item.id}>
+        {(item) => {
+          let handled = false;
+          const dismiss = (action: boolean) => {
+            if (handled || item().status === "ending") return;
+            handled = true;
+            const id = item().id;
+            props.onDismiss?.(id);
+            if (action) props.onAction?.(id);
+          };
+          return (
+            <BaseToast
+              transitionStatus={item().status}
+              accessibilityLabel={[item().title, item().description].filter(Boolean).join(". ")}
+              onDismissRequest={() => dismiss(false)}
+            >
+              <Toast
+                tone={item().tone}
+                title={item().title}
+                description={item().description}
+                actionLabel={item().actionLabel}
+                onAction={() => dismiss(true)}
+              />
+            </BaseToast>
+          );
+        }}
+      </Each>
     </BaseToastStack>
   );
 }
