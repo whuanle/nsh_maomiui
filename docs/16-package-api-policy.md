@@ -13,7 +13,7 @@
 @nsh-maomi/icons
 @nsh-maomi/testing
 @nsh-maomi/bench
-``+
+```
 
 实际工程可以先用 workspace 内的统一 package 发布，再拆包；拆包必须保持导入路径兼容。
 
@@ -22,7 +22,7 @@
 ```text
 application -> composites -> controls -> primitives -> theme
                                   \-> nsh host
-``+
+```
 
 禁止：
 
@@ -43,7 +43,7 @@ src/framework/controls/
 src/framework/composites/
 src/framework/application/
 src/framework/testing/
-``+
+```
 
 每个组件目录只包含：
 
@@ -52,7 +52,7 @@ Component.tsx
 Component.types.ts
 Component.spec.ts
 index.ts
-``+
+```
 
 若组件实现超过一个文件，按真实职责拆分，不按任意层级拆成空壳。
 

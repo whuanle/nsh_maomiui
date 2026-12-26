@@ -1,6 +1,6 @@
 # Native Shell Fluent UI 框架
 
-本目录定义一套面向 Native Shell（NSH）的桌面原生 UI 框架。目标不是制作静态主题，也不是移植一个网页组件库，而是复刻和封装一套可复用的：
+本目录记录 Maomi UI 面向 Native Shell（NSH）的桌面组件设计、实现和验收。框架采用以下约定。
 
 - Fluent 2 桌面视觉体系
 - TSX 声明式组件模型
@@ -36,7 +36,7 @@
 - [国际化、Context 与应用环境](./19-i18n-context.md)
 - [弹窗、浮层、Portal 与子窗体](./20-overlay-window.md)
 - [工作周期与任务拆分](./21-work-cycles.md)
-- [C4–C8 实施状态与验证缺口](./23-implementation-status.md)
+- [初始骨架与验证缺口（历史记录）](./23-implementation-status.md)
 - [首个候选发布清单](./release-candidate-checklist.md)
 - [架构决策记录](./adr/README.md)
 
