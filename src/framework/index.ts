@@ -10,6 +10,10 @@ export {
   EnvironmentProvider, PlatformContext, PlatformProvider, createPlatformEnvironment, usePlatform,
 } from "./context";
 export type { AppEnvironment, PlatformEnvironment, PlatformOS } from "./context";
+export { FeedbackProvider, Message, Notify, useFeedback } from "./feedback";
+export type {
+  FeedbackApi, FeedbackEvent, FeedbackLevel, MessageOptions, NotifyOptions, NotifyPlacement,
+} from "./feedback";
 export { I18nContext, I18nProvider, createI18n, formatCalendarDate, useI18n } from "./i18n";
 export type { I18n, I18nOptions, I18nResourceLoader, I18nResourceSnapshot, MessageKey } from "./i18n";
 
@@ -47,8 +51,10 @@ export type {
   TabsProps, ToastProps, ToastRecord, ToastStackProps, ToastTone, ToolbarItem, ToolbarProps,
   TooltipProps, TreeProps,
 } from "./composites";
-export { ResizablePanel, ResizablePanelGroup, SplitView } from "./layout";
+export { availableWidth, ResizablePanel, ResizablePanelGroup, SplitView, useLayoutWidth } from "./layout";
 export type { ResizablePanelGroupProps, ResizablePanelProps, SplitViewProps } from "./layout";
+export { BottomNavigation } from "./bottom-navigation";
+export type { BottomNavigationIcon, BottomNavigationItem, BottomNavigationProps } from "./bottom-navigation";
 export { Collapsible, HoverCard, Link, Overlay } from "./interaction";
 export type { CollapsibleProps, HoverCardProps, LinkProps, OverlayProps } from "./interaction";
 export { Command } from "./command";

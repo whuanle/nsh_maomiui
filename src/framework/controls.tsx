@@ -53,6 +53,7 @@ export function Button(props: ButtonProps) {
     return token("primary-foreground");
   };
   const style = (): ViewStyle => ({
+    maxWidth: "100%",
     height: theme.metrics.control[props.size ?? "medium"],
     paddingHorizontal: theme.metrics.paddingX[props.size ?? "medium"],
     borderRadius: token("radius"),
@@ -85,7 +86,7 @@ export function Button(props: ButtonProps) {
       focusVisibleStyle={{ borderColor: token("ring"), outlineStyle: "solid", outlineWidth: 2, outlineColor: token("ring") }}
     >
       {props.iconStart}
-      <Text style={{ ...typography.body, fontWeight: "500", color: labelColor(), numberOfLines: 1 }}>
+      <Text style={{ ...typography.body, flexShrink: 1, fontWeight: "500", color: labelColor(), numberOfLines: 1 }}>
         {props.loading ? i18n.t("common.loading") : props.label}
       </Text>
       {props.iconEnd}
@@ -275,7 +276,8 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
         accessibilityLabel={props.accessibilityLabel}
         accessibilityDescribedBy={props.errorMessage ? errorRef() : props.accessibilityDescribedBy}
         testID={props.testID}
-        style={{ flexDirection: orientation === "horizontal" ? "row" : "column", gap: 8 }}
+        style={{ flexDirection: orientation === "horizontal" ? "row" : "column",
+          flexWrap: orientation === "horizontal" ? "wrap" : "nowrap", gap: 8 }}
         accessibilityState={{ disabled: props.disabled, invalid: props.invalid }}
       >
         {props.options.map((option) => (

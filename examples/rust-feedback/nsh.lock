@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "maomi-ui",
+      "version": "0.1.0-preview.3",
+      "path": "../../src/framework",
+      "exports": {
+        "maomi-ui": "index.ts",
+        "maomi-ui/editing": "editing.tsx",
+        "maomi-ui/experimental": "experimental.ts",
+        "maomi-ui/platform": "platform.tsx",
+        "maomi-ui/plot": "plot.tsx"
+      }
+    }
+  ]
+}

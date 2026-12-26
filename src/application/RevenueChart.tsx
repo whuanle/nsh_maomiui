@@ -1,5 +1,6 @@
 import { computed } from "nsh";
 import { Bar, Line, Plot, PlotAxis } from "../framework/plot";
+import { useLayoutWidth } from "../framework/layout";
 import { useI18n } from "../framework/i18n";
 import { typography, useTheme } from "../framework/theme";
 
@@ -13,6 +14,16 @@ interface RevenueChartProps {
 export function RevenueChart(props: RevenueChartProps) {
   const i18n = useI18n();
   const theme = useTheme();
+  const plot = useLayoutWidth();
+  const ticks = computed(() => {
+    const last = props.points.length - 1;
+    if (last < 1) return last === 0 ? [0] : [];
+    // Range labels such as “11-22 – 11-26” take more room than a single date.
+    const spacing = props.points.some(point => point.label.length > 5) ? 96 : 46;
+    const step = Math.max(1, Math.ceil((props.bars ? last + 1 : last) * spacing / Math.max(1, plot.width())));
+    const intervals = Math.max(1, Math.floor(last / step));
+    return Array.from({ length: intervals + 1 }, (_, i) => Math.round(i * last / intervals));
+  });
   // NSH caches axis labels when the ticks are unchanged. Give it a new formatter
   // for a new series, including refreshes and periods with the same row count.
   const formatLabel = computed(() => {
@@ -27,6 +38,7 @@ export function RevenueChart(props: RevenueChartProps) {
 
   return (
     <Plot testID={props.testID}
+      onLayout={plot.onLayout}
       data={props.points}
       x="label" y="revenue"
       xScale={props.bars ? { type: "band", paddingInner: 0.24, paddingOuter: 0.12 } : { type: "point" }}
@@ -40,7 +52,7 @@ export function RevenueChart(props: RevenueChartProps) {
     >
       <PlotAxis placement="bottom"
         labelStyle={{ ...typography.caption, color: theme.tokens.textSecondary, paddingTop: 8 }}
-        tickValues={props.points.map((_, index) => index)}
+        tickValues={ticks()}
         format={formatLabel()}
       />
       <PlotAxis placement="left" ticks={4}

@@ -1,6 +1,6 @@
 import { computed, Text, View } from "nsh";
 import type { DataTableColumn } from "nsh/base";
-import { KpiCard, PageHeader, StatusBadge, TablePanel } from "../application/Workbench";
+import { KpiCard, PageHeader, StatusBadge, TablePanel, WorkbenchPage } from "../application/Workbench";
 import { DataTable, EmptyState } from "../framework/composites";
 import { useI18n } from "../framework/i18n";
 import { typography, useTheme } from "../framework/theme";
@@ -21,14 +21,13 @@ export interface PerformanceReport {
 
 export function PerformancePage(props: { report?: PerformanceReport | null }) {
   const i18n = useI18n();
-  const theme = useTheme();
   return (
-    <View testID="performance-page" style={{ flex: 1, gap: 12, padding: theme.metrics.gutter, backgroundColor: theme.tokens.canvas }}>
+    <WorkbenchPage testID="performance-page">
       <PageHeader title={i18n.t("performance.title")} />
       {props.report?.runs.length
         ? <Results report={props.report} />
         : <EmptyState testID="performance-empty" title={i18n.t("performance.empty")} description={i18n.t("performance.emptyHint")} />}
-    </View>
+    </WorkbenchPage>
   );
 }
 
@@ -52,8 +51,8 @@ function Results(props: { report: PerformanceReport }) {
   ]));
 
   return (
-    <View style={{ flex: 1, gap: 12 }}>
-      <View style={{ flexDirection: "row", gap: 12 }}>
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         <KpiCard testID="performance-date" label={i18n.t("performance.date")} value={env().utc.slice(0, 10)} />
         <KpiCard testID="performance-viewport" label={i18n.t("performance.viewport")} value={env().viewport} />
         <KpiCard testID="performance-window" label={i18n.t("performance.windowRows")}

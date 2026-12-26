@@ -1,6 +1,9 @@
 import { cleanup, effect, platform, resource, shadersAvailable, signal, type JSX } from "nsh";
 import { isAvailable, Tray, type TrayOptions } from "nsh/desktop";
 
+export { useDesktopNotifications } from "./desktop-notifications";
+export type { DesktopNotification, DesktopNotifications, DesktopPreferences, DesktopResult } from "./desktop-notifications";
+
 export {
   Canvas, ScreenEffect, ScreenTransition, Shader, ShaderEffect, ShaderTransition,
   shadersAvailable, Video,

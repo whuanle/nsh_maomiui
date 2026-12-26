@@ -72,6 +72,85 @@ interface ConfirmDialogProps {
 
 多窗体和跨窗口场景禁止把回调直接透传给另一个 Host；回调只存在于创建当前窗口的上下文中，跨窗口使用命令、消息或共享 Store。
 
+## 窗体内的 Message 和 Notify
+
+在工作台的「组件演练」搜索 `Message` 或 `Notify`。点击 Message 后，提示出现在标题栏下方。点击 Notify 后，右上角会出现一张带倒计时进度条的归档卡片。切到概览再点「撤销」，同一个窗体仍能收到「已撤销归档」。
+
+`CustomWindow` 和 `WindowAdapter` 已在内容区挂载 `FeedbackProvider`。使用原生 `Window` 或隐式主窗体时，在页面路由外包一次。每个窗体有独立的消息和通知队列。组件创建时调用 `useFeedback()`，随后在事件、计时器或异步任务里使用返回的对象。
+
+~~~tsx
+import { mount } from "nsh";
+import { Button, FeedbackProvider, useFeedback } from "maomi-ui";
+
+function Page() {
+  const { message, notify } = useFeedback();
+  return <Button label="归档" onPress={() => {
+    message.success("归档成功");
+    notify.success({
+      key: "archive",
+      title: "已归档 3 条订单",
+      description: "可以在归档列表中查看。",
+      placement: "topRight",
+      showProgress: true,
+      action: { text: "知道了", onClick: () => message.info("已读") },
+    });
+  }} />;
+}
+
+mount(() => <FeedbackProvider><Page /></FeedbackProvider>);
+~~~
+
+| 调用 | 行为 |
+| --- | --- |
+| `message.success("已保存")` | 顶部居中，默认 3 秒，第二个参数可传秒数 |
+| `message.loading({ key: "save", content: "保存中…", duration: 0 })` | 常驻，等待任务结束 |
+| `message.success({ key: "save", content: "已保存" })` | 原位更新，重新计时 |
+| `notify.error({ title: "保存失败", description: "请检查连接", duration: 0 })` | 默认右上角，常驻并显示关闭按钮。省略 duration 时为 4.5 秒 |
+| `notify.destroy("archive")` | 关闭同一窗体中指定的通知 |
+| `message.destroy()`、`notify.destroy()` | 分别清空当前窗体的消息、通知 |
+
+两个入口都支持 `info`、`success`、`warning`、`error`、`loading` 和 `open({ type, ... })`，返回字符串 key。通知可选 `topLeft`、`top`、`topRight`、`bottomLeft`、`bottom`、`bottomRight`。悬停只暂停当前项，离开后按剩余时间继续。点击操作按钮会关闭通知并执行一次回调。关闭时触发 `onClose`，同 key 替换会换用新回调。每组默认保留 4 条，超出时关闭最早的一条。可在 Provider 设置 `maxCount` 和顶部间距 `top`。
+
+需要跟随语言变化时，传入读取当前译文的函数，例如 `message.success({ content: () => i18n.t("case.toastSaved") })`。通知的 `title`、`description`、`action.text` 也支持函数。跨页面保留的操作应引用窗体级业务状态。
+
+### Rust 任务如何触发界面更新
+
+从仓库根目录进入 [Rust 混合示例](../examples/rust-feedback/App.tsx)，使用 NSH 0.8.1 和 Rust 工具链执行以下命令。首次运行需要编译宿主。
+
+~~~powershell
+Set-Location examples/rust-feedback
+nsh check
+nsh test .tests/App.test.tsx
+nsh run
+~~~
+
+点击「生成 CSV」，Rust 在内存生成 CSV，并将条数返回页面。「导出空列表」演示警告路径。TSX 在窗体内取得 `dispatch`，把它作为本次调用的事件接收函数。Rust 返回的业务结果通过 signal 更新正文。
+
+~~~tsx
+const { dispatch } = useFeedback();
+const status = signal("等待导出");
+
+async function run() {
+  const count = await Jobs.export(["Alice", "Bob", "Carol"], event => {
+    dispatch(event);
+    if (event.level === "loading") status.set("Rust 正在处理 3 条记录");
+  });
+  status.set("本次生成 " + count + " 条记录");
+}
+~~~
+
+[Rust 模块](../examples/rust-feedback/native/src/lib.rs) 在 `#[module]` 的异步函数中接收 `#[args(event)] listener: Callback<FeedbackEvent>`。下面三次调用分别显示加载提示、更新为成功和新增通知。
+
+~~~rust
+let ui = Feedback(listener);
+ui.message("export", FeedbackLevel::Loading, "正在生成 CSV…");
+// 在 blocking(move || ...).await 完成后回到引擎线程。
+ui.message("export", FeedbackLevel::Success, "CSV 已生成");
+ui.notify("result", FeedbackLevel::Success, "导出完成", format!("共 {count} 条记录。"));
+~~~
+
+[feedback.rs](../examples/rust-feedback/native/src/feedback.rs) 中的 `Feedback` 使用 `Callback::post` 将结构化事件排到下一个 JS 轮次。事件字段由 `JsObject` 和 `PropEnum` 生成 TS 类型。工作线程只处理数据，回调保留在 NSH 引擎线程。窗体关闭时释放计时器，已经发出的异步任务即使晚到，也无法写入重新打开的同名窗体。
+
 ## Toast 和全局通知
 
 Toast由 Application Store 管理队列：

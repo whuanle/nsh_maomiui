@@ -27,6 +27,11 @@ export const showcaseGroups = [
     hint: ["切换结果状态，使用工具栏展开或收起说明。", "Switch result states and use the toolbar to expand or collapse the details."],
   },
   {
+    id: "bottom", title: ["底部导航", "Bottom navigation"],
+    names: ["BottomNavigation"],
+    hint: ["切换平台样式，点按图标切换页面，标记已读后查看角标变化。", "Switch styles, choose a tab and mark messages as read to clear badges."],
+  },
+  {
     id: "interaction", title: ["链接与预览", "Links & preview"],
     names: ["Link", "Collapsible", "HoverCard", "Overlay"],
     hint: ["查看站内路径，展开详情，或用 Esc 关闭浮层。", "Follow a local link, expand the details or dismiss the overlay with Esc."],
@@ -38,8 +43,8 @@ export const showcaseGroups = [
   },
   {
     id: "overlays", title: ["浮层与窗口", "Overlays & windows"],
-    names: ["Popover", "Menu", "ContextMenu", "Sheet", "Toast", "ToastStack", "WindowAdapter"],
-    hint: ["右键打开 ContextMenu，或显示通知后撤销。独立窗口仅限桌面宿主。", "Right-click ContextMenu or undo a toast. Separate windows require a desktop host."],
+    names: ["Popover", "Menu", "ContextMenu", "Sheet", "Toast", "ToastStack", "WindowAdapter", "FeedbackProvider", "Message", "Notify"],
+    hint: ["点击 Message 查看顶部提示，或点击 Notify 后撤销归档。右键可打开 ContextMenu。", "Try Message, undo an archive from Notify, or right-click ContextMenu."],
   },
   {
     id: "media", title: ["图片与滚动", "Images & scrolling"],

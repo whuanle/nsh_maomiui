@@ -1,6 +1,6 @@
 import { computed, signal, Text, View } from "nsh";
 import type { DataTableColumn, DataTableSelection } from "nsh/base";
-import { CommandBar, KpiCard, PageHeader, StatusBadge, TablePanel } from "../application/Workbench";
+import { CommandBar, KpiCard, PageHeader, StatusBadge, TablePanel, WorkbenchPage } from "../application/Workbench";
 import { RevenueChart } from "../application/RevenueChart";
 import { typography, useTheme } from "../framework/theme";
 import { useI18n } from "../framework/i18n";
@@ -31,7 +31,7 @@ export function AnalyticsPage(props: AnalyticsPageProps = {}) {
   const periodItems = computed(() => (["7d", "30d", "90d"] as const).map((value) => ({ value, title: periodLabel(value) })));
 
   return (
-    <View testID="analytics-page" style={{ flex: 1, gap: 12, padding: theme.metrics.gutter, backgroundColor: theme.tokens.canvas }}>
+    <WorkbenchPage testID="analytics-page">
       <PageHeader title={i18n.t("analytics.title")} subtitle={i18n.t("analytics.subtitle")}>
         <CommandBar label={i18n.t("analytics.title")}>
           <Select<AnalyticsPeriod>
@@ -56,7 +56,7 @@ export function AnalyticsPage(props: AnalyticsPageProps = {}) {
       </View>
 
       <View style={{
-        flex: 1, minHeight: 165, padding: theme.metrics.paddingX.medium, borderWidth: 1,
+        flexGrow: 1, minHeight: 180, padding: theme.metrics.paddingX.medium, borderWidth: 1,
         borderRadius: 8, backgroundColor: theme.tokens.base, borderColor: theme.tokens.border,
       }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -77,6 +77,6 @@ export function AnalyticsPage(props: AnalyticsPageProps = {}) {
           accessibilityLabel={i18n.t("analytics.tableLabel")}
         />
       </TablePanel>
-    </View>
+    </WorkbenchPage>
   );
 }

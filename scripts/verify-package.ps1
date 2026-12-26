@@ -39,10 +39,10 @@ try {
     $package = New-Item -ItemType Directory -Path "$work/stage/maomi-ui" -Force
     $consumer = New-Item -ItemType Directory -Path "$work/stage/consumer"
     $files = @(
-        'nsh.json', 'index.ts', 'context.ts', 'theme.ts', 'i18n.ts', 'field-feedback.tsx',
+        'nsh.json', 'index.ts', 'context.ts', 'theme.ts', 'i18n.ts', 'field-feedback.tsx', 'feedback.tsx',
         'primitives.tsx', 'controls.tsx', 'inputs.tsx', 'dates.tsx', 'forms.tsx', 'filters.tsx',
-        'composites.tsx', 'layout.tsx', 'interaction.tsx', 'command.tsx', 'media.tsx',
-        'platform.tsx', 'window-adapter.tsx', 'custom-window.tsx', 'editing.tsx', 'plot.tsx', 'experimental.ts'
+        'composites.tsx', 'bottom-navigation.tsx', 'layout.tsx', 'interaction.tsx', 'command.tsx', 'media.tsx',
+        'platform.tsx', 'desktop-notifications.ts', 'window-adapter.tsx', 'custom-window.tsx', 'editing.tsx', 'plot.tsx', 'experimental.ts'
     )
     foreach ($file in $files) {
         Copy-Item -LiteralPath "$repo/src/framework/$file" -Destination $package

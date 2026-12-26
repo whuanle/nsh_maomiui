@@ -1,0 +1,10 @@
+{
+  "name": "Maomi Rust Feedback",
+  "id": "com.example.maomifeedback",
+  "entry": "App.tsx",
+  "theme": "../../theme.json",
+  "rust": "native",
+  "dependencies": {
+    "maomi-ui": { "version": "=0.1.0-preview.3", "path": "../../src/framework" }
+  }
+}

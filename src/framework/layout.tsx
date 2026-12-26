@@ -1,8 +1,23 @@
-import { cleanup, context, horizontalSizeClass, platform, signal, Storage, token, type JSX, type ViewStyle } from "nsh";
+import { cleanup, context, horizontalSizeClass, platform, safeArea, signal, Storage, token, windowSize,
+  type Bounds, type JSX, type ViewStyle } from "nsh";
 import {
   ResizablePanel as NativePanel, ResizablePanelGroup as NativeGroup,
   SplitView as NativeSplit, type ColumnVisibility,
 } from "nsh/base";
+
+/** Window width in points, excluding system UI and a margin on each side. */
+export function availableWidth(margin = 0) {
+  return Math.max(0, windowSize().width - safeArea().left - safeArea().right - 2 * margin);
+}
+
+/** Bind onLayout to a stretch container, then read width() in responsive styles. */
+export function useLayoutWidth() {
+  const measured = signal<number | undefined>(undefined);
+  return {
+    width: () => measured() ?? availableWidth(),
+    onLayout: ({ bounds }: { bounds: Bounds }) => measured.set(bounds.size.width),
+  };
+}
 
 // Storage serializes requests. A gesture during startup wins over a late read.
 function preference<T>(key: string | undefined, initial: T, valid: (value: T) => boolean) {
@@ -49,6 +64,7 @@ export interface ResizablePanelProps {
 
 export interface ResizablePanelGroupProps {
   direction?: "horizontal" | "vertical";
+  onLayout?: (event: { bounds: Bounds }) => void;
   /** Preferred sizes in points, in child order. Keep hidden panels in the array. */
   layout?: readonly number[];
   persistKey?: string;
@@ -134,6 +150,7 @@ export function ResizablePanelGroup(props: ResizablePanelGroupProps) {
         disabled={props.disabled}
         testID={props.testID}
         style={props.style}
+        onLayout={props.onLayout}
         handleStyle={{ backgroundColor: token("border") }}
         handleThumbStyle={{ height: 20, width: 3, backgroundColor: token("muted-foreground") }}
         handleAccessibilityLabel={props.handleAccessibilityLabel}
@@ -204,29 +221,35 @@ export function SplitView(props: SplitViewProps) {
       />
     );
   }
-  const compact = () => horizontalSizeClass() === "compact";
+  const layout = useLayoutWidth();
   const middle = props.content;
   const hasMiddle = middle != null;
   const sidebar = () => visibility() !== "detailOnly" && !(hasMiddle && visibility() === "doubleColumn");
+  const compact = () => {
+    const required = (sidebar() ? props.sidebarWidth?.min ?? 0 : 0) + (hasMiddle ? props.contentWidth?.min ?? 0 : 0)
+      + (props.detailMinWidth ?? 0);
+    return horizontalSizeClass() === "compact" || layout.width() < Math.max(600, required);
+  };
   return (
     <ResizablePanelGroup
       testID={props.testID} style={props.style}
+      onLayout={layout.onLayout}
       persistKey={props.persistKey && `split.${props.persistKey}`}
       handleAccessibilityLabel={props.handleAccessibilityLabel}
       onLayoutChange={props.onLayoutChange}
     >
       <ResizablePanel
         fixed={!compact()} visible={sidebar()} defaultSize={props.sidebarWidth?.ideal ?? 320}
-        minSize={props.sidebarWidth?.min} maxSize={compact() ? undefined : props.sidebarWidth?.max}
+        minSize={compact() ? undefined : props.sidebarWidth?.min} maxSize={compact() ? undefined : props.sidebarWidth?.max}
       >{props.sidebar}</ResizablePanel>
       {hasMiddle ? (
         <ResizablePanel
           fixed={!compact()} visible={visibility() !== "detailOnly" && (!compact() || !sidebar())}
           defaultSize={props.contentWidth?.ideal ?? 320}
-          minSize={props.contentWidth?.min} maxSize={compact() ? undefined : props.contentWidth?.max}
+          minSize={compact() ? undefined : props.contentWidth?.min} maxSize={compact() ? undefined : props.contentWidth?.max}
         >{middle}</ResizablePanel>
       ) : null}
-      <ResizablePanel visible={!compact() || visibility() === "detailOnly"} minSize={props.detailMinWidth}>
+      <ResizablePanel visible={!compact() || visibility() === "detailOnly"} minSize={compact() ? undefined : props.detailMinWidth}>
         {props.detail}
       </ResizablePanel>
     </ResizablePanelGroup>
