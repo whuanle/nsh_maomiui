@@ -17,12 +17,20 @@ export async function runWindowCycles(entry: string, cycles: number) {
     await app.press(a ? "Open A" : "Open B");
     const input = "id:order-editor-customer";
     await app.waitFor(input);
+    // The view can be mounted before Windows has activated the new panel.
+    // Never replay an edit to cover up a missing input event.
+    const editor = app.window("order-editor");
+    await app.waitUntil(() => {
+      const state = editor.state();
+      return !!state?.visible && state.focused;
+    });
     expect(app.windowIds()).toEqual(["main", "order-editor"]);
     expect(app.value(input)).toBe(a ? "Alice" : "Bob");
     const name = "Edit" + n;
     await app.clear(input);
+    await app.waitUntil(() => app.value(input) === "");
     await app.type(input, name);
-    expect(app.value(input)).toBe(name);
+    await app.waitUntil(() => app.value(input) === name);
     let result: string;
     if (n % 3 === 1) {
       await app.press("保存");
@@ -37,11 +45,12 @@ export async function runWindowCycles(entry: string, cycles: number) {
       await app.press("放弃");
       result = "close -";
     } else {
-      await app.window("order-editor").pressClose();
+      await editor.pressClose();
       result = "closePress -";
     }
     await app.waitFor("text:" + n + " " + result);
-    await app.waitUntil(() => app.window("order-editor").state() === null);
+    await app.waitUntil(() => editor.state() === null);
+    editor.dispose();
     expect(app.count("id:order-editor-window")).toBe(0);
     expect(app.windowIds()).toEqual(["main"]);
     if (n % 10 === 0 || n === cycles) await checkpoint(n);
