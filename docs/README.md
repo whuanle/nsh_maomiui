@@ -9,6 +9,8 @@
 
 ## 文档导航
 
+- [当前进度、交付顺序与验收标准（2026-12-26）](./25-delivery-roadmap.md)
+- [第一轮实施计划与已试跑的代码差异](./superpowers/plans/2026-12-26-first-flow.md)
 - [框架定位与复刻目标](./01-overview.md)
 - [架构决策](./02-architecture.md)
 - [状态与通信规范](./03-state-and-interaction.md)

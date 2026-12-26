@@ -1,0 +1,98 @@
+# 从可运行示例到可复用的桌面组件库
+
+2026-12-26 · 仓库基线 `754f74a` · NSH 0.8.1 (98b97b1) · Windows 优先
+
+建议先交付一个能由其他项目导入的桌面工作台。开发者应能用公开组件完成设置表单和订单管理，两条流程都能切换环境、处理失败并用键盘操作。先拿这两条流程验证组件边界，再补齐其余组件和页面。
+
+## 现状
+
+已有 5 个页面路由、应用壳、Store、组件封装和原生案例。[原九周计划](./21-work-cycles.md) 的 C0–C8 仍可用作需求编号。各阶段都已经有代码，尚未逐项满足退出条件。下表只统计[稳定度台账](./17-stability-and-roadmap-ledger.md)前四组的组件名，按斜杠拆分，环境 Provider 和 Context 单独评估。
+
+| 分组 | 有同名导出 / 目标 | 还缺哪些导出 | 已有实现要补什么 |
+| --- | ---: | --- | --- |
+| 基础元素与控件 | 10 / 12 | Icon、Spacer | 动态状态、密度、主题、错误提示与键盘 |
+| 选择和导航 | 10 / 11 | ContextMenu | 区分清空与未传值、输入法、方向键、焦点返回 |
+| 复合组件 | 5 / 9 | Form、FormField、SearchBox、FilterBar | 确认回调、异步失败、Toast 暂停与释放 |
+| 数据与布局 | 6 / 6 | 无 | 列操作、分页大小、可见行、稳定 ID、面板布局恢复 |
+| 合计 | **31 / 38** | **7 个** | 尚无逐项稳定验收结果 |
+
+核对范围为 `src/framework/index.ts` 重导出的 `primitives.tsx`、`controls.tsx`、`composites.tsx`。另有 Accordion、OtpInput、List、ResizablePanel、EmptyState、Skeleton、WindowAdapter 共 7 个导出。这个计数不能换算为项目完成率，也没有覆盖[完整清单](./09-component-inventory.md)中的编辑器、绘图和平台能力。
+
+### 已复现的问题
+
+| 优先级 | 操作或检查 | 基线结果 | 后果 |
+| --- | --- | --- | --- |
+| P0 | 打开组件演练，切换语言 | 显示 `playground.description`、`locale.en` 等键名。原 C5 测试还把显示 `case.dataSurfaces` 判为成功 | 缺失翻译被回归测试掩盖 |
+| P0 | 设置页切换通知，再点保存 | 出现草稿提示，保存按钮仍被禁用 | Button 初始化时缓存了 disabled，表单无法完成 |
+| P0 | 点击演练页的对话框入口 | 没有出现 dialog，入口没有绑定动作 | 不能通过演练页验证框架 Dialog |
+| P0 | 选择紧凑密度、深色外观 | Headless 中按钮高度仍为 32，根背景仍为 `#f4f7fbff` | 根应用只接了语言 Provider，控件使用固定尺寸，AppShell 有硬编码色值 |
+| P0 | 将根入口、案例、测试和基准纳入类型检查 | `cases/overlay-window-case.tsx:80` 出现 TS2304，找不到 OpenChangeReason | 原 `tsconfig.json` 的文件清单漏掉了入口 |
+
+### 代码审查发现的缺口
+
+- **订单**。筛选与翻页只修改 filter，当前数据源忽略 page 和 pageSize。选中和激活都只设置 selectedId。编辑保存只修改当前行数组，刷新重新读取常量样本。原 C7 测试只检查首个订单号出现。
+- **设置与环境**。保存函数直接返回成功，未更新 appStore。提交结束重新读取草稿，期间再次编辑可能把未提交的内容标为已保存。高对比模式映射到 system，direction 固定为 ltr。
+- **组件契约**。Dialog 声明 onConfirm，Pagination 声明 onPageSizeChange，ResizablePanelGroup 声明 layout 和 persistKey，当前未接入相应行为。Toast 的 pause 没有改变 advance 的参数。Select、Tree、DataTable 需覆盖显式 null 清空。
+- **示例数据**。Overview 的刷新只切换状态，Analytics 的周期只更新 period，图表与指标仍使用原数组。路线图中的 Performance 页面还没有路由。
+- **性能与复用**。Orders、Analytics、表格基准都直接使用原生 DataTable，无法证明框架封装的正确性及开销。基准固定挂载 100k，原断言只查总行数，滚动前就满足。
+
+## 建议交付顺序
+
+每轮只认能重放的用户操作和测试结果。下列工期按单人、现有 NSH 版本和本地确定性数据估算，包含本轮自动化和 Windows 冒烟检查。外部业务系统接入、跨平台设备等待和宿主缺陷修复另计。以第一轮实际耗时重估后续工作。
+
+| 顺序 | 范围与依赖 | 单人估算 | 可以演示的结果 |
+| --- | --- | ---: | --- |
+| A · P0 | [修复首批失败流程](./superpowers/plans/2026-12-26-first-flow.md)，C0/C1/C2/C4/C8 | 1–2 天 | 语言切换保留输入，设置按钮响应草稿，弹窗能开关，扩大类型检查，揭示表格问题 |
+| B · P0 | A 后统一环境与基础控件，C1/C2/C6 | 4–6 天 | 演练页改外观、密度、语言，主窗口、菜单和弹窗同步变化 |
+| C · P0 | B 后以设置页验证表单，C3/C7 | 3–5 天 | 修改、校验、保存失败、重试、撤销及离开确认可重复执行 |
+| D · P0 | B 后验证浮层和窗口，C4 | 3–5 天 | 键盘完成弹窗操作，父子窗关闭只回传一次结果，无残留任务 |
+| E · P0 | B 后开发表格，合并 C 的筛选约定和 D 的编辑窗，C5/C7 | 5–8 天 | 订单从查询、翻页、排序到编辑、刷新全程可用 |
+| F · P1 | 以 E 的表格验证性能与布局，C5 | 4–7 天 | 可复现的原生与框架对比报告、树和面板状态恢复 |
+| G · P1 | B–F 后补齐台账、页面和对外示例，C2–C7 | 按剩余组件重估 | 新页面可复用已有组件，演练场按组件查看状态，图表响应筛选 |
+| H · 发布 | 从 A 起积累证据，G 后冻结范围，C8 | 按平台矩阵重估 | 独立消费项目验证公开入口，CI 留档，发布说明可追溯 |
+
+**首个内部试用点为 E 完成，约 16–26 个工作日。** 此时只承诺已验证的 Windows 流程。F 的长表格风险从 A 就开始定位，未通过前不承诺大数据规模。C 和 D 可分别实施。未取得宿主能力证据的功能要列出限制与最小复现，禁止用 JS 重写原生焦点、滚动或编辑行为。
+
+## 每轮验收清单
+
+### B · 先让一个控件在所有环境中正确工作
+
+- [ ] 在 `src/App.tsx`、`src/framework/context.ts`、`theme.ts` 组合 EnvironmentProvider。保留子树延迟求值，切换时不重建 Store。用实际颜色和 Windows 截图验证 Tokens 警告的影响。先做根背景、主按钮和焦点框的最小案例，再扩展到所有控件。
+- [ ] 在 `theme.json` 和 `src/application/AppShell.tsx` 消除固定浅色。按[密度表](./12-theme-tokens.md)统一 Button、TextField、Select、表格行和页面间距。新增 `tests/environment.test.tsx`，断言中号按钮三档高度 28/32/36，切换后保持输入值、焦点和路由。
+- [ ] 用 `src/pages/Showcase.tsx` 验收 Icon、Spacer、Badge、Avatar、Checkbox、Switch、Tooltip。展示禁用、加载、错误、长文案和焦点状态。补齐多语言格式化、RTL 样例和减少动效。高对比要有独立视觉结果，不能只记录 system。
+
+### C · 用设置表单验证数据流
+
+- [ ] 新建 `src/framework/forms.tsx` 和 `tests/settings-flow.test.tsx`。Form 管理提交状态，FormField 关联标签、说明和错误。RadioGroup、Select、Combobox、NumberInput 验证父级拒绝修改、显式清空、禁用、输入法组合和延迟提交。
+- [ ] 在 `src/stores/settingsStore.ts` 提交前捕获快照，只有成功才把该快照写入 saved 并同步应用环境。失败保留草稿。保存 A 期间改成 B，A 返回后 B 仍显示未保存。重复点击只发一次请求。
+- [ ] 在 `src/pages/Settings.tsx` 与 `src/application/AppShell.tsx` 接通保存、重置和离开确认。用可注入的本地存储适配器测试失败与重试。区分演练页即时预览和设置页已保存偏好，预览不能覆盖待保存草稿。
+
+### D · 用订单编辑验证跨窗口生命周期
+
+- [ ] 在 `src/framework/composites.tsx`、`cases/overlay-window-case.tsx` 和 `tests/overlay-flow.test.tsx` 验证 Dialog、Sheet、Menu、ContextMenu、Popover。确认、取消、外部关闭和 Escape 分开记录，嵌套时只关顶层，模态 Tab 不逃逸，关闭后焦点回触发点。
+- [ ] Toast 验证暂停时不消耗剩余时间、恢复后只到期一次、动作只调用一次、卸载后定时器和 manager 均释放。不要把窗口资源放在模块全局。
+- [ ] 在 `src/application/OrderEditorWindow.tsx` 以打开时的订单快照初始化草稿。先打开 A、取消、再打开 B，客户名不得串单。同 ID 不重复开启，父窗关闭取消任务，保存和宿主关闭回调不会提交两次。
+
+### E · 用订单页验收公开组件
+
+- [ ] 在 `src/domain/Order.ts` 和 `src/stores/ordersStore.ts` 明确查询、排序、页码和总数。提供可取消的数据源，过滤后排序再切页。新请求完成后旧请求返回不得覆盖数据，离开时清理。编辑写入同一数据源，刷新后仍可读。
+- [ ] 在 `src/framework/filters.tsx` 提供 SearchBox、FilterBar。将 `src/pages/Orders.tsx` 接到框架 DataTable、Pagination 和 Inspector，筛选提交与重置回到第一页。单击只选中，双击或 Enter 激活一次。排序后按订单 ID 找回选择，当前页无该 ID 时清空详情。
+- [ ] 在 `cases/data/orders.fixture.ts` 提供 53 条确定性样本，新增 `tests/orders-flow.test.tsx`。每页 25 条时依次看到 25、25、3 条，末页禁用下一页。再覆盖零结果、失败重试、快速重复搜索、编辑取消和保存后刷新。保留原四条样本供已有测试使用。
+
+### F · 数据规模与复杂布局
+
+- [ ] 拆分 `bench/data-table/scroll.fixture.tsx` 的数据生成与挂载入口。10k、100k、1M 分别运行原生与框架版本，使用相同数据、窗口、行高和动作。分别记录构造数据、首屏、滚动、排序、选择、列固定/移动/调整和切主题的耗时、帧时间分布、内存峰值与关闭后占用。
+- [ ] 单独复现大跨度滚动超时。先比较短滚动、连续短滚动和一次长滚动，再区分输入耗时、可见行通知延迟与数据构造。对照实际首尾行和选中 ID，记录空行、错行、重复激活。先建立同机基线，再定性能阈值。
+- [ ] 在 `cases/data-surfaces-case.tsx` 和 `tests/layout-flow.test.tsx` 验证 Tree 折叠展开和键盘、List 复用、Table 语义、SplitView 和 ResizablePanelGroup 的最小尺寸、折叠及重开恢复。保留原生对照与框架用例。
+
+### G / H · 完整范围与发布
+
+- [ ] 对照[逐项规格](./18-component-detail-matrix.md)补齐其余关键控件。先做 Toggle/Group、TextArea、OtpInput、Slider、Progress、TimeField、DatePicker、Calendar，再做 Link、Collapsible、HoverCard、Command、AvatarGroup、Image、Scroll 和 Overlay。每批独立出案例与交互测试。
+- [ ] 在 `src/application` 抽取 Sidebar、PageHeader、CommandBar、KpiCard、StatusBadge、Inspector。Overview 刷新后能观察数据更新，Analytics 切 7/30/90 天时指标、图表与表格同步。Performance 从已保存的基准报告读数，无报告显示空状态。Showcase 按公开导出索引提供示例。
+- [ ] 独立安排 Editor、TextView、DiffView 与绘图适配。RichEditor、DockArea、Carousel、ColorPicker、EmojiPicker 留在实验入口。Window、TitleBar、Tray、Terminal、媒体等按能力提供平台入口。逐项说明支持范围、降级、生命周期及升级条件。
+- [ ] 按[包策略](./16-package-api-policy.md)将 `src/framework/index.ts` 改为已验收导出的明确清单，区分稳定、实验和平台入口。用独立消费示例验证无需导入内部文件就能创建设置与订单页。补齐模板、最小示例、迁移说明和变更记录。
+- [ ] 从 A 起在 CI 保存类型检查、Headless、Windows 测试及 JUnit 结果。每轮记录提交、NSH 版本、OS、后端、CPU、内存、DPI、缩放和截图。发布前补 Windows 键盘、IME、读屏、高对比与多 DPI 实测，列明 macOS、Linux、Web 实测结果或限制。移动端另列范围。
+
+## 进度怎么记
+
+每个组件或流程分别记录实现、交互回归、Windows 验收、发布资格四列。每列附测试文件、截图或报告、提交号和已知限制。只有全部满足[质量门禁](./15-testing-quality.md)和该组件目标分级，才进入稳定导出。候选包以消费项目验证与[发布清单](./release-candidate-checklist.md)为准。原有 `1.0.0` 应用版本和 `1.0.0-rc.1` 文档标记不作为验收证据。
