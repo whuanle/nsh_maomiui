@@ -41,5 +41,5 @@ export function UploadSteps() {
 在仓库根目录运行 `nsh test tests/input-controls.test.tsx`，用 `--target windows` 或 `--target web` 切换后端。NSH 0.8.1 (98b97b1) 下，三端新增专项各 10/10，Headless 当次仓库全量 77/77。Windows 默认视图与日期弹窗截图、日志和 JUnit 放在本机 `output/verification/g1-*`。窗口实测有 Tokens 警告，仍能看到选中范围与禁选日期的颜色差异。
 
 - Calendar 的月、年视图及焦点由宿主管理，当前没有 `view/onViewChange` 或整个日历的 disabled 接口。禁用时封装拦截指针、禁选全部日期并禁止变更回调，原生导航按钮可能仍可用键盘浏览。
-- 方向轴在宿主创建时读取，运行中改轴需要重新挂载。滑块拖动、双端、垂直布局及全部读屏语义尚未逐平台验收。
+- 方向轴在宿主创建时读取，运行中改轴需要重新挂载。[滑块拖动用例](../tests/slider.test.tsx)在 Headless、Windows 和 Web 中分别拖动区间两端，检查 20–50 → 20–70 → 30–70，再向上拖动垂直滑块，检查 5 → 8。每步核对文本、无障碍值和提交结果。驱动应选中 `role:adjustable[Upper]` 等手柄，直接拖控件容器在 Headless 下不会移动滑块。
 - 回归覆盖中文上屏、换行、粘贴、键盘与受控状态，未做实机 IME 候选窗、读屏或多 DPI 认证。
