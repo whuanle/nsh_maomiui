@@ -3,7 +3,8 @@ import { expect, open, test } from "nsh/test";
 test("keyboard opens the selected order and returns from discard confirmation to the editor", async () => {
   const app = await open("../App.tsx", { platform: "windows", width: 1280, height: 800 });
   const press = (key: string) => app.keyboard.press(key);
-  await press("tab");
+  // Title bar menu → sidebar toggle → sidebar tabs.
+  for (let i = 0; i < 3; i++) await press("tab");
   await press("down");
   await app.waitFor("role:cell[ORD-2026-1042]");
   expect(app.accessibility("id:nav-orders")?.selected).toBe(true);

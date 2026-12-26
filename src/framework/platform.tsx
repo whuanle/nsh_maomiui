@@ -4,6 +4,7 @@ import { isAvailable, Tray, type TrayOptions } from "nsh/desktop";
 export { Canvas } from "nsh";
 export type { CanvasProps, CanvasRenderingContext2D, CanvasSize } from "nsh";
 export { WindowAdapter, type WindowAdapterProps, type WindowCloseReason } from "./window-adapter";
+export { CustomWindow, WindowTitleBar, type CustomWindowProps, type WindowTitleBarProps } from "./custom-window";
 export { Menu, Tray, Window, currentWindow, titleBar, windowState } from "nsh/desktop";
 export type {
   MenuItem, TrayOptions, WindowOptions, WindowProps, WindowRef, WindowState, WindowCloseCause,

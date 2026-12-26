@@ -1,0 +1,203 @@
+import { platform, signal, Text, token, View, type JSX, type ViewStyle } from "nsh";
+import { TitleBar } from "nsh/base";
+import { currentWindow, isAvailable, Window, type ResizeEdge, type WindowControl, type WindowProps } from "nsh/desktop";
+import { useI18n } from "./i18n";
+import { typography, useTheme } from "./theme";
+
+const supportsWindowChrome = isAvailable && platform.idiom !== "terminal" && platform.name === platform.os;
+
+interface TitleContent {
+  title: string;
+  subtitle?: string;
+  logo?: JSX.Element;
+  menu?: JSX.Element;
+  actions?: JSX.Element;
+  titleBarHeight?: number;
+  /** Let a hidden native frame provide its own buttons and resize handles. */
+  systemControls?: boolean;
+}
+
+function barHeight(props: TitleContent) {
+  return Math.max(props.subtitle ? 52 : 32, props.titleBarHeight ?? (props.subtitle ? 60 : 42));
+}
+
+export interface WindowTitleBarProps extends TitleContent {
+  testID?: string;
+  /** Disable the desktop hit regions when embedded in an existing page. */
+  embedded?: boolean;
+  movable?: boolean;
+  minimizable?: boolean;
+  maximizable?: boolean;
+  closable?: boolean;
+  backgroundColor?: string;
+}
+
+function CaptionButton(props: { control: WindowControl; restore?: boolean; testID?: string }) {
+  const i18n = useI18n();
+  const close = props.control === "close";
+  const hovered = signal(false);
+  // The host performs the action and honors closeOnPress, including the
+  // cancellable close request. An extra onPress would run it twice.
+  return (
+    <View
+      desktop={{ windowControl: props.control }}
+      role="button"
+      accessibilityLabel={i18n.t(props.restore ? "window.restore" : "window." + props.control)}
+      testID={props.testID}
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={() => hovered.set(false)}
+      style={{ width: 44, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}
+      hoverStyle={{ backgroundColor: close ? token("destructive") : token("accent") }}
+    >
+      <If when={close}>
+        <Text accessibilityElementsHidden style={{
+          color: token(hovered() ? "destructive-foreground" : "foreground"), fontSize: 21,
+        }}>×</Text>
+      </If>
+      <If when={props.control === "minimize"}>
+        <View style={{ width: 11, height: 1, backgroundColor: token("foreground") }} />
+      </If>
+      <If when={props.control === "maximize"}>
+        <View style={{ width: 12, height: 12, justifyContent: "flex-end" }}>
+          <If when={props.restore}>
+            <View style={{ position: "absolute", top: 0, right: 0, width: 9, height: 9,
+              borderTopWidth: 1, borderRightWidth: 1, borderColor: token("foreground") }} />
+          </If>
+          <View style={{ width: props.restore ? 9 : 11, height: props.restore ? 9 : 11,
+            borderWidth: 1, borderColor: token("foreground"), borderRadius: 1 }} />
+        </View>
+      </If>
+    </View>
+  );
+}
+
+export function WindowTitleBar(props: WindowTitleBarProps) {
+  const desktop = supportsWindowChrome && !props.embedded && !props.systemControls;
+  const win = desktop ? currentWindow() : null;
+  const mac = platform.os === "macos";
+  const id = () => props.testID ?? "window-titlebar";
+  const buttons = () => (
+    <View style={{ flexDirection: mac ? "row-reverse" : "row", alignSelf: "stretch" }}>
+      <If when={props.minimizable !== false}>
+        <CaptionButton control="minimize" testID={id() + "-minimize"} />
+      </If>
+      <If when={props.maximizable !== false && win?.state()?.mode !== "fullScreen"}>
+        <CaptionButton control="maximize" testID={id() + "-maximize"} restore={win?.state()?.mode === "maximized"} />
+      </If>
+      <If when={props.closable !== false}>
+        <CaptionButton control="close" testID={id() + "-close"} />
+      </If>
+    </View>
+  );
+  const row = () => (
+    <View
+      testID={id()}
+      desktop={{ windowDrag: desktop && props.movable !== false }}
+      style={{
+        height: barHeight(props),
+        flexGrow: props.systemControls ? 1 : 0, flexShrink: 0, flexDirection: "row", alignItems: "center", gap: 10,
+        paddingLeft: desktop && mac ? 0 : 14, paddingRight: desktop && !mac ? 0 : 14,
+        borderBottomWidth: 1, borderColor: token("border"),
+        backgroundColor: props.backgroundColor ?? "transparent",
+      }}
+    >
+      <If when={desktop && mac}>{buttons()}</If>
+      {props.logo}
+      <View testID={id() + "-drag"} style={{ flex: 1, minWidth: 0, gap: 2, opacity: win?.state()?.focused === false ? 0.72 : 1 }}>
+        <Text style={{ ...typography.subtitle, numberOfLines: 1, fontWeight: "700", color: token("foreground") }}>{props.title}</Text>
+        <If when={!!props.subtitle}>
+          <Text style={{ ...typography.caption, numberOfLines: 1, color: token("muted-foreground") }}>{props.subtitle}</Text>
+        </If>
+      </View>
+      {props.menu}
+      {props.actions}
+      <If when={desktop && !mac}>{buttons()}</If>
+    </View>
+  );
+  if (supportsWindowChrome && props.systemControls && !props.embedded) {
+    return <TitleBar>{row()}</TitleBar>;
+  }
+  return row();
+}
+
+const resizeZones: Record<ResizeEdge, ViewStyle> = {
+  top: { top: 0, left: 10, right: 10, height: 5 },
+  bottom: { bottom: 0, left: 10, right: 10, height: 5 },
+  left: { left: 0, top: 10, bottom: 10, width: 5 },
+  right: { right: 0, top: 10, bottom: 10, width: 5 },
+  topLeft: { top: 0, left: 0, width: 10, height: 10 },
+  topRight: { top: 0, right: 0, width: 10, height: 10 },
+  bottomLeft: { bottom: 0, left: 0, width: 10, height: 10 },
+  bottomRight: { bottom: 0, right: 0, width: 10, height: 10 },
+};
+
+export interface CustomWindowProps extends Omit<WindowProps, "title" | "frame" | "titleBar" | "kind">, TitleContent {
+  kind?: "normal" | "panel" | "dialog";
+  borderWidth?: number;
+  borderColor?: string;
+  cornerRadius?: number;
+  /** Opacity of the color layer only. Children keep their own opacity. */
+  tintOpacity?: number;
+  tintColor?: string;
+  titleBarColor?: string;
+}
+
+function WindowSurface(props: CustomWindowProps) {
+  const theme = useTheme();
+  const win = supportsWindowChrome ? currentWindow() : null;
+  const normal = () => !!win && !props.systemControls && (win.state()?.mode ?? "normal") === "normal";
+  const mainControls = () => !props.kind || props.kind === "normal";
+  const opacity = () => {
+    if (!win || theme.appearance === "highContrast") return 1;
+    if ((!props.transparent || props.systemControls) && (!props.backdrop || props.backdrop === "none")) return 1;
+    return Math.max(0, Math.min(1, props.tintOpacity ?? 0.72));
+  };
+  return (
+    <View testID={props.id + (win ? "-frame" : "-fallback")} style={{
+      flex: 1, overflow: normal() ? "hidden" : "visible",
+      borderWidth: normal() ? Math.max(0, props.borderWidth ?? 1) : 0,
+      borderColor: theme.appearance === "highContrast" ? token("border") : props.borderColor ?? token("border"),
+      borderRadius: normal() ? Math.max(0, props.cornerRadius ?? 8) : 0,
+    }}>
+      <View testID={props.id + "-tint"} style={{
+        pointerEvents: "none",
+        position: "absolute", top: 0, bottom: 0, left: 0, right: 0,
+        backgroundColor: theme.appearance === "highContrast" ? token("card") : props.tintColor ?? token("card"),
+        opacity: opacity(),
+      }} />
+      <WindowTitleBar
+        systemControls={props.systemControls}
+        backgroundColor={theme.appearance === "highContrast" ? token("card") : props.titleBarColor}
+        testID={props.id + "-titlebar"} title={props.title} subtitle={props.subtitle} logo={props.logo}
+        menu={props.menu} actions={props.actions} titleBarHeight={props.titleBarHeight}
+        movable={props.movable} closable={props.closable}
+        minimizable={props.minimizable ?? mainControls()}
+        maximizable={props.resizable !== false && (props.maximizable ?? mainControls())}
+      />
+      {props.children}
+      <If when={normal() && props.resizable !== false}>
+        {(Object.keys(resizeZones) as ResizeEdge[]).map(edge => (
+          <View desktop={{ windowResize: edge }} testID={props.id + "-resize-" + edge}
+            style={{ position: "absolute", ...resizeZones[edge] }} />
+        ))}
+      </If>
+    </View>
+  );
+}
+
+export function CustomWindow(props: CustomWindowProps) {
+  const theme = useTheme();
+  return (
+    <Window
+      {...props}
+      frame={supportsWindowChrome && !props.systemControls ? "none" : "default"}
+      titleBar={supportsWindowChrome && props.systemControls
+        ? { style: "hidden", height: barHeight(props) }
+        : { style: "default" }}
+      transparent={supportsWindowChrome && !props.systemControls && !!props.transparent}
+      backdrop={supportsWindowChrome && theme.appearance !== "highContrast" ? props.backdrop ?? "none" : "none"}
+    >
+      <WindowSurface {...props} />
+    </Window>
+  );
+}

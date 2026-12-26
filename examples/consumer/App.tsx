@@ -1,6 +1,6 @@
 import { mount, signal } from "nsh";
 import { Button, createThemeEnvironment, ThemeProvider, View } from "maomi-ui";
-import { Window } from "maomi-ui/platform";
+import { CustomWindow } from "maomi-ui/platform";
 import { OrdersPage, type Order } from "./OrdersPage";
 import { SettingsPage, type Settings } from "./SettingsPage";
 
@@ -23,8 +23,8 @@ mount(() => {
   }));
 
   return (
-    <Window id="main" title="发货管理" defaultSize={{ width: 820, height: 560 }}>
-      <ThemeProvider value={theme}>
+    <ThemeProvider value={theme}>
+      <CustomWindow id="main" title="发货管理" backdrop="window" defaultSize={{ width: 820, height: 560 }}>
         <View style={{ flex: 1, padding: 20, gap: 16, backgroundColor: theme.tokens.canvas }}>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Button label="设置" testID="settings" selected={page() === "settings"}
@@ -41,7 +41,7 @@ mount(() => {
               onShip={id => orders.update(rows => rows.map(row => row.id === id ? { ...row, shipped: true } : row))} />
           </If>
         </View>
-      </ThemeProvider>
-    </Window>
+      </CustomWindow>
+    </ThemeProvider>
   );
 });

@@ -44,7 +44,7 @@ try {
         'nsh.json', 'index.ts', 'context.ts', 'theme.ts', 'i18n.ts', 'field-feedback.tsx',
         'primitives.tsx', 'controls.tsx', 'inputs.tsx', 'dates.tsx', 'forms.tsx', 'filters.tsx',
         'composites.tsx', 'layout.tsx', 'interaction.tsx', 'command.tsx', 'media.tsx',
-        'platform.tsx', 'window-adapter.tsx', 'experimental.ts'
+        'platform.tsx', 'window-adapter.tsx', 'custom-window.tsx', 'experimental.ts'
     )
     foreach ($file in $files) {
         Copy-Item -LiteralPath "$repo/src/framework/$file" -Destination $package

@@ -40,7 +40,7 @@ try {
     $ring = [Drawing.ColorTranslator]::FromHtml((Get-Content theme.json -Raw | ConvertFrom-Json).cssVars.light.ring)
     $steps = @'
 await app.setViewport(1280, 800)
-for (const k of ["tab","down"]) await app.keyboard.press(k)
+for (const k of ["tab","tab","tab","down"]) await app.keyboard.press(k)
 await app.waitFor("role:cell[ORD-2026-1042]")
 for (const k of ["tab","tab","tab","tab","tab","down","enter"]) await app.keyboard.press(k)
 const input = "id:order-editor-customer"

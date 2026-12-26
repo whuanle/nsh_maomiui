@@ -19,9 +19,9 @@ nsh check
 nsh run
 ```
 
-首次体验可以先试三件事。
+在主窗口标题栏的**视图**菜单切换纯色、Mica、背景模糊或边框。双击标题栏空白处可最大化或还原。要试透明窗体，在**组件演练**中搜索 `CustomWindow`，点**打开透明窗体**，拖动滑块并切换边框和圆角。[自定义窗体接入示例](docs/adapters.md#自定义窗体)
 
-- 在**组件演练**中搜索 `Slider`、`Command` 或 `DiffView`。16 组案例覆盖 74 个名称。编辑时切换语言、主题和密度，检查输入是否保留。
+- 在**组件演练**中搜索 `Slider`、`Command` 或 `DiffView`。编辑时切换语言、主题和密度，检查输入是否保留。
 - 在**订单**按客户名筛选，单击查看详情，按 Enter 编辑，保存后刷新。53 条示例订单只在当前应用实例中修改。**设置**中的偏好另存于 NSH Storage。
 - 在**概览**刷新一次，转到**分析**查看近 7 天的收入。两个页面共用本地样本。**性能**页展示已保存的 Windows 表格测量结果。
 
@@ -49,6 +49,7 @@ nsh build --release
 # PowerShell 7，在 Windows 上运行
 ./scripts/verify.ps1 -Targets headless,windows,web -Screenshots
 ./scripts/check-order-focus.ps1
+./scripts/check-window-chrome.ps1
 ./scripts/check-video-frame.ps1 -Target windows
 ./scripts/check-video-frame.ps1 -Target web
 ./scripts/check-tray.ps1

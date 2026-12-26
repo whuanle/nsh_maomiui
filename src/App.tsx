@@ -1,5 +1,5 @@
 import { dataTableReport } from "../bench/data-table/windows-results";
-import { signal, token, View } from "nsh";
+import { signal } from "nsh";
 import { createPlatformEnvironment, EnvironmentProvider } from "./framework/context";
 import { createThemeEnvironment } from "./framework/theme";
 import { createApplicationLocale } from "./application/ApplicationI18n";
@@ -18,6 +18,7 @@ import { ShowcasePage } from "./pages/Showcase";
 import { demoOrders } from "./application/demoOrders";
 
 export function App(props: {
+  standalone?: boolean;
   settingsStorage?: SettingsStorage;
   ordersRepository?: OrdersRepository;
   performanceReport?: PerformanceReport | null;
@@ -57,20 +58,19 @@ export function App(props: {
 
   return (
     <EnvironmentProvider environment={environment}>
-      <View testID="app-root" style={{ flex: 1, backgroundColor: token("background") }}>
-        <AppShell
-          store={appStore}
-          onNavigate={navigate}
-          children={(route) => {
-            if (route === "orders") return <OrdersPage store={ordersStore} />;
-            if (route === "analytics") return <AnalyticsPage store={analyticsStore} />;
-            if (route === "performance") return <PerformancePage report={report()} />;
-            if (route === "settings") return <SettingsPage store={settingsStore} leaving={!!pendingRoute()} onLeave={finishLeave} />;
-            if (route === "showcase") return <ShowcasePage store={appStore} />;
-            return <OverviewPage store={overviewStore} />;
-          }}
-        />
-      </View>
+      <AppShell
+        standalone={props.standalone}
+        store={appStore}
+        onNavigate={navigate}
+        children={(route) => {
+          if (route === "orders") return <OrdersPage store={ordersStore} />;
+          if (route === "analytics") return <AnalyticsPage store={analyticsStore} />;
+          if (route === "performance") return <PerformancePage report={report()} />;
+          if (route === "settings") return <SettingsPage store={settingsStore} leaving={!!pendingRoute()} onLeave={finishLeave} />;
+          if (route === "showcase") return <ShowcasePage store={appStore} />;
+          return <OverviewPage store={overviewStore} />;
+        }}
+      />
     </EnvironmentProvider>
   );
 }

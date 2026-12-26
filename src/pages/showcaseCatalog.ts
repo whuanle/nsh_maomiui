@@ -72,9 +72,9 @@ export const showcaseGroups = [
     hint: ["悬停查看柱形数据，切换加载和空数据状态。", "Hover over a bar, then toggle loading and empty states."],
   },
   {
-    id: "platform", title: ["平台 · 画布", "Platform · Canvas"],
-    names: ["PlatformGate", "Canvas"],
-    hint: ["启用画布绘制进度。未启用或宿主不支持时保留文字摘要。", "Enable drawing to show progress. A text summary remains when disabled or unsupported."],
+    id: "platform", title: ["平台 · 画布与窗体", "Platform · Canvas & windows"],
+    names: ["PlatformGate", "Canvas", "CustomWindow", "WindowTitleBar"],
+    hint: ["启用画布绘制进度，或在桌面打开透明窗体调整边框和背景。", "Draw progress or open a desktop window to adjust its border and background."],
   },
   {
     id: "experimental", title: ["实验 · 选色", "Experimental · Color"],

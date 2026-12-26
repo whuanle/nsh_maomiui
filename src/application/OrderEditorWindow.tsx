@@ -1,7 +1,7 @@
-import { cleanup, signal, Text, View } from "nsh";
+import { cleanup, signal, View } from "nsh";
 import { Dialog } from "../framework/composites";
-import { Window, type WindowCloseCause } from "nsh/desktop";
-import { typography, useTheme } from "../framework/theme";
+import { CustomWindow, type WindowCloseCause } from "../framework/platform";
+import { useTheme } from "../framework/theme";
 import { useI18n } from "../framework/i18n";
 import { Button, TextField } from "../framework/controls";
 import type { OrderRow } from "../domain/Order";
@@ -44,8 +44,10 @@ function OrderEditorSession(props: Pick<OrderEditorWindowProps, "onClose"> & { o
   };
 
   return (
-    <Window
+    <CustomWindow
       id="order-editor"
+      systemControls
+      backdrop="window"
       kind="panel"
       activate
       parent="main"
@@ -59,7 +61,6 @@ function OrderEditorSession(props: Pick<OrderEditorWindowProps, "onClose"> & { o
       restoreBounds
     >
       <View testID="order-editor-window" style={{ flex: 1, padding: theme.metrics.gutter, gap: 12, backgroundColor: theme.tokens.canvas }}>
-        <Text style={{ ...typography.title, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("orders.edit")}</Text>
         <TextField
           autoFocus
           value={draftCustomer()}
@@ -92,6 +93,6 @@ function OrderEditorSession(props: Pick<OrderEditorWindowProps, "onClose"> & { o
         destructive
         onConfirm={() => closeResult(null)}
       />
-    </Window>
+    </CustomWindow>
   );
 }
