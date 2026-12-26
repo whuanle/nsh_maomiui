@@ -104,8 +104,8 @@ export interface TabsProps<T extends string = string> {
 }
 
 export function Tabs<T extends string>(props: TabsProps<T>) {
-  const disabledKeys = props.disabledKeys ?? [];
-  const selectedCount = props.options.filter((option) => option.key === props.value).length;
+  const theme = useTheme();
+  const hasSelection = () => props.options.some(option => option.key === props.value);
   return (
     <View style={{ gap: 8 }}>
       <BaseTabs
@@ -121,7 +121,7 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
           backgroundColor: token("card"),
         }}
         style={{
-          minHeight: 36,
+          minHeight: theme.metrics.row.medium,
           flexDirection: props.orientation === "vertical" ? "column" : "row",
           gap: 2,
           padding: 3,
@@ -131,18 +131,19 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
         }}
       >
         {props.options.map((option) => {
-          const selected = option.key === props.value;
-          const disabled = option.disabled || disabledKeys.includes(option.key);
+          // State reads belong to each tab. Replacing the whole list on selection loses focus.
+          const selected = () => option.key === props.value;
+          const disabled = () => option.disabled || props.disabledKeys?.includes(option.key) || false;
           return (
             <Tab
-              selected={selected}
-              disabled={disabled}
+              selected={selected()}
+              disabled={disabled()}
               onPress={() => {
-                if (!disabled) props.onValueChange(option.key);
+                if (!disabled()) props.onValueChange(option.key);
               }}
               accessibilityLabel={option.label}
               style={{
-                minHeight: 30,
+                minHeight: theme.metrics.row.medium - 6,
                 minWidth: props.orientation === "vertical" ? 120 : 100,
                 paddingHorizontal: 10,
                 borderRadius: token("radius") as number,
@@ -151,16 +152,16 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
                 alignItems: "center",
                 justifyContent: "center",
               }}
-              hoverStyle={disabled || selected ? undefined : { backgroundColor: token("accent") }}
-              activeStyle={disabled ? undefined : { opacity: 0.72 }}
+              hoverStyle={disabled() || selected() ? undefined : { backgroundColor: token("accent") }}
+              activeStyle={disabled() ? undefined : { opacity: 0.72 }}
               focusVisibleStyle={{ borderColor: token("ring"), outlineStyle: "solid", outlineWidth: 2, outlineColor: token("ring") }}
               disabledStyle={{ opacity: 0.5 }}
             >
               <Text
                 style={{
                   fontSize: 13,
-                  fontWeight: selected ? "600" : "500",
-                  color: selected ? token("foreground") : token("muted-foreground"),
+                  fontWeight: selected() ? "600" : "500",
+                  color: selected() ? token("foreground") : token("muted-foreground"),
                 }}
               >
                 {option.label}
@@ -169,7 +170,7 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
           );
         })}
       </BaseTabs>
-      {selectedCount > 0 && props.renderPanel ? props.renderPanel(props.value) : null}
+      {hasSelection() && props.renderPanel ? props.renderPanel(props.value) : null}
     </View>
   );
 }
@@ -448,6 +449,7 @@ export interface AccordionProps {
 }
 
 export function Accordion(props: AccordionProps) {
+  const theme = useTheme();
   const draft = signal<string[]>([...(props.defaultOpenKeys ?? [])]);
   const openKeys = () => props.openKeys ?? draft();
   return (
@@ -471,7 +473,7 @@ export function Accordion(props: AccordionProps) {
           <AccordionHeader level={3} style={{ margin: 0 }}>
             <AccordionTrigger
               expandedStyle={{ backgroundColor: token("accent") }}
-              style={{ minHeight: 36, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+              style={{ minHeight: theme.metrics.row.medium, paddingHorizontal: theme.metrics.paddingX.medium, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
               accessibilityLabel={option.title}
             >
               <Text style={{ fontSize: 13, fontWeight: "500", color: token("foreground") }}>{option.title}</Text>
@@ -504,6 +506,7 @@ export interface ToolbarProps {
 }
 
 export function Toolbar(props: ToolbarProps) {
+  const theme = useTheme();
   return (
     <BaseToolbar
       axis={props.orientation ?? "horizontal"}
@@ -522,7 +525,9 @@ export function Toolbar(props: ToolbarProps) {
               props.onAction?.(item.id);
               props.onValueChange?.(item.id, !item.pressed);
             }}
-            style={{ height: 32, minWidth: 32, paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: token("border"), backgroundColor: item.pressed ? token("accent") : "transparent", alignItems: "center", justifyContent: "center" }}
+            focusVisibleStyle={{ borderColor: token("ring"), outlineStyle: "solid", outlineWidth: 2, outlineColor: token("ring") }}
+            disabledStyle={{ opacity: 0.5 }}
+            style={{ height: theme.metrics.control.medium, minWidth: theme.metrics.control.medium, paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: token("border"), backgroundColor: item.pressed ? token("accent") : "transparent", alignItems: "center", justifyContent: "center" }}
           >
             <Text style={{ fontSize: 12, color: token("foreground") }}>{item.label}</Text>
           </BaseButton>
