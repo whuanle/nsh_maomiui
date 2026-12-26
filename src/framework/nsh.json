@@ -1,0 +1,12 @@
+{
+  "name": "maomi-ui",
+  "version": "0.1.0-preview.1",
+  "nsh": ">=0.8.1",
+  "exports": {
+    "maomi-ui": "index.ts",
+    "maomi-ui/platform": "platform.tsx",
+    "maomi-ui/editing": "editing.tsx",
+    "maomi-ui/plot": "plot.tsx",
+    "maomi-ui/experimental": "experimental.ts"
+  }
+}

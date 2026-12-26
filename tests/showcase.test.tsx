@@ -1,6 +1,9 @@
 import { expect, open, test, type App } from "nsh/test";
 import * as framework from "../src/framework";
 import * as editing from "../src/framework/editing";
+import { Canvas, PlatformGate, WindowAdapter } from "../src/framework/platform";
+import { Bar, Plot, PlotAxis } from "../src/framework/plot";
+import { ColorPicker, ColorSwatch } from "../src/framework/experimental";
 import { findComponents, showcaseGroups, showcaseIndex } from "../src/pages/showcaseCatalog";
 
 async function playground() {
@@ -24,11 +27,14 @@ test("each public component and editing adapter resolves to one group by name", 
   const names = showcaseIndex.map(entry => entry.name);
   expect(new Set(names).size).toBe(names.length);
   expect(new Set(showcaseGroups.map(group => group.id)).size).toBe(showcaseGroups.length);
-  const exports = { ...framework, ...editing };
+  const exports = {
+    ...framework, ...editing, Canvas, PlatformGate, WindowAdapter, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
+  };
   const components = Object.keys(exports).filter(name =>
     /^[A-Z]/.test(name) && !name.endsWith("Context") && typeof exports[name as keyof typeof exports] === "function");
-  expect(components.length).toBeGreaterThan(50);
-  for (const name of [...components, "Plot", "PlotAxis", "Bar", "Canvas", "PlatformGate", "ColorPicker", "ColorSwatch"]) {
+  expect(components.length).toBeGreaterThan(73);
+  expect(components.length).toBe(names.length);
+  for (const name of components) {
     expect(findComponents("  " + name.toUpperCase() + "  ")[0]?.name).toBe(name);
   }
 });

@@ -1,7 +1,7 @@
 import { platform, signal, Text, View } from "nsh";
 import { AlertDialog } from "nsh/base";
-import { Button, ContextMenu, createToastStore, Dialog, Menu, Popover, Sheet, ToastStack, useI18n, WindowAdapter } from "../src/framework";
-import { canMount } from "../src/framework/platform";
+import { Button, ContextMenu, createToastStore, Dialog, Menu, Popover, Sheet, ToastStack, useI18n } from "../src/framework";
+import { canMount, WindowAdapter } from "../src/framework/platform";
 
 export function OverlayWindowCase() {
   const i18n = useI18n();

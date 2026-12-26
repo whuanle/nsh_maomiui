@@ -45,7 +45,6 @@ import {
   type ToastTransitionStatus,
   type TreeItem,
 } from "nsh/base";
-import { Window as BaseWindow, type WindowCloseCause, type WindowOptions } from "nsh/desktop";
 
 export interface TooltipProps {
   label: string;
@@ -177,7 +176,8 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
 
 export type OverlayCloseReason = OpenChangeReason;
 export type DialogCloseReason = "confirm" | "cancelPress" | "cancel" | "backdropPress" | "swipe";
-export type WindowCloseReason = WindowCloseCause;
+/** @deprecated Import window components and types from maomi-ui/platform. */
+export { WindowAdapter, type WindowAdapterProps, type WindowCloseReason } from "./window-adapter";
 
 export interface PopoverProps {
   open?: boolean;
@@ -590,49 +590,6 @@ export function Pagination(props: PaginationProps) {
   );
 }
 
-export interface WindowAdapterProps {
-  id: string;
-  open?: boolean;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean, reason: WindowCloseReason) => void;
-  onClosed?: (reason: WindowCloseReason) => void;
-  title?: string;
-  kind?: "normal" | "dialog" | "panel" | "popup" | "overlay";
-  parent?: string;
-  modal?: boolean;
-  defaultSize?: { width: number; height: number };
-  restoreBounds?: boolean;
-  children?: JSX.Element;
-  testID?: string;
-}
-
-export function WindowAdapter(props: WindowAdapterProps) {
-  const draft = signal(props.defaultOpen ?? true);
-  const open = () => props.open ?? draft();
-  const options: WindowOptions = {
-    id: props.id,
-    kind: props.kind,
-    parent: props.parent,
-    modal: props.modal,
-    defaultSize: props.defaultSize,
-    restoreBounds: props.restoreBounds,
-    title: props.title,
-  };
-  return (
-    <BaseWindow
-      {...options}
-      open={open()}
-      onOpenChange={({ open: next, reason }) => {
-        if (props.open === undefined) draft.set(next);
-        props.onOpenChange?.(next, reason);
-        if (!next) props.onClosed?.(reason);
-      }}
-    >
-      {props.children}
-    </BaseWindow>
-  );
-}
-
 export interface TableColumn {
   key: string;
   title: string;
@@ -906,7 +863,8 @@ export function Skeleton(props: SkeletonProps) {
   );
 }
 
-export * from "./layout";
+export { ResizablePanel, ResizablePanelGroup, SplitView } from "./layout";
+export type { ResizablePanelGroupProps, ResizablePanelProps, SplitViewProps } from "./layout";
 
 export type ToastTone = "neutral" | "success" | "warning" | "danger";
 
