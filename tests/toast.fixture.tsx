@@ -1,5 +1,26 @@
-import { mount, signal, Text, View } from "nsh";
-import { Button, createToastStore, ToastStack } from "../src/framework";
+import { host, mount, signal, Text, View } from "nsh";
+import { Button, createToastStore, type ToastRecord, ToastStack } from "../src/framework";
+
+// Keep the same toast mounted until the test finishes pressing it. The live
+// store's exit timer could otherwise remove the button between driver steps.
+function HeldExit() {
+  const items = signal<ToastRecord[]>([
+    { id: "saved", title: "saved", tone: "neutral", actionLabel: "undo", status: "present" },
+  ]);
+  const actions = signal(0);
+  const dismissals = signal(0);
+  return (
+    <View style={{ flex: 1 }}>
+      <Text>{items()[0]?.status ?? "empty"}</Text>
+      <Text>{`actions ${actions()} dismissals ${dismissals()}`}</Text>
+      <Button label="finish exit" onPress={() => items.set([])} />
+      <ToastStack items={items()} onAction={() => actions.update(n => n + 1)} onDismiss={() => {
+        dismissals.update(n => n + 1);
+        items.set([{ ...items()[0], status: "ending" }]);
+      }} />
+    </View>
+  );
+}
 
 function Fixture() {
   const mounted = signal(true);
@@ -34,4 +55,4 @@ function Fixture() {
   );
 }
 
-mount(() => <Fixture />);
+mount(() => host.params.holdExit ? <HeldExit /> : <Fixture />);

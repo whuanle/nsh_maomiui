@@ -84,10 +84,19 @@ test("toast stack action runs once and dismisses the notification", async () => 
   await app.waitFor("案例已保存");
   await app.press("撤销");
   await app.waitFor("undo × 1");
-  // An ending toast can still receive a second press during its exit animation.
-  if (app.shows("撤销")) await app.press("撤销");
   await app.waitFor("案例已保存", { state: "gone" });
   expect(app.shows("undo × 1")).toBe(true);
+});
+
+test("toast action and dismissal run once even when pressed again during exit", async () => {
+  const app = await open("./toast.fixture.tsx", { ...desktop, host: { params: { holdExit: true } } });
+  await app.press("undo");
+  await app.waitFor("ending");
+  await app.press("undo");
+  expect(app.shows("actions 1 dismissals 1")).toBe(true);
+  await app.press("finish exit");
+  await app.waitFor("undo", { state: "gone" });
+  expect(app.shows("actions 1 dismissals 1")).toBe(true);
 });
 
 test("a replacement toast with the same id gets its own action during exit", async () => {
