@@ -17,10 +17,7 @@ import {
   MenuItem,
   Pagination as BasePagination,
   Popover as BasePopover,
-  ResizablePanel as BaseResizablePanel,
-  ResizablePanelGroup as BaseResizablePanelGroup,
   Sheet as BaseSheet,
-  SplitView as BaseSplitView,
   Tab,
   Tabs as BaseTabs,
   Table as BaseTable,
@@ -39,7 +36,6 @@ import {
   ToolbarSeparator,
   Tooltip as BaseTooltip,
   Tree as BaseTree,
-  type ColumnVisibility,
   type DataTableColumn,
   type DataTableRef,
   type DataTableSelection,
@@ -636,6 +632,8 @@ export interface TableColumn {
   key: string;
   title: string;
   align?: "start" | "center" | "end";
+  /** NSH 0.8.1 has no rowheader role. Use this cell as the accessible row name. */
+  rowHeader?: boolean;
 }
 
 export interface TableRowValue {
@@ -647,6 +645,7 @@ export interface TableProps {
   columns: readonly TableColumn[];
   rows: readonly TableRowValue[];
   caption?: JSX.Element | string;
+  accessibilityLabel?: string;
   footer?: JSX.Element | string;
   loading?: boolean;
   empty?: JSX.Element | string;
@@ -655,8 +654,12 @@ export interface TableProps {
 
 export function Table(props: TableProps) {
   const theme = useTheme();
+  const rowName = (row: TableRowValue) => {
+    const value = row.cells[props.columns.findIndex(column => column.rowHeader)];
+    return value == null ? undefined : String(value);
+  };
   return (
-    <BaseTable testID={props.testID} accessibilityLabel={typeof props.caption === "string" ? props.caption : undefined}>
+    <BaseTable testID={props.testID} accessibilityLabel={props.accessibilityLabel ?? (typeof props.caption === "string" ? props.caption : undefined)}>
       {props.caption ? (
         typeof props.caption === "string"
           ? <TableCaption><Text>{props.caption}</Text></TableCaption>
@@ -665,7 +668,7 @@ export function Table(props: TableProps) {
       <TableHeader>
         <TableRow>
           {props.columns.map((column) => (
-            <TableHead style={{ paddingHorizontal: theme.metrics.paddingX.medium, height: theme.metrics.row.medium, justifyContent: "center" }}>
+            <TableHead accessibilityLabel={column.title} style={{ flex: 1, paddingHorizontal: theme.metrics.paddingX.medium, height: theme.metrics.row.medium, justifyContent: "center" }}>
               <Text style={{ textAlign: column.align ?? "start", fontSize: 12, fontWeight: "600", color: token("muted-foreground") }}>{column.title}</Text>
             </TableHead>
           ))}
@@ -675,13 +678,14 @@ export function Table(props: TableProps) {
         {props.loading ? (
           <TableRow><TableCell><Skeleton shape="text" count={1} /></TableCell></TableRow>
         ) : props.rows.length === 0 ? (
-          <TableRow><TableCell><EmptyState title={typeof props.empty === "string" ? props.empty : "No data"} /></TableCell></TableRow>
+          <TableRow><TableCell>{props.empty != null && typeof props.empty !== "string"
+            ? props.empty : <EmptyState title={props.empty ?? "No data"} />}</TableCell></TableRow>
         ) : props.rows.map((row) => (
-          <TableRow>
+          <TableRow accessibilityLabel={rowName(row)} testID={props.testID && `${props.testID}-row-${row.id}`}>
             {props.columns.map((column, columnIndex) => {
               const value = row.cells[columnIndex];
               return (
-                <TableCell style={{ paddingHorizontal: theme.metrics.paddingX.medium, height: theme.metrics.row.medium, justifyContent: "center" }}>
+                <TableCell accessibilityLabel={value == null ? undefined : String(value)} style={{ flex: 1, paddingHorizontal: theme.metrics.paddingX.medium, height: theme.metrics.row.medium, justifyContent: "center" }}>
                   <Text style={{ textAlign: column.align ?? "start", fontSize: 13, color: token("foreground") }}>{value === null || value === undefined ? "" : String(value)}</Text>
                 </TableCell>
               );
@@ -777,16 +781,24 @@ export interface TreeProps {
 }
 
 export function Tree(props: TreeProps) {
+  const theme = useTheme();
   const draftExpanded = signal<string[]>([...(props.defaultExpandedKeys ?? [])]);
   const draftSelected = signal<string | null>(props.defaultSelectedKey ?? null);
   const expanded = () => props.expandedKeys ?? draftExpanded();
-  const selected = () => props.selectedKey ?? draftSelected();
+  const selected = () => props.selectedKey === undefined ? draftSelected() : props.selectedKey;
   return (
     <BaseTree
       testID={props.testID}
       items={[...props.items]}
       expanded={[...expanded()]}
       selected={selected()}
+      itemClass="selected:bg-accent focus-visible:border-ring disabled:opacity-50"
+      itemStyle={{ height: theme.metrics.row.medium, justifyContent: "center", borderWidth: 1, borderColor: "transparent" }}
+      renderItem={({ id, label, folder, depth }) => (
+        <Text style={{ paddingLeft: depth * 16 + 4, color: token("foreground") }}>
+          {folder ? (expanded().includes(id) ? "▾ " : "▸ ") : "   "}{label}
+        </Text>
+      )}
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel}
       style={props.style}
@@ -817,6 +829,7 @@ export interface ListProps<T> {
 export function List<T>(props: ListProps<T>) {
   return (
     <BaseList
+      role="list"
       each={props.items}
       keyExtractor={props.getItemKey}
       estimatedItemSize={props.estimatedItemSize}
@@ -824,7 +837,8 @@ export function List<T>(props: ListProps<T>) {
       style={props.style}
       empty={props.loading ? <Skeleton shape="row" count={3} /> : props.empty}
     >
-      {(item, index) => props.renderItem(item(), index())}
+      {/* The host creates each cell once. Read both accessors again on reassignment. */}
+      {(item, index) => () => props.renderItem(item(), index())}
     </BaseList>
   );
 }
@@ -881,91 +895,7 @@ export function Skeleton(props: SkeletonProps) {
   );
 }
 
-export interface SplitViewProps {
-  visibility?: ColumnVisibility;
-  defaultVisibility?: ColumnVisibility;
-  onVisibilityChange?: (visibility: ColumnVisibility) => void;
-  sidebar?: JSX.Element;
-  content?: JSX.Element;
-  detail?: JSX.Element;
-  testID?: string;
-  style?: import("nsh").ViewStyle;
-}
-
-export function SplitView(props: SplitViewProps) {
-  const draft = signal<ColumnVisibility>(props.defaultVisibility ?? "automatic");
-  const visibility = () => props.visibility ?? draft();
-  return (
-    <BaseSplitView
-      testID={props.testID}
-      style={props.style}
-      columnVisibility={visibility()}
-      sidebar={props.sidebar}
-      content={props.content}
-      detail={props.detail}
-      onColumnVisibilityChange={({ columnVisibility }) => {
-        if (props.visibility === undefined) draft.set(columnVisibility);
-        props.onVisibilityChange?.(columnVisibility);
-      }}
-    />
-  );
-}
-
-export interface ResizablePanelProps {
-  size?: number;
-  defaultSize?: number;
-  minSize?: number;
-  maxSize?: number;
-  fixed?: boolean;
-  visible?: boolean;
-  onSizeChange?: (size: number) => void;
-  children?: JSX.Element;
-}
-
-export function ResizablePanel(props: ResizablePanelProps) {
-  const draft = signal(props.defaultSize ?? 50);
-  const size = () => props.size ?? draft();
-  return (
-    <BaseResizablePanel
-      size={size()}
-      minSize={props.minSize}
-      maxSize={props.maxSize}
-      fixed={props.fixed}
-      visible={props.visible}
-      onResize={({ size: next }) => {
-        if (props.size === undefined) draft.set(next);
-        props.onSizeChange?.(next);
-      }}
-    >
-      {props.children}
-    </BaseResizablePanel>
-  );
-}
-
-export interface ResizablePanelGroupProps {
-  direction?: "horizontal" | "vertical";
-  layout?: readonly number[];
-  persistKey?: string;
-  disabled?: boolean;
-  onLayoutChange?: (layout: readonly number[]) => void;
-  children?: JSX.Element;
-  testID?: string;
-  style?: import("nsh").ViewStyle;
-}
-
-export function ResizablePanelGroup(props: ResizablePanelGroupProps) {
-  return (
-    <BaseResizablePanelGroup
-      axis={props.direction ?? "horizontal"}
-      disabled={props.disabled}
-      testID={props.testID}
-      style={props.style}
-      onResize={({ sizes }) => props.onLayoutChange?.(sizes)}
-    >
-      {props.children}
-    </BaseResizablePanelGroup>
-  );
-}
+export * from "./layout";
 
 export type ToastTone = "neutral" | "success" | "warning" | "danger";
 
