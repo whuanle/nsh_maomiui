@@ -24,6 +24,10 @@ try {
         $metadata.cpu = (Get-CimInstance Win32_Processor).Name
         $metadata.ramBytes = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
         $metadata.profileDpi = (Get-ItemProperty 'HKCU:\Control Panel\Desktop\WindowMetrics').AppliedDPI
+        if ($metadata.profileDpi) { $metadata.profileScale = $metadata.profileDpi / 96 }
+        $metadata.displays = @(Get-CimInstance Win32_VideoController | Where-Object CurrentHorizontalResolution | ForEach-Object {
+            "$($_.Name) $($_.CurrentHorizontalResolution)x$($_.CurrentVerticalResolution)@$($_.CurrentRefreshRate)"
+        })
     }
     $metadata | ConvertTo-Json | Set-Content -Encoding utf8 "$root/environment.json"
 
@@ -36,7 +40,7 @@ try {
     foreach ($target in $Targets) {
         $arguments = @('test', '--junit', "$root/$target.xml")
         if ($target -ne 'headless') { $arguments += @('--target', $target) }
-        nsh @arguments
+        nsh @arguments 2>&1 | Tee-Object -FilePath "$root/$target.log"
         if ($LASTEXITCODE -ne 0) { $failed += $target }
     }
     if ($Screenshots) { & "$PSScriptRoot/capture-windows.ps1" -AllPages }

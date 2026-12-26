@@ -1,13 +1,21 @@
-import { expect, open, test } from "nsh/test";
+import { expect, open, test, type App } from "nsh/test";
 
 const desktop = { platform: "windows", width: 1280, height: 800 } as const;
 const key = "maomi.settings.v1";
 const saved = { locale: "en-US", density: "compact", notifications: false };
 
+async function turnOffNotifications(app: App) {
+  const control = "id:settings-notifications";
+  expect(app.accessibility(control)?.checked).toBe("true");
+  await app.press(control);
+  expect(app.accessibility(control)?.checked).toBe("false");
+  expect(app.shows("存在未保存的草稿")).toBe(true);
+}
+
 test("settings cancel, Escape, reset and confirmed departure preserve the intended route", async () => {
   const app = await open("../App.tsx", desktop);
   await app.press("id:nav-settings");
-  await app.press("id:settings-notifications");
+  await turnOffNotifications(app);
   await app.press("id:nav-orders");
   await app.press("继续编辑");
   expect(app.shows("存在未保存的草稿")).toBe(true);
@@ -33,7 +41,7 @@ test("settings save applies the persisted snapshot, preview keeps preferences in
   await app.press("English");
   await app.press("id:settings-density");
   await app.press("紧凑");
-  await app.press("id:settings-notifications");
+  await turnOffNotifications(app);
   expect(app.layout("id:nav-orders")?.height).toBe(40);
   await app.press("id:settings-save");
   await app.waitFor("Settings saved");
@@ -46,6 +54,21 @@ test("settings save applies the persisted snapshot, preview keeps preferences in
   expect(app.shows("Compact")).toBe(true);
   expect(app.enabled("id:settings-save")).toBe(false);
   expect(JSON.parse(app.storage()[key])).toEqual(saved);
+});
+
+test("Tab from density reaches the notification switch and Space restores the saved value", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.press("id:nav-settings");
+  await turnOffNotifications(app);
+  expect(app.enabled("id:settings-save")).toBe(true);
+  await app.press("id:settings-density");
+  await app.keyboard.press("escape");
+  await app.waitFor("紧凑", { state: "gone" });
+  await app.keyboard.press("tab");
+  await app.keyboard.press("space");
+  expect(app.accessibility("id:settings-notifications")?.checked).toBe("true");
+  expect(app.shows("存在未保存的草稿")).toBe(false);
+  expect(app.enabled("id:settings-save")).toBe(false);
 });
 
 test("settings startup restores valid preferences and ignores malformed storage", async () => {
