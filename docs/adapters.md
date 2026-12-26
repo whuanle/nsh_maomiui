@@ -46,11 +46,19 @@ Windows 0.8.1 连续输入时，原样回传每个旧的 `onChange` 值可能覆
 
 | 入口 | 行为、降级和生命周期 | 进一步验证 |
 | --- | --- | --- |
-| RichEditor | `createRichEditor` 建立会话，`editor` 绑定实例，`editable={false}` 供阅读。用 `cleanup` 释放自建会话和插件，避免把共享会话交给短寿命子视图释放。降级为 TextView 或纯文本。 | 已测只读会话显示。还要验证 schema 迁移、插件、历史、选区与文件粘贴。 |
+| RichEditor | `createRichEditor` 建立会话，`editor` 绑定实例，`editable={false}` 供阅读。用 `cleanup` 解除订阅并释放自建会话。共享会话由创建方释放。降级为 TextView 或纯文本。 | 已测输入、全选加粗、撤销与重做、只读和 JSON 快照恢复。还要验证 schema 迁移、插件、复杂选区和文件粘贴。 |
 | DockArea | 由外部保存布局，中心根节点用 split，tab 绑定稳定面板 ID。还原失败时用默认分栏，面板卸载时取消订阅。 | 已测单面板内容。还要验证拖放、关闭恢复、键盘和布局版本。 |
 | Carousel | 配合 Content、Item、Next、Previous、Pagination、PaginationItem，名称都带 Carousel 前缀。一屏一张时 Item 宽度设为 100%。通过 `index/onChange` 同步，不启动定时器。可降级为静态列表。 | 已测下一页。还要验证拖动、循环、焦点、方向键及自动播放暂停。 |
 | ColorPicker | `value/onChange` 更新预览，按 `onChangeEnd` 提交。ColorArea、ColorField、ColorSlider、ColorSwatch 共享父级颜色，关闭时丢弃未确认草稿。系统无取色器时 ColorEyeDropper 禁用，保留色值输入。 | 已测色板点击和选中态。还要验证通道转换、透明度、键盘和系统取色器。 |
 | EmojiPicker | `query/onQueryChange`、`recent` 由外部维护，按 `onSelect` 返回的 base 更新最近项。关闭时释放查询、清理临时状态，缺字时可显示名称。 | 已测最近项显示。还要验证查询、键盘、肤色、字体回退和本地化。 |
+
+### 富文本便笺
+
+在仓库根目录运行 `nsh run cases/rich-editor-case.tsx`。在[便笺](../cases/rich-editor-case.tsx)中输入 `Plan`，按 Ctrl+A 后点击“加粗”。正文变粗，下方显示 `**Plan**`。点击“撤销”和“重做”，检查正文和 Markdown 一起变化。NSH 0.8.1 的 StarterKit 提供粗体标记，示例还通过 `styles.marks.bold` 显式指定字重 700。
+
+点击“保存快照”，全选并删除正文，再点“恢复快照”。文字和粗体一起恢复。“更新快照”会覆盖前一份。快照通过 `getJSON()` 读取文档，用 `setContent()` 写回同一会话。它仅存于当前窗口，不包含选区和撤销栈。连续删除和恢复可能合并为一次历史操作。开启“只读”后，全选按退格键不会清空正文，工具栏同时禁用编辑和快照操作。
+
+[专项回归](../tests/rich-editor.test.tsx)覆盖上述操作及正文实际解析字重。在 NSH 0.8.1 的 Headless、Windows、Web 各通过 2 项。运行 `nsh test tests/rich-editor.test.tsx`，加 `--target windows` 或 `--target web` 可检查对应宿主。
 
 ## 平台能力与资源
 
