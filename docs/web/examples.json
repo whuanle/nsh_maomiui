@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Slider", "title": "滑块", "group": "输入与选择", "height": 240,
+    "description": "拖动滑块或用方向键调整步骤，观察进度条和百分比如何同步更新。",
+    "props": [["value", "number | [number, number] | null", "当前数值或范围。本例将同一个数值传给 Progress。"], ["step", "number", "每次调整的间隔，本例为 1。"], ["onChange", "(value: SliderValue) => void", "拖动时回填数值，更新进度。"], ["disabled", "boolean", "打开下方开关后，滑块停止响应。"]]
+  },
+  {
+    "name": "TextArea", "title": "多行输入框", "group": "输入与选择", "height": 278,
+    "description": "输入订单备注，按 Enter 保存，按 Shift + Enter 换行。继续编辑时可以对比草稿与上次保存的内容。",
+    "props": [["rows", "number", "可见行数，本例为 3。"], ["maxLength", "number", "将备注长度限制为 32。"], ["onChange", "(value: string) => void", "编辑时更新草稿。"], ["onSubmit", "(value: string) => void", "提交时保存草稿，示例只保存在当前页面。"]]
+  },
+  {
+    "name": "OtpInput", "title": "验证码", "group": "输入与选择", "height": 230,
+    "description": "输入或粘贴四位示例数字，观察完成次数。清空输入后，计数会保留。",
+    "props": [["length", "number", "填满四位时触发完成事件。"], ["groups", "number", "本例将四个输入格分成两组。"], ["onComplete", "(value: string) => void", "每次输入完成时累加计数。"]]
+  },
+  {
+    "name": "Calendar", "title": "日历", "group": "输入与选择", "height": 430,
+    "description": "依次点选开始和结束日期，查看预订范围。使用日历上方的箭头切换月份。",
+    "props": [["selectRange", "boolean", "启用日期范围选择。"], ["firstDayOfWeek", "number", "设为 1 时，每周从周一开始。"], ["onChange", "(value: CalendarValue) => void", "选定后更新日历下方的日期范围。"]]
+  },
+  {
+    "name": "Switch", "title": "开关", "group": "输入与选择", "height": 222,
+    "description": "勾选通知渠道，再关闭并重新打开总开关。两个复选框会恢复之前的选择。",
+    "props": [["checked", "boolean", "由父组件保存开关状态。"], ["onChange", "(checked: boolean) => void", "更新总开关，联动两个复选框的 disabled 属性。"]]
+  },
+  {
+    "name": "Dialog", "title": "对话框", "group": "反馈与浮层", "height": 270,
+    "description": "点击「发布草稿」打开对话框。试试确认、取消或按 Esc 关闭，查看每次操作的结果。",
+    "props": [["open", "boolean", "控制对话框的显示与关闭。"], ["onConfirm", "() => void", "点击确认后更新状态。"], ["onCancel", "() => void", "取消或按 Esc 关闭时更新状态。"], ["onOpenChange", "(open: boolean, reason: DialogCloseReason) => void", "回填打开状态并提供关闭原因。"]]
+  }
+]

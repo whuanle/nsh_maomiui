@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Maomi UI · 组件文档</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="gallery.css">
+  <script type="module" src="gallery.js"></script>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="brand" href="#Slider"><span class="mark" aria-hidden="true"></span>Maomi UI</a>
+      <span class="section">组件文档</span>
+      <button id="theme" class="icon" aria-label="切换深浅主题" title="切换深浅主题"></button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav aria-label="组件列表"></nav>
+    <main>
+      <h1><span id="title"></span> <span id="name"></span></h1>
+      <p id="description" role="status">正在加载组件…</p>
+      <section class="preview" aria-label="交互演示">
+        <div class="toolbar">
+          <strong>交互演示</strong>
+          <button id="reset" title="重置示例"><span data-icon="reset"></span>重置</button>
+          <a class="icon" id="open" target="_blank" rel="noopener" aria-label="在新窗口打开示例" title="在新窗口打开示例" data-icon="open"></a>
+        </div>
+        <div class="canvas"><iframe title="组件示例"></iframe></div>
+      </section>
+      <section class="details" aria-label="开发参考">
+        <div class="toolbar">
+          <button id="source" aria-pressed="true">示例代码</button>
+          <button id="props" aria-pressed="false">常用属性</button>
+          <button id="copy"><span data-icon="copy"></span><span aria-live="polite">复制代码</span></button>
+        </div>
+        <pre tabindex="0"><code></code></pre>
+        <div id="reference" hidden>
+          <table><thead><tr><th>属性</th><th>类型</th><th>用法</th></tr></thead><tbody></tbody></table>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

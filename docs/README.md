@@ -9,6 +9,8 @@
 
 ## 文档导航
 
+- [交互式组件文档规范（全部设计和组件完成后启动）](./28-interactive-docs-spec.md)
+- [Web 交互原型与嵌入方式](./web/README.md)
 - [本地源码包、独立示例与迁移](./packaging.md)
 - [预览版变更记录](../CHANGELOG.md)
 - [当前进度、交付顺序与验收标准（2026-12-26）](./25-delivery-roadmap.md)

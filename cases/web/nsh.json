@@ -1,0 +1,7 @@
+{
+  "name": "Maomi UI",
+  "id": "cn.whuanle.maomi.webdocs",
+  "entry": "App.tsx",
+  "theme": "../../theme.json",
+  "web": { "host": "./theme.js" }
+}

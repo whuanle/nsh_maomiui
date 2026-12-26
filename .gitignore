@@ -3,3 +3,5 @@ target/
 /.playwright-cli/
 /output/playwright/
 /output/verification/
+/output/web-docs/
+/output/maomi-ui-web.zip
