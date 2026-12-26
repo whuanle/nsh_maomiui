@@ -42,7 +42,7 @@ Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     $directory = "output/verification/windows-${Width}x${Height}"
     New-Item -ItemType Directory -Force -Path $directory | Out-Null
-    $pages = if ($AllPages) { '["overview","orders","analytics","settings"]' } else { '[]' }
+    $pages = if ($AllPages) { '["overview","orders","analytics","performance","settings"]' } else { '[]' }
     $matrix = $ShowcaseMatrix.IsPresent.ToString().ToLowerInvariant()
     # NSH drives the actual window. Allow the native menu dismissal to finish
     # before sampling pixels. Each theme starts on a fresh app instance.
@@ -80,6 +80,24 @@ for (const route of $pages) {
   }
   await app.wait(350);
   await app.screenshot("$directory/$name-" + route + ".png");
+  if (route === "overview") {
+    const summary = () => app.accessibility("id:overview-revenue-chart")?.name;
+    const previous = summary();
+    await app.press("id:overview-refresh");
+    await app.waitUntil(() => !!summary() && summary() !== previous);
+    await app.wait(350);
+    await app.screenshot("$directory/$name-overview-refresh.png");
+  }
+  if (route === "analytics") {
+    for (const days of [7, 90]) {
+      const period = "近 " + days + " 天";
+      await app.press("id:analytics-period");
+      await app.press("role:option[" + period + "]");
+      await app.waitUntil(() => app.accessibility("id:analytics-revenue-chart")?.name?.includes(period));
+      await app.wait(350);
+      await app.screenshot("$directory/$name-analytics-" + days + ".png");
+    }
+  }
 }
 if ($matrix) {
   if ($pages.length) await app.press("id:nav-showcase");

@@ -2,6 +2,12 @@
 
 在 Windows 项目根目录运行 `nsh run`。首轮验证使用 NSH 0.8.1、1280 × 800 客户区和 100% 系统缩放。测试命令使用 PowerShell 7。
 
+## 概览、分析与性能
+
+示例的初始日期为 2026-12-21，最近七天收入为 248,600 元。点一次刷新，日期前进到 12-22，收入变为 262,970 元。切到分析，选择“近 7 天”可核对同一总额和七个单日数据点。30 天按每 5 天分组，90 天按每 15 天分组。两种周期各有六个点，切换时应同时更新横轴日期。转化率按整个区间的订单数除以总访客数。工作台使用本地样本，不会访问线上系统。
+
+性能页显示打包时的 [Windows 测量结果](../bench/data-table/windows-results.ts)，打开页面不会运行测试。用 `./scripts/bench-data-table.ps1 -PublishSnapshot` 重新测量后构建应用，可更新界面。无数据场景可向 `App` 传入 `performanceReport={null}` 或将报告的 runs 设为空数组。构建时保留快照模块。计量口径和使用限制见[完整基准](../bench/README.md)。
+
 ## 演练环境与保存设置
 
 在“组件演练”输入一段文字，依次切到深色、紧凑、English，检查标题、控件、选项和输入值。切换密度后按空格可重新打开菜单，Escape 关闭。高对比模式下检查订单号、坐标轴和弹窗文字。
@@ -51,6 +57,7 @@ nsh test tests/overlay-flow.test.tsx --target windows
 nsh test tests/orders-flow.test.tsx --target windows
 nsh test tests/layout-flow.test.tsx --target windows
 nsh test tests/navigation.test.tsx --target windows
+nsh test tests/workbench-flow.test.tsx --target windows
 ./scripts/verify.ps1 -Targets headless,windows,web -Screenshots
 ```
 

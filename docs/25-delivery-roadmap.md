@@ -21,6 +21,7 @@
 | G 集成复测 | `a647893` | 独立归档运行类型检查、Release 构建和全量回归。Headless、Windows、Web 各 67/67，含原两项间歇失败用例 |
 | G 输入 | `65db903` | [九个输入和日期控件](./controls-input.md)。Headless 全量 77/77，专项三端各 10/10，追加双端及垂直滑块拖动三端各 1/1。日历视图由宿主管理，时间输入有中间值 |
 | G 交互 | `e65536f` | [八个交互和媒体控件](./controls-interaction.md)。Headless 全量 93/93，专项三端各 15/15，包含查询被拒绝时保持当前命令与同时替换列表。图片成功解码由 Windows 与 Web 验证 |
+| G 工作台 | `0d80595` | Headless 全量 97/97，Windows、Web 工作台专项各 4/4。三种主题采集 48 张 Windows 截图，含刷新前后和三个周期，已复核同点数图表切换时的横轴标签 |
 
 在 PowerShell 7 运行 `./scripts/verify.ps1 -Targets headless,windows -Screenshots` 进行类型检查、Release 构建和回归，报告在 `output/verification`。单独采图用 `./scripts/capture-windows.ps1 -AllPages -ShowcaseMatrix`。演练页另采集三种主题、三档密度、中英文的 18 种组合，检查切换后保留输入。浅色标准、深色紧凑、高对比宽松分别验证主按钮高度与首个订单号所在单元格的明暗变化。像素抽查用于发现空白单元格，不能替代读屏和对比度审查。
 
