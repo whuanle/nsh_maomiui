@@ -21,7 +21,7 @@ export function ApplicationC6C8Case() {
   const ordersRepository = createMemoryOrdersRepository(ordersFixture);
   const ordersStore = createOrdersStore(ordersRepository);
   const settingsStore = createSettingsStore({ locale: "zh-CN", density: "standard", notifications: true });
-  const overviewStore = createOverviewStore();
+  const overviewStore = createOverviewStore(ordersFixture);
   const analyticsStore = createAnalyticsStore(overviewStore.days);
 
   return (

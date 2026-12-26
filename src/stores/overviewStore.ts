@@ -1,4 +1,5 @@
 import { computed, signal } from "nsh";
+import type { OrderRow } from "../domain/Order";
 import { sampleDays, summarize } from "./businessSample";
 
 export interface OverviewKpi {
@@ -20,7 +21,7 @@ export interface OverviewPoint {
   orders: number;
 }
 
-export function createOverviewStore() {
+export function createOverviewStore(orders: readonly OrderRow[] = []) {
   const offset = signal(0);
   const days = computed(() => sampleDays(offset()));
   const week = computed(() => days().slice(-7));
@@ -35,11 +36,14 @@ export function createOverviewStore() {
   const chart = computed(() => week().map(({ date, revenue, orders }): OverviewPoint => ({
     label: date.slice(5), revenue, orders,
   })));
-  const activity = computed(() => ["overview.activityStatus", "overview.activityPayment", "overview.activityShipment"]
-    .map((description, i): OverviewActivity => ({
-      id: `act-${i}`, orderId: `ORD-${asOf().slice(0, 4)}-${1042 + offset() * 3 - i}`, description,
-      occurredAt: `${asOf()}T${["09:20", "08:45", "08:10"][i]}:00+08:00`,
-    })));
+  // Rotate a window over the same sample orders the user can find in Orders.
+  const activity = computed(() => {
+    const visible = 3;
+    const start = offset() % Math.max(1, orders.length - visible + 1);
+    return orders.slice(start, start + visible).map((order): OverviewActivity => ({
+      id: order.id, orderId: order.id, description: `orders.status.${order.status}`, occurredAt: order.updatedAt,
+    }));
+  });
   const status = signal<"idle" | "loading" | "ready">("ready");
   const refresh = async () => {
     if (status() === "loading") return;

@@ -52,7 +52,7 @@ export function App(props: {
     pendingRoute.set(null);
     if (discard && route) appStore.navigate(route);
   };
-  const overviewStore = createOverviewStore();
+  const overviewStore = createOverviewStore(props.ordersRepository ? [] : demoOrders);
   const analyticsStore = createAnalyticsStore(overviewStore.days);
 
   return (

@@ -56,23 +56,27 @@ export function OverviewPage(props: OverviewPageProps = {}) {
           <RevenueChart testID="overview-revenue-chart" points={store.chart()} period={i18n.t("overview.last7Days")} bars />
         </View>
 
-        <Inspector testID="overview-activity" width={280} title={i18n.t("overview.activity")}>
-          <Each of={store.activity()} key={(item) => item.id}>
-            {(item) => (
-              <View style={{
-                minHeight: theme.metrics.row.large + 24, flexDirection: "row", alignItems: "center", gap: 10,
-                borderBottomWidth: 1, borderColor: theme.tokens.border,
-              }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.tokens.accent }} />
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={{ ...typography.body, fontWeight: "600", color: theme.tokens.text }}>{item().orderId}</Text>
-                  <Text style={{ ...typography.caption, color: theme.tokens.textSecondary }}>{i18n.t(item().description)}</Text>
+        <If when={store.activity().length > 0}>
+          <Inspector testID="overview-activity" width={280} title={i18n.t("overview.activity")}>
+            <Each of={store.activity()} key={(item) => item.id}>
+              {(item) => (
+                <View style={{
+                  minHeight: theme.metrics.row.large + 24, flexDirection: "row", alignItems: "center", gap: 10,
+                  borderBottomWidth: 1, borderColor: theme.tokens.border,
+                }}>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.tokens.accent }} />
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={{ ...typography.body, fontWeight: "600", color: theme.tokens.text }}>{item().orderId}</Text>
+                    <Text testID={`activity-status-${item().orderId}`} style={{ ...typography.caption, color: theme.tokens.textSecondary }}>
+                      {i18n.t(item().description)}
+                    </Text>
+                  </View>
+                  <Text style={{ ...typography.caption, color: theme.tokens.textSecondary }}>{item().occurredAt.slice(0, 10)}</Text>
                 </View>
-                <Text style={{ ...typography.caption, color: theme.tokens.textSecondary }}>{item().occurredAt.slice(11, 16)}</Text>
-              </View>
-            )}
-          </Each>
-        </Inspector>
+              )}
+            </Each>
+          </Inspector>
+        </If>
       </View>
     </View>
   );

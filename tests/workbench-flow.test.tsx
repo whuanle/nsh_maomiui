@@ -11,10 +11,24 @@ test("overview refresh advances one day and updates activity, KPIs and both week
   expect(app.accessibility(chart)?.name).toContain("12-15 为 24,200");
   await app.press("id:overview-refresh");
   await app.waitFor("262,970");
-  expect(app.shows("ORD-2026-1045")).toBe(true);
+  expect(app.shows("ORD-2026-1042")).toBe(false);
+  const rotated = [
+    ["ORD-2026-1041", "已付款"],
+    ["ORD-2026-1040", "已发货"],
+    ["ORD-2026-1039", "已取消"],
+  ];
+  for (const [id, status] of rotated) {
+    expect(app.shows(id)).toBe(true);
+    expect(app.accessibility("id:activity-status-" + id)?.name).toBe(status);
+  }
   const summary = app.accessibility(chart)?.name;
   expect(summary).toContain("12-22 为 38,570");
   expect(summary?.includes("12-15")).toBe(false);
+  await app.press("id:nav-orders");
+  await app.type("id:orders-search", "ORD-2026-1039");
+  await app.waitFor("1–1 / 1");
+  await app.waitFor("role:cell[ORD-2026-1039]");
+  expect(app.shows("role:cell[已取消]")).toBe(true);
   await app.press("id:nav-analytics");
   await app.press("id:analytics-period");
   await app.press("role:option[近 7 天]");
