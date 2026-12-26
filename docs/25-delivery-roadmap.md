@@ -27,6 +27,13 @@
 | G 演练场 | `c6a64b1` | [16 个分组](../src/pages/showcaseCatalog.ts)，当时根入口 64 个名称和专用入口 10 个名称。Headless 全量 113/113，Windows 与 Web 专项各 6/6，含切换分组、保留查询及树选择。数据对照保留部分中文样本 |
 | H 公开入口 | `cc21c6f` | 将 WindowAdapter 迁至平台入口，保留 74 个索引项。干净检出的代码通过类型检查、Release 构建，Headless、Windows、Web 全量各 113/113，均无跳过。生成 48 张 1280 × 800 Windows 截图 |
 | H 独立消费 | `253a3e7` | [预览包](./packaging.md)解压到仓库外后通过类型检查和 Release 构建。Headless、Windows、Web 各 4/4，均无跳过。覆盖公开入口隔离、最小窗口、设置校验和订单发货确认 |
+| I 键盘与焦点 | `ee3e45c`、`da1ea69` | 打开编辑窗时激活窗口，关闭后恢复主窗口和表格焦点。三端[键盘编辑](26-workbench-trial.md#全程键盘编辑)通过，Windows 浅色主题确认框七步截图通过。可见光标可能仍需按一次 Tab |
+| I 窗口与配色 | `37e4c4c`、`02dec45`、`877a22b` | [窗口重复开关与主题检查](release-candidate-checklist.md#windows-编辑窗)。曾在第 51 轮读到旧值，细分等待条件后 100 轮通过。18 对解析颜色的最低对比度为 4.86∶1 |
+| I 独立消费 | `2eb9049` | preview.2 增加 TextField 的 autoFocus，独立项目首次打开按 Enter 可触发必填校验。三端各 5/5，重新解压核对 34 个文件 |
+| J 富文本便笺 | `698a89f` | [独立案例](adapters.md#富文本便笺)三端各 2/2。正文和 Markdown 联动，加粗、撤销、重做、只读与窗口内快照恢复。未持久化文档或历史 |
+| K 通知回归 | `2ac1d49` | `2eb9049` 全量 Headless、Web 各 115/115，Windows 114/115。通知消失发生在检查和第二次点击之间。保留真实消失用例，另用可控制退出时机的夹具验证重复点击。专项 Headless、Web 各 4/4，Windows 连续三轮各 4/4 |
+| L 多面板 | `d05d33a` | [稿件工作区](adapters.md#稿件工作区)三端各 2/2。切换标签、关闭与重开、恢复活动标签和分栏，布局快照不会覆盖最新标题。Headless 全量 120/120 |
+| I–L 集成复核 | `2079077`、`d05d33a` | 前者全量三端各 118/118，后者仅增加 DockArea 案例与回归。对照[验收清单](release-candidate-checklist.md)，Windows 与 Web 分批覆盖同一组 120 项。无跳过 |
 
 在 PowerShell 7 运行 `./scripts/verify.ps1 -Targets headless,windows -Screenshots` 进行类型检查、Release 构建和回归，报告在 `output/verification`。单独采图用 `./scripts/capture-windows.ps1 -AllPages -ShowcaseMatrix`。演练页另采集三种主题、三档密度、中英文的 18 种组合，检查切换后保留输入。浅色标准、深色紧凑、高对比宽松分别验证主按钮高度与首个订单号所在单元格的明暗变化。像素抽查用于发现空白单元格，不能替代读屏和对比度审查。
 

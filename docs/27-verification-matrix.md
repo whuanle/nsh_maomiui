@@ -23,4 +23,9 @@
 | Editor、TextView、DiffView、Plot · `6b03aba` | [适配测试](../tests/adapters.test.tsx)和工作台 | 连续输入、替换与拒绝、只读、差异计数、锚点回报、图表摘要和悬停 | 长文档、撤销历史、全部图元、读屏与输入法 |
 | 实验与平台入口 · `6b03aba` | [逐项验证表](adapters.md)和适配测试 | 包括画布降级、导航栈、资源切换、色板、只读富文本等 | 原生透传项保留宿主限制。视频、系统托盘、终端进程、GPU 等未做端到端实测 |
 | 演练场、View 和 Text 子内容 · `c6a64b1` | [组件索引回归](../tests/showcase.test.tsx) | 16 组按需挂载、保留查询、菜单切换语言、树节点选择和订单页跳转 | 额外原生图元、平台与实验入口只展示部分样例。搜索覆盖 74 个名称 |
-| 公开入口与独立消费项目 · `cc21c6f`、`253a3e7` | [解压验证](../scripts/verify-package.ps1)、[消费项目回归](../examples/consumer/consumer.spec.tsx) | 解压后验证子入口隔离、最小窗口、设置校验与密度、订单搜索和取消或确认发货。三端各 4/4 | 仅验证本地相对路径依赖和随附主题。托管 CI、签名与外部发布均未执行 |
+| 公开入口与独立消费项目 · `cc21c6f`、`253a3e7`、`2eb9049` | [解压验证](../scripts/verify-package.ps1)、[消费项目回归](../examples/consumer/consumer.spec.tsx) | preview.2 解压后验证子入口隔离、最小窗口、初始聚焦、设置校验与密度、订单搜索和取消或确认发货。三端各 5/5 | 仅验证本地相对路径依赖和随附主题。托管 CI、签名与外部发布均未执行 |
+| 订单编辑器、TextField · `ee3e45c`、`877a22b`、`da1ea69` | [全键盘编辑](../tests/orders-keyboard.test.tsx)、[焦点截图](../scripts/check-order-focus.ps1)、[窗口循环](../bench/window-cycle.ts) | 后台订单不会因 End 跳行，弹窗焦点往返、保存后打开下一单、100 次开关和父进程退出 | [第 51 轮旧值记录与复测](release-candidate-checklist.md#windows-编辑窗)。前台焦点、多 DPI、长期资源占用 |
+| 配色 · `02dec45` | [文字和背景对比度](../tests/contrast.test.tsx) | 深色、高对比、浅色各取六对解析颜色，18 对均达 4.5∶1 | 系统原生菜单、半透明状态、其他配色和读屏 |
+| RichEditor · `698a89f` | [便笺交互](../tests/rich-editor.test.tsx) | 正文字重 400 和 700 与粗体标记同步，快照恢复和只读阻止删除 | 窗口内快照，未测文件粘贴和跨版本迁移 |
+| ToastStack · `2ac1d49` | [通知动作和到期](../tests/overlay-flow.test.tsx) | 单独验证原案例消失和退出中第二次按下，同一实例只执行一次动作和关闭 | 保持退出状态的夹具仅用于验证回调，动画时长未测 |
+| DockArea · `d05d33a` | [稿件工作区](../tests/dock-area.test.tsx) | 验证恢复活动标签、面板位置与宽度，标签和分栏下关闭重开均保留新草稿 | 未覆盖拖放、跨版本迁移、键盘移动和重启恢复 |

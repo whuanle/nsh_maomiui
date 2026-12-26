@@ -27,6 +27,8 @@ nsh run
 
 运行 `nsh run cases/rich-editor-case.tsx` 试用[富文本便笺](docs/adapters.md#富文本便笺)。输入一段文字，按 Ctrl+A 选中后加粗，保存快照。清空内容再恢复，检查正文和下方的 Markdown 是否一起恢复。快照在关闭窗口后失效。
 
+运行 `nsh run cases/dock-area-case.tsx` 试用[稿件工作区](docs/adapters.md#稿件工作区)。点击“左右对照”并保存布局，输入新标题，切回默认布局再恢复。两栏位置应还原，标题仍为最新内容。
+
 ## 开发验证
 
 ```powershell
