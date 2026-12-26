@@ -1,5 +1,5 @@
 import type { JSX } from "nsh";
-import { I18nProvider, type I18n } from "../framework/i18n";
+import { createI18n, I18nProvider, type I18n } from "../framework/i18n";
 
 export type ApplicationLocale = "zh-CN" | "en-US";
 
@@ -306,26 +306,7 @@ const en: Record<string, string> = {
 };
 
 export function createApplicationI18n(locale: ApplicationLocale): I18n {
-  const messages = locale === "zh-CN" ? zh : en;
-  const intlLocale = locale;
-  return {
-    locale: () => intlLocale,
-    direction: () => "ltr",
-    t: (key, params) => {
-      let message = messages[key] ?? key;
-      if (params) {
-        for (const [name, value] of Object.entries(params)) {
-          message = message.replaceAll(`{${name}}`, String(value));
-        }
-      }
-      return message;
-    },
-    formatNumber: (value, options) => new Intl.NumberFormat(intlLocale, options).format(value),
-    formatPercent: (value, options) => new Intl.NumberFormat(intlLocale, { ...options, style: "percent" }).format(value),
-    formatDate: (value, options) => new Intl.DateTimeFormat(intlLocale, options).format(new Date(value)),
-    formatRelativeTime: (value, unit) => new Intl.RelativeTimeFormat(intlLocale).format(value, unit),
-    formatList: (values, options) => new Intl.ListFormat(intlLocale, options).format(values),
-  };
+  return createI18n({ locale, messages: locale === "zh-CN" ? zh : en });
 }
 
 function createReactiveApplicationI18n(readLocale: () => ApplicationLocale): I18n {

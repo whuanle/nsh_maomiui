@@ -860,15 +860,16 @@ export interface EmptyStateProps {
 }
 
 export function EmptyState(props: EmptyStateProps) {
+  const i18n = useI18n();
   return (
-    <View testID={props.testID} style={{ minHeight: 120, alignItems: "center", justifyContent: "center", gap: 6, padding: 16 }}>
+    <View testID={props.testID} role="group" accessibilityState={{ busy: props.loading }}
+      style={{ minHeight: 120, alignItems: "center", justifyContent: "center", gap: 6, padding: 16 }}>
       {props.icon}
-      <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{props.loading ? "Loading…" : props.title}</Text>
+      <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{props.loading ? i18n.t("common.loading") : props.title}</Text>
       {props.description ? <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{props.description}</Text> : null}
       {props.actionLabel ? (
-        <View role="button" accessibilityLabel={props.actionLabel} onPress={() => props.onAction?.()} style={{ height: 32, paddingHorizontal: 12, justifyContent: "center", borderRadius: 6, borderWidth: 1, borderColor: token("border") }}>
-          <Text style={{ fontSize: 13, color: token("foreground") }}>{props.actionLabel}</Text>
-        </View>
+        <Button appearance="secondary" disabled={props.loading || !props.onAction}
+          label={props.actionLabel} onPress={() => props.onAction?.()} />
       ) : null}
     </View>
   );
@@ -883,18 +884,17 @@ export interface SkeletonProps {
 }
 
 export function Skeleton(props: SkeletonProps) {
-  const count = props.count ?? 1;
-  const size = props.size ?? (props.shape === "text" ? 12 : props.shape === "circle" ? 32 : 40);
+  const size = () => props.size ?? (props.shape === "text" ? 12 : props.shape === "circle" ? 32 : 40);
   return (
     <View testID={props.testID} style={{ gap: 6 }}>
-      {Array.from({ length: count }).map((_, index) => (
+      {Array.from({ length: props.count ?? 1 }).map(() => (
         <View
           accessibilityElementsHidden
           style={props.shape === "circle"
-            ? { width: size, height: size, borderRadius: size / 2, backgroundColor: token("muted") }
+            ? { width: size(), height: size(), borderRadius: size() / 2, backgroundColor: token("muted") }
             : props.shape === "text"
-              ? { width: 160, height: size, borderRadius: 4, backgroundColor: token("muted") }
-              : { width: "100%" as any, height: size, borderRadius: 4, backgroundColor: token("muted") }}
+              ? { width: 160, height: size(), borderRadius: 4, backgroundColor: token("muted") }
+              : { width: "100%", height: size(), borderRadius: 4, backgroundColor: token("muted") }}
         />
       ))}
     </View>

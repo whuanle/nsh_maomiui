@@ -29,60 +29,44 @@ export interface I18nResourceLoader {
   load(snapshot: I18nResourceSnapshot): Promise<Record<string, string>>;
 }
 
-const defaultI18n: I18n = {
-  locale: () => "zh-CN",
-  direction: () => "ltr",
-  t: (key, params) => {
-    const fallback: Record<string, string> = {
-      "app.title": "运维工作台",
-      "app.subtitle": "业务运行与系统状态",
-      "app.live": "运行正常",
-      "nav.primary": "主导航",
-      "nav.overview": "概览",
-      "nav.orders": "订单",
-      "nav.analytics": "分析",
-      "nav.settings": "设置",
-      "nav.showcase": "组件演练",
-      "overview.title": "概览",
-      "overview.subtitle": "实时业务数据与系统运行情况",
-      "overview.refresh": "刷新概览",
-      "overview.revenueChart": "收入趋势",
-      "overview.revenueChartHint": "近七日收入表现",
-      "overview.last7Days": "近 7 天",
-      "overview.vsLastPeriod": "较上一周期",
-      "overview.today": "今天",
-      "overview.activity": "最近活动",
-      "overview.activityStatus": "订单状态已更新",
-      "overview.activityPayment": "付款已到账",
-      "overview.activityShipment": "已创建发货",
-      "kpi.revenue": "收入",
-      "kpi.orders": "订单",
-      "kpi.conversion": "转化率",
-      "kpi.latency": "延迟",
-      "common.loading": "加载中…",
-      "common.confirm": "确认",
-      "common.cancel": "取消",
-      "orders.title": "订单",
-      "analytics.title": "分析",
-      "settings.title": "设置",
-      "playground.title": "组件演练场",
-      "case.dialogClosed": "对话框已关闭（{reason}）",
-      "case.noCloseEvent": "暂无关闭事件",
-    };
-    let message = fallback[key] ?? key;
-    if (params) {
-      for (const [name, value] of Object.entries(params)) {
-        message = message.replaceAll(`{${name}}`, String(value));
-      }
-    }
-    return message;
-  },
-  formatNumber: (value, options) => new Intl.NumberFormat("en-US", options).format(value),
-  formatPercent: (value, options) => new Intl.NumberFormat("en-US", { ...options, style: "percent" }).format(value),
-  formatDate: (value, options) => new Intl.DateTimeFormat("en-US", options).format(new Date(value)),
-  formatRelativeTime: (value, unit) => new Intl.RelativeTimeFormat("en-US").format(value, unit),
-  formatList: (values, options) => new Intl.ListFormat("en-US", options).format(values),
+export interface I18nOptions {
+  locale: string;
+  direction?: "ltr" | "rtl";
+  messages?: Readonly<Record<string, string>>;
+  fallbackMessages?: Readonly<Record<string, string>>;
+}
+
+// Only framework actions have defaults. Business vocabulary belongs to the consumer.
+const actions = {
+  zh: { "common.loading": "加载中…", "common.confirm": "确认", "common.cancel": "取消" },
+  en: { "common.loading": "Loading…", "common.confirm": "Confirm", "common.cancel": "Cancel" },
 };
+
+export function createI18n(options: I18nOptions): I18n {
+  const locale = options.locale;
+  const messages: Record<string, string> = {
+    ...(locale.toLowerCase().split("-")[0] === "zh" ? actions.zh : actions.en),
+    ...options.fallbackMessages,
+    ...options.messages,
+  };
+  return {
+    locale: () => locale,
+    direction: () => options.direction ?? "ltr",
+    t: (key, params) => {
+      const text = Object.prototype.hasOwnProperty.call(messages, key) ? messages[key] : key;
+      if (!params) return text;
+      return text.replace(/\{([^{}]+)\}/g, (placeholder, name) =>
+        Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : placeholder);
+    },
+    formatNumber: (value, options) => new Intl.NumberFormat(locale, options).format(value),
+    formatPercent: (value, options) => new Intl.NumberFormat(locale, { ...options, style: "percent" }).format(value),
+    formatDate: (value, options) => new Intl.DateTimeFormat(locale, options).format(new Date(value)),
+    formatRelativeTime: (value, unit) => new Intl.RelativeTimeFormat(locale).format(value, unit),
+    formatList: (values, options) => new Intl.ListFormat(locale, options).format(values),
+  };
+}
+
+const defaultI18n = createI18n({ locale: "zh-CN" });
 
 export const I18nContext = context<I18n>(defaultI18n);
 
