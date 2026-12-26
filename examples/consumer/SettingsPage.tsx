@@ -23,7 +23,7 @@ export function SettingsPage(props: { saved: Settings; onSave: (settings: Settin
           <View style={{ gap: 16, maxWidth: 420 }}>
             <FormField label="经办人" description="保存后用于发货确认，离开此页会丢弃未保存的修改。"
               errorMessage={error()} children={binding => (
-                <TextField {...binding} testID="operator" value={operator()}
+                <TextField {...binding} autoFocus testID="operator" value={operator()}
                   onChange={value => { operator.set(value); error.set(""); }} onSubmit={() => void submit()} />
               )} />
             <Switch label="紧凑布局" checked={compact()} onChange={compact.set} testID="compact" />

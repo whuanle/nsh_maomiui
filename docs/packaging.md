@@ -1,6 +1,6 @@
 # Maomi UI 本地开发预览
 
-`maomi-ui` 的 `0.1.0-preview.1` 是 NSH 本地源码包。实测工具为 Windows 版 NSH 0.8.1（98b97b1）和 PowerShell 7。包内没有工作台、业务仓库、构建缓存或二进制运行时。各入口仍在预览期，尚未对外发布或签名。
+`maomi-ui` 的 `0.1.0-preview.2` 是 NSH 本地源码包。实测工具为 Windows 版 NSH 0.8.1（98b97b1）和 PowerShell 7。包内没有工作台、业务仓库、构建缓存或二进制运行时。各入口仍在预览期，尚未对外发布或签名。
 
 ## 生成并运行
 
@@ -9,7 +9,7 @@
 ```powershell
 ./scripts/verify-package.ps1 -Targets headless,windows,web
 $starter = Join-Path ([IO.Path]::GetTempPath()) ("maomi-starter-" + [guid]::NewGuid())
-Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.1.zip -DestinationPath $starter
+Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.2.zip -DestinationPath $starter
 Set-Location "$starter/consumer"
 nsh check
 nsh build --release
@@ -27,7 +27,7 @@ nsh run
 {
   "theme": "theme.json",
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.1", "path": "../maomi-ui" }
+    "maomi-ui": { "version": "=0.1.0-preview.2", "path": "../maomi-ui" }
   }
 }
 ```
@@ -53,7 +53,9 @@ mount(() => {
 
 1. 进入设置，直接保存会提示填写经办人。输入 Lin，启用紧凑布局并保存。中号按钮高度从 32 降至 28，订单页也显示 Lin。
 2. 在订单中输入 `102`，选中 PO-102 并点发货。核对经办人和客户，按 Escape 取消。再次发货并确认，状态变为已发货。切回设置再返回，仍可看到更新后的订单。搜索也支持客户名，例如 `松涛 STUDIO`。
-3. 在消费者目录运行 `nsh test --target windows` 或 `nsh test --target web`。测试覆盖四个子入口的隔离、最小窗口、表单校验与密度、筛选和取消及确认发货。
+3. 在消费者目录运行 `nsh test --target windows` 或 `nsh test --target web`。五个测试覆盖四个子入口的隔离、最小窗口、初始焦点、表单校验与密度、筛选和取消及确认发货。
+
+从 preview.1 升级时替换本地源码包并将依赖版本同步改为 `=0.1.0-preview.2`。设置页用 `<TextField autoFocus ... />` 请求初始焦点。打开模板后直接按 Enter，空的经办人栏应显示“请填写经办人”。独立桌面子窗还需要主动激活窗口，部分宿主需要先按一次 Tab 进入首个字段。
 
 | 模板 | 可替换的部分 |
 | --- | --- |

@@ -79,7 +79,7 @@ try {
         }
         $reports | Format-Table
         foreach ($result in $reports) {
-            if ($result.exitCode -or $result.tests -lt 4 -or $result.failures -or $result.errors -or $result.skipped) {
+            if ($result.exitCode -or $result.tests -lt 5 -or $result.failures -or $result.errors -or $result.skipped) {
                 throw "Standalone consumer tests failed or incomplete on $($result.target)"
             }
         }

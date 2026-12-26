@@ -20,6 +20,15 @@ test("minimal entry renders a reactive button", async () => {
   await app.waitFor("label:点击 1");
 });
 
+test("initial focus sends Enter to operator validation without a pointer", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("id:operator");
+  expect(app.shows("请填写经办人")).toBe(false);
+  await app.keyboard.press("enter");
+  await app.waitFor("请填写经办人");
+  expect(app.shows("尚未设置经办人")).toBe(true);
+});
+
 test("settings validate, apply density and survive a page change", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("id:save");

@@ -6,6 +6,6 @@
   "entry": "App.tsx",
   "theme": "theme.json",
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.1", "path": "../maomi-ui" }
+    "maomi-ui": { "version": "=0.1.0-preview.2", "path": "../maomi-ui" }
   }
 }
