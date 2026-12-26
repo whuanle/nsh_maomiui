@@ -15,8 +15,8 @@ export interface SearchBoxProps {
 
 export function SearchBox(props: SearchBoxProps) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4 }}>
-      <View style={{ width: 220 }}>
+    <View style={{ flexDirection: "row", maxWidth: "100%", alignItems: "flex-end", gap: 4 }}>
+      <View style={{ width: 220, minWidth: 0, flexShrink: 1 }}>
         <TextField type="search" value={props.query} onChange={props.onQueryChange} onSubmit={props.onSubmit}
           label={props.label} placeholder={props.placeholder} disabled={props.disabled} testID={props.testID} />
       </View>
@@ -49,7 +49,7 @@ export function FilterBar(props: FilterBarProps) {
 export interface InspectorProps {
   title: string;
   children?: JSX.Element;
-  width?: number;
+  width?: number | "100%";
   testID?: string;
 }
 
@@ -57,7 +57,7 @@ export function Inspector(props: InspectorProps) {
   const theme = useTheme();
   return (
     <View testID={props.testID} style={{
-      width: props.width ?? 260, gap: 8, padding: theme.metrics.panel, backgroundColor: theme.tokens.base,
+      width: props.width ?? 260, maxWidth: "100%", gap: 8, padding: theme.metrics.panel, backgroundColor: theme.tokens.base,
       borderWidth: 1, borderRadius: 8, borderColor: theme.tokens.border,
     }}>
       <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{props.title}</Text>

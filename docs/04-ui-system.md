@@ -60,6 +60,34 @@
 
 密度通过统一环境或主题 Context 设置，不允许组件单独计算复杂密度。
 
+## 窗口与容器自适应
+
+工作台按可用宽度切换导航，单位为 NSH 逻辑点。安全区和窗体边框占用的空间先扣除。窄屏自动收起侧栏时，保留用户在宽屏上选择的展开状态。
+
+| 可用宽度 | 导航 | 页面布局 |
+| --- | --- | --- |
+| 小于 600 | 精简标题栏、主导航菜单、底部常用入口 | 缩小页边距，分页器显示上一页、当前页和下一页 |
+| 600 至 899 | 主导航菜单 | 正文占满宽度，按内容区宽度决定分栏 |
+| 900 及以上 | 可折叠侧栏 | 侧栏独立滚动，正文随侧栏开合重新排布 |
+
+组件调用 `useLayoutWidth()`，将 `onLayout` 绑定到由父级分配宽度的容器。订单页需要 560 点表格、12 点间距和 260 点详情栏，合计 832 点。容器低于这个宽度时，把详情放到表格下方。用样式切换方向可以保留已选行、搜索词和编辑状态。
+
+```tsx
+import { useLayoutWidth, View, type ViewPropsWithChildren } from "maomi-ui";
+
+function OrderPanels(props: ViewPropsWithChildren) {
+  const layout = useLayoutWidth();
+  return (
+    <View onLayout={layout.onLayout}
+      style={{ flexDirection: layout.width() < 832 ? "column" : "row", gap: 12 }}>
+      {props.children}
+    </View>
+  );
+}
+```
+
+弹出菜单等浮层使用 `availableWidth(8)` 读取扣除安全区和左右各 8 点边距后的窗口宽度。短窗口允许页面纵向滚动，表格保留自己的滚动区域。可运行 `nsh test tests/responsive.test.tsx` 检查安全区、横竖屏切换、侧栏开合及表格状态。
+
 ## 间距
 
 基础单位为 4 px：

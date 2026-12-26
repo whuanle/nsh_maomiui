@@ -1,10 +1,12 @@
 import { platform, signal, Text, View } from "nsh";
 import { AlertDialog } from "nsh/base";
-import { Button, ContextMenu, createToastStore, Dialog, Menu, Popover, Sheet, ToastStack, useI18n } from "../src/framework";
+import { Button, ContextMenu, createToastStore, Dialog, Menu, Popover, Sheet, ToastStack, useFeedback, useI18n } from "../src/framework";
 import { canMount, WindowAdapter } from "../src/framework/platform";
 
 export function OverlayWindowCase() {
   const i18n = useI18n();
+  const { message, notify } = useFeedback();
+  const copy = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
   const confirmOpen = signal(false);
   const backgroundFocused = signal(false);
   const nested = signal(false);
@@ -63,6 +65,18 @@ export function OverlayWindowCase() {
           <Text class="text-foreground" testID="popover-content">{i18n.t("orders.inspector")}</Text>
         </Popover>
         <Button testID="overlay-toast" label={i18n.t("case.toast")} accessibilityLabel={i18n.t("case.showToast")} onPress={showToast} />
+        <Button testID="overlay-message" label="Message" onPress={() => message.success({
+          content: () => i18n.t("case.toastSaved"),
+        })} />
+        <Button testID="overlay-notify" label="Notify" onPress={() => notify.success({
+          showProgress: true,
+          title: () => copy("订单已归档", "Orders archived"),
+          description: () => copy("已将 3 条订单移入归档。", "3 orders moved to the archive."),
+          action: { text: () => i18n.t("case.undo"), onClick: () => {
+            undone.update(n => n + 1);
+            message.info({ content: () => copy("已撤销归档", "Archive undone") });
+          } },
+        })} />
         <Button label={i18n.t("case.alert")} accessibilityLabel={i18n.t("case.openAlert")} onPress={() => void showSystemAlert()} />
         <Button label={i18n.t("case.window")} accessibilityLabel={i18n.t("case.openWindow")}
           disabled={!canMount("Window")} onPress={() => windowOpen.set(true)} />

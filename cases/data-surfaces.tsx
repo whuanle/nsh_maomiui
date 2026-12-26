@@ -107,7 +107,7 @@ function OrderPanels(props: { native: boolean }) {
   );
   return (
     <View testID="orders-detail" style={{ flex: 1 }}>
-      <View style={{ flexDirection: "row", gap: 8, padding: 8 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, padding: 8 }}>
         <Button testID="toggle-history" label={zh() ? "切换汇总" : "Toggle summary"} onPress={() => toggle()} />
         <Button testID="refresh-history" label={zh() ? "更新最近订单" : "Refresh recent"} onPress={refresh} />
         {!props.native ? <Button testID="preset" label={zh() ? "应用预设" : "Apply preset"} onPress={() => preset.set([420, 220])} /> : null}
@@ -140,7 +140,7 @@ function ControlledColumns() {
   const order = ordersFixture[0];
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flexDirection: "row", padding: 8, gap: 12, alignItems: "center" }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", padding: 8, gap: 12, alignItems: "center" }}>
         <Button testID="toggle-middle" label={zh() ? "切换客户栏" : "Toggle customer"} onPress={() => showCustomer.update(value => !value)} />
         <Text class="text-foreground">{zh() ? "首选宽度" : "Preferred widths"}</Text>
         <Text class="text-foreground">{layout().join(" / ")}</Text>
@@ -197,7 +197,7 @@ export function DataSurfacesCase(props: { initialMode?: "native" | "framework" }
   };
   return (
     <View testID={`surfaces-${platform.os}`} style={{ flex: 1 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", padding: 8, gap: 8 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", padding: 8, gap: 8 }}>
         <Text class="text-foreground" style={{ fontSize: 18, fontWeight: "600" }}>{i18n.t("case.dataSurfaces")}</Text>
         <Button testID="native" label="NSH" selected={native()} onPress={() => mode.set("native")} />
         <Button testID="framework" label="Maomi" selected={mode() === "framework"} onPress={() => mode.set("framework")} />

@@ -1,0 +1,354 @@
+import { AnimatedValue, cleanup, context, Overlay, safeAreaInsets, signal, Text, token, View, windowSize, type JSX } from "nsh";
+import { Button as BaseButton, Toast, type ToastTransitionStatus } from "nsh/base";
+import { Button } from "./controls";
+import { useI18n } from "./i18n";
+import { typography, useTheme } from "./theme";
+
+export type FeedbackLevel = "info" | "success" | "warning" | "error" | "loading";
+export type NotifyPlacement = "topLeft" | "top" | "topRight" | "bottomLeft" | "bottom" | "bottomRight";
+type Label = string | (() => string);
+const read = (label: Label) => typeof label === "function" ? label() : label;
+
+interface FeedbackOptions {
+  key?: string;
+  /** Seconds. Zero keeps this entry until it is dismissed or replaced. */
+  duration?: number;
+  onClose?: () => void;
+}
+
+export interface MessageOptions extends FeedbackOptions {
+  content: Label;
+}
+
+export interface NotifyOptions extends FeedbackOptions {
+  title: Label;
+  description?: Label;
+  placement?: NotifyPlacement;
+  showProgress?: boolean;
+  action?: { text: Label; onClick: () => void };
+}
+
+/** Wire format shared with the Rust module. Callbacks stay on the TSX side. */
+export interface FeedbackEvent {
+  kind: "message" | "notify" | "dismissMessage" | "dismissNotify";
+  key: string;
+  level: FeedbackLevel;
+  text: string;
+  description?: string | null;
+  duration?: number | null;
+  placement?: NotifyPlacement;
+}
+
+interface Entry extends NotifyOptions {
+  key: string;
+  level: FeedbackLevel;
+  status: ToastTransitionStatus;
+  progress?: AnimatedValue;
+}
+
+interface Countdown {
+  id?: number;
+  remaining: number;
+  started: number;
+  progress?: AnimatedValue;
+}
+
+function createQueue(defaultSeconds: number, reducedMotion: () => boolean, limit: number) {
+  const items = signal<Entry[]>([]);
+  const timers = new Map<string, Countdown>();
+  const hovered = new Set<string>();
+  let sequence = 0;
+  let disposed = false;
+
+  function cancel(key: string) {
+    const timer = timers.get(key);
+    clearTimeout(timer?.id);
+    if (timer?.progress) void timer.progress.stop();
+    timers.delete(key);
+  }
+
+  function dismiss(key: string) {
+    if (disposed) return false;
+    const item = items().find(entry => entry.key === key);
+    if (!item || item.status === "ending") return false;
+    cancel(key);
+    const remove = () => {
+      timers.delete(key);
+      hovered.delete(key);
+      items.update(list => list.filter(entry => entry.key !== key));
+    };
+    if (reducedMotion()) remove();
+    else {
+      items.update(list => list.map(entry => entry === item ? { ...entry, status: "ending" } : entry));
+      timers.set(key, { id: setTimeout(remove, 180), remaining: 0, started: 0 });
+    }
+    item.onClose?.();
+    return true;
+  }
+
+  function resume(key: string, timer: Countdown) {
+    timer.started = performance.now();
+    timer.id = setTimeout(() => dismiss(key), timer.remaining);
+    if (timer.progress) void timer.progress.timing(0, { duration: timer.remaining, easing: "linear" });
+  }
+
+  function pause(key: string, paused: boolean) {
+    if (paused) hovered.add(key);
+    else hovered.delete(key);
+    const timer = timers.get(key);
+    if (!timer || timer.remaining <= 0) return;
+    if (paused && timer.id !== undefined) {
+      clearTimeout(timer.id);
+      if (timer.progress) void timer.progress.stop();
+      timer.id = undefined;
+      timer.remaining = Math.max(1, timer.remaining - (performance.now() - timer.started));
+    } else if (!paused && timer.id === undefined) {
+      resume(key, timer);
+    }
+  }
+
+  function nextKey() {
+    let key: string;
+    do {
+      key = "feedback-" + ++sequence;
+    } while (items().some(entry => entry.key === key));
+    return key;
+  }
+
+  function show(level: FeedbackLevel, options: NotifyOptions) {
+    const key = options.key ?? nextKey();
+    if (disposed) return key;
+    const previous = items().find(entry => entry.key === key);
+    if (previous?.placement !== options.placement) hovered.delete(key);
+    const entering = !previous && !reducedMotion();
+    const seconds = options.duration ?? defaultSeconds;
+    const timed = seconds > 0 && Number.isFinite(seconds);
+    const progress = options.showProgress && timed && !reducedMotion() ? new AnimatedValue(1) : undefined;
+    const entry: Entry = { ...options, key, level, progress, status: entering ? "starting" : "present" };
+    const moved = previous && previous.placement !== entry.placement;
+    cancel(key);
+    items.update(list => {
+      if (moved) return [...list.filter(item => item !== previous), entry];
+      return previous ? list.map(item => item === previous ? entry : item) : [...list, entry];
+    });
+    const present = () => {
+      timers.delete(key);
+      if (entering) items.update(list => list.map(item => item === entry ? { ...item, status: "present" } : item));
+      if (timed) {
+        const timer = { remaining: seconds * 1000, started: 0, progress };
+        timers.set(key, timer);
+        if (!hovered.has(key)) resume(key, timer);
+      }
+    };
+    if (entering) {
+      timers.set(key, { id: setTimeout(present, 160), remaining: 0, started: 0 });
+    } else {
+      present();
+    }
+    const active = items().filter(item => item.status !== "ending" && item.placement === entry.placement);
+    if (active.length > limit) dismiss(active[0].key);
+    return key;
+  }
+
+  cleanup(() => {
+    disposed = true;
+    hovered.clear();
+    for (const key of timers.keys()) cancel(key);
+    items.set([]);
+  });
+
+  return {
+    items, show, pause, dismiss,
+    destroy(key?: string) {
+      if (key !== undefined) dismiss(key);
+      else for (const item of items()) dismiss(item.key);
+    },
+  };
+}
+
+type Queue = ReturnType<typeof createQueue>;
+
+function createApi(messages: Queue, notices: Queue) {
+  const showMessage = (level: FeedbackLevel) => (input: string | MessageOptions, duration?: number) => {
+    const options = typeof input === "string" ? { content: input, duration } : input;
+    return messages.show(level, { ...options, title: options.content });
+  };
+  const showNotify = (level: FeedbackLevel) => (options: NotifyOptions) =>
+    notices.show(level, { ...options, placement: options.placement ?? "topRight" });
+  const message = {
+    info: showMessage("info"), success: showMessage("success"), warning: showMessage("warning"),
+    error: showMessage("error"), loading: showMessage("loading"), destroy: messages.destroy,
+    open: (options: MessageOptions & { type?: FeedbackLevel }) => showMessage(options.type ?? "info")(options),
+  };
+  const notify = {
+    info: showNotify("info"), success: showNotify("success"), warning: showNotify("warning"),
+    error: showNotify("error"), loading: showNotify("loading"), destroy: notices.destroy,
+    open: (options: NotifyOptions & { type?: FeedbackLevel }) => showNotify(options.type ?? "info")(options),
+  };
+  function dispatch(event: FeedbackEvent) {
+    const { kind, key, text, level, description, placement } = event;
+    const duration = event.duration ?? undefined;
+    switch (kind) {
+      case "message": message[level]({ key, content: text, duration }); break;
+      case "notify": notify[level]({ key, title: text, description: description ?? undefined, duration, placement }); break;
+      case "dismissMessage": message.destroy(key); break;
+      case "dismissNotify": notify.destroy(key); break;
+    }
+  }
+  return { message, notify, dispatch };
+}
+
+export type FeedbackApi = ReturnType<typeof createApi>;
+const FeedbackContext = context<FeedbackApi | null>(null);
+
+export function useFeedback(): FeedbackApi {
+  const api = FeedbackContext();
+  if (!api) throw new Error("useFeedback requires a FeedbackProvider in this window");
+  return api;
+}
+
+function StatusIcon(props: { level: FeedbackLevel }) {
+  const theme = useTheme();
+  const glyph = { success: "✓", warning: "!", info: "i", error: "×", loading: "↻" };
+  const color = () => {
+    if (props.level === "success") return token("chart-2");
+    if (props.level === "error") return token("destructive");
+    if (props.level === "warning") return token("chart-4");
+    return token("primary");
+  };
+  return (
+    <View accessibilityElementsHidden class={props.level === "loading" && theme.motion === "normal" ? "animate-spin" : ""}
+      style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: color(),
+        alignItems: "center", justifyContent: "center" }}>
+      <Text style={{ fontSize: 13, lineHeight: 16, fontWeight: "700", color: color() }}>{glyph[props.level]}</Text>
+    </View>
+  );
+}
+
+export function Message(props: { content: Label; type?: FeedbackLevel }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 15, paddingVertical: 10 }}>
+      <StatusIcon level={props.type ?? "info"} />
+      <Text style={{ ...typography.body, flexShrink: 1, color: token("popover-foreground") }}>{read(props.content)}</Text>
+    </View>
+  );
+}
+
+export function Notify(props: Pick<NotifyOptions, "title" | "description" | "action" | "onClose"> & {
+  type?: FeedbackLevel;
+  closeTestID?: string;
+}) {
+  const i18n = useI18n();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 14 }}>
+      <StatusIcon level={props.type ?? "info"} />
+      <View style={{ flex: 1, gap: 6 }}>
+        <Text style={{ ...typography.subtitle, fontWeight: "600", color: token("popover-foreground") }}>{read(props.title)}</Text>
+        {props.description ? <Text style={{ ...typography.body, color: token("muted-foreground") }}>{read(props.description)}</Text> : null}
+        {props.action ? (
+          <View style={{ alignSelf: "flex-end", paddingTop: 6 }}>
+            <Button size="small" label={read(props.action.text)} onPress={() => props.action?.onClick()} />
+          </View>
+        ) : null}
+      </View>
+      {props.onClose ? (
+        <BaseButton testID={props.closeTestID} accessibilityLabel={i18n.t("window.close")}
+          onPress={() => props.onClose?.()}
+          style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center", borderRadius: 5 }}
+          hoverStyle={{ backgroundColor: token("accent") }}>
+          <Text style={{ fontSize: 18, color: token("muted-foreground") }}>×</Text>
+        </BaseButton>
+      ) : null}
+    </View>
+  );
+}
+
+function FeedbackCard(props: { item: Entry; queue: Queue; compact: boolean }) {
+  const theme = useTheme();
+  const key = props.item.key;
+  const close = () => props.queue.dismiss(key);
+  const action = () => {
+    const current = props.item.action;
+    if (!current) return;
+    return {
+      text: current.text,
+      onClick: () => {
+        if (close()) current.onClick();
+      },
+    };
+  };
+  return (
+    <Toast testID={(props.compact ? "message-" : "notify-") + key}
+      transitionStatus={props.item.status}
+      accessibilityLabel={[read(props.item.title), read(props.item.description ?? "")].filter(Boolean).join(". ")}
+      class={theme.motion === "normal" ? "shadow-lg transition-all duration-150 ease-out" : "shadow-lg"}
+      startingClass={props.compact ? "opacity-0 -translate-y-2" : "opacity-0 scale-95"}
+      endingClass="opacity-0 scale-95" swipeDirection={null}
+      onMouseEnter={() => props.queue.pause(key, true)} onMouseLeave={() => props.queue.pause(key, false)}
+      style={{ maxWidth: "100%", width: props.compact ? undefined : 352, borderRadius: 9,
+        backgroundColor: token("popover"), borderColor: token("border"), borderWidth: 1 }}>
+      {props.compact
+        ? <Message type={props.item.level} content={props.item.title} />
+        : <Notify type={props.item.level} title={props.item.title} description={props.item.description}
+            action={action()} onClose={close} closeTestID={"notify-close-" + key} />}
+      {props.item.progress ? (
+        <View testID={"notify-progress-" + key} style={{ height: 3, marginHorizontal: 8, borderRadius: 2,
+          backgroundColor: token("primary"), transformOrigin: "left center", transform: [{ scaleX: props.item.progress }] }} />
+      ) : null}
+    </Toast>
+  );
+}
+
+const placements: NotifyPlacement[] = ["topLeft", "top", "topRight", "bottomLeft", "bottom", "bottomRight"];
+
+export function FeedbackProvider(props: { children?: JSX.Element; top?: number; maxCount?: number }) {
+  const theme = useTheme();
+  const limit = props.maxCount && Number.isFinite(props.maxCount) ? Math.max(1, Math.floor(props.maxCount)) : 4;
+  const messages = createQueue(3, () => theme.motion === "reduced", limit);
+  const notices = createQueue(4.5, () => theme.motion === "reduced", limit);
+  const api = createApi(messages, notices);
+  // Keep the page in its own child branch so adding or removing overlays preserves its owner.
+  return (
+    <>
+      <FeedbackContext.Provider value={api}>{props.children}</FeedbackContext.Provider>
+      <FeedbackLayers messages={messages} notices={notices} top={props.top} />
+    </>
+  );
+}
+
+function FeedbackLayers(props: { messages: Queue; notices: Queue; top?: number }) {
+  const { messages, notices } = props;
+  const insets = safeAreaInsets();
+  const height = signal(0);
+  const top = () => insets().top + (props.top ?? 16);
+  const at = (position: NotifyPlacement) => notices.items().filter(item => item.placement === position);
+  return (
+    <>
+      <If when={messages.items().length > 0}>
+        <Overlay style={{ top: top(), left: insets().left + 12, right: insets().right + 12,
+          alignItems: "center", gap: 8, pointerEvents: "box-none" }}
+          onLayout={({ bounds }) => height.set(bounds.size.height)}>
+          <Each of={messages.items()} key={(item: Entry) => item.key}>
+            {item => <FeedbackCard compact item={item()} queue={messages} />}
+          </Each>
+        </Overlay>
+      </If>
+      {placements.map(position => {
+        const bottom = position.startsWith("bottom");
+        const align = position.endsWith("Left") ? "flex-start" : position.endsWith("Right") ? "flex-end" : "center";
+        const offset = () => messages.items().length && (position === "top" || windowSize().width < 1080) ? height() + 10 : 0;
+        return (
+          <If when={at(position).length > 0}>
+            <Overlay style={{ left: insets().left + 16, right: insets().right + 16, pointerEvents: "box-none",
+              top: bottom ? undefined : top() + offset(), bottom: bottom ? insets().bottom + 16 : undefined,
+              alignItems: align, gap: 10, flexDirection: bottom ? "column-reverse" : "column" }}>
+              <Each of={at(position)} key={(item: Entry) => item.key}>
+                {item => <FeedbackCard compact={false} item={item()} queue={notices} />}
+              </Each>
+            </Overlay>
+          </If>
+        );
+      })}
+    </>
+  );
+}

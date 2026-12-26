@@ -1,7 +1,9 @@
-import { platform, signal, Text, token, View, type JSX, type ViewStyle } from "nsh";
+import { platform, safeAreaInsets, signal, Text, token, View, type JSX, type ViewStyle } from "nsh";
 import { TitleBar } from "nsh/base";
 import { currentWindow, isAvailable, Window, type ResizeEdge, type WindowControl, type WindowProps } from "nsh/desktop";
 import { useI18n } from "./i18n";
+import { FeedbackProvider } from "./feedback";
+import { useLayoutWidth } from "./layout";
 import { typography, useTheme } from "./theme";
 
 const supportsWindowChrome = isAvailable && platform.idiom !== "terminal" && platform.name === platform.os;
@@ -73,6 +75,9 @@ function CaptionButton(props: { control: WindowControl; restore?: boolean; testI
 
 export function WindowTitleBar(props: WindowTitleBarProps) {
   const desktop = supportsWindowChrome && !props.embedded && !props.systemControls;
+  const layout = useLayoutWidth();
+  const tight = () => desktop && layout.width() < 420;
+  const padding = () => tight() ? 8 : 14;
   const win = desktop ? currentWindow() : null;
   const mac = platform.os === "macos";
   const id = () => props.testID ?? "window-titlebar";
@@ -92,11 +97,12 @@ export function WindowTitleBar(props: WindowTitleBarProps) {
   const row = () => (
     <View
       testID={id()}
+      onLayout={layout.onLayout}
       desktop={{ windowDrag: desktop && props.movable !== false }}
       style={{
         height: barHeight(props),
-        flexGrow: props.systemControls ? 1 : 0, flexShrink: 0, flexDirection: "row", alignItems: "center", gap: 10,
-        paddingLeft: desktop && mac ? 0 : 14, paddingRight: desktop && !mac ? 0 : 14,
+        flexGrow: props.systemControls ? 1 : 0, flexShrink: 0, flexDirection: "row", alignItems: "center", gap: tight() ? 2 : 10,
+        paddingLeft: desktop && mac ? 0 : padding(), paddingRight: desktop && !mac ? 0 : padding(),
         borderBottomWidth: 1, borderColor: token("border"),
         backgroundColor: props.backgroundColor ?? "transparent",
       }}
@@ -144,6 +150,7 @@ export interface CustomWindowProps extends Omit<WindowProps, "title" | "frame" |
 
 function WindowSurface(props: CustomWindowProps) {
   const theme = useTheme();
+  const insets = safeAreaInsets();
   const win = supportsWindowChrome ? currentWindow() : null;
   const normal = () => !!win && !props.systemControls && (win.state()?.mode ?? "normal") === "normal";
   const mainControls = () => !props.kind || props.kind === "normal";
@@ -155,6 +162,8 @@ function WindowSurface(props: CustomWindowProps) {
   return (
     <View testID={props.id + (win ? "-frame" : "-fallback")} style={{
       flex: 1, overflow: normal() ? "hidden" : "visible",
+      paddingTop: insets().top, paddingBottom: insets().bottom,
+      paddingLeft: insets().left, paddingRight: insets().right,
       borderWidth: normal() ? Math.max(0, props.borderWidth ?? 1) : 0,
       borderColor: theme.appearance === "highContrast" ? token("border") : props.borderColor ?? token("border"),
       borderRadius: normal() ? Math.max(0, props.cornerRadius ?? 8) : 0,
@@ -174,7 +183,7 @@ function WindowSurface(props: CustomWindowProps) {
         minimizable={props.minimizable ?? mainControls()}
         maximizable={props.resizable !== false && (props.maximizable ?? mainControls())}
       />
-      {props.children}
+      <FeedbackProvider top={barHeight(props) + 12}>{props.children}</FeedbackProvider>
       <If when={normal() && props.resizable !== false}>
         {(Object.keys(resizeZones) as ResizeEdge[]).map(edge => (
           <View desktop={{ windowResize: edge }} testID={props.id + "-resize-" + edge}

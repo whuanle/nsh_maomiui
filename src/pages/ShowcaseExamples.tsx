@@ -1,6 +1,6 @@
 import { signal, Text, token, View, type JSX } from "nsh";
 import {
-  Accordion, Button, Combobox, EmptyState, Form, FormField, NumberInput, RadioGroup,
+  Accordion, BottomNavigation, Button, Combobox, EmptyState, Form, FormField, NumberInput, RadioGroup,
   Skeleton, Tabs, Toolbar, typography, useI18n, usePlatform, useTheme,
 } from "../framework";
 import { InputControlsExample, DateControlsExample } from "../../cases/controls-input";
@@ -64,6 +64,50 @@ function FormExample() {
   );
 }
 
+function BottomNavigationExample() {
+  const copy = exampleCopy();
+  const appearance = signal<"ios" | "android" | "standard">("ios");
+  const unread = signal(true);
+  const labels = () => ({
+    home: copy("首页", "Home"), orders: copy("订单", "Orders"),
+    inbox: copy("消息", "Inbox"), settings: copy("设置", "Settings"),
+  });
+  type Page = keyof ReturnType<typeof labels>;
+  const active = signal<Page>("home");
+  return (
+    <Panel>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {(["ios", "android", "standard"] as const).map(style => (
+          <Button testID={"preview-" + style} size="small"
+            label={style === "ios" ? "iOS" : style === "android" ? "Android" : copy("通用", "Standard")}
+            appearance={appearance() === style ? "primary" : "secondary"}
+            selected={appearance() === style} onPress={() => appearance.set(style)} />
+        ))}
+      </View>
+      <View style={{ maxWidth: 430, borderRadius: 16, overflow: "hidden", borderWidth: 1,
+        borderColor: token("border"), backgroundColor: token("background") }}>
+        <View style={{ padding: 18, gap: 8, minHeight: 104, alignItems: "flex-start" }}>
+          <Text testID="preview-page" style={{ ...typography.title, color: token("foreground"), fontWeight: "700" }}>
+            {labels()[active()]}
+          </Text>
+          <Button testID="preview-read" size="small" appearance="secondary"
+            label={unread() ? copy("全部已读", "Mark all as read") : copy("接收新消息", "Receive messages")}
+            onPress={() => unread.set(!unread())} />
+        </View>
+        <BottomNavigation<Page> testID="preview-bottom" safeArea={false} appearance={appearance()}
+          accessibilityLabel={copy("底部导航预览", "Bottom navigation preview")}
+          value={active()} onValueChange={active.set}
+          items={[
+            { key: "home", label: labels().home, icon: "home", testID: "preview-home" },
+            { key: "orders", label: labels().orders, icon: "orders", badge: unread() ? "" : null },
+            { key: "inbox", label: labels().inbox, icon: "inbox", badge: unread() ? "3" : null, testID: "preview-inbox" },
+            { key: "settings", label: labels().settings, icon: "settings" },
+          ]} />
+      </View>
+    </Panel>
+  );
+}
+
 function NavigationExample() {
   const copy = exampleCopy();
   const loading = signal("empty");
@@ -111,6 +155,7 @@ const examples = {
   input: InputControlsExample,
   dates: DateControlsExample,
   navigation: NavigationExample,
+  bottom: BottomNavigationExample,
   interaction: InteractionControlsExample,
   commands: CommandExample,
   overlays: () => <View style={{ height: 380 }}><OverlayWindowCase /></View>,

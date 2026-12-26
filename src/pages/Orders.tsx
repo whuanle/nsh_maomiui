@@ -1,20 +1,42 @@
-import { Inspector, PageHeader, StatusBadge } from "../application/Workbench";
-import { computed, signal, Text, token, View } from "nsh";
+import { Inspector, PageHeader, StatusBadge, WorkbenchPage } from "../application/Workbench";
+import { useLayoutWidth } from "../framework/layout";
+import { computed, effect, signal, Text, token, untracked, View } from "nsh";
 import { Window } from "nsh/desktop";
 import type { DataTableColumn, DataTableRef } from "nsh/base";
 import type { createOrdersStore } from "../stores/ordersStore";
 import { OrderEditorWindow } from "../application/OrderEditorWindow";
 import { Button, DataTable, FilterBar, Pagination, SearchBox, Select, typography, useI18n, useTheme } from "../framework";
 import type { OrderFilter, OrderRow } from "../domain/Order";
+import type { DesktopNotifications } from "../framework/platform";
 
 export interface OrdersPageProps {
   store: ReturnType<typeof createOrdersStore>;
+  desktop?: DesktopNotifications;
 }
 
 export function OrdersPage(props: OrdersPageProps) {
   const i18n = useI18n();
   const theme = useTheme();
   const store = props.store.openPage();
+  const panels = useLayoutWidth();
+  const stacked = () => panels.width() < 560 + 12 + 260;
+  let refreshFilter: OrderFilter | undefined;
+  const refresh = () => {
+    refreshFilter = store.filter();
+    store.reload();
+  };
+  effect(() => {
+    if (store.loading()) return;
+    const failed = store.failed();
+    const refreshed = refreshFilter === store.filter();
+    refreshFilter = undefined;
+    if (!failed && !refreshed) return;
+    untracked(() => void props.desktop?.show({
+      id: "workbench.orders",
+      title: i18n.t(failed ? "orders.loadFailed" : "notifications.refreshed"),
+      body: failed ? i18n.t("notifications.retryOrders") : i18n.t("notifications.orderCount", { count: store.total() }),
+    }));
+  });
   let table: DataTableRef | undefined;
   const editing = signal<OrderRow | null>(null);
   const edit = (order: OrderRow | null) => {
@@ -39,13 +61,13 @@ export function OrdersPage(props: OrdersPageProps) {
   });
 
   return (
-    <View testID="orders-page" style={{ flex: 1, gap: 12, padding: theme.metrics.gutter, backgroundColor: theme.tokens.canvas }}>
+    <WorkbenchPage testID="orders-page">
       <PageHeader title={i18n.t("orders.title")} />
       <FilterBar
         resetLabel={i18n.t("common.reset")}
         onReset={store.resetFilters}
         resetTestID="orders-reset"
-        actions={<Button label={i18n.t("common.refresh")} loading={store.loading()} onPress={store.reload} testID="orders-refresh" />}
+        actions={<Button label={i18n.t("common.refresh")} loading={store.loading()} onPress={refresh} testID="orders-refresh" />}
       >
         <SearchBox
           query={store.filter().query}
@@ -64,12 +86,12 @@ export function OrdersPage(props: OrdersPageProps) {
           testID="orders-status-filter"
         />
       </FilterBar>
-      <View style={{ flex: 1, flexDirection: "row", gap: 12 }}>
+      <View onLayout={panels.onLayout} style={{ flexGrow: 1, flexDirection: stacked() ? "column" : "row", gap: 12 }}>
         <DataTable
           tableRef={(ref) => { table = ref; }}
           testID="orders-data-table"
           accessibilityLabel={i18n.t("orders.title")}
-          style={{ flex: 1 }}
+          style={{ flex: 1, minHeight: theme.metrics.row.medium * 6, minWidth: 0 }}
           columns={columns()}
           rows={tableRows()}
           loading={store.loading()}
@@ -90,7 +112,7 @@ export function OrdersPage(props: OrdersPageProps) {
           }}
           onActivate={(row) => edit(store.rows()[row])}
         />
-        <Inspector testID="orders-inspector" title={i18n.t("orders.inspector")}>
+        <Inspector testID="orders-inspector" width={stacked() ? "100%" : 260} title={i18n.t("orders.inspector")}>
           <If when={store.selected() !== null}>
             <Text style={{ ...typography.body, color: theme.tokens.text }}>{store.selected()?.id}</Text>
             <Text style={{ ...typography.body, color: theme.tokens.text }}>{store.selected()?.customer}</Text>
@@ -135,6 +157,6 @@ export function OrdersPage(props: OrdersPageProps) {
           }
         }}
       />
-    </View>
+    </WorkbenchPage>
   );
 }

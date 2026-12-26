@@ -88,7 +88,8 @@ export function ToggleGroup<T extends string>(props: ToggleGroupProps<T>) {
       <BaseToggleGroup
         testID={props.testID} disabled={props.disabled} axis={props.orientation ?? "horizontal"}
         accessibilityLabel={props.accessibilityLabel} accessibilityState={field.state()} accessibilityDescribedBy={field.describedBy()}
-        style={{ flexDirection: props.orientation === "vertical" ? "column" : "row", gap: 4 }}
+        style={{ flexDirection: props.orientation === "vertical" ? "column" : "row",
+          flexWrap: props.orientation === "vertical" ? "nowrap" : "wrap", gap: 4 }}
       >
         {props.options.map((option) => (
           <Toggle label={option.label} icon={option.icon} size={props.size} testID={option.testID}

@@ -14,12 +14,14 @@ test("renders the application shell", async () => {
 });
 
 test("navigates between application routes", async () => {
+  await app.press("id:navigation-menu");
   await app.press("id:nav-orders");
   await app.waitFor("id:orders-page");
   expect(app.shows("订单")).toBe(true);
 });
 
 test("playground renders theme locale and density controls", async () => {
+  await app.press("id:navigation-menu");
   await app.press("id:nav-showcase");
   await app.waitFor("id:component-showcase");
   await app.press("id:playground-switch");

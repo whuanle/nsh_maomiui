@@ -1,5 +1,6 @@
 import { dataTableReport } from "../bench/data-table/windows-results";
 import { signal } from "nsh";
+import { Window, useDesktopNotifications } from "./framework/platform";
 import { createPlatformEnvironment, EnvironmentProvider } from "./framework/context";
 import { createThemeEnvironment } from "./framework/theme";
 import { createApplicationLocale } from "./application/ApplicationI18n";
@@ -53,6 +54,28 @@ export function App(props: {
     pendingRoute.set(null);
     if (discard && route) appStore.navigate(route);
   };
+  const desktop = useDesktopNotifications({
+    target: () => Window.get("main"),
+    preferences: () => {
+      const settings = settingsStore.saved();
+      return {
+        enabled: settingsStore.ready() && settings.notifications,
+        doNotDisturb: settings.quiet === "always",
+        quietHours: settings.quiet === "night" ? { start: 22 * 60, end: 8 * 60 } : undefined,
+        silent: settings.silent,
+        attention: settings.attention,
+        duration: settings.notificationDuration,
+        privateTitle: settings.hidePreview ? environment.locale.i18n.t("notifications.private") : undefined,
+      };
+    },
+    onPress: id => {
+      if (id !== "workbench.test" && id !== "workbench.orders") return;
+      Window.get("main")?.focus();
+      const route = id === "workbench.test" ? "settings" : "orders";
+      if (appStore.navigation().route !== route) navigate(route);
+      void desktop.close(id);
+    },
+  });
   const overviewStore = createOverviewStore(props.ordersRepository ? [] : demoOrders);
   const analyticsStore = createAnalyticsStore(overviewStore.days);
 
@@ -63,10 +86,10 @@ export function App(props: {
         store={appStore}
         onNavigate={navigate}
         children={(route) => {
-          if (route === "orders") return <OrdersPage store={ordersStore} />;
+          if (route === "orders") return <OrdersPage store={ordersStore} desktop={desktop} />;
           if (route === "analytics") return <AnalyticsPage store={analyticsStore} />;
           if (route === "performance") return <PerformancePage report={report()} />;
-          if (route === "settings") return <SettingsPage store={settingsStore} leaving={!!pendingRoute()} onLeave={finishLeave} />;
+          if (route === "settings") return <SettingsPage store={settingsStore} desktop={desktop} leaving={!!pendingRoute()} onLeave={finishLeave} />;
           if (route === "showcase") return <ShowcasePage store={appStore} />;
           return <OverviewPage store={overviewStore} />;
         }}

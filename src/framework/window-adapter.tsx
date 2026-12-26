@@ -1,4 +1,5 @@
 import { signal, type JSX } from "nsh";
+import { FeedbackProvider } from "./feedback";
 import { Window as BaseWindow, type WindowCloseCause, type WindowOptions } from "nsh/desktop";
 
 export type WindowCloseReason = WindowCloseCause;
@@ -41,7 +42,7 @@ export function WindowAdapter(props: WindowAdapterProps) {
         if (!next) props.onClosed?.(reason);
       }}
     >
-      {props.children}
+      <FeedbackProvider>{props.children}</FeedbackProvider>
     </BaseWindow>
   );
 }

@@ -2,7 +2,8 @@ import { Text, View } from "nsh";
 import { Button } from "../framework/controls";
 import { typography, useTheme } from "../framework/theme";
 import { useI18n } from "../framework/i18n";
-import { CommandBar, Inspector, KpiCard, PageHeader, StatusBadge } from "../application/Workbench";
+import { CommandBar, Inspector, KpiCard, PageHeader, StatusBadge, WorkbenchPage } from "../application/Workbench";
+import { useLayoutWidth } from "../framework/layout";
 import { RevenueChart } from "../application/RevenueChart";
 import { createOverviewStore } from "../stores/overviewStore";
 
@@ -14,9 +15,13 @@ export function OverviewPage(props: OverviewPageProps = {}) {
   const i18n = useI18n();
   const theme = useTheme();
   const store = props.store ?? createOverviewStore();
+  const cards = useLayoutWidth();
+  const cardBasis = () => cards.width() >= 4 * 180 + 3 * 12 ? 180 : Math.max(140, (cards.width() - 12) / 2);
+  const panels = useLayoutWidth();
+  const stacked = () => panels.width() < 420 + 12 + 280;
 
   return (
-    <View testID="overview-page" style={{ flex: 1, gap: 12, padding: theme.metrics.gutter, backgroundColor: theme.tokens.canvas }}>
+    <WorkbenchPage testID="overview-page">
       <PageHeader title={i18n.t("overview.title")} subtitle={i18n.t("overview.subtitle", { date: store.asOf() })}>
         <CommandBar label={i18n.t("overview.title")}>
           <Button
@@ -27,10 +32,11 @@ export function OverviewPage(props: OverviewPageProps = {}) {
         </CommandBar>
       </PageHeader>
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+      <View onLayout={cards.onLayout} style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         <Each of={store.kpis()} key={(kpi) => kpi.id}>
           {(kpi) => (
             <KpiCard
+              basis={cardBasis()}
               testID={`kpi-${kpi().id}`}
               label={i18n.t(`kpi.${kpi().id}`)}
               value={kpi().id === "conversion"
@@ -44,9 +50,9 @@ export function OverviewPage(props: OverviewPageProps = {}) {
         </Each>
       </View>
 
-      <View style={{ flex: 1, minHeight: 260, flexDirection: "row", gap: 12 }}>
+      <View onLayout={panels.onLayout} style={{ flexGrow: 1, flexDirection: stacked() ? "column" : "row", gap: 12 }}>
         <View style={{
-          flex: 1, minWidth: 420, gap: 8, padding: theme.metrics.panel, borderWidth: 1,
+          flex: 1, minWidth: 0, minHeight: 260, gap: 8, padding: theme.metrics.panel, borderWidth: 1,
           borderRadius: 8, borderColor: theme.tokens.border, backgroundColor: theme.tokens.base,
         }}>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -57,7 +63,7 @@ export function OverviewPage(props: OverviewPageProps = {}) {
         </View>
 
         <If when={store.activity().length > 0}>
-          <Inspector testID="overview-activity" width={280} title={i18n.t("overview.activity")}>
+          <Inspector testID="overview-activity" width={stacked() ? "100%" : 280} title={i18n.t("overview.activity")}>
             <Each of={store.activity()} key={(item) => item.id}>
               {(item) => (
                 <View style={{
@@ -78,6 +84,6 @@ export function OverviewPage(props: OverviewPageProps = {}) {
           </Inspector>
         </If>
       </View>
-    </View>
+    </WorkbenchPage>
   );
 }

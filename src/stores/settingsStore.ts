@@ -1,9 +1,16 @@
 import { batch, cleanup, computed, signal, Storage } from "nsh";
 
+export const notificationDurations = [5, 15, 30] as const;
+
 export interface SettingsDraft {
   locale: "zh-CN" | "en-US";
   density: "compact" | "standard" | "comfortable";
   notifications: boolean;
+  quiet?: "night" | "always";
+  notificationDuration?: typeof notificationDurations[number];
+  silent?: boolean;
+  hidePreview?: boolean;
+  attention?: boolean;
 }
 
 export type SettingsStorage = Pick<typeof Storage, "getItem" | "setItem">;
@@ -15,7 +22,14 @@ function parseSettings(raw: string): SettingsDraft | null {
     || !["compact", "standard", "comfortable"].includes(value.density)
     || typeof value.notifications !== "boolean") return null;
   const { locale, density, notifications } = value;
-  return { locale, density, notifications };
+  return {
+    locale, density, notifications,
+    quiet: ["night", "always"].includes(value.quiet) ? value.quiet : undefined,
+    notificationDuration: notificationDurations.find(seconds => seconds === value.notificationDuration),
+    silent: value.silent === true || undefined,
+    hidePreview: value.hidePreview === true || undefined,
+    attention: value.attention === true || undefined,
+  };
 }
 
 export function createSettingsStore(
@@ -26,8 +40,13 @@ export function createSettingsStore(
   const draft = signal({ ...initial });
   const saved = signal({ ...initial });
   const status = signal<"pristine" | "dirty" | "submitting" | "saved" | "failed">("pristine");
-  const dirty = computed(() => draft().locale !== saved().locale
-    || draft().density !== saved().density || draft().notifications !== saved().notifications);
+  const dirty = computed(() => {
+    const current = draft();
+    const previous = saved();
+    return (Object.keys({ ...previous, ...current }) as (keyof SettingsDraft)[])
+      .some(field => current[field] !== previous[field]);
+  });
+  const ready = signal(false);
 
   // Keep startup results pending during writes. Only a successful save supersedes them.
   let startup: { edits: Partial<SettingsDraft>; restored?: SettingsDraft } | null = { edits: {} };
@@ -43,6 +62,7 @@ export function createSettingsStore(
     startup = null;
     batch(() => {
       saved.set(restored);
+      ready.set(true);
       draft.set({ ...restored, ...edits });
       if (status() !== "failed") status.set(dirty() ? "dirty" : "pristine");
       apply(restored, "restore");
@@ -60,6 +80,7 @@ export function createSettingsStore(
     if (!startup) return;
     if (!restored) {
       startup = null;
+      ready.set(true);
       return;
     }
     startup.restored = restored;
@@ -96,11 +117,12 @@ export function createSettingsStore(
     startup = null;
     batch(() => {
       saved.set(snapshot);
+      ready.set(true);
       status.set(dirty() ? "dirty" : "saved");
       apply(snapshot, "save");
     });
   };
 
   void restore();
-  return { draft, saved, status, dirty, updateDraft, reset, submit };
+  return { draft, saved, status, dirty, ready, updateDraft, reset, submit };
 }

@@ -1,5 +1,6 @@
 import { dataTableStyles, useTheme, typography } from "./theme";
 import { Button, Select } from "./controls";
+import { availableWidth } from "./layout";
 import { useI18n } from "./i18n";
 import type { JSX } from "nsh";
 import { List as BaseList, cleanup, signal, Text, token, View } from "nsh";
@@ -122,6 +123,7 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
         style={{
           minHeight: theme.metrics.row.medium,
           flexDirection: props.orientation === "vertical" ? "column" : "row",
+          flexWrap: props.orientation === "vertical" ? "nowrap" : "wrap",
           gap: 2,
           padding: 3,
           borderRadius: token("radius") as number,
@@ -205,7 +207,8 @@ export function Popover(props: PopoverProps) {
       trigger={props.trigger}
       testID={props.testID}
       popupStyle={{
-        minWidth: 220,
+        minWidth: Math.min(220, availableWidth(8)),
+        maxWidth: availableWidth(8),
         padding: 12,
         borderRadius: token("radius") as number,
         borderWidth: 1,
@@ -225,6 +228,7 @@ export function Popover(props: PopoverProps) {
 
 export interface MenuItemOption {
   id: string;
+  testID?: string;
   label: string;
   disabled?: boolean;
   destructive?: boolean;
@@ -247,11 +251,13 @@ export interface MenuProps {
 function MenuItems(props: Pick<MenuProps, "items" | "disabled" | "onSelect">) {
   return props.items.map((item) => (
     <MenuItem
+      testID={item.testID}
       disabled={props.disabled || item.disabled}
       destructive={item.destructive}
       checked={item.checked}
       onSelect={() => props.onSelect?.(item.id)}
-      style={{ height: 32, paddingHorizontal: 8, justifyContent: "center", borderRadius: 4 }}
+      style={{ minHeight: availableWidth() < 600 ? 44 : 32, paddingHorizontal: 8, justifyContent: "center",
+        backgroundColor: item.checked ? token("accent") : "transparent", borderRadius: 4 }}
     >
       <Text style={{ fontSize: 13, color: item.destructive ? token("destructive") : token("foreground") }}>{item.label}</Text>
     </MenuItem>
@@ -281,7 +287,8 @@ export function ContextMenu(props: ContextMenuProps) {
 
 function menuStyle() {
   return {
-    minWidth: 180,
+    minWidth: Math.min(180, availableWidth(8)),
+    maxWidth: availableWidth(8),
     padding: 4,
     borderRadius: token("radius"),
     borderWidth: 1,
@@ -366,7 +373,7 @@ export function Dialog(props: DialogProps) {
       {props.description ? <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>{props.description}</Text> : null}
       {props.children}
       <If when={!!props.onConfirm}>
-        <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
           <Button appearance="secondary" label={props.cancelLabel ?? i18n.t("common.cancel")} onPress={() => close("cancelPress")} />
           <Button appearance={props.destructive ? "danger" : "primary"} label={props.confirmLabel ?? i18n.t("common.confirm")} onPress={() => close("confirm")} />
         </View>
@@ -407,7 +414,7 @@ export function Sheet(props: SheetProps) {
       detent={detent()}
       testID={props.testID}
       popupStyle={{
-        minWidth: props.side === "left" || props.side === "right" ? 320 : undefined,
+        minWidth: props.side === "left" || props.side === "right" ? Math.min(320, availableWidth()) : undefined,
         padding: 16,
         borderRadius: token("radius") as number,
         borderWidth: 1,
@@ -513,7 +520,8 @@ export function Toolbar(props: ToolbarProps) {
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel}
       testID={props.testID}
-      style={{ flexDirection: props.orientation === "vertical" ? "column" : "row", alignItems: "center", gap: 4 }}
+      style={{ flexDirection: props.orientation === "vertical" ? "column" : "row",
+        flexWrap: props.orientation === "vertical" ? "nowrap" : "wrap", alignItems: "center", gap: 4 }}
     >
       {props.items.map((item) => (
         <ToolbarGroup>
@@ -557,8 +565,9 @@ export interface PaginationProps {
 export function Pagination(props: PaginationProps) {
   const theme = useTheme();
   const disabled = () => props.disabled || props.loading;
+  const compact = () => availableWidth() < 600;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+    <View style={{ maxWidth: "100%", flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
       <If when={props.pageSize !== undefined && !!props.onPageSizeChange}>
         <Select
           testID={props.testID ? `${props.testID}-size` : undefined}
@@ -574,6 +583,7 @@ export function Pagination(props: PaginationProps) {
         />
       </If>
       <BasePagination
+        compact={compact()}
         page={props.page}
         totalPages={Math.max(1, props.pageCount)}
         disabled={disabled()}
@@ -581,11 +591,15 @@ export function Pagination(props: PaginationProps) {
         previousAccessibilityLabel={props.previousLabel}
         nextAccessibilityLabel={props.nextLabel}
         testID={props.testID}
-        style={{ gap: 4 }}
+        style={{ gap: 4, alignItems: "center" }}
         itemClass="bg-card text-foreground selected:bg-primary selected:text-primary-foreground disabled:opacity-50 focus-visible:border-ring"
         itemStyle={{ height: theme.metrics.control.medium, minWidth: 32, paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: token("border"), alignItems: "center", justifyContent: "center" }}
         onChange={({ page }) => props.onPageChange(page)}
-      />
+      >
+        <If when={compact()}>
+          <Text style={{ ...typography.body, color: theme.tokens.text }}>{props.page} / {Math.max(1, props.pageCount)}</Text>
+        </If>
+      </BasePagination>
     </View>
   );
 }
@@ -970,8 +984,8 @@ export function Toast(props: ToastProps) {
       role="alert"
       accessibilityLabel={[props.title, props.description].filter(Boolean).join(". ")}
       style={{
-        minWidth: 280,
-        maxWidth: 420,
+        minWidth: Math.min(280, availableWidth(16)),
+        maxWidth: Math.min(420, availableWidth(16)),
         padding: 12,
         gap: 4,
         borderRadius: token("radius") as number,
@@ -1006,7 +1020,7 @@ export function ToastStack(props: ToastStackProps) {
     <BaseToastStack
       placement={props.position ?? "bottomRight"}
       testID={props.testID}
-      style={{ position: "absolute", right: 16, bottom: 16, width: 320 }}
+      style={{ position: "absolute", right: 16, bottom: 16, width: Math.min(320, availableWidth(16)) }}
       onExpandedChange={({ expanded }) => props.onPauseChange?.(expanded)}
       onCancel={() => {
         const newest = props.items.filter(item => item.status !== "ending").at(-1);

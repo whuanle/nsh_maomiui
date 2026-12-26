@@ -4,6 +4,38 @@ const desktop = { platform: "windows", width: 1280, height: 800 } as const;
 const key = "maomi.settings.v1";
 const saved = { locale: "en-US", density: "compact", notifications: false };
 
+test("desktop preferences persist and all-day quiet mode also blocks an explicit test", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.press("id:nav-settings");
+  if (!app.shows("id:notification-test")) {
+    expect(app.shows("当前环境无法使用桌面通知。")).toBe(true);
+    return;
+  }
+  await app.press("id:notification-quiet");
+  await app.press("role:option[全天]");
+  await app.press("id:notification-duration");
+  await app.press("role:option[15 秒后]");
+  await app.press("id:notification-private");
+  await app.press("id:notification-attention");
+  await app.press("id:notification-silent");
+  expect(app.enabled("id:notification-test")).toBe(false);
+  await app.press("id:settings-save");
+  await app.waitFor("设置已保存");
+  await app.press("id:notification-test");
+  await app.waitFor("应用免打扰已生效，本次未发送。");
+  const stored = app.storage()[key];
+  expect(JSON.parse(stored)).toEqual({
+    locale: "zh-CN", density: "standard", notifications: true, quiet: "always",
+    notificationDuration: 15, hidePreview: true, attention: true, silent: true,
+  });
+  const restored = await open("../App.tsx", { ...desktop, storage: { [key]: stored } });
+  await restored.press("id:nav-settings");
+  await restored.waitFor("15 秒后");
+  expect(restored.shows("全天")).toBe(true);
+  expect(restored.accessibility("id:notification-private")?.checked).toBe("true");
+  expect(restored.enabled("id:settings-save")).toBe(false);
+});
+
 async function turnOffNotifications(app: App) {
   const control = "id:settings-notifications";
   expect(app.accessibility(control)?.checked).toBe("true");

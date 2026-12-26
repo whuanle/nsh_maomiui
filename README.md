@@ -22,7 +22,10 @@ nsh run
 在主窗口标题栏的**视图**菜单切换纯色、Mica、背景模糊或边框。双击标题栏空白处可最大化或还原。要试透明窗体，在**组件演练**中搜索 `CustomWindow`，点**打开透明窗体**，拖动滑块并切换边框和圆角。[自定义窗体接入示例](docs/adapters.md#自定义窗体)
 
 - 在**组件演练**中搜索 `Slider`、`Command` 或 `DiffView`。编辑时切换语言、主题和密度，检查输入是否保留。
+- 搜索 `BottomNavigation`，切换 iOS、Android 和通用样式，点按图标、清空未读角标。工作台宽度小于 600 点时，底栏的**更多**可打开性能页和组件演练。[底部导航接入示例](docs/bottom-navigation.md)
+- 搜索 `Message` 或 `Notify` 试用窗体内提示、通知和撤销操作。[TSX 与 Rust 调用示例](docs/20-overlay-window.md#窗体内的-message-和-notify)
 - 在**订单**按客户名筛选，单击查看详情，按 Enter 编辑，保存后刷新。53 条示例订单只在当前应用实例中修改。**设置**中的偏好另存于 NSH Storage。
+- 在**设置 → 通知**选择免打扰、静音、隐藏内容、图标提醒和撤回时间。保存后点击**发送测试通知**，3 秒内切到其他应用，观察系统通知。[桌面通知接入与平台差异](docs/desktop-notifications.md)
 - 在**概览**刷新一次，转到**分析**查看近 7 天的收入。两个页面共用本地样本。**性能**页展示已保存的 Windows 表格测量结果。
 
 [工作台操作与预期结果](docs/26-workbench-trial.md) · [输入与日期](docs/controls-input.md) · [命令与媒体](docs/controls-interaction.md) · [表格基准](bench/README.md)

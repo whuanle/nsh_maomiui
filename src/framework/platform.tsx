@@ -1,6 +1,9 @@
 import { cleanup, effect, platform, resource, signal, type JSX } from "nsh";
 import { isAvailable, Tray, type TrayOptions } from "nsh/desktop";
 
+export { useDesktopNotifications } from "./desktop-notifications";
+export type { DesktopNotification, DesktopNotifications, DesktopPreferences, DesktopResult } from "./desktop-notifications";
+
 export { Canvas } from "nsh";
 export type { CanvasProps, CanvasRenderingContext2D, CanvasSize } from "nsh";
 export { WindowAdapter, type WindowAdapterProps, type WindowCloseReason } from "./window-adapter";

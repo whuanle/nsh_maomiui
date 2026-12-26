@@ -6,6 +6,7 @@ import {
 import { controlledDisplay, fieldFeedback, stringField, type FieldProps } from "./field-feedback";
 import { formatCalendarDate, useI18n, type I18n } from "./i18n";
 import { typography, useTheme } from "./theme";
+import { availableWidth } from "./layout";
 
 export type { CalendarValue };
 
@@ -143,7 +144,7 @@ export function Calendar(props: CalendarProps) {
         onChange={({ value }) => change(value)} onChangeStart={({ value }) => change(value, true)}
         itemClass={itemClass} renderItem={renderItem}
         style={{
-          width: width() + 18, padding: 8, borderWidth: 1, borderColor: field.border(),
+          width: width() + 18, maxWidth: "100%", padding: 8, borderWidth: 1, borderColor: field.border(),
           backgroundColor: token("card"), borderRadius: token("radius"), pointerEvents: props.disabled ? "none" : "auto",
         }}
       />
@@ -179,7 +180,7 @@ export function DatePicker(props: DatePickerProps) {
           props.onOpenChange?.(open, reason);
         }}
         itemClass={itemClass} renderItem={renderItem}
-        offset={4} margin={8} calendarStyle={{ width: width() }}
+        offset={4} margin={8} calendarStyle={{ width: Math.min(width(), availableWidth(17)) }}
         popupStyle={{ backgroundColor: token("popover"), borderRadius: token("radius"), borderColor: token("border"), borderWidth: 1, padding: 8 }}
         style={{ flexDirection: "row", alignItems: "center" }}
         focusVisibleStyle={{ outlineStyle: "solid", outlineWidth: 2, outlineColor: token("ring") }}

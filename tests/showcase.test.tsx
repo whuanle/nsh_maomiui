@@ -45,6 +45,7 @@ test("each family mounts on demand and the previous example leaves the tree", as
   const cases = [
     ["Combobox", "delivery-form"], ["ToggleGroup", "input-example"], ["Calendar", "date-example"],
     ["Accordion", "result-tabs"], ["Link", "interaction-example"], ["Command", "command-example"],
+    ["BottomNavigation", "preview-bottom"],
     ["Menu", "overlay-window-case"], ["Image", "media-example"], ["Tree", "framework-split"],
     ["Inspector", "playground-open-orders"], ["ThemeProvider", "environment-example"], ["Editor", "editing-example"],
     ["Plot", "plot-example"], ["Canvas", "platform-example"], ["ColorPicker", "experimental-example"],
@@ -59,6 +60,19 @@ test("each family mounts on demand and the previous example leaves the tree", as
     expect(app.shows(previous)).toBe(false);
     previous = "id:" + id;
   }
+});
+
+test("bottom navigation previews retain selection and clear the unread count", async () => {
+  const app = await playground();
+  await find(app, "BottomNavigation");
+  await app.press("id:preview-inbox");
+  expect(app.accessibility("id:preview-inbox")?.selected).toBe(true);
+  expect(app.shows("id:preview-bottom >> text:3")).toBe(true);
+  await app.press("id:preview-android");
+  await app.press("id:preview-read");
+  expect(app.shows("id:preview-bottom >> text:3")).toBe(false);
+  await app.press("id:preview-standard");
+  expect(app.accessibility("id:preview-inbox")?.selected).toBe(true);
 });
 
 test("search handles misses and Enter, and environment changes keep the active editor and draft", async () => {
