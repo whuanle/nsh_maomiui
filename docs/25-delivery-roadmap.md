@@ -16,6 +16,8 @@
 | E | `6c89ff1` | [试用步骤与限制](./26-workbench-trial.md)。Headless、Web 各 45/45。Windows 首次 43/45，增加开关状态日志后复测 45/45。设置的两项间歇失败仍需跟踪 |
 | F 表格 | `76dded3`、`bf29570` | [Windows 实测与复测方法](../bench/README.md)。Headless 48/48，Windows 短程回归 2/2、三种规模共 6/6、100k 长滚 2/2。最多传入 256 行，整数重排依赖连续唯一键，每组单次测量 |
 | 设置复核 | `f23cb95` | 三端设置专项各 11/11。新增点击后即时检查，以及从密度选择器按 Tab 到通知开关再用空格复原的用例。直接点击后的焦点行为有后端差异 |
+| F 布局 | `850600d`、`7049c66`、`5b24167` | [分栏和列表用法](./26-workbench-trial.md#分栏和列表)。三端布局专项各 12/12。Windows 和 Headless 换序时行实例跟随 ID，Web 等长替换时按位置复用。布局恢复使用新窗口加载存储快照 |
+| G 导航和语言 | `9f0893a`、`a647893` | 三端导航 4/4、语言及空状态 2/2。连续按方向键、Home、End 时保留标签焦点。相同的控件可独立于工作台加载语言资源 |
 
 在 PowerShell 7 运行 `./scripts/verify.ps1 -Targets headless,windows -Screenshots` 进行类型检查、Release 构建和回归，报告在 `output/verification`。单独采图用 `./scripts/capture-windows.ps1 -AllPages -ShowcaseMatrix`。演练页另采集三种主题、三档密度、中英文的 18 种组合，检查切换后保留输入。浅色标准、深色紧凑、高对比宽松分别验证主按钮高度与首个订单号所在单元格的明暗变化。像素抽查用于发现空白单元格，不能替代读屏和对比度审查。
 
@@ -100,7 +102,7 @@
 
 - [x] 拆分 `bench/data-table/scroll.fixture.tsx` 的数据生成与挂载入口。10k、100k、1M 分别运行原生与框架版本，使用相同数据、窗口、行高和动作。分别记录构造数据、首屏、滚动、排序、选择、列固定/移动/调整和切主题的耗时、帧时间分布、内存峰值与关闭后占用。
 - [x] 单独复现大跨度滚动超时。先比较短滚动、连续短滚动和一次长滚动，再区分输入耗时、可见行通知延迟与数据构造。对照实际首尾行和选中 ID，记录空行、错行、重复激活。先建立同机基线，再定性能阈值。
-- [ ] 在 `cases/data-surfaces-case.tsx` 和 `tests/layout-flow.test.tsx` 验证 Tree 折叠展开和键盘、List 复用、Table 语义、SplitView 和 ResizablePanelGroup 的最小尺寸、折叠及重开恢复。保留原生对照与框架用例。
+- [x] 在 `cases/data-surfaces-case.tsx` 和 `tests/layout-flow.test.tsx` 验证 Tree 折叠展开和键盘、List 复用、Table 语义、SplitView 和 ResizablePanelGroup 的最小尺寸、折叠及重开恢复。保留原生对照与框架用例。
 
 ### G / H · 完整范围与发布
 

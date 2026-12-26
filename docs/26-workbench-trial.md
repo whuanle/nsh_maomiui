@@ -18,6 +18,30 @@
 
 编辑写入当前应用实例的内存仓库。重启恢复确定性样本，未接入外部订单服务。Windows 使用独立编辑窗，Web 使用内联编辑器。取消编辑时，Escape 只关闭上层确认框，明确放弃后才丢弃草稿。
 
+## 分栏和列表
+
+运行 `nsh run cases/data-surfaces-case.tsx`。在原生和框架两种实现之间切换。选中树的节点后按方向键移动，按 Enter 激活。选择和展开状态放在案例父级，切换实现会保留，重启应用会重置。受控树传入 `selectedKey={null}` 表示清空。
+
+在框架页拖动侧栏，宽度限制在 180–400 点，汇总面板高度限制在 200–360 点。隐藏后再显示，检查尺寸。框架在桌面配置了列宽或持久化时使用原生可调整面板，其他情况使用原生 SplitView。指定 `persistKey` 后，尺寸和折叠状态写入 NSH Storage。自动化把存储快照传入新窗口，另覆盖损坏的存储内容。不同布局应使用不同的键。
+
+三栏案例中先隐藏中栏，拖动左栏，再恢复中栏。父级应保留中栏 200 点的首选宽度。受控方式如下，完整代码见 [ControlledColumns](../cases/data-surfaces-case.tsx)。
+
+```tsx
+const widths = signal<readonly number[]>([220, 200, 860]);
+const showCustomer = signal(true);
+return (
+  <ResizablePanelGroup layout={widths()} onLayoutChange={widths.set} style={{ flex: 1 }}>
+    <ResizablePanel fixed minSize={160} maxSize={300}><Text>订单</Text></ResizablePanel>
+    <ResizablePanel fixed visible={showCustomer()}><Text>客户</Text></ResizablePanel>
+    <ResizablePanel><Text>详情</Text></ResizablePanel>
+  </ResizablePanelGroup>
+);
+```
+
+子项数量和顺序必须固定。通过 `visible` 或 `collapsed` 切换显隐。完整的受控 `layout` 包含隐藏列，回调也返回全量首选尺寸。没有提供完整数组时，回调沿用宿主的可见列顺序。最终宽度还取决于可用空间和约束。
+
+列表的 `renderCell` 每个复用槽只挂载一次，在 JSX 中使用 `item()`、`index()` 读取当前行。旧的 `renderItem` 接收值，行数据或位置改变时会重建该行内容。换序实测中 Windows 和 Headless 让实例跟随订单 ID，Web 等长替换保留原位置的实例。编辑草稿和选中状态应以业务 ID 保存在行组件外。NSH 0.8.1 的无障碍角色中，行标题用具名行和 cell 表达，分隔手柄用 adjustable。尚未实测读屏朗读顺序。
+
 ## 重放关键行为
 
 ```powershell
@@ -25,6 +49,8 @@ nsh test tests/environment.test.tsx --target windows
 nsh test tests/settings-flow.test.tsx --target windows
 nsh test tests/overlay-flow.test.tsx --target windows
 nsh test tests/orders-flow.test.tsx --target windows
+nsh test tests/layout-flow.test.tsx --target windows
+nsh test tests/navigation.test.tsx --target windows
 ./scripts/verify.ps1 -Targets headless,windows,web -Screenshots
 ```
 
