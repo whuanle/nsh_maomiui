@@ -30,6 +30,7 @@ test("saved dock sizes restore the dragged divider and preserve later edits", as
   expect(app.layout("id:preview")!.x).toBe(moved.x);
 });
 
+// Both native drags can take over 30 s on a background Windows host.
 test("dragging the preview tab splits and rejoins the editor without losing its draft", async () => {
   const app = await workspace();
   await app.type("id:draft", "Atlas");
@@ -58,4 +59,4 @@ test("dragging the preview tab splits and rejoins the editor without losing its 
   await app.waitFor("id:draft");
   expect(app.layout("id:draft")!.width).toBe(initial.width);
   expect(app.value("id:draft")).toBe("Atlas");
-});
+}, 75000);

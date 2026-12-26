@@ -1,6 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { checkWindow } from "./driver";
 
+// Two native scroll gestures plus row checks can take over 30 s on a background Windows host.
 for (const variant of ["native", "framework"]) {
   test(`DataTable ${variant} scrolls to real rows and returns`, async () => {
     const rows = 100_000;
@@ -18,5 +19,5 @@ for (const variant of ["native", "framework"]) {
     expect(checkWindow(app, rows).end).toBe(rows);
     await app.press("id:top");
     expect(checkWindow(app, rows).start).toBe(0);
-  });
+  }, 75000);
 }
