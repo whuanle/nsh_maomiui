@@ -12,6 +12,8 @@
 | B | `be1c062` | Headless 18/18，环境测试 Windows、Web 各 5/5。已查三套 Windows 截图，包括演练场、弹窗、概览、订单、分析、设置。修正了高对比表格和坐标轴文字。RTL 仅覆盖样例 |
 | B 复核 | `39321f1` | 修复 Tooltip 重复挂载。Headless、Windows 各 19/19，Web 18/19。Web 浮层案例未显式提供 dialog 角色，转 D 修复 |
 | C | `09d8c45` | Headless 29/29，设置专项 Windows 和 Web 各 10/10。包括启动读取与失败重试交错、写入期间继续编辑、确认离开和重置。Windows、Web 驱动不支持 compose，仅验证中文上屏。组字取消由 Headless 覆盖 |
+| D | `7de8ee5` | 全量 Headless、Windows 各 38/38。Web 浮层 9/9，原 C4 通过。Windows 父窗关闭实测一次 parentClose 空结果，Web 使用内联编辑器。Headless 也可能先卸载父节点而不再回调 |
+| E | `6c89ff1` | [试用步骤与限制](./26-workbench-trial.md)。Headless、Web 各 45/45。Windows 首次 43/45，增加开关状态日志后复测 45/45。设置的两项间歇失败仍需跟踪 |
 
 在 PowerShell 7 运行 `./scripts/verify.ps1 -Targets headless,windows -Screenshots` 进行类型检查、Release 构建和回归，报告在 `output/verification`。单独采图用 `./scripts/capture-windows.ps1 -AllPages`。浅色标准、深色紧凑、高对比宽松分别验证主按钮高度与首个订单号所在单元格的明暗变化。像素抽查用于发现空白单元格，不能替代读屏和对比度审查。
 
