@@ -17,6 +17,7 @@ async function headless(app: App) {
 test("local video unmounts while disabled and starts with fresh controls when reopened", async () => {
   const app = await start();
   await app.waitFor("id:clip");
+  expect(app.shows("id:cover")).toBe(true);
   await app.press("id:toggle-player");
   await app.waitFor("id:still");
   expect(app.shows("id:clip")).toBe(false);
@@ -40,6 +41,7 @@ test("the decoder advances, pauses, seeks, ends and restarts a local clip", asyn
   const position = () => Number(app.texts().find(t => t.endsWith(" / 6.0 秒"))?.split(" ")[0]);
   await app.press("id:play");
   await app.waitUntil(() => position() >= 0.3);
+  expect(app.shows("id:cover")).toBe(false);
   await app.press("id:play");
   await app.waitFor("已暂停");
   await app.wait(350);
@@ -47,7 +49,7 @@ test("the decoder advances, pauses, seeks, ends and restarts a local clip", asyn
   await app.wait(550);
   expect(position()).toBe(paused);
   await app.press("id:seek");
-  await app.waitUntil(() => position() !== paused && position() >= 3 && position() < 6);
+  await app.waitUntil(() => position() !== paused && position() > 3 && position() < 6);
   await app.waitFor("已结束");
   await app.press("id:play");
   await app.waitUntil(() => position() > 0 && position() < 3);
