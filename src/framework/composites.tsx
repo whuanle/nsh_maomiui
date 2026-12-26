@@ -80,8 +80,8 @@ export function Tooltip(props: TooltipProps) {
       <Text style={{ ...typography.body, color: token("background") }}>{props.label}</Text>
     </BaseTooltip>
   );
-  // A control can own the tooltip directly, keeping keyboard focus on its native host.
-  if (props.children === undefined) return bubble();
+  // NSH evaluates children on each read. Only the wrapper should instantiate them.
+  if (!("children" in props)) return bubble();
   return <View testID={props.testID} tooltip={bubble()}>{props.children}</View>;
 }
 
