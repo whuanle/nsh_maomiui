@@ -26,6 +26,16 @@
 
 编辑写入当前应用实例的内存仓库。重启恢复确定性样本，未接入外部订单服务。Windows 使用独立编辑窗，Web 使用内联编辑器。取消编辑时，Escape 只关闭上层确认框，明确放弃后才丢弃草稿。
 
+### 全程键盘编辑
+
+从首次打开的概览页开始，按 Tab 进入侧栏，按 ↓ 进入订单。在默认布局下连续按五次 Tab 经过搜索、状态、重置和刷新进入表格。按 ↓ 选择首行，再按 Enter 打开订单。Windows 编辑窗会请求激活，若没有输入光标，按一次 Tab 进入客户栏。
+
+1. 在客户名末尾按 Backspace，把 `Northwind Studio` 改为 `Northwind Studi`。后台选中项仍是 ORD-2026-1042。
+2. 按 Tab、Enter 打开“放弃编辑？”。此时焦点在“继续编辑”，Tab 和 Shift+Tab 只在两个按钮间循环。
+3. 按 Escape 返回“取消”，输入内容仍在。按 Tab、Enter 保存。回到表格后按 ↓、Enter 应打开 Harbor Systems。
+
+[键盘回归](../tests/orders-keyboard.test.tsx)检查客户名、选择和后续操作。`./scripts/check-order-focus.ps1` 在 Windows 浅色主题下采集七张图片，并按按钮实际位置检查焦点框四边。输出在 `output/verification/order-focus/`。
+
 ## 分栏和列表
 
 运行 `nsh run cases/data-surfaces-case.tsx`。在原生和框架两种实现之间切换。选中树的节点后按方向键移动，按 Enter 激活。选择和展开状态放在案例父级，切换实现会保留，重启应用会重置。受控树传入 `selectedKey={null}` 表示清空。

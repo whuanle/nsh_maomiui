@@ -25,6 +25,8 @@ nsh run
 
 [工作台操作与预期结果](docs/26-workbench-trial.md) · [输入与日期](docs/controls-input.md) · [命令与媒体](docs/controls-interaction.md) · [表格基准](bench/README.md)
 
+运行 `nsh run cases/rich-editor-case.tsx` 试用[富文本便笺](docs/adapters.md#富文本便笺)。输入一段文字，按 Ctrl+A 选中后加粗，保存快照。清空内容再恢复，检查正文和下方的 Markdown 是否一起恢复。快照在关闭窗口后失效。
+
 ## 开发验证
 
 ```powershell
@@ -32,6 +34,8 @@ nsh test
 nsh build --release
 # PowerShell 7，在 Windows 上运行
 ./scripts/verify.ps1 -Targets headless,windows,web -Screenshots
+./scripts/check-order-focus.ps1
+./scripts/bench-window-cycle.ps1 -Cycles 100
 ```
 
 最后一条命令会重新运行类型检查、构建和三个后端的回归，写入 `output/verification`。其中 `summary.json` 汇总各端计数，`environment.json` 记录环境，XML 为 JUnit 报告。截图脚本使用 1280 × 800 客户区，检查订单号所在单元格的明暗差异、密度、输入保留和图表更新。
