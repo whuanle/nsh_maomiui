@@ -13,6 +13,8 @@
 - [运行桌面工作台并验证设置与订单](./26-workbench-trial.md)
 - [输入与日期控件](./controls-input.md)
 - [链接、预览、命令与媒体控件](./controls-interaction.md)
+- [编辑、绘图、实验和平台入口](./adapters.md)
+- [按组件查看验收证据](./27-verification-matrix.md)
 - [Windows 原生与框架表格基准](../bench/README.md)
 - [第一轮实施计划与已试跑的代码差异](./superpowers/plans/2026-12-26-first-flow.md)
 - [框架定位与复刻目标](./01-overview.md)

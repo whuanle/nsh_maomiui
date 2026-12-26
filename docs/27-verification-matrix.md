@@ -1,0 +1,24 @@
+# 组件验收证据
+
+下表列出当前能重放的操作。Windows 一列只描述该操作观察到的结果。组件按共同的测试入口分组，测试脚本见 [tests](../tests)。对应提交、报告和当时的环境见[交付记录](25-delivery-roadmap.md)。所有入口目前供本地预览，稳定版还需完成[设备检查](release-candidate-checklist.md)和[各组件质量门禁](15-testing-quality.md)。
+
+| 实现与提交 | 交互回归 | Windows 验证范围 | 发布前仍需核对 |
+| --- | --- | --- | --- |
+| ThemeProvider、EnvironmentProvider、I18nProvider、PlatformProvider · `be1c062`、`9f0893a` | [环境](../tests/environment.test.tsx)、[翻译](../tests/i18n.test.ts) | 3 种主题 × 3 档密度 × 两种语言，切换保留输入 | 测试实际系统对比度、多个 DPI、完整 RTL；宿主有 Tokens 警告 |
+| View、Text、Icon、Spacer、Separator、Badge、Avatar · `be1c062` | [演练页](../src/pages/Showcase.tsx)、环境测试 | 外观与文本布局，间隔实际宽度，头像和图标挂载 | Separator 独立语义、图标重复朗读和字号缩放 |
+| Button、Checkbox、Switch、Tooltip · `f67d21b`、`39321f1`、`f23cb95` | [首轮操作](../tests/first-flow.test.tsx)、[悬浮提示](../tests/tooltip.test.tsx)、[设置](../tests/settings-flow.test.tsx) | 保存按钮禁用与恢复，开关点击和空格，提示键盘和鼠标，子树单次挂载 | Checkbox 混合态；跟踪曾出现的通知开关间歇失败 |
+| Radio、RadioGroup、Select、Combobox、NumberInput、TextField、Form、FormField · `09d8c45` | [设置与表单](../tests/settings-flow.test.tsx) | 拒绝修改、清空、边界、中文输入、标签与错误、双击提交和读写交错 | 实机输入法候选窗、读屏描述、不同数字格式 |
+| Toggle、ToggleGroup、TextArea、OtpInput、TimeField、Calendar、DatePicker · `65db903` | [输入](../tests/input-controls.test.tsx) | 方向键与禁用，粘贴、退格、拒绝回填，时间上下限、日期翻页与范围 | [宿主视图与分段时间限制](controls-input.md)，日期跨度的业务校验 |
+| Slider、Progress · `65db903`、`3c07a13` | 输入测试和[区间拖动](../tests/slider.test.tsx) | 横向两个手柄、垂直拖动、键盘提交、进度联动和不确定态 | 连续拖动帧率与实际读屏通知 |
+| Tabs、Toolbar、Accordion · `a647893` | [导航](../tests/navigation.test.tsx) | 连续按键、跳过禁用项、单次 Tab 停留和受控展开 | 超长标签、工具栏溢出、垂直排列 |
+| Dialog、Sheet、Menu、ContextMenu、Popover、WindowAdapter · `7de8ee5` | [浮层与窗口](../tests/overlay-flow.test.tsx) | 嵌套、焦点返回、关闭原因，独立编辑窗和父窗口关闭 | 长时间开关窗口、子菜单和多显示器。Web 订单编辑使用内联方式 |
+| Toast、ToastStack · `7de8ee5` | [通知夹具](../tests/toast.fixture.tsx)、浮层测试 | 暂停、恢复、替换、去重和卸载 | 读屏播报，长队列和内存稳定性 |
+| SearchBox、FilterBar、Inspector、Pagination、DataTable · `6c89ff1`、`bf29570` | [订单](../tests/orders-flow.test.tsx)、[基准](../bench/README.md) | 53 条样本的过滤、排序、分页、选中、编辑和刷新，三种规模的窗口化数据 | 全量百万行一次性输入超宿主限制；通用排序、远端请求和真实数据不在基准内 |
+| Tree、List、Table · `850600d`、`7049c66` | [数据表面与布局](../tests/layout-flow.test.tsx) | 键盘展开、选中与激活，实例编号复用，标题、单元格与合计 | Web 的列表复用按位置，树拖放和读屏待补 |
+| SplitView、ResizablePanelGroup、ResizablePanel · `5b24167` | [布局](../tests/layout-flow.test.tsx) | 拖动限制、折叠、窄窗和存储快照恢复，三栏完整回写 | 要求固定子项顺序；真实进程重启和缩放变化 |
+| EmptyState、Skeleton · `9f0893a` | [国际化与重试](../tests/i18n.test.ts) | 加载时阻止重复操作，占位数量和高度更新 | Skeleton 提供静态占位，动画未验收 |
+| Link、Collapsible、HoverCard、Command、Overlay · `e65536f` | [交互](../tests/interaction-controls.test.tsx) | 应用内链接、拒绝展开、取消悬浮、浮层定位、查询和高亮回退 | [高亮和聚焦限制](controls-interaction.md)，外链由调用方决定 |
+| AvatarGroup、Image、Scroll · `e65536f` | 交互测试 | 溢出计数、图片解码失败与替换、滚动并回顶 | Headless 不执行图片解码；长时资源占用待测 |
+| Sidebar、PageHeader、CommandBar、KpiCard、StatusBadge、Inspector · `0d80595`、`990c0ba` | [工作台](../tests/workbench-flow.test.tsx) | 概览刷新后查订单，7/30/90 天切换，性能报告和空状态 | 使用本地示例数据，未接入外部系统 |
+| Editor、TextView、DiffView、Plot · `6b03aba` | [适配测试](../tests/adapters.test.tsx)和工作台 | 连续输入、替换与拒绝、只读、差异计数、锚点回报、图表摘要和悬停 | 长文档、撤销历史、全部图元、读屏与输入法 |
+| 实验与平台入口 · `6b03aba` | [逐项验证表](adapters.md)和适配测试 | 包括画布降级、导航栈、资源切换、色板、只读富文本等 | 原生透传项保留宿主限制。视频、系统托盘、终端进程、GPU 等未做端到端实测 |

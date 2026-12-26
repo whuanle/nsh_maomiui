@@ -23,6 +23,7 @@
 | G 交互 | `e65536f` | [八个交互和媒体控件](./controls-interaction.md)。Headless 全量 93/93，专项三端各 15/15，包含查询被拒绝时保持当前命令与同时替换列表。图片成功解码由 Windows 与 Web 验证 |
 | G 工作台 | `0d80595` | Headless 全量 97/97，Windows、Web 工作台专项各 4/4。三种主题采集 48 张 Windows 截图，含刷新前后和三个周期，已复核同点数图表切换时的横轴标签 |
 | G 活动复核 | `990c0ba` | 刷新后活动从已有样本轮换。三端工作台专项各 4/4，覆盖在订单页搜索 ORD-2026-1039 并核对“已取消”。自定义订单仓库下隐藏样本活动 |
+| G 专用入口 | `6b03aba` | [适配说明](./adapters.md)。Headless 全量 107/107，Windows 和 Web 适配各 10/10、工作台各 4/4。修复编辑器连续输入乱序与资源切换时旧回调误关闭。未实测的系统能力保持平台限定 |
 
 在 PowerShell 7 运行 `./scripts/verify.ps1 -Targets headless,windows -Screenshots` 进行类型检查、Release 构建和回归，报告在 `output/verification`。单独采图用 `./scripts/capture-windows.ps1 -AllPages -ShowcaseMatrix`。演练页另采集三种主题、三档密度、中英文的 18 种组合，检查切换后保留输入。浅色标准、深色紧凑、高对比宽松分别验证主按钮高度与首个订单号所在单元格的明暗变化。像素抽查用于发现空白单元格，不能替代读屏和对比度审查。
 
@@ -113,7 +114,7 @@
 
 - [x] 对照[逐项规格](./18-component-detail-matrix.md)补齐其余关键控件。先做 Toggle/Group、TextArea、OtpInput、Slider、Progress、TimeField、DatePicker、Calendar，再做 Link、Collapsible、HoverCard、Command、AvatarGroup、Image、Scroll 和 Overlay。每批独立出案例与交互测试。
 - [ ] 在 `src/application` 抽取 Sidebar、PageHeader、CommandBar、KpiCard、StatusBadge、Inspector。Overview 刷新后能观察数据更新，Analytics 切 7/30/90 天时指标、图表与表格同步。Performance 从已保存的基准报告读数，无报告显示空状态。Showcase 按公开导出索引提供示例。
-- [ ] 独立安排 Editor、TextView、DiffView 与绘图适配。RichEditor、DockArea、Carousel、ColorPicker、EmojiPicker 留在实验入口。Window、TitleBar、Tray、Terminal、媒体等按能力提供平台入口。逐项说明支持范围、降级、生命周期及升级条件。
+- [x] 独立安排 Editor、TextView、DiffView 与绘图适配。RichEditor、DockArea、Carousel、ColorPicker、EmojiPicker 留在实验入口。Window、TitleBar、Tray、Terminal、媒体等按能力提供平台入口。逐项说明支持范围、降级、生命周期及升级条件。
 - [ ] 按[包策略](./16-package-api-policy.md)将 `src/framework/index.ts` 改为已验收导出的明确清单，区分稳定、实验和平台入口。用独立消费示例验证无需导入内部文件就能创建设置与订单页。补齐模板、最小示例、迁移说明和变更记录。
 - [ ] 从 A 起在 CI 保存类型检查、Headless、Windows 测试及 JUnit 结果。每轮记录提交、NSH 版本、OS、后端、CPU、内存、DPI、缩放和截图。发布前补 Windows 键盘、IME、读屏、高对比与多 DPI 实测，列明 macOS、Linux、Web 实测结果或限制。移动端另列范围。
 
