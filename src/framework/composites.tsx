@@ -667,7 +667,7 @@ export function Table(props: TableProps) {
     <BaseTable testID={props.testID} accessibilityLabel={props.accessibilityLabel ?? (typeof props.caption === "string" ? props.caption : undefined)}>
       {props.caption ? (
         typeof props.caption === "string"
-          ? <TableCaption><Text>{props.caption}</Text></TableCaption>
+          ? <TableCaption><Text style={{ color: token("foreground") }}>{props.caption}</Text></TableCaption>
           : <TableCaption>{props.caption}</TableCaption>
       ) : null}
       <TableHeader>
@@ -702,7 +702,7 @@ export function Table(props: TableProps) {
         <TableFooter>
           <TableRow>
             <TableCell>
-              {typeof props.footer === "string" ? <Text>{props.footer}</Text> : props.footer}
+              {typeof props.footer === "string" ? <Text style={{ color: token("foreground") }}>{props.footer}</Text> : props.footer}
             </TableCell>
           </TableRow>
         </TableFooter>

@@ -8,7 +8,7 @@ export interface ViewPropsWithChildren extends Omit<ViewProps, "children"> {
 }
 
 export function View(props: ViewPropsWithChildren) {
-  return <NSHView {...props} />;
+  return <NSHView {...props}>{props.children}</NSHView>;
 }
 
 export interface TextPropsWithChildren extends Omit<TextProps, "children"> {
@@ -16,7 +16,7 @@ export interface TextPropsWithChildren extends Omit<TextProps, "children"> {
 }
 
 export function Text(props: TextPropsWithChildren) {
-  return <NSHText {...props} />;
+  return <NSHText {...props}>{props.children}</NSHText>;
 }
 
 export interface IconProps {

@@ -76,7 +76,7 @@ export function CommandExample() {
   const request = signal("—");
   const reject = signal(false);
   const loading = signal(false);
-  const items = [
+  const items = () => [
     { id: "create", label: copy("新建文档", "New document"), keywords: ["create"], group: copy("编辑", "Edit") },
     { id: "delete", label: copy("删除文档", "Delete document"), keywords: ["delete"], disabled: true, group: copy("编辑", "Edit") },
     { id: "save", label: copy("保存副本", "Save a copy"), keywords: ["save"], group: copy("编辑", "Edit") },
@@ -84,7 +84,7 @@ export function CommandExample() {
   ];
   return (
     <View style={panel()} testID="command-example">
-      <Command testID="commands" items={items} query={query()} loading={loading()} highlight={highlight()}
+      <Command testID="commands" items={items()} query={query()} loading={loading()} highlight={highlight()}
         onQueryChange={(next) => { edit.set(next); if (!reject()) query.set(next); }}
         onHighlightChange={(next) => { request.set(next ?? "—"); if (!reject()) highlight.set(next); }}
         onSelect={selected.set} onCancel={() => selected.set("cancel")} />
