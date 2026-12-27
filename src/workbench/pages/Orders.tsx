@@ -38,7 +38,7 @@ export function OrdersPage(props: OrdersPageProps) {
     }));
   });
   let table: DataTableRef | undefined;
-  // Preserve the viewport on a plain refresh, but reveal an edited row or a new page.
+  // On reload, reveal the selection. With no selection, reset only when the filter or page changes.
   let displayedFilter = store.filter();
   effect(() => {
     if (!store.rows().length) return;
