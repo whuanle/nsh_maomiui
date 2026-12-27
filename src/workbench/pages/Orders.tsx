@@ -38,6 +38,14 @@ export function OrdersPage(props: OrdersPageProps) {
     }));
   });
   let table: DataTableRef | undefined;
+  // A native table can retain its scroll position when the page data is replaced.
+  let displayedFilter = store.filter();
+  effect(() => {
+    const next = store.filter();
+    if (displayedFilter === next || !store.rows().length) return;
+    displayedFilter = next;
+    table?.scrollToRow(0, false);
+  });
   const editing = signal<OrderRow | null>(null);
   const edit = (order: OrderRow | null) => {
     if (order && !editing()) editing.set({ ...order });

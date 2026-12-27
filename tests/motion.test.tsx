@@ -38,7 +38,11 @@ test("reversing an exit keeps its child and reducing motion finishes the next ex
 });
 
 test("only an edge drag can request back and a guard veto allows another attempt", async () => {
-  const app = await open("./motion.fixture.tsx", { platform: "android" });
+  const app = await open("./motion.fixture.tsx", { platform: "android" }).catch(error => {
+    if (error.code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
+    // Desktop and Web hosts exercise the same gesture recognizer at phone width.
+    return open("./motion.fixture.tsx", { width: 390, height: 844 });
+  });
   await app.press("Open detail");
   await app.waitFor("id:detail-surface");
   const swipe = () => app.drag("id:leading-edge", { x: 200 });

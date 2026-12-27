@@ -17,7 +17,7 @@ test("53 orders paginate as 25, 25, 3 and a new page size starts at page one", a
   await app.press(first);
   await app.press("label:下一页");
   await app.waitFor("26–50 / 53");
-  expect(app.shows("ORD-2026-1017")).toBe(true);
+  await app.waitFor("ORD-2026-1017");
   expect(app.shows("id:orders-edit")).toBe(false);
   await app.press("label:下一页");
   await app.waitFor("51–53 / 53");

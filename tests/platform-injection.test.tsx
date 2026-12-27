@@ -32,9 +32,11 @@ test("notification probes, requests, delivery, withdrawal and press cleanup use 
   await app.press("Press");
   await app.waitFor("pressed=updated-test");
   await app.press("Close");
-  await app.waitFor("press check check ask check show-test close-test");
+  // The host can activate again between actions, triggering extra permission checks.
+  const delivery = "press( check){2,} ask( check)+ show-test( check)* close-test";
+  await app.waitFor("text:/^" + delivery + "( check)*$/");
   await app.press("Release");
-  await app.waitFor("press check check ask check show-test close-test off");
+  await app.waitFor("text:/^" + delivery + "( check)* off$/");
 });
 
 test("injected picker cancellation and denial keep the old file, then a successful selection replaces it", async () => {
