@@ -133,7 +133,7 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
       restore: session => registry.restore(session, restoreScene),
       restoreSession: key => registry.restoreSession(key, restoreScene),
       open: (definition, params, options) => open(definition, params, options, source),
-      async openDialog(definition, params, options) {
+      openDialog(definition, params, options) {
         return open(definition, params, { parent, ...options, kind: "dialog", modal: true }, source).result;
       },
     };

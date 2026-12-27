@@ -12,6 +12,8 @@ test("window registration, identity, scoped messages and results survive races",
   const settings = defineWindow({ name: "settings", render: () => null });
   const first = manager.open(settings, undefined);
   expect(manager.open(settings, undefined)).toBe(first);
+  expect(manager.openDialog(settings, undefined)).toBe(first.result);
+  expect(() => manager.openDialog(note, 1, { parent: "missing" })).toThrow("Missing parent");
   expect(() => manager.register({ ...settings })).toThrow("Duplicate");
   const order = manager.open(note, 1042);
   const other = manager.open(note, 1043);

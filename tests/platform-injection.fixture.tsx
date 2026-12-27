@@ -67,7 +67,8 @@ const services = createPlatformServices({
 function Controls() {
   const platform = usePlatformServices();
   const feature = useCapability("notifications");
-  const notifications = useDesktopNotifications({ onPress: pressed.set });
+  const options = { onPress: (id: string) => pressed.set(id) };
+  const notifications = useDesktopNotifications(options);
   const result = signal("");
   const note = usePersistentState("note", "");
   const errors = signal("");
@@ -81,7 +82,10 @@ function Controls() {
       <Button label="Send" onPress={async () => result.set(await notifications.show({ id: "test", title: "Message" }))} />
       <Button label="Allow" onPress={async () => result.set(await notifications.requestPermission())} />
       <Button label="Close" onPress={() => { void notifications.close("test"); }} />
-      <Button label="Press" onPress={() => press?.({ id: "test" })} />
+      <Button label="Press" onPress={() => {
+        press?.({ id: "test" });
+        options.onPress = id => pressed.set("updated-" + id);
+      }} />
       <Text>{"result=" + result()}</Text>
       <Text>{"pressed=" + pressed()}</Text>
       <Text>{"note=" + note.value()}</Text>

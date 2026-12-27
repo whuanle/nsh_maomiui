@@ -3,6 +3,20 @@ import { gridSelectionText } from "../src/framework/shell/data-grid";
 
 const start = () => open("./platform-injection.fixture.tsx", { platform: "windows", width: 660, height: 1100 });
 
+test("workbench notification activation uses injected preferences and the settings leave guard", async () => {
+  const app = await open("./workbench-platform.fixture.tsx", { platform: "windows", width: 1280, height: 800 });
+  await app.waitFor("Settings");
+  await app.press("id:nav-settings");
+  await app.press("id:settings-notifications");
+  await app.press("Activate orders");
+  await app.press("Keep editing");
+  await app.waitFor("Withdrawn workbench.orders");
+  expect(app.shows("id:settings-page")).toBe(true);
+  await app.press("Activate orders");
+  await app.press("Discard");
+  await app.waitFor("id:orders-page");
+});
+
 test("notification probes, requests, delivery, withdrawal and press cleanup use one provider", async () => {
   const app = await start();
   await app.waitFor("prompt");
@@ -15,6 +29,8 @@ test("notification probes, requests, delivery, withdrawal and press cleanup use 
   await app.waitFor("result=submitted");
   await app.press("Press");
   await app.waitFor("pressed=test");
+  await app.press("Press");
+  await app.waitFor("pressed=updated-test");
   await app.press("Close");
   await app.waitFor("press check check ask check show-test close-test");
   await app.press("Release");

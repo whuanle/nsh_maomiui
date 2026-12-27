@@ -3,6 +3,19 @@ import { createWindowRegistry } from "../src/framework/runtime/windows";
 
 const storage = { async getItem() { return null; }, async setItem() {} };
 
+test("disposal settles a managed child before its parent across an explicit intermediate window", async () => {
+  const registry = createWindowRegistry({ storage });
+  registry.register({ name: "editor", multiple: true });
+  const parent = registry.open("editor", 1);
+  registry.registerScope("inspector", parent.id);
+  const child = registry.open("editor", 2, { parent: "inspector" });
+  const order: number[] = [];
+  const settled = [parent, child].map(handle => handle.result.then(() => order.push(handle.params)));
+  registry.dispose();
+  await Promise.all(settled);
+  expect(order).toEqual([2, 1]);
+});
+
 test("an explicit parent checks every managed descendant and freezes new children during a close", async () => {
   const registry = createWindowRegistry({ storage });
   const release = registry.registerScope("main");

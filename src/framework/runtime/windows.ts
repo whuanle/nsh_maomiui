@@ -356,9 +356,10 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
       if (disposed) return;
       disposed = true;
       generation++;
-      scopes.clear();
       const all = [...current()];
-      finish(family(all), all, { confirmed: false, reason: "disposed" });
+      const targets = family(all);
+      scopes.clear();
+      finish(targets, all, { confirmed: false, reason: "disposed" });
     },
   };
 }
