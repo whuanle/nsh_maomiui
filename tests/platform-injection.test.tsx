@@ -1,4 +1,5 @@
 import { expect, open, test } from "nsh/test";
+import { gridSelectionText } from "../src/framework/data-grid";
 
 const start = () => open("./platform-injection.fixture.tsx", { platform: "windows", width: 660, height: 1100 });
 
@@ -54,4 +55,33 @@ test("the grid reads and writes the provider clipboard", async () => {
   await app.waitFor("edited=Jane,Rome");
   await app.press("Copy");
   await app.waitFor("copied=Alice");
+});
+
+test("grid copy requests only the reversed range at its absolute offset and escapes TSV fields", async () => {
+  const calls: unknown[] = [];
+  const text = await gridSelectionText({
+    async selection() {
+      return { range: { start: { row: 53, column: 0 }, end: { row: 51, column: 1 } } };
+    },
+    async dump(start, end) {
+      calls.push([start, end]);
+      return { headers: [], rows: [["line\nbreak", "A"], ["tab\tcell", "B"], ['a "quote"', "C"]] };
+    },
+  }, [{ key: "code", fixed: "right" }, { key: "text" }], 50, 1_000_000);
+  expect(calls).toEqual([[51, 54]]);
+  expect(text).toBe('"line\nbreak"\tA\n"tab\tcell"\tB\n"a ""quote"""\tC');
+});
+
+test("grid copy preserves unloaded rows and caps very large ranges at the native row limit", async () => {
+  const text = await gridSelectionText({
+    async selection() {
+      return { range: { start: { row: 20, column: 0 }, end: { row: 900_000, column: 1 } } };
+    },
+    async dump(start, end) {
+      expect([start, end]).toEqual([20, 100_020]);
+      return { headers: [], rows: [["A", "B"]] };
+    },
+  }, [{ key: "name" }, { key: "city" }], 21, 1_000_000);
+  expect(text?.startsWith("\t\nA\tB\n\t\n")).toBe(true);
+  expect(text?.split("\n").length).toBe(100_000);
 });

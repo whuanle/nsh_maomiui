@@ -77,8 +77,10 @@ function capability(initial: CapabilityStatus, probe?: (request: boolean) => Pro
     let next: CapabilityStatus;
     try { next = await probe(request); }
     catch (error) { next = failure(error); }
-    if (current === revision) status.set(next);
-    return status();
+    // A pending prompt supersedes probes even for callers already awaiting them.
+    if (current !== revision) return asking ?? status();
+    status.set(next);
+    return next;
   }
   return {
     status,

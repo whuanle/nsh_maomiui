@@ -26,6 +26,38 @@ test("permission checks never prompt and a late probe cannot overwrite an explic
   expect(requests).toBe(1);
 });
 
+test("a superseded notification probe waits for a pending permission decision before delivery", async () => {
+  let initial = true;
+  let finishProbe!: (result: "granted") => void;
+  let finishRequest!: (result: "denied") => void;
+  let shown = 0;
+  const services = createPlatformServices({
+    notifications: {
+      permission() {
+        if (initial) {
+          initial = false;
+          return Promise.resolve("granted");
+        }
+        return new Promise(resolve => { finishProbe = resolve; });
+      },
+      requestPermission: () => new Promise(resolve => { finishRequest = resolve; }),
+      async show() { shown++; return true; },
+      async close() {},
+    },
+  });
+  const feature = services.capability("notifications");
+  expect(await feature.check()).toBe("available");
+  const delivery = services.notifications.show({ id: "order", title: "Order" });
+  const decision = feature.requestPermission();
+  finishProbe("granted");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(shown).toBe(0);
+  finishRequest("denied");
+  expect(await decision).toBe("denied");
+  expect(await delivery).toEqual({ ok: false, reason: "denied" });
+  expect(shown).toBe(0);
+});
+
 test("a missing permission prevents the operation without requesting access implicitly", async () => {
   let granted = false;
   let captures = 0;

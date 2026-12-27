@@ -86,6 +86,54 @@ function arrange(columns: readonly DataTableColumn[], layout: ColumnLayout) {
     .sort((a, b) => (order.get(a.key) ?? Infinity) - (order.get(b.key) ?? Infinity));
 }
 
+function visibleColumns(columns: readonly DataTableColumn[]) {
+  const side = (item: DataTableColumn) => item.fixed === "right" ? 2 : item.fixed ? 0 : 1;
+  return columns.filter(column => !column.hidden).sort((a, b) => side(a) - side(b));
+}
+
+function tsvField(text: string) {
+  return /[\t\r\n"]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+
+// Match NSH's copy limit and preserve empty fields for rows outside the loaded page.
+const copyRowLimit = 100_000;
+
+export async function gridSelectionText(
+  ref: Pick<DataTableRef, "selection" | "dump">, columns: readonly DataTableColumn[], offset: number, total: number,
+): Promise<string | undefined> {
+  const selection = await ref.selection();
+  if (!selection || !total || (!selection.range && selection.row == null && selection.column == null)) return;
+  const visible = visibleColumns(columns);
+  const start = selection.range?.start ?? selection;
+  const end = selection.range?.end ?? selection;
+  const left = start.column == null ? 0 : visible.indexOf(columns[start.column]);
+  const right = end.column == null ? visible.length - 1 : visible.indexOf(columns[end.column]);
+  if (left < 0 || right < 0) return;
+  const firstColumn = Math.min(left, right);
+  const lastColumn = Math.max(left, right);
+  const top = start.row ?? 0;
+  const bottom = end.row ?? total - 1;
+  const from = Math.min(top, bottom);
+  const to = Math.min(Math.max(top, bottom) + 1, from + copyRowLimit, total);
+  if (from >= to) return;
+  // dump takes absolute, end-exclusive row indices and clips to the supplied data.
+  const { rows } = await ref.dump(from, to);
+  const firstLoaded = Math.max(offset, from);
+  const quote = selection.range && (top !== bottom || left !== right);
+  const empty = "\t".repeat(lastColumn - firstColumn);
+  const lines: string[] = [];
+  for (let index = from; index < to; index++) {
+    const row = rows[index - firstLoaded];
+    if (!row) {
+      lines.push(empty);
+      continue;
+    }
+    const cells = row.slice(firstColumn, lastColumn + 1);
+    lines.push((quote ? cells.map(tsvField) : cells).join("\t"));
+  }
+  return lines.join("\n");
+}
+
 export function DataGrid<T, F = undefined>(source: DataGridProps<T, F>) {
   const options = useComponentStyles("DataGrid", source, "classes");
   const clipboard = PlatformContext()?.clipboard ?? createClipboard();
@@ -134,29 +182,13 @@ export function DataGrid<T, F = undefined>(source: DataGridProps<T, F>) {
     return true;
   }
 
-  function visibleColumns(columns: readonly DataTableColumn[]) {
-    const side = (item: DataTableColumn) => item.fixed === "right" ? 2 : item.fixed ? 0 : 1;
-    return columns.filter(column => !column.hidden).sort((a, b) => side(a) - side(b));
-  }
-
-  // The native copy command always writes to the OS. For custom clipboards,
-  // use the table's formatted cell text and the same visual order as paste.
   async function copy(ref: DataTableRef) {
     if (clipboard.native) return ref.copy();
+    const rows = data.rows();
     const offset = first();
     const columns = gridColumns();
-    const visible = visibleColumns(columns);
-    const [selection, dump] = await Promise.all([ref.selection(), ref.dump()]);
-    if (!selection || !dump.rows.length || !visible.length) return;
-    const start = selection.range?.start ?? selection;
-    const end = selection.range?.end ?? selection;
-    const left = start.column == null ? 0 : visible.indexOf(columns[start.column]);
-    const right = end.column == null ? visible.length - 1 : visible.indexOf(columns[end.column]);
-    const top = start.row == null ? 0 : start.row - offset;
-    const bottom = end.row == null ? dump.rows.length - 1 : end.row - offset;
-    if (left < 0 || right < 0 || Math.min(top, bottom) < 0 || Math.max(top, bottom) >= dump.rows.length) return;
-    const rows = dump.rows.slice(Math.min(top, bottom), Math.max(top, bottom) + 1);
-    const text = rows.map(row => row.slice(Math.min(left, right), Math.max(left, right) + 1).join("\t")).join("\n");
+    const text = await gridSelectionText(ref, columns, offset, rangeMode() ? data.total() : rows.length);
+    if (text === undefined || rows !== data.rows() || offset !== first() || columns !== gridColumns()) return;
     await clipboard.writeText(text);
   }
 
