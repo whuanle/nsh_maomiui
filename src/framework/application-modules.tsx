@@ -9,13 +9,13 @@ import {
 } from "./service-scope";
 import { styledChildren, type TailwindProps } from "./tailwind";
 import { ThemeProvider, type ThemeEnvironment } from "./theme";
+import { createRuntime, type Runtime, type RuntimeModule, type RuntimeOptions } from "./runtime/application";
 
 export {
   createServiceToken, useService, useServiceScope, type ServiceScope, type ServiceToken, type ServiceLifetime,
   type ServiceRegistration,
 } from "./service-scope";
 
-import { createRuntime, type Runtime, type RuntimeModule, type RuntimeOptions } from "./runtime/application";
 export type { ModuleMenu } from "./runtime/application";
 
 export interface ApplicationModule extends RuntimeModule {
@@ -91,7 +91,12 @@ export function createApplication(options: ApplicationOptions): ApplicationRunti
     for (const name of Object.keys(module.routes ?? {})) pages[name] = render;
   }
   const runtime = createRuntime(options);
-  return { ...runtime, pages, theme: options.theme };
+  try {
+    return { ...runtime, pages, theme: options.theme };
+  } catch (cause) {
+    try { runtime.dispose(); } catch (error) { throw new AggregateError([cause, error], "Module startup failed"); }
+    throw cause;
+  }
 }
 
 const ApplicationContext = createContext<ApplicationRuntime | null>(null);

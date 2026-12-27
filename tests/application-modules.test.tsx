@@ -53,6 +53,12 @@ test("module startup validates menus and unwinds successful setup on failure", (
   expect(() => createApplication({ initial: "/", modules: [home, { name: "catalog",
     menus: [{ id: "tools", commands: ["absent"] }] }] })).toThrow("Unknown menu command");
   expect(events).toEqual([]);
+  expect(() => createApplication({
+    initial: "/", modules: [home],
+    get theme(): never { throw new Error("invalid theme"); },
+  })).toThrow("invalid theme");
+  expect(events).toEqual(["start", "stop"]);
+  events.length = 0;
   expect(() => createApplication({ initial: "/", modules: [home, { name: "bad",
     setup: () => { throw new Error("invalid settings"); } }] })).toThrow("invalid settings");
   expect(events).toEqual(["start", "stop"]);

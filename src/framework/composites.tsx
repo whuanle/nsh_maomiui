@@ -225,7 +225,6 @@ export function Tabs<T extends string>(source: TabsProps<T>) {
 
 export type OverlayCloseReason = OpenChangeReason;
 export type DialogCloseReason = "confirm" | "cancelPress" | "cancel" | "backdropPress" | "swipe";
-/** @deprecated Import window components and types from maomi-ui/platform. */
 
 export interface PopoverProps extends TailwindProps {
   closeOnEscape?: boolean;

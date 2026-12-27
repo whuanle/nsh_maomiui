@@ -467,16 +467,7 @@ function createReactiveApplicationI18n(readLocale: () => ApplicationLocale): I18
   };
 }
 
-export function createApplicationLocale(readLocale: () => ApplicationLocale) {
-  const i18n = createReactiveApplicationI18n(readLocale);
-  return {
-    get locale() { return i18n.locale(); },
-    get direction() { return i18n.direction(); },
-    get messages() { return readLocale() === "zh-CN" ? zh : en; },
-    fallbackLocale: "zh-CN",
-    i18n,
-  };
-}
+export const applicationMessages = { "zh-CN": zh, "en-US": en };
 
 export function ApplicationI18nProvider(props: { locale: ApplicationLocale; children?: JSX.Element }) {
   const value = createReactiveApplicationI18n(() => props.locale);

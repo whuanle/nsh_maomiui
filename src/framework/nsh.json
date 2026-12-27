@@ -4,6 +4,8 @@
   "nsh": ">=0.8.1",
   "exports": {
     "maomi-ui": "index.ts",
+    "maomi-ui/app": "app.ts",
+    "maomi-ui/runtime": "runtime.ts",
     "maomi-ui/platform": "platform.tsx",
     "maomi-ui/experimental": "experimental.ts"
   }

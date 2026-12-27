@@ -12,7 +12,7 @@ import { isAvailable, Tray, type TrayOptions } from "nsh/desktop";
 
 export { useDesktopNotifications } from "./desktop-notifications";
 export {
-  createPlatformServices, platformServices, useCapability, type PlatformServices,
+  createPlatformServices, platformServices, PlatformServicesProvider, usePlatformServices, useCapability, type PlatformServices,
   type PlatformAdapters, type CapabilityName, type CapabilityStatus, type Capability, type PlatformResult,
 } from "./platform-services";
 export {

@@ -3,9 +3,13 @@ import { signal } from "nsh";
 import manifest from "../nsh.json";
 import { useRouterHost } from "./framework/router-host";
 import { Window, WindowManagerProvider, useDesktopNotifications } from "./framework/platform";
-import { createPlatformEnvironment, EnvironmentProvider } from "./framework/context";
+import { createPlatformEnvironment, PlatformProvider } from "./framework/context";
 import { createThemeEnvironment } from "./framework/theme";
-import { createApplicationLocale } from "./application/ApplicationI18n";
+import { applicationMessages } from "./application/ApplicationI18n";
+import {
+  ApplicationProvider, createApplication, createServiceToken, defineModule, useService, type ApplicationRuntime,
+} from "./framework/application-modules";
+import { applicationPaths } from "./domain/Shell";
 import { AppShell } from "./application/AppShell";
 import { createAppStore } from "./stores/appStore";
 import { createOrdersStore, createMemoryOrdersRepository, type OrdersRepository } from "./stores/ordersStore";
@@ -20,6 +24,9 @@ import { SettingsPage } from "./pages/Settings";
 import { ShowcasePage } from "./pages/Showcase";
 import { demoOrders } from "./application/demoOrders";
 
+const Orders = createServiceToken<ReturnType<typeof createOrdersStore>>("workbench.orders");
+const Settings = createServiceToken<ReturnType<typeof createSettingsStore>>("workbench.settings");
+
 export function App(props: {
   standalone?: boolean;
   settingsStorage?: SettingsStorage;
@@ -28,25 +35,55 @@ export function App(props: {
 } = {}) {
   const report = () => props.performanceReport === undefined ? dataTableReport : props.performanceReport;
   const pendingLeave = signal<(() => boolean) | null>(null);
-  const appStore = createAppStore("overview", ({ from, retry }) => {
-    if (from.name !== "settings") return true;
-    if (settingsStore.status() === "submitting") return false;
-    if (!settingsStore.dirty()) return true;
-    if (!pendingLeave()) pendingLeave.set(retry);
-    return false;
+  const overviewStore = createOverviewStore(props.ordersRepository ? [] : demoOrders);
+  const analyticsStore = createAnalyticsStore(overviewStore.days);
+  const { orders, settings, ...workspace } = applicationPaths;
+  const app: ApplicationRuntime = createApplication({
+    initial: workspace.overview,
+    theme: createThemeEnvironment(() => appStore.environment()),
+    beforeEach({ from, retry }) {
+      if (from.name !== "settings") return true;
+      if (settingsStore.status() === "submitting") return false;
+      if (!settingsStore.dirty()) return true;
+      if (!pendingLeave()) pendingLeave.set(retry);
+      return false;
+    },
+    modules: [
+      defineModule({
+        name: "workspace",
+        routes: workspace,
+        locales: applicationMessages,
+        pages: {
+          overview: () => <OverviewPage store={overviewStore} />,
+          analytics: () => <AnalyticsPage store={analyticsStore} />,
+          performance: () => <PerformancePage report={report()} />,
+          showcase: () => <ShowcasePage store={appStore} />,
+        },
+      }),
+      defineModule({
+        name: "orders",
+        routes: { orders },
+        services: [Orders.provide(() =>
+          createOrdersStore(props.ordersRepository ?? createMemoryOrdersRepository(demoOrders)))],
+        pages: { orders: () => <OrdersPage store={useService(Orders)} desktop={desktop} /> },
+      }),
+      defineModule({
+        name: "settings",
+        routes: { settings },
+        services: [Settings.provide(() => createSettingsStore(
+          { locale: "zh-CN", density: "standard", notifications: true },
+          props.settingsStorage, appStore.applyPreferences,
+        ))],
+        pages: {
+          settings: () => <SettingsPage store={settingsStore} desktop={desktop}
+            leaving={!!pendingLeave()} onLeave={finishLeave} />,
+        },
+      }),
+    ],
   });
-  const environment = {
-    theme: createThemeEnvironment(appStore.environment),
-    locale: createApplicationLocale(() => appStore.environment().locale),
-    platform: createPlatformEnvironment(),
-  };
-  const ordersRepository = props.ordersRepository ?? createMemoryOrdersRepository(demoOrders);
-  const ordersStore = createOrdersStore(ordersRepository);
-  const settingsStore = createSettingsStore(
-    { locale: "zh-CN", density: "standard", notifications: true },
-    props.settingsStorage,
-    appStore.applyPreferences,
-  );
+  const appStore = createAppStore(app);
+  // Preferences also drive notifications and theme before the first settings visit.
+  const settingsStore = app.services.get(Settings);
   if (props.standalone) {
     useRouterHost(appStore.router, { schemes: manifest.schemes, focusWindow: "main" });
   }
@@ -66,7 +103,7 @@ export function App(props: {
         silent: settings.silent,
         attention: settings.attention,
         duration: settings.notificationDuration,
-        privateTitle: settings.hidePreview ? environment.locale.i18n.t("notifications.private") : undefined,
+        privateTitle: settings.hidePreview ? app.i18n.t("notifications.private") : undefined,
       };
     },
     onPress: id => {
@@ -77,25 +114,14 @@ export function App(props: {
       void desktop.close(id);
     },
   });
-  const overviewStore = createOverviewStore(props.ordersRepository ? [] : demoOrders);
-  const analyticsStore = createAnalyticsStore(overviewStore.days);
 
   return (
-    <EnvironmentProvider environment={environment}>
-      <WindowManagerProvider>
-        <AppShell
-          standalone={props.standalone}
-          store={appStore}
-          pages={{
-            overview: () => <OverviewPage store={overviewStore} />,
-            orders: () => <OrdersPage store={ordersStore} desktop={desktop} />,
-            analytics: () => <AnalyticsPage store={analyticsStore} />,
-            performance: () => <PerformancePage report={report()} />,
-            settings: () => <SettingsPage store={settingsStore} desktop={desktop} leaving={!!pendingLeave()} onLeave={finishLeave} />,
-            showcase: () => <ShowcasePage store={appStore} />,
-          }}
-        />
-      </WindowManagerProvider>
-    </EnvironmentProvider>
+    <ApplicationProvider app={app}>
+      <PlatformProvider value={createPlatformEnvironment()}>
+        <WindowManagerProvider>
+          <AppShell standalone={props.standalone} store={appStore} pages={app.pages} />
+        </WindowManagerProvider>
+      </PlatformProvider>
+    </ApplicationProvider>
   );
 }
