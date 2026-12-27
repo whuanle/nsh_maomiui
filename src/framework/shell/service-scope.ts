@@ -16,9 +16,10 @@ export function useService<T>(token: ServiceToken<T>): T {
   return useServiceScope().get(token);
 }
 
-export function ServiceBoundary(props: { scope: "page" | "window"; children?: JSX.Element }) {
+export function ServiceBoundary(props: { scope: "page" | "window"; main?: boolean; children?: JSX.Element }) {
   const parent = LocalServices() ?? ApplicationServices();
   if (!parent) return props.children;
+  if (props.main && parent.kind === "window") return props.children;
   const owner = parent.fork(props.scope);
   cleanup(owner.dispose);
   return LocalServices.Provider({ value: owner, get children() { return props.children; } });

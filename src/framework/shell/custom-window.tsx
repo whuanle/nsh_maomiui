@@ -4,9 +4,7 @@ import { platform, safeAreaInsets, signal, Text, token, View, type JSX, type Vie
 import { TitleBar } from "nsh/base";
 import { currentWindow, Window, type ResizeEdge, type WindowControl, type WindowProps } from "nsh/desktop";
 import { useI18n } from "../ui/design/i18n";
-import { FeedbackProvider } from "../ui/composites/feedback";
-import { OverlayProvider } from "../ui/composites/overlay-manager";
-import { WindowScope } from "./window-context";
+import { WindowContent } from "./window-content";
 import { useLayoutWidth } from "../ui/layout/layout";
 import { typography, useTheme } from "../ui/design/theme";
 import { componentPalette, type ComponentColor } from "../ui/design/variants";
@@ -201,9 +199,7 @@ function WindowSurface(props: CustomWindowProps) {
         minimizable={props.minimizable ?? mainControls()}
         maximizable={props.resizable !== false && (props.maximizable ?? mainControls())}
       />
-      <FeedbackProvider top={barHeight(props) + 12}>
-        <OverlayProvider>{props.children}</OverlayProvider>
-      </FeedbackProvider>
+      {props.children}
       <If when={normal() && props.resizable !== false}>
         {(Object.keys(resizeZones) as ResizeEdge[]).map(edge => (
           <View desktop={{ windowResize: edge }} testID={props.id + "-resize-" + edge}
@@ -228,9 +224,10 @@ export function CustomWindow(source: CustomWindowProps) {
       transparent={supportsWindowChrome && !props.systemControls && !!props.transparent}
       backdrop={supportsWindowChrome && theme.appearance !== "highContrast" ? props.backdrop ?? "none" : "none"}
     >
-      <WindowScope id={props.id} parent={props.parent} kind={props.kind}>
+      <WindowContent id={props.id} parent={props.parent} kind={props.kind}
+        main={props.id === "main" && !props.parent} top={barHeight(props) + 12}>
         <WindowSurface {...props} />
-      </WindowScope>
+      </WindowContent>
     </Window>
   );
 }

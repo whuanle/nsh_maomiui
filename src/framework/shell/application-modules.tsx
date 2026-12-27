@@ -6,7 +6,7 @@ import type { RouteLocation } from "../runtime/router";
 import { RouterView, type RoutePages } from "./router-view";
 import { createContext } from "../foundation/scope";
 import {
-  ApplicationServices, createServiceScope, LocalServices, ServiceBoundary, type ServiceRegistration, type ServiceScope,
+  ApplicationServices, createServiceScope, LocalServices, type ServiceRegistration, type ServiceScope,
 } from "./service-scope";
 import { styledChildren, type TailwindProps } from "../ui/design/tailwind";
 import { ThemeProvider, type ThemeEnvironment } from "../ui/design/theme";
@@ -109,11 +109,12 @@ export function useApplication() {
 }
 
 function ServiceRoot(props: { root: ServiceScope; children?: JSX.Element }) {
+  // The embedded application and an explicit main window share this scope.
+  const main = props.root.fork("window");
+  cleanup(main.dispose);
   return (
     <ApplicationServices.Provider value={props.root}>
-      <LocalServices.Provider value={props.root}>
-        <ServiceBoundary scope="window">{props.children}</ServiceBoundary>
-      </LocalServices.Provider>
+      <LocalServices.Provider value={main}>{props.children}</LocalServices.Provider>
     </ApplicationServices.Provider>
   );
 }

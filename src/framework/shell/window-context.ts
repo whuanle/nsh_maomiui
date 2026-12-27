@@ -19,7 +19,7 @@ export function useWindowContext() {
 }
 
 /** Mount under the native Window so currentWindow() captures the destination. */
-export function WindowScope(props: Pick<WindowOptions, "id" | "parent" | "kind"> & { children?: JSX.Element }) {
+export function WindowScope(props: Pick<WindowOptions, "id" | "parent" | "kind"> & { main?: boolean; children?: JSX.Element }) {
   const info = useWindowInfo();
   const platform = usePlatform();
   const register = WindowRegistrationContext();
@@ -41,7 +41,7 @@ export function WindowScope(props: Pick<WindowOptions, "id" | "parent" | "kind">
           get safeArea() { return info.safeArea; },
         },
         get children() {
-          return ServiceBoundary({ scope: "window", get children() { return props.children; } });
+          return ServiceBoundary({ scope: "window", main: props.main, get children() { return props.children; } });
         },
       });
     },
