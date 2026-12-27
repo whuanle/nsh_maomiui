@@ -1,6 +1,8 @@
+import { PlatformContext } from "./foundation/platform-context";
+import { createPicker } from "./platform/controls";
 import { bindControl } from "./form-binding";
 import { useComponentStyles } from "./component-styles";
-import { cleanup, effect, Picker, signal, Text, token, View, type JSX, type PickedFile } from "nsh";
+import { cleanup, effect, signal, Text, token, View, type JSX, type PickedFile } from "nsh";
 import { Button, TextField, type ButtonProps } from "./controls";
 import { fieldFeedback, type FieldProps } from "./field-feedback";
 import { useI18n } from "./i18n";
@@ -74,6 +76,7 @@ function asPicked(file: File): PickedFile {
 
 export function FileUpload(source: FileUploadProps) {
   const props = bindControl(useComponentStyles("FileUpload", source, "triggerClass", "itemClass", "dropClass", "errorClass"), []);
+  const picker = PlatformContext()?.picker ?? createPicker();
   const i18n = useI18n();
   const field = fieldFeedback(props);
   const draft = signal<readonly File[]>(props.defaultValue ?? []);
@@ -198,12 +201,17 @@ export function FileUpload(source: FileUploadProps) {
 
   function pick() {
     const allowed = extensions();
-    void receive(() => Picker.pickFiles({
-      multiple: props.multiple ?? false,
-      limit: props.multiple ? Math.min(100, limit() - files().length) : 1,
-      maxSize: props.maxSize,
-      filters: allowed.length ? [{ name: allowed.join(", "), extensions: allowed }] : [],
-    }), true);
+    void receive(async () => {
+      const selection = await picker.files({
+        multiple: props.multiple ?? false,
+        limit: props.multiple ? Math.min(100, limit() - files().length) : 1,
+        maxSize: props.maxSize,
+        filters: allowed.length ? [{ name: allowed.join(", "), extensions: allowed }] : [],
+      });
+      if (selection.ok) return selection.value;
+      if (selection.reason === "cancelled") return [];
+      throw selection.error ?? selection;
+    }, true);
   }
 
   function receiveExternal(picked: PickedFile[], uris: string[]) {

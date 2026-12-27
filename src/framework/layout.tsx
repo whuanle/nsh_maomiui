@@ -1,8 +1,9 @@
+import { useStateStorage } from "./foundation/platform-context";
 import { useComponentStyles } from "./component-styles";
 import { tw, type TailwindProps } from "./tailwind";
 import { componentPalette, type ComponentColor } from "./variants";
 import { useTheme } from "./theme";
-import { cleanup, context, horizontalSizeClass, platform, signal, Storage, token, View,
+import { cleanup, context, horizontalSizeClass, platform, signal, token, View,
   type Bounds, type JSX, type ViewStyle } from "nsh";
 import {
   ResizablePanel as NativePanel, ResizablePanelGroup as NativeGroup,
@@ -23,11 +24,12 @@ export function useLayoutWidth() {
 
 // Storage serializes requests. A gesture during startup wins over a late read.
 function preference<T>(key: string | undefined, initial: T, valid: (value: T) => boolean) {
+  const storage = useStateStorage();
   const value = signal(initial);
   let stale = false;
   cleanup(() => { stale = true; });
   if (key) {
-    void Storage.getItem(key).then(raw => {
+    void storage.getItem(key).then(raw => {
       if (!stale && raw !== null) {
         const stored = JSON.parse(raw);
         if (valid(stored)) value.set(stored);
@@ -37,7 +39,7 @@ function preference<T>(key: string | undefined, initial: T, valid: (value: T) =>
   function set(next: T) {
     stale = true;
     value.set(next);
-    if (key) void Storage.setItem(key, JSON.stringify(next)).catch(() => {
+    if (key) void storage.setItem(key, JSON.stringify(next)).catch(() => {
       // A storage quota failure must not undo a drag.
     });
   }

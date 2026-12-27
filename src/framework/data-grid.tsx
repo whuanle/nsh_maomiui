@@ -1,4 +1,6 @@
-import { Clipboard, computed, signal, type JSX } from "nsh";
+import { PlatformContext } from "./foundation/platform-context";
+import { createClipboard } from "./platform/controls";
+import { computed, signal, type JSX } from "nsh";
 import type { DataTableColumn, DataTableRef, DataTableSelection } from "nsh/base";
 import { DataTable, Dialog, type DataTableProps } from "./composites";
 import { TextField } from "./controls";
@@ -86,6 +88,7 @@ function arrange(columns: readonly DataTableColumn[], layout: ColumnLayout) {
 
 export function DataGrid<T, F = undefined>(source: DataGridProps<T, F>) {
   const options = useComponentStyles("DataGrid", source, "classes");
+  const clipboard = PlatformContext()?.clipboard ?? createClipboard();
   const data = options.dataSource;
   const initial: ColumnLayout = { order: [], widths: {} };
   const layout = options.persistKey
@@ -131,6 +134,32 @@ export function DataGrid<T, F = undefined>(source: DataGridProps<T, F>) {
     return true;
   }
 
+  function visibleColumns(columns: readonly DataTableColumn[]) {
+    const side = (item: DataTableColumn) => item.fixed === "right" ? 2 : item.fixed ? 0 : 1;
+    return columns.filter(column => !column.hidden).sort((a, b) => side(a) - side(b));
+  }
+
+  // The native copy command always writes to the OS. For custom clipboards,
+  // use the table's formatted cell text and the same visual order as paste.
+  async function copy(ref: DataTableRef) {
+    if (clipboard.native) return ref.copy();
+    const offset = first();
+    const columns = gridColumns();
+    const visible = visibleColumns(columns);
+    const [selection, dump] = await Promise.all([ref.selection(), ref.dump()]);
+    if (!selection || !dump.rows.length || !visible.length) return;
+    const start = selection.range?.start ?? selection;
+    const end = selection.range?.end ?? selection;
+    const left = start.column == null ? 0 : visible.indexOf(columns[start.column]);
+    const right = end.column == null ? visible.length - 1 : visible.indexOf(columns[end.column]);
+    const top = start.row == null ? 0 : start.row - offset;
+    const bottom = end.row == null ? dump.rows.length - 1 : end.row - offset;
+    if (left < 0 || right < 0 || Math.min(top, bottom) < 0 || Math.max(top, bottom) >= dump.rows.length) return;
+    const rows = dump.rows.slice(Math.min(top, bottom), Math.max(top, bottom) + 1);
+    const text = rows.map(row => row.slice(Math.min(left, right), Math.max(left, right) + 1).join("\t")).join("\n");
+    await clipboard.writeText(text);
+  }
+
   async function paste(text?: string) {
     const start = selected();
     const editable = options.editable;
@@ -139,11 +168,15 @@ export function DataGrid<T, F = undefined>(source: DataGridProps<T, F>) {
     const rows = data.rows();
     const offset = first();
     const columns = gridColumns();
-    const side = (item: DataTableColumn) => item.fixed === "right" ? 2 : item.fixed ? 0 : 1;
-    const visible = columns.filter(column => !column.hidden).sort((a, b) => side(a) - side(b));
+    const visible = visibleColumns(columns);
     const column = visible.findIndex(item => item.key === columns[start.column!]?.key);
     if (column < 0) return false;
-    const value = text ?? await Clipboard.readText();
+    let value = text;
+    if (value === undefined) {
+      const result = await clipboard.readText();
+      if (!result.ok) return false;
+      value = result.value;
+    }
     if (rows !== data.rows() || start !== selected() || offset !== first() || columns !== gridColumns()) return false;
     const lines = value.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n");
     const edits: GridEdit<T>[] = [];
@@ -178,7 +211,7 @@ export function DataGrid<T, F = undefined>(source: DataGridProps<T, F>) {
 
   function connect(ref: DataTableRef) {
     options.tableRef?.(ref);
-    options.gridRef?.({ table: ref, copy: () => ref.copy(), paste, edit: () => editCell(selected()),
+    options.gridRef?.({ table: ref, copy: () => { void copy(ref).catch(() => {}); }, paste, edit: () => editCell(selected()),
       resetLayout: () => { if (layout) void layout.reset(); else sessionLayout.set(initial); } });
   }
 
