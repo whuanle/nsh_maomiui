@@ -28,7 +28,17 @@ export interface ManagedWindow<P, R> extends ManagedWindowInfo {
 
 export interface WindowSession {
   version: 1;
-  windows: { name: string; id: string; params?: unknown; parentId: string | null }[];
+  windows: { name: string; id: string; params?: unknown; parentId: string | null; requireNative?: boolean }[];
+}
+
+export class UnsupportedWindowError extends Error {
+  readonly code = "ERR_FEATURE_UNAVAILABLE_ON_PLATFORM";
+  readonly reason = "unsupported";
+
+  constructor(windowName: string) {
+    super("Native window required: " + windowName);
+    this.name = "UnsupportedWindowError";
+  }
 }
 
 export interface WindowPolicy {
@@ -36,10 +46,12 @@ export interface WindowPolicy {
   multiple?: boolean;
   group?: string;
   modal?: boolean;
+  requireNative?: boolean;
   restore?: (params: unknown) => boolean;
 }
 
 export interface WindowRegistryOptions {
+  native?: boolean;
   exists?: (id: string) => boolean;
   focus?: (id: string) => void;
   storage: Pick<StateStorage, "getItem" | "setItem">;
@@ -50,12 +62,14 @@ interface OpenOptions {
   parent?: string | null;
   group?: string;
   modal?: boolean;
+  requireNative?: boolean;
 }
 
 type Handle = ManagedWindow<unknown, unknown>;
 interface Entry {
   info: ManagedWindowInfo;
   handle: Handle;
+  requireNative: boolean;
   guards: Set<Guard>;
   listeners: Set<Listener>;
   finish(result: WindowResult<unknown>): void;
@@ -82,7 +96,7 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
   const current = () => untracked(entries);
   const find = (id: string) => current().find(entry => entry.info.id === id);
   const policies = new Map<string, WindowPolicy>();
-  const scopes = new Set<string>();
+  const scopes = new Map<string, { parentId: string | null; closing: boolean }>();
   const exists = (id: string) => !!find(id) || scopes.has(id) || !!options.exists?.(id);
   const closing = new Set<Entry>();
   let sequence = 0;
@@ -104,12 +118,28 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
     return true;
   }
 
+  // Explicit WindowAdapter/CustomWindow hosts can sit between two managed windows.
+  function owners(parent: string | null | undefined) {
+    const path = new Set<string>();
+    while (parent && !path.has(parent)) {
+      path.add(parent);
+      parent = scopes.get(parent)?.parentId;
+    }
+    return path;
+  }
+
+  function childrenOf(id: string) {
+    return current().filter(entry => owners(entry.info.parentId).has(id));
+  }
+
   // Focus can reorder siblings and parents. Always settle descendants first.
   function family(roots: Entry[]) {
     const result = new Set<Entry>();
+    const visited = new Set<Entry>();
     function visit(entry: Entry) {
-      if (result.has(entry)) return;
-      for (const child of current()) if (child.info.parentId === entry.info.id) visit(child);
+      if (visited.has(entry)) return;
+      visited.add(entry);
+      for (const child of childrenOf(entry.info.id)) visit(child);
       result.add(entry);
     }
     for (const entry of roots) visit(entry);
@@ -135,7 +165,8 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
     for (const entry of targets) closing.add(entry);
     try {
       for (const entry of targets) {
-        const reason = !roots.includes(entry) ? "parentClose" : result.confirmed ? "confirm" : "close";
+        const inherited = !roots.includes(entry) || (!result.confirmed && result.reason === "parentClose");
+        const reason = inherited ? "parentClose" : result.confirmed ? "confirm" : "close";
         for (const guard of entry.guards) {
           if (!await guard(reason)) return false;
           // A host may forcibly close any descendant while a guard is pending.
@@ -157,10 +188,13 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
     if (disposed) throw new Error("WindowManagerProvider is unmounted");
     const policy = policies.get(name);
     if (!policy) throw new Error("Unknown window definition: " + name);
+    const requireNative = !!(policy.requireNative || request.requireNative);
+    if (requireNative && !options.native) throw new UnsupportedWindowError(name);
     const { id: requested, parent } = request;
     const existing = policy.multiple ? (requested ? find(requested) : undefined)
       : current().find(entry => entry.info.name === name);
     if (existing?.info.name === name) {
+      if (requireNative) existing.requireNative = true;
       focus(existing.info.id);
       return existing.handle as ManagedWindow<P, R>;
     }
@@ -169,9 +203,14 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
       do { id = name + "-" + ++sequence; } while (exists(id));
     }
     if (!id.trim() || exists(id)) throw new Error("Invalid or duplicate window id: " + id);
-    const owner = parent ? find(parent) : undefined;
-    if (parent === id || (owner && closing.has(owner)) || current().some(item => item.info.parentId === id)) {
+    if (parent === id || childrenOf(id).length) {
       throw new Error("Invalid window parent or shadowed window id: " + id);
+    }
+    for (const ancestor of owners(parent)) {
+      const owner = find(ancestor);
+      if (ancestor === id || (owner && closing.has(owner)) || scopes.get(ancestor)?.closing) {
+        throw new Error("Invalid or closing window parent: " + ancestor);
+      }
     }
     if (parent != null && !exists(parent)) throw new Error("Missing parent window: " + parent);
     const info: ManagedWindowInfo = {
@@ -196,7 +235,7 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
       },
     };
     const entry: Entry = {
-      info, handle, guards, listeners,
+      info, handle, guards, listeners, requireNative,
       finish: value => resolve(value as WindowResult<R>),
     };
     prepare?.(handle);
@@ -206,12 +245,14 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
 
   function snapshot(): WindowSession {
     const windows: WindowSession["windows"] = [];
-    for (const { info, handle } of current()) {
+    for (const { info, handle, requireNative } of current()) {
       const validate = policies.get(info.name)?.restore;
       if (!validate || info.modal) continue;
       try {
         const params = handle.params === undefined ? undefined : copyParams(handle.params);
-        if (validate(params)) windows.push({ name: info.name, id: info.id, parentId: info.parentId, params });
+        if (validate(params)) windows.push({
+          name: info.name, id: info.id, parentId: info.parentId, params, ...(requireNative && { requireNative }),
+        });
       } catch {
         // A bad parameter must not prevent saving the other workspaces.
       }
@@ -232,6 +273,8 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
         if (item.parentId !== null && typeof item.parentId !== "string") continue;
         const policy = policies.get(item.name);
         if (!policy?.restore || policy.modal) continue;
+        if (item.requireNative !== undefined && typeof item.requireNative !== "boolean") continue;
+        if ((item.requireNative || policy.requireNative) && !options.native) continue;
         if (!policy.multiple && current().some(entry => entry.info.name === item.name)) continue;
         if (item.parentId !== null && !exists(item.parentId)) {
           deferred.push(item);
@@ -240,7 +283,7 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
         try {
           const params = item.params === undefined ? undefined : copyParams(item.params);
           if (!policy.restore(params)) continue;
-          open(item.name, params, { id: item.id, parent: item.parentId }, prepare);
+          open(item.name, params, { id: item.id, parent: item.parentId, requireNative: item.requireNative }, prepare);
           restored++;
         } catch {
           // Invalid records and removed schemas are isolated from the rest of the session.
@@ -277,14 +320,30 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
       try { return restore(JSON.parse(raw), prepare); }
       catch { return 0; }
     },
-    registerScope(id: string) {
+    registerScope(id: string, parentId: string | null = null) {
       if (find(id)) return () => {};
-      scopes.add(id);
+      const scope = { parentId, closing: false };
+      scopes.set(id, scope);
       return () => {
-        if (!scopes.delete(id)) return;
-        const children = current().filter(entry => entry.info.parentId === id);
+        if (scopes.get(id) !== scope) return;
+        scopes.delete(id);
+        const children = childrenOf(id);
         finish(family(children), children, { confirmed: false, reason: "parentClose" });
       };
+    },
+    async requestScopeClose(id: string, commit: () => void) {
+      const scope = scopes.get(id);
+      if (!scope || scope.closing) return false;
+      scope.closing = true;
+      try {
+        const children = childrenOf(id);
+        const allowed = await close(children, { confirmed: false, reason: "parentClose" });
+        if (!allowed || scopes.get(id) !== scope) return false;
+        commit();
+        return true;
+      } finally {
+        scope.closing = false;
+      }
     },
     hostClosed(handle: Handle) {
       const entry = find(handle.id);

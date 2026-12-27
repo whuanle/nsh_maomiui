@@ -2,6 +2,7 @@ import { useProviderStyles } from "../ui/design/component-styles";
 import { StyledContent, type TailwindProps } from "../ui/design/tailwind";
 import { signal, type JSX } from "nsh";
 import { WindowContent } from "./window-content";
+import { useWindowClose } from "./window-context";
 import { ContextBridge, PlatformContext, usePlatform } from "../ui/design/context";
 import { captureContext } from "../foundation/scope";
 import { Window as BaseWindow, type WindowCloseCause, type WindowOptions } from "nsh/desktop";
@@ -46,6 +47,14 @@ export function WindowAdapter(source: WindowAdapterProps) {
   const props = useProviderStyles("WindowAdapter", source);
   const draft = signal(props.defaultOpen ?? true);
   const open = () => props.open ?? draft();
+  const events = useWindowClose({
+    id: props.id,
+    onOpenChange({ open: next, reason }) {
+      if (props.open === undefined) draft.set(next);
+      props.onOpenChange?.(next, reason);
+      if (!next) props.onClosed?.(reason);
+    },
+  });
   const options: WindowOptions = {
     id: props.id,
     kind: props.kind,
@@ -61,12 +70,8 @@ export function WindowAdapter(source: WindowAdapterProps) {
   return (
     <BaseWindow
       {...options}
+      {...events}
       open={open()}
-      onOpenChange={({ open: next, reason }) => {
-        if (props.open === undefined) draft.set(next);
-        props.onOpenChange?.(next, reason);
-        if (!next) props.onClosed?.(reason);
-      }}
     >
       <WindowContent id={props.id} parent={props.parent} kind={props.kind} main={props.id === "main" && !props.parent}>
         <StyledContent source={props}>{props.children}</StyledContent>

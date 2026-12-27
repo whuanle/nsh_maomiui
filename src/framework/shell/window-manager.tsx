@@ -15,11 +15,14 @@ import {
 } from "../runtime/windows";
 
 export type { ManagedWindow, ManagedWindowInfo, WindowResult, WindowSession } from "../runtime/windows";
+export { UnsupportedWindowError } from "../runtime/windows";
 
 type Presentation = Omit<WindowOptions, "id" | "parent" | "closeOnPress" | "closeOnBlur" | "closeOnEscape">;
 export interface ManagedWindowOptions extends Presentation {
   id?: string;
   group?: string;
+  /** Require a standalone host for this opening and any restored session. */
+  requireNative?: boolean;
   /** A dialog defaults to the window where useWindowManager ran. */
   parent?: string | null;
 }
@@ -28,6 +31,8 @@ export interface WindowDefinition<P, R> {
   name: string;
   multiple?: boolean;
   group?: string;
+  /** Throw UnsupportedWindowError on hosts that only support in-page dialogs. */
+  requireNative?: boolean;
   options?: Presentation;
   /** Opt into session restore for nonmodal windows. Validate the saved JSON before opening. */
   restore?: (params: unknown) => params is P;
@@ -51,7 +56,8 @@ interface Host {
   scenes(): readonly Scene[];
   mount(): () => void;
   bind(snapshot: ContextSnapshot, parent?: string): WindowManager;
-  registerScope(id: string): () => void;
+  registerScope(id: string, parentId: string | null): () => void;
+  requestScopeClose(id: string, commit: () => void): Promise<boolean>;
   hostClosed(handle: Handle): void;
 }
 
@@ -75,7 +81,9 @@ export interface WindowManager {
 
 /** Capture the storage adapter once, while the application owner is available. */
 export function createWindowManager(options: { storage?: StateStorage } = {}): WindowManager {
-  const registry = createWindowRegistry({ ...windowHost, storage: options.storage ?? useStateStorage() });
+  const registry = createWindowRegistry({
+    ...windowHost, native: supportsNativeWindow, storage: options.storage ?? useStateStorage(),
+  });
   const scenes = new WeakMap<Handle, Scene>();
   const definitions = new Map<string, { token: object; restore(handle: Handle): void }>();
   let mounted = false;
@@ -97,10 +105,10 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
   }
 
   function register<P, R>(definition: WindowDefinition<P, R>) {
-    const { name, multiple, group, restore } = definition;
+    const { name, multiple, group, restore, requireNative } = definition;
     const known = definitions.get(name);
     if (known?.token === definition) return;
-    registry.register({ name, multiple, group, restore, modal: definition.options?.modal });
+    registry.register({ name, multiple, group, restore, requireNative, modal: definition.options?.modal });
     definitions.set(name, {
       token: definition,
       // The registry checked the name and the definition's parameter schema.
@@ -112,8 +120,8 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
     definition: WindowDefinition<P, R>, params: P, options: ManagedWindowOptions = {}, source?: ContextSnapshot,
   ) {
     register(definition);
-    const { id, parent, group, ...presentation } = options;
-    return registry.open<P, R>(definition.name, params, { id, parent, group, modal: options.modal },
+    const { id, parent, group, requireNative, ...presentation } = options;
+    return registry.open<P, R>(definition.name, params, { id, parent, group, requireNative, modal: options.modal },
       handle => prepare(definition, handle, presentation, source));
   }
 
@@ -125,7 +133,7 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
       restore: session => registry.restore(session, restoreScene),
       restoreSession: key => registry.restoreSession(key, restoreScene),
       open: (definition, params, options) => open(definition, params, options, source),
-      openDialog(definition, params, options) {
+      async openDialog(definition, params, options) {
         return open(definition, params, { parent, ...options, kind: "dialog", modal: true }, source).result;
       },
     };
@@ -134,7 +142,7 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
   }
 
   const host: Host = {
-    bind, registerScope: registry.registerScope, hostClosed: registry.hostClosed,
+    bind, registerScope: registry.registerScope, requestScopeClose: registry.requestScopeClose, hostClosed: registry.hostClosed,
     scenes: () => registry.handles().map(handle => scenes.get(handle)!),
     mount() {
       if (mounted) throw new Error("WindowManager already has a provider");
@@ -203,7 +211,7 @@ export function WindowManagerProvider(source: WindowManagerProviderProps) {
   cleanup(host.mount());
   return (
     <ManagerContext.Provider value={manager}>
-      <WindowRegistrationContext.Provider value={host.registerScope}>
+      <WindowRegistrationContext.Provider value={host}>
         <StyledContent source={props}>{props.children}</StyledContent>
         <WindowScenes host={host} root={root} />
       </WindowRegistrationContext.Provider>

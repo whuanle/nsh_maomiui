@@ -1,8 +1,9 @@
 import { cleanup, context, type JSX } from "nsh";
-import type { WindowOptions } from "nsh/desktop";
+import type { WindowOptions, WindowProps } from "nsh/desktop";
 import { PlatformContext, usePlatform } from "../ui/design/context";
 import { ServiceBoundary } from "./service-scope";
-import { useWindowInfo, type WindowInfo } from "../platform/window-info";
+import { supportsNativeWindow, useWindowInfo, type WindowInfo } from "../platform/window-info";
+import { closeHostWindow } from "../platform/windows";
 
 export interface WindowContextValue {
   readonly id: string;
@@ -12,7 +13,37 @@ export interface WindowContextValue {
 }
 
 const windowContext = context<WindowContextValue | null>(null);
-export const WindowRegistrationContext = context<((id: string) => () => void) | null>(null);
+interface WindowRegistration {
+  registerScope(id: string, parentId: string | null): () => void;
+  requestScopeClose(id: string, commit: () => void): Promise<boolean>;
+}
+export const WindowRegistrationContext = context<WindowRegistration | null>(null);
+
+type WindowEvents = Pick<WindowProps, "closeOnPress" | "onClosePress" | "onOpenChange">;
+
+/** A close press can wait for guards. Forced host teardown still flows through scope cleanup. */
+export function useWindowClose(props: WindowEvents & { id: string }): WindowEvents {
+  const host = WindowRegistrationContext();
+  let closingFromPress = false;
+  return {
+    get closeOnPress() { return host && supportsNativeWindow ? false : props.closeOnPress; },
+    onClosePress(event) {
+      props.onClosePress?.(event);
+      if (!host || !supportsNativeWindow || props.closeOnPress === false) return;
+      const id = props.id;
+      void host.requestScopeClose(id, () => {
+        closingFromPress = true;
+        closeHostWindow(id);
+      });
+    },
+    onOpenChange(event) {
+      // WindowRef.close() reports "close" even when it completed a user request.
+      const pressed = closingFromPress && event.reason === "close";
+      closingFromPress = false;
+      props.onOpenChange?.(pressed ? { ...event, reason: "closePress" } : event);
+    },
+  };
+}
 
 export function useWindowContext() {
   return windowContext();
@@ -22,14 +53,14 @@ export function useWindowContext() {
 export function WindowScope(props: Pick<WindowOptions, "id" | "parent" | "kind"> & { main?: boolean; children?: JSX.Element }) {
   const info = useWindowInfo();
   const platform = usePlatform();
-  const register = WindowRegistrationContext();
+  const host = WindowRegistrationContext();
   const value: WindowContextValue = {
     id: props.id,
     parentId: typeof props.parent === "string" ? props.parent : props.parent?.id ?? null,
     kind: props.kind ?? "normal",
     info,
   };
-  if (register) cleanup(register(value.id));
+  if (host) cleanup(host.registerScope(value.id, value.parentId));
   return windowContext.Provider({
     value,
     get children() {

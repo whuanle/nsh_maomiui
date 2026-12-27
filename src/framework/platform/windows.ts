@@ -6,3 +6,7 @@ export const windowHost = supportsNativeWindow ? {
   exists: (id: string) => untracked(() => !!Window.get(id)),
   focus: (id: string) => Window.get(id)?.focus(),
 } : {};
+
+export function closeHostWindow(id: string) {
+  Window.get(id)?.close();
+}

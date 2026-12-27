@@ -5,6 +5,7 @@ import { TitleBar } from "nsh/base";
 import { currentWindow, Window, type ResizeEdge, type WindowControl, type WindowProps } from "nsh/desktop";
 import { useI18n } from "../ui/design/i18n";
 import { WindowContent } from "./window-content";
+import { useWindowClose } from "./window-context";
 import { useLayoutWidth } from "../ui/layout/layout";
 import { typography, useTheme } from "../ui/design/theme";
 import { componentPalette, type ComponentColor } from "../ui/design/variants";
@@ -214,9 +215,11 @@ export function CustomWindow(source: CustomWindowProps) {
   const props = useComponentStyles("CustomWindow", source,
     "titleBarClass", "tintClass", "controlClass", "titleClass", "subtitleClass");
   const theme = useTheme();
+  const events = useWindowClose(props);
   return (
     <Window
       {...props}
+      {...events}
       frame={supportsWindowChrome && !props.systemControls ? "none" : "default"}
       titleBar={supportsWindowChrome && props.systemControls
         ? { style: "hidden", height: barHeight(props) }
