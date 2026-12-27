@@ -5,6 +5,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { appSchemes } from '../src/framework/app-schemes.mjs';
+import { copyFramework } from './copy-framework.mjs';
 
 const scripts = dirname(fileURLToPath(import.meta.url));
 const root = dirname(scripts);
@@ -46,7 +47,6 @@ function createApp() {
     throw new Error('Use a reverse-domain app id such as com.example.orders.');
   }
 
-  const files = readJson(join(scripts, 'framework-files.json'));
   const library = readJson(join(framework, 'nsh.json'));
   const manifest = readJson(join(sample, 'nsh.json'));
   const schemes = appSchemes(values.scheme);
@@ -61,11 +61,7 @@ function createApp() {
   const staging = mkdtempSync(join(parent, '.maomi-app-'));
   try {
     const vendor = join(staging, 'vendor/maomi-ui');
-    mkdirSync(vendor, { recursive: true });
-    for (const file of files) {
-      if (basename(file) !== file || file === '..') throw new Error('Unexpected package file: ' + file);
-      copyFileSync(join(framework, file), join(vendor, file));
-    }
+    copyFramework(vendor);
     const copy = (file, to = file) => copyFileSync(join(sample, file), join(staging, to));
     copy('tsconfig.json');
     copy('mac.styles.ts');

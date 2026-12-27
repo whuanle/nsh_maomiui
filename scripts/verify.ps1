@@ -37,6 +37,8 @@ try {
     }
     $metadata | ConvertTo-Json | Set-Content -Encoding utf8 "$root/environment.json"
 
+    node "$PSScriptRoot/check-layers.mjs"
+    if ($LASTEXITCODE -ne 0) { throw 'Framework boundary check failed' }
     nsh check 2>&1 | Tee-Object -FilePath "$root/check.log"
     if ($LASTEXITCODE -ne 0) { throw 'NSH type check failed' }
     Add-Content -LiteralPath "$root/check.log" -Value 'nsh check passed'

@@ -40,10 +40,8 @@ try {
     # Allow-list both trees. Never collect an editor backup, .nsh cache, or app sources by recursion.
     $package = New-Item -ItemType Directory -Path "$work/stage/maomi-ui" -Force
     $consumer = New-Item -ItemType Directory -Path "$work/stage/consumer"
-    $files = Get-Content -Raw -LiteralPath "$PSScriptRoot/framework-files.json" | ConvertFrom-Json
-    foreach ($file in $files) {
-        Copy-Item -LiteralPath "$repo/src/framework/$file" -Destination $package
-    }
+    node "$PSScriptRoot/copy-framework.mjs" $package.FullName
+    if ($LASTEXITCODE -ne 0) { throw 'Framework staging failed' }
     foreach ($file in 'nsh.json','tsconfig.json','App.tsx','Minimal.tsx','mac.styles.ts','Page.tsx','SettingsPage.tsx','OrdersPage.tsx','ShipDialog.tsx') {
         Copy-Item -LiteralPath "$repo/examples/consumer/$file" -Destination $consumer
     }
