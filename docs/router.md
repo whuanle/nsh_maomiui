@@ -36,7 +36,7 @@ export function Workspace() {
 }
 ```
 
-默认只为当前地址创建页面。用 `layout` 保留公共布局，设置 `keepAlive={{ include: ["orders"], max: 2, ttl: 300000 }}` 可在返回时保留列表输入，缓存页内用 `usePageActive()` 暂停不可见时的轮询。需要在页面卸载后保留的筛选条件、选中项或草稿，放在路由视图外的 Store 中。工作台的[路径表](../src/domain/Shell.ts)和[页面工厂](../src/App.tsx)可以对照查看。新增工作台一级页面还需补齐中英文名称，并在[底部导航](../src/application/WorkbenchBottomBar.tsx)中选择固定入口或“更多”。
+默认只为当前地址创建页面。用 `layout` 保留公共布局，设置 `keepAlive={{ include: ["orders"], max: 2, ttl: 300000 }}` 可在返回时保留列表输入，缓存页内用 `usePageActive()` 暂停不可见时的轮询。需要在页面卸载后保留的筛选条件、选中项或草稿，放在路由视图外的 Store 中。工作台的[路径表](../src/workbench/domain/Shell.ts)和[页面工厂](../src/App.tsx)可以对照查看。新增工作台一级页面还需补齐中英文名称，并在[底部导航](../src/workbench/application/WorkbenchBottomBar.tsx)中选择固定入口或“更多”。
 
 ## 页面内跳转
 

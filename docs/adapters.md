@@ -33,7 +33,7 @@ Windows 0.8.1 连续输入时，原样回传每个旧的 `onChange` 值可能覆
 
 ## 图表
 
-[RevenueChart](../src/application/RevenueChart.tsx) 从 [maomi-ui-plot](../src/extensions/plot/index.tsx) 导入 `Plot`、`PlotAxis`、`Bar` 和 `Line`。由调用方提供 `data` 和本地化的 `summary`，同时更新横轴格式化函数。两个周期的点数相同时也要更换函数，否则宿主可能复用旧标签。
+[RevenueChart](../src/workbench/application/RevenueChart.tsx) 从 [maomi-ui-plot](../src/extensions/plot/index.tsx) 导入 `Plot`、`PlotAxis`、`Bar` 和 `Line`。由调用方提供 `data` 和本地化的 `summary`，同时更新横轴格式化函数。两个周期的点数相同时也要更换函数，否则宿主可能复用旧标签。
 
 | 入口 | 行为、降级和生命周期 | 进一步验证 |
 | --- | --- | --- |
@@ -96,9 +96,9 @@ mount(() => {
 
 | 需求 | 接入方式 |
 | --- | --- |
-| 标题与操作 | `title` 同步到系统窗口名。用 `subtitle`、`logo`、`menu`、`actions` 放置副标题、图标、菜单和按钮。用 `titleBarHeight`、`titleBarColor` 调整高度与颜色。见[工作台](../src/application/AppShell.tsx)。 |
+| 标题与操作 | `title` 同步到系统窗口名。用 `subtitle`、`logo`、`menu`、`actions` 放置副标题、图标、菜单和按钮。用 `titleBarHeight`、`titleBarColor` 调整高度与颜色。见[工作台](../src/workbench/application/AppShell.tsx)。 |
 | 边框与缩放 | `borderWidth={0}` 隐藏描边，`resizable={false}` 禁止用户缩放。普通窗口有四边和四角共八个缩放区。最大化、全屏时收起边框、圆角和缩放区。 |
-| 窗口控制 | `minimizable`、`maximizable`、`closable`、`movable` 分别控制最小化、最大化、关闭和移动。设置 `closeOnPress={false}` 后可在 `onClosePress` 中询问是否保存。设置 `systemControls` 可让宿主负责按钮、外框与缩放区域，见[订单编辑窗](../src/application/OrderEditorWindow.tsx)。 |
+| 窗口控制 | `minimizable`、`maximizable`、`closable`、`movable` 分别控制最小化、最大化、关闭和移动。设置 `closeOnPress={false}` 后可在 `onClosePress` 中询问是否保存。设置 `systemControls` 可让宿主负责按钮、外框与缩放区域，见[订单编辑窗](../src/workbench/application/OrderEditorWindow.tsx)。 |
 | 系统材质 | Windows 11 22H2 及以上由 DWM 提供 `window`（Mica）、`sidebar`（Mica Alt）、`popover` 或 `hud`（Acrylic）。`backdrop="none"` 关闭材质。实际效果由系统和用户的透明效果设置决定。内容区铺满实色时，材质只在露出的区域可见。 |
 | 透明窗体 | 创建窗口时传 `transparent`，使用自绘外框。Windows 切换透明通道需要重新打开窗口。运行中可用 `tintColor` 和 `tintOpacity`（0 到 1）调整背景，文字与按钮保持各自的不透明度。透明窗口的阴影由平台决定。见[透明窗体演示](../cases/adapter-views.tsx)。 |
 | 主题与回退 | `ThemeProvider` 放在窗体外层。高对比度模式使用不透明背景。Web 使用页内标题和操作区，隐藏桌面按钮和缩放区。 |

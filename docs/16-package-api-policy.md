@@ -4,61 +4,23 @@
 
 普通桌面应用依赖 `maomi-ui`。代码编辑、文档阅读、富文本、表情、视频、着色器、WebView 和终端各自只依赖 NSH。图表通过公开入口使用核心主题和语言上下文。核心包及其子入口不得反向引用扩展。平台扩展提供探测函数，由 `PlatformGate` 负责等待、降级和释放。旧导入由兼容构建保留，详见[接入说明](packaging.md#按需添加扩展)。
 
-## 包结构
+## 源码目录和消费入口
 
-建议使用一个核心包和少量平台或领域包，不从一开始制作过多包名。
+[包清单](../src/framework/nsh.json) 定义了五个公开入口。使用已有项目的本地源码包时，先替换整个包目录和清单，再导入新增的子入口。
 
-```text
-@nsh-maomi/primitives
-@nsh-maomi/controls
-@nsh-maomi/composites
-@nsh-maomi/application
-@nsh-maomi/theme
-@nsh-maomi/icons
-@nsh-maomi/testing
-@nsh-maomi/bench
-```
-
-实际工程可以先用 workspace 内的统一 package 发布，再拆包；拆包必须保持导入路径兼容。
+| 导入路径 | 用途 |
+| --- | --- |
+| `maomi-ui` | 控件、主题和既有应用 API，单页可直接使用 |
+| `maomi-ui/app` | 模块、应用装配、页面和窗口作用域、生命周期、路由视图 |
+| `maomi-ui/runtime` | 无界面的模块运行时、路由、命令、服务、任务、数据源、持久化策略、撤销和诊断 |
+| `maomi-ui/platform` | 窗口、托盘、通知、能力探测及平台适配器 |
+| `maomi-ui/experimental` | 仍在验证契约的组件 |
 
 ## 依赖方向
 
-```text
-application -> composites -> controls -> primitives -> theme
-                                  \-> nsh host
-```
+框架内部按 [ADR-006](adr/006-application-framework-layers.md) 组织。新增系统功能时，将宿主访问放在 `platform`，将可独立测试的状态与策略放在 `runtime`，由 `shell` 在组件的生命周期内绑定并释放。业务规则留在 `src/workbench` 或消费应用。公开入口从实现模块转导出，多个入口共用同一份上下文和服务标识。
 
-禁止：
-
-- primitives 依赖 application
-- controls 依赖页面或 Store
-- theme 依赖组件实现
-- composite 依赖特定业务领域
-- domain 依赖 nsh、tsx 或组件包
-
-## 根目录规范
-
-建议项目源码：
-
-```text
-src/framework/theme/
-src/framework/primitives/
-src/framework/controls/
-src/framework/composites/
-src/framework/application/
-src/framework/testing/
-```
-
-每个组件目录只包含：
-
-```text
-Component.tsx
-Component.types.ts
-Component.spec.ts
-index.ts
-```
-
-若组件实现超过一个文件，按真实职责拆分，不按任意层级拆成空壳。
+新增源码还需同步 [归档清单](../scripts/framework-files.json)。执行 `node scripts/check-layers.mjs` 检查边界和文件路径，执行 `./scripts/verify-package.ps1 -Extensions` 检查独立消费、九个扩展与兼容包。归档和脚手架均按相对路径复制文件。
 
 ## 导出策略
 

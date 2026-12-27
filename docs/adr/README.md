@@ -7,5 +7,5 @@
 | [ADR-003](./003-controlled-components.md) | 优先受控组件和单向数据流 | 已接受 |
 | [ADR-004](./004-environment-context-i18n.md) | 环境 Context 与多语言边界 | 已接受 |
 | [ADR-005](./005-overlay-and-window.md) | Overlay 与独立 Window 分离 | 已接受 |
-| [ADR-006](./006-application-framework-layers.md) | 基于 NSH 的跨平台应用框架分层 | 提议中 |
+| [ADR-006](./006-application-framework-layers.md) | 基于 NSH 的跨平台应用框架分层 | 已接受 |
 

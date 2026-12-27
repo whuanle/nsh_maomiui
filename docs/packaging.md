@@ -19,6 +19,58 @@ nsh run
 
 省略 `-Targets` 时只跑 Headless。Web 后端需要本机 Chrome、Edge 或 Chromium。脚本用白名单打包，在临时目录解压，用消费者自己的 `nsh.json`、`tsconfig.json` 和 `theme.json` 重新检查类型、读取生成的 `nsh.lock`、构建并测试。仓库内的 `examples/consumer/consumer.spec.tsx` 在包内命名为 `consumer.test.tsx`。只有全部指定目标通过才写出 ZIP 和含 SHA-256 的 `summary.json`。每轮开始会清理 `output/verification/package` 中本脚本的旧产物，失败时可查当轮日志和 JUnit。
 
+## 选择入口
+
+简单页面从 `maomi-ui` 导入主题和控件。已有应用的导入路径可以继续使用。下列入口均由同一份本地包清单提供。此前复制的预览包要先从当前源码重新生成，再整体替换应用内的包目录。
+
+| 导入路径 | 典型用途 |
+| --- | --- |
+| `maomi-ui/app` | 用 `defineModule` 注册页面和服务，交给 `ApplicationProvider` 装配 |
+| `maomi-ui/runtime` | 在无窗口环境创建路由、服务作用域、任务和运行时，调用方负责释放 |
+| `maomi-ui/platform` | 创建平台服务，访问通知、窗口、托盘等宿主能力 |
+| `maomi-ui/experimental` | 试用 DockArea 等实验组件 |
+
+例如在测试中注入内存存储，页面可以直接使用 `usePersistentState`。省略 `storage` 时使用 NSH Storage。
+
+```tsx
+import { mount } from "nsh";
+import { Button, usePersistentState } from "maomi-ui";
+import { ApplicationProvider, createApplication, defineModule, PlatformServicesProvider } from "maomi-ui/app";
+import { createPlatformServices, WindowAdapter } from "maomi-ui/platform";
+
+function Counter() {
+  const count = usePersistentState("counter", 0);
+  return <Button label={String(count.value())} disabled={!count.ready()}
+    onPress={() => count.update(value => value + 1)} />;
+}
+
+mount(() => {
+  const values = new Map<string, string>();
+  const services = createPlatformServices({
+    storage: {
+      async getItem(key) { return values.get(key) ?? null; },
+      async setItem(key, value) { values.set(key, value); },
+      async removeItem(key) { values.delete(key); },
+    },
+  });
+  const counter = defineModule({
+    name: "counter", routes: { home: "/" }, pages: { home: Counter },
+  });
+  const app = createApplication({ modules: [counter], initial: "/" });
+  return (
+    <PlatformServicesProvider services={services}>
+      <WindowAdapter id="main">
+        <ApplicationProvider app={app} />
+      </WindowAdapter>
+    </PlatformServicesProvider>
+  );
+});
+```
+
+省略 `ApplicationProvider` 的子节点时，它会用 `app.router` 和 `app.pages` 渲染默认路由视图。需要显式管理多个窗口时，把窗口树放进 `ApplicationProvider`，由 `WindowManagerProvider` 管理额外窗口。窗口必须独立显示时，可以在 `defineWindow` 或打开选项中指定 `requireNative: true`，捕获 `UnsupportedWindowError` 后由业务选择替代操作。默认在缺少独立窗口能力时使用 Dialog。[多窗口示例](../tests/window-runtime.fixture.tsx)
+
+在 `PlatformServicesProvider` 的子组件中创建依赖存储的窗口管理器或调用通知 Hook。通过 `maomi-ui/runtime` 单独调用 `createPersistentState` 时，需显式传入 `{ storage }`。使用 `createRuntime` 时在拥有者结束时调用 `dispose()`，使用 `ApplicationProvider` 时由组件卸载触发清理。[分层与生命周期](adr/006-application-framework-layers.md)
+
 ## 接入自己的项目
 
 解压目录中的 `maomi-ui` 与 `consumer` 并列。保留包内全部源文件，将 `consumer/theme.json` 复制或合并到应用中，在应用的 `nsh.json` 中合并以下字段。依赖路径相对于该清单。保留版本号前的等号以精确匹配预览版本。
@@ -201,7 +253,7 @@ import { TextView } from "maomi-ui-text-view";
 
 1. 进入设置，直接保存会提示填写经办人。输入 Lin，启用紧凑布局并保存。中号按钮高度从 32 降至 28，订单页也显示 Lin。
 2. 在订单中输入 `102`，选中 PO-102 并点发货。核对经办人和客户，按 Escape 取消。再次发货并确认，状态变为已发货。切回设置再返回，仍可看到更新后的订单。搜索也支持客户名，例如 `松涛 STUDIO`。
-3. 在消费者目录运行 `nsh test --target windows` 或 `nsh test --target web`。五个测试覆盖核心与扩展的隔离、最小窗口、初始焦点、表单校验与密度、筛选和取消及确认发货。
+3. 在消费者目录运行 `nsh test --target windows` 或 `nsh test --target web`。七个测试覆盖运行时与应用入口、模块页面组合、核心与扩展隔离、最小窗口、初始焦点、表单校验与密度、筛选和发货确认。
 
 设置页用 `<TextField autoFocus ... />` 请求初始焦点。打开模板后直接按 Enter，空的经办人栏应显示“请填写经办人”。独立桌面子窗还需要主动激活窗口，部分宿主需要先按一次 Tab 进入首个字段。
 

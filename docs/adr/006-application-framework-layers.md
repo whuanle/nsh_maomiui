@@ -1,6 +1,6 @@
 # ADR-006：基于 NSH 的跨平台应用框架分层
 
-**状态：提议中 · 2026-12-27**
+**状态：已接受 · 2026-12-27**
 
 Maomi 面向两种用法。已有 NSH 应用可以单独使用主题和控件。需要多窗口、模块、后台任务和系统集成的应用，可以交给 Maomi 管理启动、运行和退出。桌面是完整场景，Web 和移动端按能力选择呈现方式。
 
@@ -23,7 +23,7 @@ Maomi 面向两种用法。已有 NSH 应用可以单独使用主题和控件。
 
 ## 源码依赖
 
-箭头表示主要源码依赖。图中的目录是建议的内部边界，统一从现有包发布。各层都可以直接使用 NSH 的响应式原语。
+箭头表示主要源码依赖。图中各目录统一从现有包发布。各层都可以直接使用 NSH 的响应式原语。
 
 ```mermaid
 flowchart TD
@@ -36,6 +36,7 @@ flowchart TD
     Runtime --> Foundation["foundation · 共享契约与基础原语"]
     Platform --> Foundation
     UI --> Foundation
+    UI -. 窗口尺寸与面板偏好 .-> Platform
     Foundation --> Signals["NSH 响应式原语"]
     UI --> Views["NSH 视图与原生控件"]
     Platform --> OS["NSH 系统 API / Rust 能力"]
@@ -49,7 +50,7 @@ flowchart TD
 | `ui/` | 主题、样式、动效、布局、控件、表单、数据展示、窗口内反馈与浮层 | 直接使用 NSH 视图和控件。按钮只需命令的可执行状态与执行函数，文件上传只需选取文件的能力 |
 | `shell/` | ApplicationProvider、RouterView、WindowManagerProvider、CustomWindow、平台事件绑定及降级呈现 | 把运行时实例、适配器和 UI 接在一起。提供默认装配，也支持应用自行组合 |
 
-工作台的侧边栏、底栏切换阈值、订单菜单、设置页离开确认留在 `src/application`、`src/pages` 和业务 Store。框架提供布局、命令、守卫和对话框机制。编辑器、视频、图表等九个扩展沿用独立包，按需使用 NSH 或 Maomi 公开入口。
+工作台的侧边栏、底栏切换阈值、订单菜单和设置页离开确认留在 [src/workbench](../../src/workbench) 的应用、页面及 Store 中。框架提供布局、命令、守卫和对话框机制。编辑器、视频、图表等九个扩展沿用独立包，按需使用 NSH 或 Maomi 公开入口。
 
 运行时与平台通过注入协作。例如通知策略只需要查询和请求权限、投递、撤回、判断前台状态及请求窗口关注。应用装配时传入同一套通知适配器，测试时传入记录调用的实现。具体服务独有的接口跟随使用方，多个层共同消费的契约才下沉到 foundation。
 
@@ -59,7 +60,7 @@ flowchart TD
 
 ```tsx
 import { mount } from "nsh";
-import { ApplicationProvider, createApplication, RouterView } from "maomi-ui";
+import { ApplicationProvider, createApplication, RouterView } from "maomi-ui/app";
 import { CustomWindow, WindowManagerProvider } from "maomi-ui/platform";
 import { orders, settings } from "./modules";
 
@@ -90,51 +91,41 @@ mount(() => {
 
 应用退出也分检查和提交两步。任一守卫拒绝时，窗口、服务和事件订阅都应继续工作。宿主强制关闭时走幂等清理路径。退出前需要等待的写入放在可等待的退出流程中。
 
-**主窗口兼容。** 当前 `createApplication` 创建一个 `app.router`，`ServiceRoot` 也会创建默认窗口作用域。建议将它们定义为默认主窗口的导航和服务。显式挂载主窗口时复用这一对实例，嵌入模式也可直接使用。新增独立工作区按需创建自己的 Router，普通确认窗只创建局部作用域。既有命令显式调用 `app.router` 时仍以主窗口为目标。
+**主窗口兼容。** `createApplication` 创建主路由 `app.router`，`ServiceRoot` 创建默认窗口作用域。无父窗口的 `id="main"` 复用该作用域。嵌入模式也可直接使用。新增独立工作区按需创建自己的 Router，普通确认窗只创建局部作用域。既有命令显式调用 `app.router` 时仍以主窗口为目标。
 
 **跨窗共享。** 同一运行时内，主题、语言、应用服务及显式标记为可共享的上下文可以经 ContextBridge 传递。目标窗口重新建立窗口服务和反馈队列。需要独立导航的工作区覆盖来源 Router，依赖来源路由的既有弹窗可继续继承。持久化会话和外部激活只使用校验过的可序列化数据。这一约定细化了 [ADR-004](004-environment-context-i18n.md) 和 [ADR-005](005-overlay-and-window.md) 的适用范围。
 
-## 现有代码怎么拆
+## 从公开入口追踪一次调用
 
-### 1. 先以路由验证边界
+### 导航与生命周期
 
-当前 [router.tsx](../../src/framework/router.tsx) 同时实现路径解析、历史、守卫、页面挂载、动画和 Android 返回键。[app-links.ts](../../src/framework/app-links.ts) 为复用 `parseQuery` 引用了整个路由模块。
+[路由运行时](../../src/framework/runtime/router.ts) 负责解析、历史和守卫，与深链共用 [query](../../src/framework/foundation/query.ts)。[RouterView](../../src/framework/shell/router-view.tsx) 负责挂载页面、缓存、过渡和页面服务作用域。Android 返回时，仅当前活跃且能后退的视图消费事件。异步守卫拒绝时继续停留在当前页面。[RouterHost](../../src/framework/shell/router-host.ts) 协调浏览器地址、启动链接和持久化历史，原生事件由 [navigation](../../src/framework/platform/navigation.ts) 提供。
 
-- 把路径解析、`createRouter`、历史快照和守卫提到独立的 TS 模块。链接解析和路由匹配直接复用解析函数。
-- `RouterView`、缓存页面、过渡动画和页面服务边界归 shell。平台层提供返回键和 URL 订阅，shell 决定当前可见页面是否消费事件。
-- 原入口转导出。用现有路由和导航状态测试检查异步守卫竞争、返回、深链白名单以及启动链接优先于较晚完成的历史恢复。
+[应用事件](../../src/framework/platform/lifecycle.ts) 绑定宿主退出请求、重开、URL、文件和窗口变化。应用通过 `onBeforeExit` 提供退出决定，异步决定仍在等待时复用该次处理。应用需要保存的数据应在批准退出前完成写入。[运行时](../../src/framework/runtime/lifecycle.ts) 根据前后台、页面可见性和 owner 销毁决定进入、暂停、恢复和释放的顺序。[生命周期 Hook](../../src/framework/shell/lifecycle.ts) 负责把它们连接到当前组件和诊断记录。
 
-### 2. 打通系统能力的注入路径
+### 系统能力
 
-[platform-services.ts](../../src/framework/platform-services.ts) 已有 `PlatformAdapters`、`Capability` 和 `PlatformResult`。[desktop-notifications.ts](../../src/framework/desktop-notifications.ts) 已有可注入的策略函数，其 Hook 又直接绑定了 NSH 通知。[FileUpload](../../src/framework/file-upload.tsx) 直接调用 Picker，窗口会话直接调用 Storage。
+[平台服务](../../src/framework/platform/services.ts) 解析适配器，应用通过 `PlatformServicesProvider` 向子树提供实例。通知权限检查、授权、投递、撤回和点击订阅使用同一实例，静默和隐私偏好由 [通知策略](../../src/framework/runtime/desktop-notifications.ts) 处理。[文件上传](../../src/framework/shell/file-upload.tsx) 区分取消、拒绝和失败，取消选择保留已有文件。网格的框架复制方法走注入的剪贴板，原生表格内部快捷键由宿主处理。
 
-把默认 NSH 实现和注入实现放在同一解析入口。按能力提供小接口，保留独立使用组件时的默认实现。服务统一区分不支持、未授权、暂不可用、取消和失败。授权提示由用户动作触发。通知的静默、前台抑制和已提交等业务结果继续由通知策略表达。验证替换适配器后，权限检查、实际投递和事件订阅使用同一实例，用户取消文件选择时保持表单原值。
+独立挂载布局、浮层和反馈时也需要当前窗口的实际尺寸，带 `persistKey` 的面板还要读写偏好。UI 到平台的直接依赖限定为 [viewport](../../src/framework/platform/viewport.ts) 与 [storage](../../src/framework/platform/storage.ts) 两个小模块。前者读取当前窗口，后者优先使用上下文中的存储，缺省使用 NSH Storage。两者都可以在应用 Provider 外使用。
 
-### 3. 拆开窗口管理和呈现
+### 窗口和会话
 
-以下三个模块形成了运行时引用环。
+[窗口注册表](../../src/framework/runtime/windows.ts) 管理身份、父子关系、守卫、结果和会话数据。关窗先检查整棵子树，任一守卫拒绝即保留全部窗口。强制关闭时，挂起的决定失效，原窗口的结果只完成一次。恢复时仅处理已注册、声明了 `restore` 且通过参数校验的非模态窗口，等待父窗口就绪后再恢复子窗口。
 
-```text
-composites.tsx → window-adapter.tsx → overlay-manager.tsx → composites.tsx
-```
+[窗口装配](../../src/framework/shell/window-manager.tsx) 保存渲染函数和 Context 快照，选择原生 Window 或 Dialog 呈现。声明 `requireNative: true` 的任务在缺少独立窗口能力时抛出 `UnsupportedWindowError`，会话恢复时跳过此类记录。创建管理器时捕获存储，使用自定义存储时在对应 Provider 的子组件内创建。
 
-第一条边来自 WindowAdapter 转导出。由公开的 `maomi-ui/platform` 直接导出适配器，核对内部引用后移除组合控件中的转导出。类型引用单独检查，例如 `component-styles.ts` 的 `typeof import(...)` 属于类型推导。
+WindowAdapter、useWindowOpener、CustomWindow 和受管窗口复用 [WindowContent](../../src/framework/shell/window-content.tsx)，各自拥有窗口作用域、反馈队列和浮层。WindowAdapter 和 CustomWindow 收到正常关闭请求时，先检查包含显式中间窗口在内的受管后代。强制销毁时按子窗优先的顺序结束等待中的结果。窗口查询和聚焦由 [windows](../../src/framework/platform/windows.ts) 对接宿主。
 
-将 [window-manager.tsx](../../src/framework/window-manager.tsx) 的窗口身份、父子关系、关闭守卫、结果和会话校验放入运行时。shell 保存渲染函数和 Context 快照，并为 WindowAdapter、CustomWindow 和受管窗口复用同一个窗口内容根。桌面用原生 Window，无独立窗口能力时可将确认任务呈现为 Dialog。依赖独立窗口语义的任务向调用者报告能力缺失，由业务选择替代流程。
+### 工作台
 
-### 4. 用工作台验证完整应用启动
-
-[工作台入口](../../src/App.tsx) 手工创建 Store、环境、路由绑定和通知。[应用模块](../../src/framework/application-modules.tsx) 已有注册、懒加载、启动回滚和 Provider。先把设置页接到同一个应用运行时，让工作台和模块共用主路由、语言源和服务根。验证未保存设置的离开确认，随后接入订单模块和通知点击。小型应用仍可直接挂载控件。
+[工作台入口](../../src/App.tsx) 用 `defineModule` 注册工作区、订单与设置模块。设置和订单 Store 通过服务令牌获取。设置恢复、语言切换、通知点击与侧边栏共用应用运行时。切换页面时，路由守卫通过同一份设置草稿判断是否需要弹出离开确认。嵌入页面沿用宿主窗口，独立运行时启用协议和主窗口激活。
 
 ## 发布和验收
 
-现有 [包清单](../../src/framework/nsh.json) 的 `maomi-ui`、`maomi-ui/platform`、`maomi-ui/experimental` 继续作为兼容入口。目录名与公开 API 分开演进。需要单独消费运行时或装配层时，再增加子入口。独立版本、额外原生依赖或可测量的构建成本可以作为拆包依据。
+[包清单](../../src/framework/nsh.json) 保留 `maomi-ui`、`maomi-ui/platform`、`maomi-ui/experimental`，并提供 `maomi-ui/app` 和 `maomi-ui/runtime`。调用方式见[接入文档](../packaging.md)。[脚手架](../../scripts/create-app.mjs) 和[打包验证](../../scripts/verify-package.ps1) 共用 [复制逻辑](../../scripts/copy-framework.mjs)，按[文件清单](../../scripts/framework-files.json) 保留相对路径。
 
-第一轮可在平铺目录内提取模块。迁入子目录前，要让 [脚手架](../../scripts/create-app.mjs) 和 [打包验证](../../scripts/verify-package.ps1) 按 [文件白名单](../../scripts/framework-files.json) 保留相对路径。当前脚手架只接受文件名，打包脚本复制到同一个目录。
-
-迁移时用以下场景判断边界是否成立。
-
-- **依赖检查**。对运行时 import 和转导出检查环路及跨层引用，单独报告类型依赖。禁止框架反向引用工作台或扩展实现。
-- **最小消费工程**。从归档生成并运行 minimal 和 workbench，验证旧入口和可选扩展。单用按钮时无需创建应用、注册托盘或监听系统通知。
-- **多窗口**。两个工作区共享账户，导航、反馈和页面服务各自独立。关闭一个窗口后，另一个窗口仍可操作。子窗拒绝关闭时保留整棵窗口树。
-- **跨端**。桌面验证通知激活与窗口聚焦，Web 验证地址历史和对话框降级，Android 验证返回键遇到页面守卫时只处理一次。用可替换适配器覆盖权限和失败路径。
+- `node scripts/check-layers.mjs` 检查静态依赖、重导出、环路和清单完整性，类型引用单独计数。
+- `./scripts/verify.ps1 -Targets headless,windows,web` 检查类型、Release 构建和整套回归。[多窗口测试](../../tests/window-runtime.test.tsx) 覆盖主窗服务复用、子窗口独立导航和会话存储。
+- `./scripts/verify-package.ps1 -Targets headless,windows,web -Extensions` 检查独立消费项目、扩展和旧入口。
+- `nsh test --target android tests/android-back.test.tsx` 验证返回操作触发守卫后，拒绝和确认两条路径各生效一次。系统通知的真实投递和点击回到目标窗口仍需分平台验收。

@@ -58,4 +58,4 @@ export function PhonePage() {
 
 指定 `appearance="ios"`、`"android"` 或 `"standard"` 可在任意端预览绘制样式。绘制栏默认留出左右和底部安全区，嵌入已处理安全区的容器时传 `safeArea={false}`。原生栏应贴齐窗口底部，让系统处理手势区域。
 
-工作台在可用宽度小于 600 点或手机横屏高度小于 600 点时显示底栏。概览、订单、分析和设置直接切换，更多打开性能和组件演练。所有入口共用同一个离开设置页的确认流程。[工作台实现](../src/application/WorkbenchBottomBar.tsx)
+工作台在可用宽度小于 600 点或手机横屏高度小于 600 点时显示底栏。概览、订单、分析和设置直接切换，更多打开性能和组件演练。所有入口共用同一个离开设置页的确认流程。[工作台实现](../src/workbench/application/WorkbenchBottomBar.tsx)

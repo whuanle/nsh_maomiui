@@ -1,6 +1,8 @@
 # Maomi UI
 
-基于 Native Shell 的 TSX 桌面组件库和示例工作台。当前供本地试用，以 Windows 为主要验证平台。
+基于 Native Shell（NSH）的跨平台桌面应用框架。既可以在现有 TSX 页面中使用控件，也可以通过模块、路由、窗口和平台服务组织完整应用。当前供本地试用，以 Windows 为主要验证平台。
+
+从 [应用分层与生命周期](docs/adr/006-application-framework-layers.md) 了解框架边界。[工作台入口](src/App.tsx) 演示了如何注册工作区、订单和设置模块，共用路由、语言和应用服务。
 
 ## 在独立项目中试用
 

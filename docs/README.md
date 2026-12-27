@@ -1,6 +1,6 @@
-# Native Shell Fluent UI 框架
+# Maomi UI 跨平台桌面应用框架
 
-本目录记录 Maomi UI 面向 Native Shell（NSH）的桌面组件设计、实现和验收。框架采用以下约定。
+本目录记录基于 Native Shell（NSH）的应用运行时、系统适配、桌面组件及其验收方式。框架采用以下约定。
 
 - Fluent 2 桌面视觉体系
 - TSX 声明式组件模型
@@ -8,6 +8,8 @@
 - 原生交互、无障碍、布局和渲染约定
 
 ## 文档导航
+
+- [框架分层、应用装配与窗口生命周期](./adr/006-application-framework-layers.md)
 
 - [交互式组件文档规范（全部设计和组件完成后启动）](./28-interactive-docs-spec.md)
 - [Web 交互原型与嵌入方式](./web/README.md)

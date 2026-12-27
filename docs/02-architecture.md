@@ -1,8 +1,12 @@
 # 架构决策
 
-## 决策：Signal-First MVVM-lite
+## 框架内部依赖
 
-应用采用 **Signal-First MVVM-lite**，不是传统的完整 MVVM 框架，也不是仅靠函数式组件临时拼装状态。
+框架源码位于 [src/framework](../src/framework)。`foundation` 提供上下文和共享契约，`runtime` 负责状态与策略，`platform` 对接 NSH 系统 API，`ui` 实现视觉和交互，`shell` 负责装配。布局和反馈可以直接读取所在窗口的可用尺寸，面板也可以通过存储适配器保存布局。每次运行 `node scripts/check-layers.mjs` 都会检查源码边界、引用环和包文件清单。[ADR-006](adr/006-application-framework-layers.md) 说明各层的依赖和释放顺序。
+
+## 业务模块采用 Signal-First MVVM-lite
+
+[工作台](../src/App.tsx) 在入口注册模块，页面、Store 和领域规则放在 [src/workbench](../src/workbench)。例如设置页把保存请求交给 Settings Store，保存成功后将快照交给应用更新语言与密度，离开守卫读取同一份草稿状态。
 
 ```text
 ┌──────────────────────┐
@@ -38,7 +42,7 @@ Native Shell 已提供细粒度响应式原语：
 
 因此框架不应引入重复的响应式核心。框架的职责是规范 Store、View 和原生 Host 如何使用这些原语。
 
-## 运行时分层
+## 业务模块内部职责
 
 ### Application View
 

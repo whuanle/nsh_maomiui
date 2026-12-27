@@ -5,7 +5,7 @@
 | 实现与提交 | 交互回归 | Windows 验证范围 | 发布前仍需核对 |
 | --- | --- | --- | --- |
 | ThemeProvider、EnvironmentProvider、I18nProvider、PlatformProvider · `be1c062`、`9f0893a` | [环境](../tests/environment.test.tsx)、[翻译](../tests/i18n.test.ts) | 3 种主题 × 3 档密度 × 两种语言，切换保留输入 | 测试实际系统对比度、多个 DPI、完整 RTL；宿主有 Tokens 警告 |
-| View、Text、Icon、Spacer、Separator、Badge、Avatar · `be1c062` | [演练页](../src/pages/Showcase.tsx)、环境测试 | 外观与文本布局，间隔实际宽度，头像和图标挂载 | Separator 独立语义、图标重复朗读和字号缩放 |
+| View、Text、Icon、Spacer、Separator、Badge、Avatar · `be1c062` | [演练页](../src/workbench/pages/Showcase.tsx)、环境测试 | 外观与文本布局，间隔实际宽度，头像和图标挂载 | Separator 独立语义、图标重复朗读和字号缩放 |
 | Button、Checkbox、Switch、Tooltip · `f67d21b`、`39321f1`、`f23cb95` | [首轮操作](../tests/first-flow.test.tsx)、[悬浮提示](../tests/tooltip.test.tsx)、[设置](../tests/settings-flow.test.tsx) | 保存按钮禁用与恢复，开关点击和空格，提示键盘和鼠标，子树单次挂载 | Checkbox 混合态；跟踪曾出现的通知开关间歇失败 |
 | Radio、RadioGroup、Select、Combobox、NumberInput、TextField、Form、FormField · `09d8c45` | [设置与表单](../tests/settings-flow.test.tsx) | 拒绝修改、清空、边界、中文输入、标签与错误、双击提交和读写交错 | 实机输入法候选窗、读屏描述、不同数字格式 |
 | Toggle、ToggleGroup、TextArea、OtpInput、TimeField、Calendar、DatePicker · `65db903` | [输入](../tests/input-controls.test.tsx) | 方向键与禁用，粘贴、退格、拒绝回填，时间上下限、日期翻页与范围 | [宿主视图与分段时间限制](controls-input.md)，日期跨度的业务校验 |
