@@ -1,4 +1,4 @@
-import { useStateStorage } from "./foundation/platform-context";
+import { useStateStorage, type StateStorage } from "./foundation/platform-context";
 import { useComponentStyles } from "./component-styles";
 import { tw, type TailwindProps } from "./tailwind";
 import { componentPalette, type ComponentColor } from "./variants";
@@ -22,14 +22,33 @@ export function useLayoutWidth() {
   };
 }
 
-// Storage serializes requests. A gesture during startup wins over a late read.
+// Multiple panels can share a key across owners. Injected stores may finish writes out of order.
+const preferenceWrites = new WeakMap<StateStorage, Map<string, Promise<void>>>();
+
+function savePreference(storage: StateStorage, key: string, raw: string) {
+  let writes = preferenceWrites.get(storage);
+  if (!writes) {
+    writes = new Map();
+    preferenceWrites.set(storage, writes);
+  }
+  const pending = Promise.resolve(writes.get(key))
+    .then(() => storage.setItem(key, raw))
+    .catch(() => { /* Keep the gesture and allow the next save to retry. */ })
+    .finally(() => {
+      if (writes.get(key) === pending) writes.delete(key);
+    });
+  writes.set(key, pending);
+}
+
+// A gesture during startup wins over a late read.
 function preference<T>(key: string | undefined, initial: T, valid: (value: T) => boolean) {
   const storage = useStateStorage();
   const value = signal(initial);
   let stale = false;
   cleanup(() => { stale = true; });
   if (key) {
-    void storage.getItem(key).then(raw => {
+    const pending = preferenceWrites.get(storage)?.get(key);
+    void Promise.resolve(pending).then(() => storage.getItem(key)).then(raw => {
       if (!stale && raw !== null) {
         const stored = JSON.parse(raw);
         if (valid(stored)) value.set(stored);
@@ -39,9 +58,7 @@ function preference<T>(key: string | undefined, initial: T, valid: (value: T) =>
   function set(next: T) {
     stale = true;
     value.set(next);
-    if (key) void storage.setItem(key, JSON.stringify(next)).catch(() => {
-      // A storage quota failure must not undo a drag.
-    });
+    if (key) savePreference(storage, key, JSON.stringify(next));
   }
   return { value, set };
 }

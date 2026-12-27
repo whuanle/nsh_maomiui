@@ -9,6 +9,9 @@ const calls = signal("");
 const pressed = signal("");
 const copied = signal("");
 const saved = signal("");
+const layoutWrites = signal(0);
+let delayLayout = false;
+let resumeLayout: (() => void) | undefined;
 const picked = signal(0);
 const listeners = new Set<(event: StorageChangeEvent) => void>();
 let press: ((event: NotificationPress) => void) | undefined;
@@ -39,7 +42,15 @@ const services = createPlatformServices({
   },
   storage: {
     async getItem(key) { return key === "note" ? JSON.stringify({ version: 1, value: "loaded" }) : null; },
-    async setItem(key, value) { saved.set(key + "=" + value); },
+    async setItem(key, value) {
+      if (delayLayout && key === "maomi.panels.v1.test") {
+        const attempt = layoutWrites() + 1;
+        layoutWrites.set(attempt);
+        if (attempt === 1) await new Promise<void>(resolve => { resumeLayout = resolve; });
+        if (attempt === 2) throw new Error("quota");
+      }
+      saved.set(key + "=" + value);
+    },
     async removeItem(key) { saved.set("removed-" + key); },
     on(_, listener) {
       listeners.add(listener);
@@ -83,6 +94,14 @@ function Controls() {
         <ResizablePanel><Text>Right</Text></ResizablePanel>
       </ResizablePanelGroup>
       <Button label="Toggle" onPress={() => panels.toggle(0)} />
+      <Button label="Queue layout" onPress={() => {
+        delayLayout = true;
+        panels.toggle(0);
+        panels.toggle(1);
+        panels.toggle(0);
+      }} />
+      <Button label="Resume layout" onPress={() => resumeLayout?.()} />
+      <Text>{"layout writes=" + layoutWrites()}</Text>
       <FileUpload testID="pick" defaultValue={[new File(["old"], "old.txt")]}
         onError={error => errors.set((error as { code: string }).code)} />
       <Text>{"picks=" + picked() + " error=" + (errors() || "none")}</Text>

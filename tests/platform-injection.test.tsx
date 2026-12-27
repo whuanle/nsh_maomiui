@@ -47,6 +47,15 @@ test("persistent state observes the injected store and layout preferences write 
   await app.waitFor('maomi.panels.v1.test={"sizes":[90,null],"collapsed":[true,false]}');
 });
 
+test("layout saves wait for a delayed write and recover after a rejected write", async () => {
+  const app = await start();
+  await app.press("Queue layout");
+  expect(app.shows("layout writes=1")).toBe(true);
+  await app.press("Resume layout");
+  await app.waitFor("layout writes=3");
+  await app.waitFor('maomi.panels.v1.test={"sizes":[90,null],"collapsed":[false,true]}');
+});
+
 test("the grid reads and writes the provider clipboard", async () => {
   const app = await start();
   await app.waitFor("Alice");
