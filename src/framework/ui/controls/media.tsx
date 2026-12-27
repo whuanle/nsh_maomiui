@@ -47,8 +47,13 @@ export function AvatarGroup(source: AvatarGroupProps) {
         {"+" + i18n.formatNumber(hidden())}
       </Text>}>
       {props.items.slice(0, limit()).map((item, index) => (
-        <Avatar {...item} size={size()} color={item.color ?? props.color} shape={item.shape ?? props.shape}
-          class={[index && overlap() ? `-ms-[${overlap()}px]` : "", props.itemClass, item.class].filter(Boolean).join(" ")} />
+        <Avatar name={item.name} testID={item.testID} src={item.src} accessibilityLabel={item.accessibilityLabel}
+          fallback={item.fallback} fallbackDelay={item.fallbackDelay} onStatusChange={item.onStatusChange}
+          fallbackClass={item.fallbackClass} imageClass={item.imageClass} classList={item.classList}
+          size={size()} color={item.color ?? props.color} shape={item.shape ?? props.shape}
+          class={[index && overlap() ? `-ms-[${overlap()}px]` : "", props.itemClass, item.class].filter(Boolean).join(" ")}>
+          {item.children}
+        </Avatar>
       ))}
     </BaseAvatarGroup>
   );

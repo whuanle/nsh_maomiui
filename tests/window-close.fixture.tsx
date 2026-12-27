@@ -71,7 +71,7 @@ mount(() => (
       <WindowAdapter id="adapter" onClosed={reason => record("adapter-" + reason)}>
         <OpenChild />
       </WindowAdapter>
-      <CustomWindow id="custom" title="Custom" onOpenChange={event => record("custom-" + event.reason)}>
+      <CustomWindow id="custom" title="Custom" systemControls onOpenChange={event => record("custom-" + event.reason)}>
         <OpenChild />
       </CustomWindow>
     </If>

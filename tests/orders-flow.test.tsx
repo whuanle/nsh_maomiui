@@ -145,7 +145,7 @@ test("single click selects, Enter edits, host cancel discards and double click s
     await app.press("放弃");
   }
   await app.waitFor("id:order-editor-window", { state: "gone" });
-  expect(app.shows("role:cell[Northwind Studio]")).toBe(true);
+  await app.waitFor("role:cell[Northwind Studio]");
   await app.press("role:cell[Harbor Systems]");
   await app.press("role:cell[Harbor Systems]");
   await app.waitFor("id:order-editor-customer");

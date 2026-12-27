@@ -38,13 +38,14 @@ export function OrdersPage(props: OrdersPageProps) {
     }));
   });
   let table: DataTableRef | undefined;
-  // A native table can retain its scroll position when the page data is replaced.
+  // Preserve the viewport on a plain refresh, but reveal an edited row or a new page.
   let displayedFilter = store.filter();
   effect(() => {
-    const next = store.filter();
-    if (displayedFilter === next || !store.rows().length) return;
-    displayedFilter = next;
-    table?.scrollToRow(0, false);
+    if (!store.rows().length) return;
+    const filter = store.filter();
+    const selected = untracked(store.selectedIndex);
+    if (filter !== displayedFilter || selected >= 0) table?.scrollToRow(Math.max(0, selected), false);
+    displayedFilter = filter;
   });
   const editing = signal<OrderRow | null>(null);
   const edit = (order: OrderRow | null) => {
@@ -162,6 +163,8 @@ export function OrdersPage(props: OrdersPageProps) {
           if (reason !== "parentClose" && reason !== "blur") {
             Window.get("main")?.focus();
             table?.focus();
+            const selected = store.selectedIndex();
+            if (selected >= 0) table?.scrollToRow(selected, false);
           }
         }}
       />

@@ -40,105 +40,137 @@ const rounded = "rounded-xl";
 const panel = "rounded-xl bg-secondary p-2";
 const items = [{ value: "web", title: "Web" }, { value: "desktop", title: "Desktop" }];
 const options = items.map(({ value, title }) => ({ value, label: title }));
+// NSH Web can lose JSX spread props in render callbacks. Bind the live settings explicitly.
 const examples = [
   example("Badge", ["filled", "solid", "outlined", "dashed", "dot"], "labelClass", "h-7 rounded-md px-4", bold,
-    (p, part, t) => <View class="flex-row"><Badge {...p} label={t("已发布", "Published")} labelClass={part()} testID="lab-badge" /></View>),
+    (p, part, t) => <View class="flex-row"><Badge class={p.class} color={p.color} size={p.size} variant={p.variant}
+      label={t("已发布", "Published")} labelClass={part()} testID="lab-badge" /></View>),
   example("Button", ["solid", "outlined", "dashed", "filled", "text", "link"], "labelClass", pill, bold,
     (p, part, t) => {
       const count = signal(0);
-      return <Button {...p} label={t("保存 ", "Save ") + count()} labelClass={part()} onPress={() => count.update(n => n + 1)} />;
+      return <Button class={p.class} color={p.color} size={p.size} variant={p.variant}
+        label={t("保存 ", "Save ") + count()} labelClass={part()} onPress={() => count.update(n => n + 1)} />;
     }),
   example("Checkbox", choices, "labelClass", pill, bold,
-    (p, part, t) => <Checkbox {...p} defaultChecked label={t("同步设置", "Sync settings")} labelClass={part()} />),
+    (p, part, t) => <Checkbox class={p.class} color={p.color} size={p.size} variant={p.variant}
+      defaultChecked label={t("同步设置", "Sync settings")} labelClass={part()} />),
   example("Switch", [], "labelClass", panel, accent,
-    (p, part, t) => <Switch {...p} defaultChecked label={t("接收通知", "Notifications")} labelClass={part()} />),
+    (p, part, t) => <Switch class={p.class} color={p.color} size={p.size}
+      defaultChecked label={t("接收通知", "Notifications")} labelClass={part()} />),
   example("Radio", choices, "labelClass", pill, bold,
     (p, part) => {
       const selected = signal("web");
       return <View class="flex-row flex-wrap gap-2">{options.map(item => (
-        <Radio {...p} name="preview-platform" label={item.label} value={item.value}
+        <Radio class={p.class} color={p.color} size={p.size} variant={p.variant}
+          name="preview-platform" label={item.label} value={item.value}
           checked={selected() === item.value} onChange={selected.set} labelClass={part()} />
       ))}</View>;
     }),
   example("RadioGroup", choices, "itemClass", "gap-4", pill,
-    (p, part) => <RadioGroup {...p} orientation="horizontal" options={options} defaultValue="web" itemClass={part()} />),
+    (p, part) => <RadioGroup class={p.class} color={p.color} size={p.size} variant={p.variant}
+      orientation="horizontal" options={options} defaultValue="web" itemClass={part()} />),
   example("TextField", fields, "labelClass", "h-11 rounded-xl px-4", accent,
-    (p, part, t) => <TextField {...p} testID="lab-field" label={t("项目名称", "Project")} labelClass={part()}
+    (p, part, t) => <TextField class={p.class} color={p.color} size={p.size} variant={p.variant}
+      testID="lab-field" label={t("项目名称", "Project")} labelClass={part()}
       defaultValue="Maomi UI" maxLength={40} showCount />),
   example("TextArea", fields, "labelClass", rounded, accent,
-    (p, part, t) => <TextArea {...p} label={t("发布说明", "Release notes")} labelClass={part()}
+    (p, part, t) => <TextArea class={p.class} color={p.color} size={p.size} variant={p.variant}
+      label={t("发布说明", "Release notes")} labelClass={part()}
       defaultValue={t("优化组件外观", "Updated component styles")} maxLength={120} showCount />),
   example("SearchBox", fields, "inputClass", "gap-3", pill,
     (p, part, t) => {
       const query = signal("Maomi");
-      return <SearchBox {...p} label={t("搜索", "Search")} clearLabel={t("清空", "Clear")}
+      return <SearchBox class={p.class} color={p.color} size={p.size} variant={p.variant}
+        label={t("搜索", "Search")} clearLabel={t("清空", "Clear")}
         query={query()} onQueryChange={query.set} inputClass={part()} />;
     }),
   example("Select", fields, "triggerClass", "max-w-xs", "h-11 rounded-full px-5",
-    (p, part) => <Select {...p} items={items} defaultValue="web" accessibilityLabel="Platform" triggerClass={part()} />),
+    (p, part) => <Select class={p.class} color={p.color} size={p.size} variant={p.variant}
+      items={items} defaultValue="web" accessibilityLabel="Platform" triggerClass={part()} />),
   example("Combobox", fields, "inputClass", "max-w-xs", "font-bold px-4",
-    (p, part) => <Combobox {...p} items={items} defaultValue="web" accessibilityLabel="Platform" inputClass={part()} />),
+    (p, part) => <Combobox class={p.class} color={p.color} size={p.size} variant={p.variant}
+      items={items} defaultValue="web" accessibilityLabel="Platform" inputClass={part()} />),
   example("NumberInput", fields, "inputClass", rounded, bold,
-    (p, part) => <NumberInput {...p} min={0} defaultValue={12} accessibilityLabel="Count" inputClass={part()} />),
+    (p, part) => <NumberInput class={p.class} color={p.color} size={p.size} variant={p.variant}
+      min={0} defaultValue={12} accessibilityLabel="Count" inputClass={part()} />),
   example("FileUpload", ["outlined", "solid", "dashed", "filled", "text", "link"], "triggerClass", panel, pill,
-    (p, part) => <FileUpload {...p} triggerClass={part()} />),
+    (p, part) => <FileUpload class={p.class} color={p.color} size={p.size} variant={p.variant}
+      triggerClass={part()} />),
   example("TimeField", fields, "segmentClass", rounded, accent,
-    (p, part) => <TimeField {...p} defaultValue="09:30" accessibilityLabel="Time" segmentClass={part()} />),
+    (p, part) => <TimeField class={p.class} color={p.color} size={p.size} variant={p.variant}
+      defaultValue="09:30" accessibilityLabel="Time" segmentClass={part()} />),
   example("DatePicker", fields, "triggerClass", "max-w-xs", rounded,
-    (p, part) => <DatePicker {...p} defaultValue="2026-06-18" accessibilityLabel="Date" triggerClass={part()} />),
+    (p, part) => <DatePicker class={p.class} color={p.color} size={p.size} variant={p.variant}
+      defaultValue="2026-06-18" accessibilityLabel="Date" triggerClass={part()} />),
   example("Calendar", fields, "itemClass", "p-3 rounded-xl", "rounded-full",
-    (p, part) => <Calendar {...p} defaultValue="2026-06-18" accessibilityLabel="Calendar" itemClass={part()} />),
+    (p, part) => <Calendar class={p.class} color={p.color} size={p.size} variant={p.variant}
+      defaultValue="2026-06-18" accessibilityLabel="Calendar" itemClass={part()} />),
   example("OtpInput", fields, "cellClass", "gap-5", "rounded-full font-bold",
-    (p, part) => <OtpInput {...p} defaultValue="12" length={4} accessibilityLabel="PIN" cellClass={part()} />),
+    (p, part) => <OtpInput class={p.class} color={p.color} size={p.size} variant={p.variant}
+      defaultValue="12" length={4} accessibilityLabel="PIN" cellClass={part()} />),
   example("Toggle", toggles, "labelClass", pill, bold,
-    (p, part, t) => <Toggle {...p} defaultPressed label={t("收藏", "Favorite")} labelClass={part()} />),
+    (p, part, t) => <Toggle class={p.class} color={p.color} size={p.size} variant={p.variant}
+      defaultPressed label={t("收藏", "Favorite")} labelClass={part()} />),
   example("ToggleGroup", toggles, "itemClass", "gap-3", pill,
-    (p, part) => <ToggleGroup {...p} options={options} defaultValue="desktop" itemClass={part()} />),
+    (p, part) => <ToggleGroup class={p.class} color={p.color} size={p.size} variant={p.variant}
+      options={options} defaultValue="desktop" itemClass={part()} />),
   example("Slider", [], "thumbClass", "px-4", "h-5 w-5 rounded-md",
-    (p, part) => <Slider {...p} defaultValue={65} accessibilityLabel="Volume" showValue thumbClass={part()} />),
+    (p, part) => <Slider class={p.class} color={p.color} size={p.size}
+      defaultValue={65} accessibilityLabel="Volume" showValue thumbClass={part()} />),
   example("Progress", ["steps", "line"], "indicatorClass", "rounded-full", "bg-emerald-600 dark:bg-emerald-300",
-    (p, part) => <Progress {...p} value={70} steps={10} showPercent indicatorClass={part()} />),
+    (p, part) => <Progress class={p.class} color={p.color} size={p.size} variant={p.variant}
+      value={70} steps={10} showPercent indicatorClass={part()} />),
   example("Tabs", ["line", "segmented", "solid", "filled"], "labelClass", "gap-4", bold,
     (p, part) => {
       const value = signal("web");
-      return <Tabs {...p} labelClass={part()} options={items.map(i => ({ key: i.value, label: i.title }))}
+      return <Tabs class={p.class} color={p.color} size={p.size} variant={p.variant}
+        labelClass={part()} options={items.map(i => ({ key: i.value, label: i.title }))}
         value={value()} onValueChange={value.set} />;
     }),
   example("Toolbar", ["filled", "outlined", "text"], "itemClass", "gap-3 p-2", pill,
     (p, part) => {
       const value = signal("web");
-      return <Toolbar {...p} itemClass={part()} items={items.map(i => ({ id: i.value, label: i.title, pressed: i.value === value() }))}
+      return <Toolbar class={p.class} color={p.color} size={p.size} variant={p.variant}
+        itemClass={part()} items={items.map(i => ({ id: i.value, label: i.title, pressed: i.value === value() }))}
         onValueChange={id => value.set(id)} />;
     }),
   example("Accordion", ["outlined", "filled", "plain"], "labelClass", rounded, accent,
-    (p, part, t) => <Accordion {...p} labelClass={part()} defaultOpenKeys={["targets"]} options={[
+    (p, part, t) => <Accordion class={p.class} color={p.color} size={p.size} variant={p.variant}
+      labelClass={part()} defaultOpenKeys={["targets"]} options={[
       { key: "targets", title: t("构建目标", "Build targets"), content: <Text class="text-foreground">Web · Desktop</Text> },
     ]} />),
   example("Message", ["filled", "outlined", "solid"], "labelClass", pill, bold,
-    (p, part, t) => <Message {...p} type="success" content={t("已保存更改", "Changes saved")} labelClass={part()} />),
+    (p, part, t) => <Message class={p.class} color={p.color} size={p.size} variant={p.variant}
+      type="success" content={t("已保存更改", "Changes saved")} labelClass={part()} />),
   example("EmptyState", ["outlined", "filled", "plain"], "titleClass", "rounded-xl border-dashed", "text-base font-bold",
-    (p, part, t) => <EmptyState {...p} titleClass={part()} title={t("没有匹配的记录", "No records found")}
+    (p, part, t) => <EmptyState class={p.class} color={p.color} size={p.size} variant={p.variant}
+      titleClass={part()} title={t("没有匹配的记录", "No records found")}
       description={t("请尝试其他关键词", "Try another keyword")} />),
   example("Notify", ["outlined", "filled", "solid"], "titleClass", "rounded-xl p-4", "text-base font-bold",
-    (p, part, t) => <Notify {...p} title={t("构建完成", "Build complete")} titleClass={part()} description="Web · Desktop" />),
+    (p, part, t) => <Notify class={p.class} color={p.color} size={p.size} variant={p.variant}
+      title={t("构建完成", "Build complete")} titleClass={part()} description="Web · Desktop" />),
   example("Pagination", [], "itemClass", "gap-3", "rounded-full",
     (p, part) => {
       const page = signal(1);
-      return <Pagination {...p} page={page()} pageCount={3} onPageChange={page.set} itemClass={part()} />;
+      return <Pagination class={p.class} color={p.color} size={p.size}
+        page={page()} pageCount={3} onPageChange={page.set} itemClass={part()} />;
     }),
   example("Command", [], "searchClass", rounded, bold,
     (p, part, t) => {
       const action = signal("");
-      return <Command {...p} autoFocus={false} searchClass={part()} onSelect={action.set}
+      return <Command class={p.class} color={p.color} size={p.size}
+        autoFocus={false} searchClass={part()} onSelect={action.set}
         items={items.map(i => ({ id: i.value, label: i.title }))}
         footer={<Text class="text-muted-foreground">{action() || t("选择目标平台", "Choose a platform")}</Text>} />;
     }),
   example("Table", ["striped", "bordered", "plain"], "headerClass", "rounded-lg overflow-hidden", "bg-secondary",
-    (p, part, t) => <Table {...p} headerClass={part()} columns={[{ key: "platform", title: t("平台", "Platform") },
+    (p, part, t) => <Table class={p.class} color={p.color} size={p.size} variant={p.variant}
+      headerClass={part()} columns={[{ key: "platform", title: t("平台", "Platform") },
       { key: "count", title: t("用户数", "Users"), align: "end" }]}
       rows={[{ id: "1", cells: ["Web", 208] }, { id: "2", cells: ["Desktop", 126] }]} />),
   example("Tree", [], "itemClass", panel, "rounded-md px-2",
-    (p, part, t) => <Tree {...p} itemClass={part()} defaultExpandedKeys={["platforms"]} defaultSelectedKey="web"
+    (p, part, t) => <Tree class={p.class} color={p.color} size={p.size}
+      itemClass={part()} defaultExpandedKeys={["platforms"]} defaultSelectedKey="web"
       style={{ height: 140 }} items={[{ id: "platforms", label: t("发布目标", "Targets"),
         children: options.map(i => ({ id: i.value, label: i.label })) }]} />),
 ];
