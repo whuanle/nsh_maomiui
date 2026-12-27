@@ -1,5 +1,5 @@
 import { cleanup, effect, lifecycle } from "nsh";
-import { useStateStorage } from "../foundation/platform-context";
+import { useStateStorage } from "../platform/storage";
 import { createPersistentState as createState, type PersistenceOptions } from "../runtime/persistence";
 
 export type { StateStorage, PersistentState, PersistenceOptions } from "../runtime/persistence";

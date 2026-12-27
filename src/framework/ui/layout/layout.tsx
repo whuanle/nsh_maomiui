@@ -1,4 +1,4 @@
-import { useStateStorage, type StateStorage } from "../../foundation/platform-context";
+import { useStateStorage, type StateStorage } from "../../platform/storage";
 import { useComponentStyles } from "../design/component-styles";
 import { tw, type TailwindProps } from "../design/tailwind";
 import { componentPalette, type ComponentColor } from "../design/variants";

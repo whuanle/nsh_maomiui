@@ -2,7 +2,7 @@ import { dataTableReport } from "../bench/data-table/windows-results";
 import { signal } from "nsh";
 import manifest from "../nsh.json";
 import { useRouterHost } from "./framework/router-host";
-import { Window, WindowManagerProvider, useDesktopNotifications } from "./framework/platform";
+import { Window, WindowManagerProvider, useDesktopNotifications, usePlatformServices } from "./framework/platform";
 import { createPlatformEnvironment, PlatformProvider } from "./framework/ui/design/context";
 import { createThemeEnvironment } from "./framework/ui/design/theme";
 import { applicationMessages } from "./workbench/application/ApplicationI18n";
@@ -33,6 +33,7 @@ export function App(props: {
   ordersRepository?: OrdersRepository;
   performanceReport?: PerformanceReport | null;
 } = {}) {
+  const storage = props.settingsStorage ?? usePlatformServices().storage.adapter;
   const report = () => props.performanceReport === undefined ? dataTableReport : props.performanceReport;
   const pendingLeave = signal<(() => boolean) | null>(null);
   const overviewStore = createOverviewStore(props.ordersRepository ? [] : demoOrders);
@@ -72,7 +73,7 @@ export function App(props: {
         routes: { settings },
         services: [Settings.provide(() => createSettingsStore(
           { locale: "zh-CN", density: "standard", notifications: true },
-          props.settingsStorage, appStore.applyPreferences,
+          storage, appStore.applyPreferences,
         ))],
         pages: {
           settings: () => <SettingsPage store={settingsStore} desktop={desktop}

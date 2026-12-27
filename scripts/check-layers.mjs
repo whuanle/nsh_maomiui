@@ -11,8 +11,8 @@ const allowed = {
   ui: ['foundation', 'ui'],
   shell: ['foundation', 'runtime', 'platform', 'ui', 'shell'],
 };
-// Layout and feedback read the containing NSH surface even outside an application provider.
-const viewport = 'platform/viewport.ts';
+// Standalone controls can measure their own surface and persist panel preferences.
+const uiAdapters = new Set(['platform/viewport.ts', 'platform/storage.ts']);
 const errors = [];
 const sources = new Set();
 const graph = new Map();
@@ -47,7 +47,8 @@ function* imports(source) {
 
 for (const file of sources) {
   if (!/\.tsx?$/.test(file) || file.endsWith('.d.ts')) continue;
-  const layer = file.split('/')[0];
+  const layer = file === 'runtime.ts' ? 'runtime' : file.split('/')[0];
+  if (file.includes('/') && !Object.hasOwn(allowed, layer)) errors.push('Unknown framework layer: ' + file);
   const edges = new Set();
   graph.set(file, edges);
   const source = readFileSync(path.join(root, file), 'utf8');
@@ -71,7 +72,7 @@ for (const file of sources) {
       continue;
     }
     edges.add(target);
-    if (layer === 'ui' && target === viewport) continue;
+    if (layer === 'ui' && uiAdapters.has(target)) continue;
     if (allowed[layer] && !allowed[layer].includes(target.split('/')[0]) && !target.endsWith('.json')) {
       errors.push(file + ' crosses layer boundary to ' + target);
     }
