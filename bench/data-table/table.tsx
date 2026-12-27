@@ -1,7 +1,7 @@
 import { batch, computed, pixelRatio, signal, Text, token, View } from "nsh";
 import { DataTable as Native, type DataTableRange, type DataTableRef, type DataTableSelection } from "nsh/base";
-import { DataTable } from "../../src/framework/composites";
-import { createThemeEnvironment, dataTableStyles, ThemeProvider } from "../../src/framework/theme";
+import { DataTable } from "../../src/framework/ui/composites/composites";
+import { createThemeEnvironment, dataTableStyles, ThemeProvider } from "../../src/framework/ui/design/theme";
 import { buildData, columns, type BenchSize, type Variant } from "./data";
 
 interface Config {

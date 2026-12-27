@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { createDataSource, createLocalDataSource, type DataPage } from "../src/framework/data-source";
+import { createDataSource, createLocalDataSource, type DataPage } from "../src/framework/runtime/data-source";
 
 const start = () => open("./framework-suite.fixture.tsx", { width: 680, height: 740 });
 

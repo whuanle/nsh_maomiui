@@ -2,7 +2,7 @@ import { cleanup, signal, untracked } from "nsh";
 import { createAppLink } from "../foundation/app-links";
 import { webHistory, type UrlSchemeChangeReason } from "../platform/navigation";
 import type { Router, RouterSnapshot, RouteTarget } from "../runtime/router";
-import { usePersistentState, type PersistenceOptions } from "../persistence";
+import { usePersistentState, type PersistenceOptions } from "./persistence";
 import { useAppLinks } from "./app-links";
 
 export interface RouterHostOptions<Name extends string = string> {

@@ -4,9 +4,9 @@ import {
   SplitView as NativeSplit, Table as NativeTable, TableBody, TableCaption, TableCell, TableFooter,
   TableHead, TableHeader, TableRow, Tree as NativeTree, type ColumnVisibility, type DataTableColumn, type TreeItem,
 } from "nsh/base";
-import { dataTableStyles } from "../src/framework/theme";
+import { dataTableStyles } from "../src/framework/ui/design/theme";
 import { ordersFixture } from "./data/orders.fixture";
-import type { OrderRow } from "../src/domain/Order";
+import type { OrderRow } from "../src/workbench/domain/Order";
 import { Button, List, ResizablePanel, ResizablePanelGroup, SplitView, Table, Tree, useI18n } from "../src/framework";
 
 function OrderLine(props: { order: OrderRow; index: number; mountNumber: () => number }) {

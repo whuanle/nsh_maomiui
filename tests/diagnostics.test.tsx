@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
-import { auditAccessibility } from "../src/framework/accessibility";
-import { createDiagnostics } from "../src/framework/diagnostics";
+import { auditAccessibility } from "../src/framework/ui/accessibility";
+import { createDiagnostics } from "../src/framework/shell/diagnostics";
 
 test("timing keeps bounded history, preserves failures and isolates the diagnostics sink", async () => {
   const received: string[] = [];

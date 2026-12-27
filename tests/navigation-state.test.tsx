@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { createPersistentState, type StateStorage } from "../src/framework/persistence";
+import { createPersistentState, type StateStorage } from "../src/framework/shell/persistence";
 import { createRouter, nestRoutes } from "../src/framework/router";
 import { linkPath } from "../src/framework/router-host";
 

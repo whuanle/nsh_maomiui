@@ -1,7 +1,7 @@
 import { mount, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
-import { Tooltip } from "../src/framework/composites";
-import { Button } from "../src/framework/controls";
+import { Tooltip } from "../src/framework/ui/composites/composites";
+import { Button } from "../src/framework/ui/controls/controls";
 
 function TooltipFixture() {
   let mounts = 0;

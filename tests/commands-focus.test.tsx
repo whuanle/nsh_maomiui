@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { defineCommand } from "../src/framework/commands";
-import { createUndoManager } from "../src/framework/undo";
+import { createUndoManager } from "../src/framework/shell/undo";
 
 const start = () => open("./commands-focus.fixture.tsx", { platform: "windows", width: 580, height: 760 });
 

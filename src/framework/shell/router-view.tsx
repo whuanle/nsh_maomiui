@@ -1,16 +1,16 @@
-import { useProviderStyles } from "../component-styles";
-import { StyledContent, type TailwindProps } from "../tailwind";
+import { useProviderStyles } from "../ui/design/component-styles";
+import { StyledContent, type TailwindProps } from "../ui/design/tailwind";
 import { cleanup, computed, createAnimatedValue, untracked, View, type JSX, type PanEvent } from "nsh";
 import { onSystemBack } from "../platform/navigation";
 import type { RouteLocation, Router } from "../runtime/router";
 import { CachedPages, type RouteCacheOptions } from "./route-cache";
-import { usePageActive } from "../page-active";
-import { ServiceBoundary } from "../service-scope";
-import { createContext } from "../scope";
-import { usePlatform } from "../context";
-import { motionTokens, MotionView, type MotionPreset } from "../motion";
-import { useTheme } from "../theme";
-import { useI18n } from "../i18n";
+import { usePageActive } from "../foundation/page-active";
+import { ServiceBoundary } from "./service-scope";
+import { createContext } from "../foundation/scope";
+import { usePlatform } from "../ui/design/context";
+import { motionTokens, MotionView, type MotionPreset } from "../ui/design/motion";
+import { useTheme } from "../ui/design/theme";
+import { useI18n } from "../ui/design/i18n";
 
 export type RoutePages<Name extends string> = {
   [Page in Name]: (route: RouteLocation<Page>) => JSX.Element;

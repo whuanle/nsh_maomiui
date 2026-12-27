@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { gridSelectionText } from "../src/framework/data-grid";
+import { gridSelectionText } from "../src/framework/shell/data-grid";
 
 const start = () => open("./platform-injection.fixture.tsx", { platform: "windows", width: 660, height: 1100 });
 

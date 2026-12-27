@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { createTaskCenter, type TaskContext } from "../src/framework/async-tasks";
+import { createTaskCenter, type TaskContext } from "../src/framework/runtime/async-tasks";
 
 test("a cancelled worker keeps its slot until settled and a cancelled queue entry never starts", async () => {
   expect(() => createTaskCenter({ concurrency: 0 })).toThrow("positive integer");

@@ -1,4 +1,4 @@
-import { withComponentStyles } from "./component-styles";
+import { withComponentStyles } from "./ui/design/component-styles";
 import {
   DockArea as NativeDockArea,
   Carousel as NativeCarousel,

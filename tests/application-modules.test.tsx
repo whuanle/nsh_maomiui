@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
-import { createApplication, createServiceToken } from "../src/framework/application-modules";
-import { createServiceScope } from "../src/framework/service-scope";
+import { createApplication, createServiceToken } from "../src/framework/shell/application-modules";
+import { createServiceScope } from "../src/framework/shell/service-scope";
 
 test("service scopes share application services and independently own window, page and transient services", () => {
   const account = createServiceToken<object>("account");

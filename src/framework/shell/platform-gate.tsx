@@ -1,7 +1,7 @@
 import { cleanup, resource, signal, type JSX } from "nsh";
 import { canMount, type PlatformFeature, type PlatformProbe } from "../platform/features";
-import { useProviderStyles } from "../component-styles";
-import { StyledContent, type TailwindProps } from "../tailwind";
+import { useProviderStyles } from "../ui/design/component-styles";
+import { StyledContent, type TailwindProps } from "../ui/design/tailwind";
 
 export interface PlatformGateProps extends TailwindProps {
   feature: PlatformFeature | PlatformProbe;

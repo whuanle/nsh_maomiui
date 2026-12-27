@@ -1,2 +1,2 @@
 export * from "./runtime/commands";
-export * from "./command-scope";
+export * from "./ui/command-scope";

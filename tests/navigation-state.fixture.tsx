@@ -1,7 +1,7 @@
 import { cleanup, effect, mount, platform, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
-import { Button, TextField } from "../src/framework/controls";
-import { usePageActive } from "../src/framework/page-active";
+import { Button, TextField } from "../src/framework/ui/controls/controls";
+import { usePageActive } from "../src/framework/foundation/page-active";
 import { createRouter, RouterView, useRouter } from "../src/framework/router";
 import { useRouterHost, useRouterPersistence } from "../src/framework/router-host";
 

@@ -1,6 +1,6 @@
 import { Storage, type StorageModule } from "nsh";
 import type { PlatformServices } from "../platform/services";
-import { createContext } from "../scope";
+import { createContext } from "./scope";
 
 export type StateStorage = Pick<StorageModule, "getItem" | "setItem" | "removeItem">
   & Partial<Pick<StorageModule, "on">>;

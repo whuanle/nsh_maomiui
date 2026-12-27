@@ -1,12 +1,12 @@
 import { mount, signal, Text, View } from "nsh";
 import {
   ApplicationProvider, createApplication, createServiceToken, defineModule, useApplication, useService,
-} from "../src/framework/application-modules";
+} from "../src/framework/shell/application-modules";
 import { defineCommand, useCommands } from "../src/framework/commands";
-import { Button } from "../src/framework/controls";
-import { useI18n } from "../src/framework/i18n";
+import { Button } from "../src/framework/ui/controls/controls";
+import { useI18n } from "../src/framework/ui/design/i18n";
 import { RouterView } from "../src/framework/router";
-import { WindowAdapter } from "../src/framework/window-adapter";
+import { WindowAdapter } from "../src/framework/shell/window-adapter";
 
 const Shared = createServiceToken<string>("account");
 const WindowId = createServiceToken<number>("workspace");

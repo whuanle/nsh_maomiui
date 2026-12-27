@@ -1,7 +1,7 @@
 import { Notifications, platform, type NotificationPermission, type NotificationsModule, type ShowNotificationOptions } from "nsh";
 import { currentWindow, focusedWindow, type WindowRef } from "nsh/desktop";
 import type { Capability, CapabilityStatus } from "./services";
-import { supportsNativeWindow } from "../window-info";
+import { supportsNativeWindow } from "./window-info";
 
 export type NotificationAdapter = Pick<NotificationsModule, "permission" | "requestPermission" | "show" | "close">
   & Partial<Pick<NotificationsModule, "on">> & {

@@ -1,5 +1,5 @@
 import { cleanup, computed, effect, signal, untracked, View, type JSX } from "nsh";
-import { PageActiveContext, usePageActive } from "../page-active";
+import { PageActiveContext, usePageActive } from "../foundation/page-active";
 import type { RouteLocation, Router } from "../runtime/router";
 
 export interface RouteCacheOptions<Name extends string = string> {

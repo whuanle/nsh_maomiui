@@ -1,8 +1,8 @@
 import { mount, platform, signal, Storage, Text, View } from "nsh";
 import { Application, Window } from "nsh/desktop";
-import { ApplicationI18nProvider } from "../src/application/ApplicationI18n";
-import { OrderEditorWindow } from "../src/application/OrderEditorWindow";
-import type { OrderRow } from "../src/domain/Order";
+import { ApplicationI18nProvider } from "../src/workbench/application/ApplicationI18n";
+import { OrderEditorWindow } from "../src/workbench/application/OrderEditorWindow";
+import type { OrderRow } from "../src/workbench/domain/Order";
 import { Button } from "../src/framework";
 
 function Fixture() {

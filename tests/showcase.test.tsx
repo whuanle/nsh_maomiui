@@ -6,7 +6,7 @@ import { Video } from "../src/extensions/video";
 import { Canvas, CustomWindow, PlatformGate, WindowAdapter, WindowTitleBar } from "../src/framework/platform";
 import { Bar, Plot, PlotAxis } from "../src/extensions/plot";
 import { ColorPicker, ColorSwatch } from "../src/framework/experimental";
-import { findComponents, showcaseGroups, showcaseIndex } from "../src/pages/showcaseCatalog";
+import { findComponents, showcaseGroups, showcaseIndex } from "../src/workbench/pages/showcaseCatalog";
 
 async function playground() {
   const app = await open("../App.tsx", { platform: "windows", width: 1280, height: 800 });

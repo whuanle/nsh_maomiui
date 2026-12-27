@@ -1,5 +1,5 @@
-import { demoOrders } from "../../src/application/demoOrders";
-import type { OrderRow } from "../../src/domain/Order";
+import { demoOrders } from "../../src/workbench/application/demoOrders";
+import type { OrderRow } from "../../src/workbench/domain/Order";
 
 /**
  * Deterministic case data only. It must not be imported by domain or

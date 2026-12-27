@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { createForm, type FormFailure } from "../src/framework/validation";
+import { createForm, type FormFailure } from "../src/framework/ui/forms/validation";
 
 const desktop = { width: 620, height: 820 };
 

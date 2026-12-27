@@ -1,20 +1,20 @@
 import { dataTableReport } from "../bench/data-table/windows-results";
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
-import { AppShell } from "../src/application/AppShell";
-import { createAppStore } from "../src/stores/appStore";
-import { createOrdersStore, createMemoryOrdersRepository } from "../src/stores/ordersStore";
-import { createSettingsStore } from "../src/stores/settingsStore";
-import { createAnalyticsStore } from "../src/stores/analyticsStore";
-import { OverviewPage } from "../src/pages/Overview";
-import { PerformancePage } from "../src/pages/Performance";
-import { createOverviewStore } from "../src/stores/overviewStore";
-import { OrdersPage } from "../src/pages/Orders";
-import { AnalyticsPage } from "../src/pages/Analytics";
-import { SettingsPage } from "../src/pages/Settings";
-import { ShowcasePage } from "../src/pages/Showcase";
+import { AppShell } from "../src/workbench/application/AppShell";
+import { createAppStore } from "../src/workbench/stores/appStore";
+import { createOrdersStore, createMemoryOrdersRepository } from "../src/workbench/stores/ordersStore";
+import { createSettingsStore } from "../src/workbench/stores/settingsStore";
+import { createAnalyticsStore } from "../src/workbench/stores/analyticsStore";
+import { OverviewPage } from "../src/workbench/pages/Overview";
+import { PerformancePage } from "../src/workbench/pages/Performance";
+import { createOverviewStore } from "../src/workbench/stores/overviewStore";
+import { OrdersPage } from "../src/workbench/pages/Orders";
+import { AnalyticsPage } from "../src/workbench/pages/Analytics";
+import { SettingsPage } from "../src/workbench/pages/Settings";
+import { ShowcasePage } from "../src/workbench/pages/Showcase";
 import { ordersFixture } from "./data/orders.fixture";
-import { ApplicationI18nProvider } from "../src/application/ApplicationI18n";
+import { ApplicationI18nProvider } from "../src/workbench/application/ApplicationI18n";
 
 export function ApplicationC6C8Case() {
   const appStore = createAppStore("overview");

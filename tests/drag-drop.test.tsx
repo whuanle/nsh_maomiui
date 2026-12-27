@@ -1,5 +1,5 @@
 import { expect, open, test, type App } from "nsh/test";
-import { moveItem } from "../src/framework/drag-drop";
+import { moveItem } from "../src/framework/shell/drag-drop";
 
 const start = () => open("./drag-drop.fixture.tsx", { platform: "windows", width: 450, height: 620 });
 

@@ -2,7 +2,7 @@ import { mount, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { App } from "../src/App";
 import { Button } from "../src/framework";
-import { createMemoryOrdersRepository, type OrdersRepository } from "../src/stores/ordersStore";
+import { createMemoryOrdersRepository, type OrdersRepository } from "../src/workbench/stores/ordersStore";
 import { ordersFixture } from "../cases/data/orders.fixture";
 
 mount(() => {

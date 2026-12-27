@@ -1,7 +1,7 @@
 import { Image, mount, OffscreenCanvas, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { Button, compressImage, FileUpload } from "../src/framework";
-import { canvasPixels } from "../src/framework/canvas-pixels";
+import { canvasPixels } from "../src/framework/platform/images/canvas-pixels";
 import dawn from "../cases/media/dawn.png";
 
 async function dimensions(file: File) {

@@ -1,6 +1,6 @@
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
-import { ApplicationI18nProvider } from "../src/application/ApplicationI18n";
+import { ApplicationI18nProvider } from "../src/workbench/application/ApplicationI18n";
 import { OverlayWindowCase } from "./overlay-window";
 import { FeedbackProvider } from "../src/framework";
 

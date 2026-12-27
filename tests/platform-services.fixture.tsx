@@ -1,5 +1,5 @@
 import { mount, signal, Text, View, type NotificationPermission } from "nsh";
-import { Button } from "../src/framework/controls";
+import { Button } from "../src/framework/ui/controls/controls";
 import { createPlatformServices, useCapability } from "../src/framework/platform";
 
 function App() {

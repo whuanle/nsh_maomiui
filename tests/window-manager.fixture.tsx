@@ -1,10 +1,10 @@
 import { mount, signal, Text, View } from "nsh";
-import { Button } from "../src/framework/controls";
-import { createContext, useContext } from "../src/framework/scope";
-import { useAppLifecycle, usePageLifecycle, useWindowLifecycle } from "../src/framework/lifecycle";
-import { WindowAdapter } from "../src/framework/window-adapter";
-import { useWindowContext } from "../src/framework/window-context";
-import { createWindowManager, defineWindow, useWindowManager, WindowManagerProvider } from "../src/framework/window-manager";
+import { Button } from "../src/framework/ui/controls/controls";
+import { createContext, useContext } from "../src/framework/foundation/scope";
+import { useAppLifecycle, usePageLifecycle, useWindowLifecycle } from "../src/framework/shell/lifecycle";
+import { WindowAdapter } from "../src/framework/shell/window-adapter";
+import { useWindowContext } from "../src/framework/shell/window-context";
+import { createWindowManager, defineWindow, useWindowManager, WindowManagerProvider } from "../src/framework/shell/window-manager";
 
 const Account = createContext("guest");
 const events = signal<string[]>([]);

@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { createWindowManager, defineWindow } from "../src/framework/window-manager";
+import { createWindowManager, defineWindow } from "../src/framework/shell/window-manager";
 
 const note = defineWindow<number, string>({
   name: "note", multiple: true, group: "workspace",

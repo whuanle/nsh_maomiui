@@ -6,7 +6,7 @@ import { Application, displays, GlobalShortcut } from "nsh/desktop";
 import { AppSettings, Haptics, type HapticImpact, type HapticNotification } from "nsh/mobile";
 import type { UpdateCheckOptions } from "nsh/updater";
 import type { StateStorage } from "../foundation/platform-context";
-import { supportsNativeWindow } from "../window-info";
+import { supportsNativeWindow } from "./window-info";
 import { createClipboard, createPicker } from "./controls";
 import type { NotificationAdapter } from "./notifications";
 import { failure, invoke, type Failure, type PlatformResult } from "./result";

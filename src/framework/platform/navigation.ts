@@ -1,7 +1,7 @@
 import { platform, UrlScheme, type UrlSchemeChangeReason } from "nsh";
 import { Window } from "nsh/desktop";
 import { BackHandler } from "nsh/mobile";
-import { supportsNativeWindow } from "../window-info";
+import { supportsNativeWindow } from "./window-info";
 
 export type { UrlSchemeChangeReason } from "nsh";
 

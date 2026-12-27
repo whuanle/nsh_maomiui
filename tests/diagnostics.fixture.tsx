@@ -1,10 +1,10 @@
 import { mount, signal, Text, View } from "nsh";
-import { Button } from "../src/framework/controls";
-import { useAccessibility } from "../src/framework/accessibility";
-import { createDiagnostics, DiagnosticsProvider, useDiagnostics } from "../src/framework/diagnostics";
-import { usePageLifecycle, useWindowLifecycle } from "../src/framework/lifecycle";
-import { createThemeEnvironment, ThemeProvider } from "../src/framework/theme";
-import { WindowAdapter } from "../src/framework/window-adapter";
+import { Button } from "../src/framework/ui/controls/controls";
+import { useAccessibility } from "../src/framework/ui/accessibility";
+import { createDiagnostics, DiagnosticsProvider, useDiagnostics } from "../src/framework/shell/diagnostics";
+import { usePageLifecycle, useWindowLifecycle } from "../src/framework/shell/lifecycle";
+import { createThemeEnvironment, ThemeProvider } from "../src/framework/ui/design/theme";
+import { WindowAdapter } from "../src/framework/shell/window-adapter";
 
 const reduced = signal(false);
 const theme = createThemeEnvironment(() => ({

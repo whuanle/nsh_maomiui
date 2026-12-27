@@ -1,9 +1,9 @@
 import { mount, resource, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
-import { AsyncBoundary, ErrorBoundary, TaskCenterView } from "../src/framework/async-boundary";
-import { useTaskCenter } from "../src/framework/async-tasks";
-import { Button } from "../src/framework/controls";
-import { createI18n, I18nProvider } from "../src/framework/i18n";
+import { AsyncBoundary, ErrorBoundary, TaskCenterView } from "../src/framework/ui/async-boundary";
+import { useTaskCenter } from "../src/framework/runtime/async-tasks";
+import { Button } from "../src/framework/ui/controls/controls";
+import { createI18n, I18nProvider } from "../src/framework/ui/design/i18n";
 
 function Workspace() {
   const center = useTaskCenter({ concurrency: 1 });
