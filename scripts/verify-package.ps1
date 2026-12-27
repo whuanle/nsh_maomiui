@@ -40,16 +40,11 @@ try {
     # Allow-list both trees. Never collect an editor backup, .nsh cache, or app sources by recursion.
     $package = New-Item -ItemType Directory -Path "$work/stage/maomi-ui" -Force
     $consumer = New-Item -ItemType Directory -Path "$work/stage/consumer"
-    $files = @(
-        'nsh.json', 'index.ts', 'context.ts', 'theme.ts', 'i18n.ts', 'field-feedback.tsx', 'feedback.tsx',
-        'primitives.tsx', 'controls.tsx', 'inputs.tsx', 'dates.tsx', 'forms.tsx', 'filters.tsx',
-        'composites.tsx', 'bottom-navigation.tsx', 'layout.tsx', 'interaction.tsx', 'command.tsx', 'media.tsx',
-        'platform.tsx', 'desktop-notifications.ts', 'window-adapter.tsx', 'custom-window.tsx', 'experimental.ts'
-    )
+    $files = Get-Content -Raw -LiteralPath "$PSScriptRoot/framework-files.json" | ConvertFrom-Json
     foreach ($file in $files) {
         Copy-Item -LiteralPath "$repo/src/framework/$file" -Destination $package
     }
-    foreach ($file in 'nsh.json','tsconfig.json','App.tsx','Minimal.tsx','Page.tsx','SettingsPage.tsx','OrdersPage.tsx','ShipDialog.tsx') {
+    foreach ($file in 'nsh.json','tsconfig.json','App.tsx','Minimal.tsx','mac.styles.ts','Page.tsx','SettingsPage.tsx','OrdersPage.tsx','ShipDialog.tsx') {
         Copy-Item -LiteralPath "$repo/examples/consumer/$file" -Destination $consumer
     }
     # Only the standalone app should discover this test.

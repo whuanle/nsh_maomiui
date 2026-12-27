@@ -21,6 +21,7 @@ NSH 原生组件不等于框架组件。框架的职责是：只保留原生行�
 | `View` / `Box` | `View` | Primitive | Stable | 可直接包装布局与原生状态样式 |
 | `Text` | `Text`、`TextStyle` | Primitive | Stable | 封装语义字体级别，不绑定业务文案 |
 | `Image` | `Image` | Primitive | Stable | 暴露加载状态、替代内容和资源生命周期 |
+| `Svg` | `Image` | Primitive | Stable | 支持导入的 SVG、URL 和内联 XML，默认透明底、等比完整显示 |
 | `Icon` | `Image` / 文本 glyph | Primitive | Stable | 优先模板图片或字体图标，不制造内置图标生态 |
 | `Separator` | `View` | Framework-only | Stable | 用原生 View 按方向、密度和层级绘制 |
 | `Spacer` | `View` | Framework-only | Stable | 保留布局语义，不把间距散落到组件实现中 |
@@ -43,6 +44,7 @@ NSH 原生组件不等于框架组件。框架的职责是：只保留原生行�
 | `NumberInput` | `NumberInput` | 最小值、最大值、步进、格式化、受控值 | `value/onChange`，并区分输入草稿和提交值 | Stable |
 | `OtpInput` | `OtpInput` | 分格、长度、输入、完成、粘贴、禁用 | `value/onChange/onComplete` | Stable |
 | `TimeField` | `TimeField` | 分段编辑、精度、受控值、时区语义 | `value/onChange` | Stable |
+| `FileUpload` | `Picker.pickFiles`、`Button` | 单选、多选、扩展名与大小检查、移除、提交与重试 | `value/onChange/accept/maxFiles/maxSize/onUpload` | Preview |
 | `DatePicker` | `DatePicker`、`Calendar` | 单选、范围、最小/最大、不可选日期、受控 open | `value/onChange/open/onOpenChange` | Stable |
 | `Slider` | `Slider` | 数值、范围、步进、方向、键盘和无障碍值 | `value/onChange/onChangeEnd` | Stable |
 | `Progress` | `Progress` | determinate/indeterminate、进度值、进度文本 | `value/max/status` | Stable |
@@ -96,6 +98,7 @@ NSH 原生组件不等于框架组件。框架的职责是：只保留原生行�
 
 | 框架名 | NSH 原生组件 | 原生能力摘要 | 控制语义 | 稳定度 |
 | --- | --- | --- | --- | --- |
+| `Video` | `Video`、`VideoRef` | `maomi-ui-video` 提供海报、播放、跳转和进度事件 | `paused`、`ref.seek(seconds)`、`fallback`、`retryKey` | Platform-specific |
 | `Editor` | `Editor`、`EditorRef` | 文本编辑、语法、补全、诊断、选择、滚动、Ref 命令 | `value/onChange`或文档版本；保存由 Store 管理 | Stable |
 | `RichEditor` | `RichEditor`、Session、Schema、Plugin | 富文本内容、marks、nodes、history、表格、markdown、建议、粘贴 | `document/onChange/selection/onSelectionChange` | Experimental |
 | `TextView` | `TextView`、`TextViewRef` | 富文本文本、链接、选择、目录、图片和复制 | 展示为主；交互回调受控 | Stable |

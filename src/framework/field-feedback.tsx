@@ -1,7 +1,36 @@
-import { signal, Text, token, type ViewRef } from "nsh";
-import { typography } from "./theme";
+import type { ValidationProps } from "./validation";
+import { tw, type TailwindProps } from "./tailwind";
+import { signal, Text, token, type ViewRef, type ViewStyle } from "nsh";
+import { typography, useTheme } from "./theme";
+import { componentPalette, fieldVariantStyle, type ComponentColor, type ControlSize, type FieldVariant } from "./variants";
 
-export interface FieldProps {
+export interface FieldAppearance {
+  color?: ComponentColor;
+  variant?: FieldVariant;
+  size?: ControlSize;
+}
+
+// Keep validation visible even on a field whose normal surface has no border.
+export function fieldSurface(props: FieldAppearance & Pick<FieldProps, "invalid" | "errorMessage" | "disabled">,
+  contrast: boolean, open = false): ViewStyle {
+  const style: ViewStyle = {
+    borderRadius: token("radius"), borderWidth: 1, borderColor: token("input"),
+    backgroundColor: token("card"),
+    ...fieldVariantStyle(props.variant, props.color, contrast),
+  };
+  if (props.disabled) style.backgroundColor = token("muted");
+  const invalid = props.invalid || !!props.errorMessage;
+  if (invalid || open) {
+    style.borderColor = token(invalid ? "destructive" : "ring");
+    if (style.borderWidth === 0 && !style.borderBottomWidth) style.borderBottomWidth = 1;
+  }
+  return style;
+}
+
+export interface FieldProps extends TailwindProps, ValidationProps {
+  onBlur?: () => void;
+  warningMessage?: string;
+  errorClass?: string;
   disabled?: boolean;
   invalid?: boolean;
   errorMessage?: string;
@@ -10,16 +39,18 @@ export interface FieldProps {
   testID?: string;
 }
 
-export function fieldFeedback(props: FieldProps) {
+export function fieldFeedback(props: FieldProps & { validating?: boolean }) {
+  const theme = useTheme();
   const error = signal<ViewRef | null>(null);
   const invalid = () => !!(props.invalid || props.errorMessage);
   return {
-    state: () => ({ invalid: invalid(), disabled: props.disabled }),
+    state: () => ({ invalid: invalid(), disabled: props.disabled, busy: props.validating }),
     border: () => token(invalid() ? "destructive" : "input"),
-    describedBy: () => props.errorMessage ? error() : props.accessibilityDescribedBy,
-    message: () => props.errorMessage ? (
-      <Text ref={error.set} role="alert" style={{ ...typography.caption, color: token("destructive") }}>
-        {props.errorMessage}
+    describedBy: () => props.errorMessage || props.warningMessage ? error() : props.accessibilityDescribedBy,
+    message: () => props.errorMessage || props.warningMessage ? (
+      <Text ref={error.set} role={props.errorMessage ? "alert" : "text"} accessibilityLiveRegion="polite" class={tw(props.errorClass)}
+        style={{ ...typography.caption, color: props.errorMessage ? token("destructive") : componentPalette("gold", theme.appearance === "highContrast").ink }}>
+        {props.errorMessage || props.warningMessage}
       </Text>
     ) : null,
   };

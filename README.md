@@ -10,6 +10,15 @@
 
 [安装和迁移](docs/packaging.md) · [示例源码](examples/consumer/App.tsx) · [变更记录](CHANGELOG.md)
 
+## 用 Tailwind CSS 自定义组件
+
+```tsx
+<Button label="保存" class="h-10 rounded-full border-0 bg-indigo-600 px-6 hover:bg-indigo-700"
+  labelClass="text-white font-bold" />
+```
+
+在组件演练中搜索 `TextField`，点击**样式调试**。切换颜色、变体、尺寸后，点**套用示例**或编辑 `class` 和 `labelClass`，按 Enter 应用。下面的属性文本可以选中复制。点击**清空类名**恢复预设，已输入的内容会保留。[动态样式和组件部位对照表](docs/packaging.md#tailwind-css)
+
 ## 运行工作台
 
 在装有 NSH 0.8.1 的项目根目录执行以下命令。
@@ -21,9 +30,15 @@ nsh run
 
 在主窗口标题栏的**视图**菜单切换纯色、Mica、背景模糊或边框。双击标题栏空白处可最大化或还原。要试透明窗体，在**组件演练**中搜索 `CustomWindow`，点**打开透明窗体**，拖动滑块并切换边框和圆角。[自定义窗体接入示例](docs/adapters.md#自定义窗体)
 
+- 点标题栏的**跳转**，输入“订单”或 `/orders` 后按 Enter。用 ←、→ 后退或前进。窄窗口从 **☰ → 跳转** 打开。搜索组件 `RouterView` 可试用带订单号的详情页。[页面路由与模块注册](docs/router.md)
+- 搜索 `MotionView`，连续收起和显示订单摘要，切换弹簧后交换订单顺序。[组件动效、布局动画与页面过渡](https://docs.whuanle.cn/zh/nsh__maomiui/motion)
 - 在**组件演练**中搜索 `Slider`、`Command` 或 `DiffView`。编辑时切换语言、主题和密度，检查输入是否保留。
+- 搜索 `FileUpload` 或“上传”，选择 PDF 或图片，移除一项后生成本地表单。[文件选择与上传](docs/controls-input.md#fileupload-文件选择与上传)
+- 搜索 `Image` 切换整图与裁剪，搜索 `Svg` 对比文件和内联源码，搜索 `Video` 试用播放、跳转和失败恢复。[图片与 SVG](docs/controls-interaction.md#图片与-svg) · [视频扩展](docs/local-video.md)
+- 搜索 `Button`，在**按钮颜色与变体**中切换配色，点击按钮查看对应的 TSX。[按钮属性与示例](docs/11-core-component-specs.md#button)
 - 搜索 `BottomNavigation`，切换 iOS、Android 和通用样式，点按图标、清空未读角标。工作台宽度小于 600 点时，底栏的**更多**可打开性能页和组件演练。[底部导航接入示例](docs/bottom-navigation.md)
-- 搜索 `Message` 或 `Notify` 试用窗体内提示、通知和撤销操作。[TSX 与 Rust 调用示例](docs/20-overlay-window.md#窗体内的-message-和-notify)
+- 在 [TSX 与 Rust 互操作](docs/rust-interop.md) 中运行可取消的 CSV 任务，观察进度回调、Rust 状态绑定和面板卸载。
+- 搜索 `Message` 或 `Notify` 试用窗体内提示、通知和撤销操作。[Rust 发送窗口反馈](docs/20-overlay-window.md#窗体内的-message-和-notify)
 - 在**订单**按客户名筛选，单击查看详情，按 Enter 编辑，保存后刷新。53 条示例订单只在当前应用实例中修改。**设置**中的偏好另存于 NSH Storage。
 - 在**设置 → 通知**选择免打扰、静音、隐藏内容、图标提醒和撤回时间。保存后点击**发送测试通知**，3 秒内切到其他应用，观察系统通知。[桌面通知接入与平台差异](docs/desktop-notifications.md)
 - 在**概览**刷新一次，转到**分析**查看近 7 天的收入。两个页面共用本地样本。**性能**页展示已保存的 Windows 表格测量结果。

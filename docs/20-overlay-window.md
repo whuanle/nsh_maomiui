@@ -127,15 +127,30 @@ nsh run
 点击「生成 CSV」，Rust 在内存生成 CSV，并将条数返回页面。「导出空列表」演示警告路径。TSX 在窗体内取得 `dispatch`，把它作为本次调用的事件接收函数。Rust 返回的业务结果通过 signal 更新正文。
 
 ~~~tsx
-const { dispatch } = useFeedback();
+const { dispatch, message } = useFeedback();
 const status = signal("等待导出");
+const busy = signal(false);
+let active = true;
+cleanup(() => {
+  active = false;
+  if (busy()) message.destroy("export");
+});
 
 async function run() {
-  const count = await Jobs.export(["Alice", "Bob", "Carol"], event => {
-    dispatch(event);
-    if (event.level === "loading") status.set("Rust 正在处理 3 条记录");
-  });
-  status.set("本次生成 " + count + " 条记录");
+  if (busy()) return;
+  busy.set(true);
+  try {
+    const count = await Jobs.export(["Alice", "Bob", "Carol"], event => {
+      if (!active) return;
+      dispatch(event);
+      if (event.level === "loading") status.set("Rust 正在处理 3 条记录");
+    });
+    if (active) status.set("本次生成 " + count + " 条记录");
+  } catch (error) {
+    if (active) status.set(String(error));
+  } finally {
+    if (active) busy.set(false);
+  }
 }
 ~~~
 
@@ -150,6 +165,8 @@ ui.notify("result", FeedbackLevel::Success, "导出完成", format!("共 {count}
 ~~~
 
 [feedback.rs](../examples/rust-feedback/native/src/feedback.rs) 中的 `Feedback` 使用 `Callback::post` 将结构化事件排到下一个 JS 轮次。事件字段由 `JsObject` 和 `PropEnum` 生成 TS 类型。工作线程只处理数据，回调保留在 NSH 引擎线程。窗体关闭时释放计时器，已经发出的异步任务即使晚到，也无法写入重新打开的同名窗体。
+
+这里的 `cleanup` 来自 `nsh`。如果窗口保留而页面被卸载，页面会撤回常驻的加载提示，Rust 仍可完成本次导出。需要停止后续计算时，参见[可取消的 Rust 任务](./rust-interop.md)。
 
 ## Toast 和全局通知
 

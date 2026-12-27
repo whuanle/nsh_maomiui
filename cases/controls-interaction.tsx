@@ -1,8 +1,10 @@
 import { signal, Text, token, View, type ViewRef } from "nsh";
 import {
-  AvatarGroup, Button, Collapsible, Command, HoverCard, Image, Link, Overlay, Scroll, Toggle,
-  typography, useI18n, useTheme, type ImageStatus, type ScrollRef,
+  AvatarGroup, Button, Collapsible, Command, HoverCard, Image, Link, Overlay, Scroll, Svg, Toggle,
+  typography, useI18n, useTheme, type ImageProps, type ImageStatus, type ScrollRef,
 } from "../src/framework";
+import picture from "./media/dawn.png";
+import timer from "./media/tray-timer.svg";
 
 function exampleStyles() {
   const theme = useTheme();
@@ -103,16 +105,38 @@ export function CommandExample() {
   );
 }
 
-const picture = "data:image/svg+xml," + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="100" viewBox="0 0 240 100">' +
-  '<rect width="240" height="100" fill="#D4E7FF"/><circle cx="182" cy="30" r="17" fill="#FFB461"/>' +
-  '<path d="M0 80L65 23L138 90L198 52L240 88V100H0Z" fill="#246973"/></svg>');
+export function SvgExample() {
+  const { copy, panel, body, row } = exampleStyles();
+  const sunset = signal(false);
+  const status = signal<ImageStatus>("idle");
+  const clock = signal<ImageStatus>("idle");
+  const xml = () => '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="100" viewBox="0 0 240 100">' +
+    '<rect width="240" height="100" fill="' + (sunset() ? "#ffdfba" : "#d4e7ff") + '"/>' +
+    '<circle cx="182" cy="' + (sunset() ? 54 : 28) + '" r="17" fill="#f97316"/>' +
+    '<path d="M0 80L65 23L138 90L198 52L240 88V100H0Z" fill="#246973"/></svg>';
+  return (
+    <View style={panel()} testID="svg-example">
+      <View style={row}>
+        <Svg src={timer} style={{ width: 52, backgroundColor: "#e0f2fe" }} shape="rounded"
+          alt={copy("计时器", "Timer")} onStatusChange={clock.set} />
+        <Svg xml={xml()} style={{ width: "70%", maxWidth: 240 }} aspectRatio={2.4}
+          alt={sunset() ? copy("山间日落", "Sunset") : copy("山间晴天", "Daylight")}
+          onStatusChange={status.set} />
+      </View>
+      <View style={row}>
+        <Toggle testID="svg-sunset" label={copy("日落", "Sunset")} pressed={sunset()} onPressedChange={sunset.set} />
+        <Text style={body()}>{".svg · " + clock() + " / XML · " + status()}</Text>
+      </View>
+    </View>
+  );
+}
 
 export function MediaControlsExample() {
   const { copy, panel, body, row } = exampleStyles();
   const members = ["Ada Stone", "林溪", "Sam Moon", "Mira Liu"].map((name) => ({ name }));
   const expanded = signal(false);
-  const src = signal<string | null>(picture);
+  const src = signal<ImageProps["src"]>(picture);
+  const full = signal(false);
   const status = signal<ImageStatus>("idle");
   const scrolled = signal(false);
   let scroll: ScrollRef | undefined;
@@ -122,11 +146,13 @@ export function MediaControlsExample() {
         <AvatarGroup items={members} max={expanded() ? 4 : 2} accessibilityLabel={copy("团队成员", "Team members")} />
         <Toggle label={copy("显示全部", "Show all")} testID="members" pressed={expanded()} onPressedChange={expanded.set} />
       </View>
-      <Image testID="landscape" src={src()} alt={copy("山间日落", "Sunset in the mountains")}
+      <Image testID="landscape" src={src()} alt={copy("山间日出", "Sunrise in the mountains")}
+        objectFit={full() ? "contain" : "cover"}
         aspectRatio={2.4} style={{ width: "100%" }} onStatusChange={status.set}
         loading={<Text style={body()}>{copy("图片加载中", "Loading image")}</Text>}
         fallback={<Text style={body()}>{copy("暂无预览", "No preview")}</Text>} />
       <View style={row}>
+        <Toggle testID="image-fit" label={copy("显示整图", "Fit image")} pressed={full()} onPressedChange={full.set} />
         <Button appearance="secondary" testID="bad-source" label={copy("损坏图片", "Broken image")}
           onPress={() => src.set("data:image/png;base64,YWJj")} />
         <Button appearance="secondary" testID="clear-source" label={copy("移除", "Remove")} onPress={() => src.set(null)} />

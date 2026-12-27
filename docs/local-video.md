@@ -7,7 +7,35 @@
 3. 播放时选“测试无效片源”，案例会尝试把 PNG 当作视频解码。预期显示“视频无法播放”和静帧。Windows 日志会包含该片源的格式错误。按“重新加载原片”以新的暂停状态挂载。
 4. “仅看静帧”卸载播放器。重新启用时保留片源选择，若上次选择了无效片源，按“重新加载原片”恢复。
 
-[示例代码](../cases/video-case.tsx)将一次播放的状态放在 Player 内部。每次选片或重试都更新 PlatformGate 的 `resourceKey`。旧视图的回调在卸载后失效，不能修改新播放器。重用到自己的项目时，把 MP4 和 PNG 放入应用目录，从 `maomi-ui-video` 导入 Video、VideoRef 和 canMountVideo，从 `maomi-ui/platform` 导入 PlatformGate，使用 `feature={canMountVideo}`。视频文件导入结果是 URL，图片用于 `poster` 时取 `.url`。
+## 接入应用
+
+按[按需添加扩展](./packaging.md#按需添加扩展)安装 `maomi-ui-video`，Windows 裁剪宿主需包含 `media`。将 `cases/media` 里的 MP4 和 PNG 放到组件旁边。导入的 MP4 是 URL，海报使用图片的 `.url`。
+
+```tsx
+import { signal } from "nsh";
+import { Button, Image, View } from "maomi-ui";
+import { Video } from "maomi-ui-video";
+import clip from "./dawn.mp4";
+import still from "./dawn.png";
+
+export function Movie() {
+  const retry = signal(0);
+  return (
+    <Video src={clip} accessibilityLabel="山间日出" controls paused muted poster={still.url}
+      style={{ width: "100%", aspectRatio: 16 / 9 }} retryKey={retry()}
+      fallback={<View>
+        <Image src={still} alt="山间日出静帧" style={{ width: "100%" }} aspectRatio={16 / 9} />
+        <Button label="重试" onPress={() => retry.update(n => n + 1)} />
+      </View>} />
+  );
+}
+```
+
+传入 `fallback` 后，空地址、宿主不可用或解码失败时显示后备内容。换片或改变 `retryKey` 会重建播放器。解码失败仍触发 `onError`。省略 `fallback` 时由应用管理错误和重试。
+
+[工作台与独立窗口共用的播放器](../cases/video.tsx)将视频和外部按钮一起放进 `PlatformGate`。每次选片或重试都更新 `resourceKey`，一并重置进度、时长和播放状态。通过 `VideoRef.seek(seconds)` 跳转，使用 `onProgress` 的 `currentTime` 校准显示。
+
+Web 部署时，视频服务器应支持 HTTP 范围请求。可在浏览器网络面板确认带 `Range` 的请求收到 `206 Partial Content`。实测同一段 MP4 在只返回整文件的静态服务器上点击「从中点播放」会从头开始。
 
 ## 验证
 

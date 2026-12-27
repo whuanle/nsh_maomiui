@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "build": 1,
   "entry": "App.tsx",
+  "schemes": ["maomi-ui"],
   "appearance": "system",
   "theme": "theme.json",
   "dependencies": {

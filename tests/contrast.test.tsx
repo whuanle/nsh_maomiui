@@ -38,3 +38,47 @@ test("playground text retains contrast after live theme changes", async () => {
     console.log(label, JSON.stringify(ratios));
   }
 });
+
+test("all button colors and variants remain legible on a card across theme changes", async () => {
+  const app = await open("./button.fixture.tsx", { width: 800, height: 680 });
+  for (const mode of ["light", "dark", "highContrast"]) {
+    await app.press(mode);
+    const card = app.viewStyle("id:card")!.backgroundColor!;
+    let minimum = 21;
+    for (const color of ["default", "primary", "danger", "red", "volcano", "orange", "gold", "yellow",
+      "lime", "green", "cyan", "blue", "geekblue", "purple", "magenta", "pink"]) {
+      // Yield between rows so native style queries fit the host's synchronous JS budget.
+      await app.waitFor("id:" + color + "-solid");
+      for (const variant of ["solid", "outlined", "dashed", "filled", "text", "link"]) {
+        const id = "id:" + color + "-" + variant;
+        const background = app.viewStyle(id)!.backgroundColor ?? card;
+        const text = app.spanStyle(id + " >> text:" + variant);
+        expect(text.underline).toBe(variant === "link");
+        expect(background === card).toBe(variant !== "solid" && variant !== "filled");
+        const bg = luminance(background);
+        const fg = luminance(text.color);
+        const ratio = (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05);
+        if (ratio < 4.5) throw new Error(mode + " " + id + " contrast " + ratio);
+        minimum = Math.min(minimum, ratio);
+      }
+    }
+    console.log(mode, "minimum button contrast", minimum.toFixed(2));
+  }
+});
+
+test("explicit button options override each preset axis and stay reactive through loading", async () => {
+  const app = await open("./button.fixture.tsx", { width: 800, height: 680 });
+  const action = () => app.spanStyle("id:action >> text:Action");
+  expect(action().color).toBe(app.spanStyle("id:danger-outlined >> text:outlined").color);
+  expect(action().underline).toBe(false);
+  await app.press("Change");
+  expect(action().color).toBe(app.spanStyle("id:purple-link >> text:link").color);
+  expect(action().underline).toBe(true);
+  await app.press("id:action");
+  expect(app.accessibility("id:action")?.busy).toBe(true);
+  await expect(app.press("id:action")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
+  await app.press("Change");
+  await app.press("Reset");
+  expect(action().underline).toBe(false);
+  expect(action().color).toBe(app.spanStyle("id:danger-outlined >> text:outlined").color);
+});

@@ -1,0 +1,4 @@
+[
+  "http", "https", "ws", "wss", "file", "ftp", "mailto", "tel", "sms",
+  "javascript", "vbscript", "data", "blob", "about", "asset", "content", "intent", "nsh"
+]

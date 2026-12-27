@@ -1,3 +1,6 @@
+import { useProviderStyles } from "./component-styles";
+import { scope, type ContextSnapshot } from "./scope";
+import { styledChildren, type TailwindProps } from "./tailwind";
 import type { JSX } from "nsh";
 import { context, pixelRatio, platform, safeAreaInsets } from "nsh";
 import { ThemeProvider, type ThemeEnvironment } from "./theme";
@@ -46,17 +49,26 @@ export function usePlatform(): PlatformEnvironment {
   return PlatformContext();
 }
 
-export function PlatformProvider(props: {
+export function ContextBridge(source: TailwindProps & { snapshot: ContextSnapshot; children?: JSX.Element }) {
+  return scope.Provider({
+    value: source.snapshot,
+    get children() { return styledChildren(useProviderStyles("ContextBridge", source)); },
+  });
+}
+
+export function PlatformProvider(source: TailwindProps & {
   value: PlatformEnvironment;
   children?: JSX.Element;
 }) {
-  return PlatformContext.Provider({ value: props.value, get children() { return props.children; } });
+  const props = useProviderStyles("PlatformProvider", source);
+  return PlatformContext.Provider({ value: props.value, get children() { return styledChildren(props); } });
 }
 
-export function EnvironmentProvider(props: {
+export function EnvironmentProvider(source: TailwindProps & {
   environment: AppEnvironment;
   children?: JSX.Element;
 }) {
+  const props = useProviderStyles("EnvironmentProvider", source);
   return ThemeProvider({
     value: props.environment.theme,
     get children() {
@@ -65,7 +77,7 @@ export function EnvironmentProvider(props: {
         get children() {
           return PlatformProvider({
             value: props.environment.platform,
-            get children() { return props.children; },
+            get children() { return styledChildren(props); },
           });
         },
       });

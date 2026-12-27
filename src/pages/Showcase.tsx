@@ -7,6 +7,7 @@ import { Button, Checkbox, Radio, Select, Switch, TextField } from "../framework
 import type { createAppStore } from "../stores/appStore";
 import { findComponents, showcaseGroups, showcaseIndex, type ShowcaseGroup } from "./showcaseCatalog";
 import { ShowcaseExamples } from "./ShowcaseExamples";
+import { StyleLab, styleTarget } from "./StyleLab";
 
 export interface ShowcasePageProps {
   store?: ReturnType<typeof createAppStore>;
@@ -18,7 +19,11 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
   const copy = (pair: readonly [string, string]) => pair[i18n.locale().startsWith("zh") ? 0 : 1];
   const query = signal("");
   const matches = computed(() => findComponents(query()));
-  const choose = (group: ShowcaseGroup) => {
+  const lab = signal(false);
+  const target = signal(styleTarget(props.group.names));
+  const choose = (group: ShowcaseGroup, name?: string) => {
+    lab.set(false);
+    target.set(styleTarget(name ? [name, ...group.names] : group.names));
     query.set("");
     props.select(group);
   };
@@ -39,16 +44,19 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
         <View style={{ minWidth: 220, flex: 1 }}>
           <TextField type="search" value={query()} onChange={query.set} testID="playground-search"
             accessibilityLabel={search()} placeholder={search()} submitBehavior="submit"
-            onSubmit={() => { if (matches().length) choose(matches()[0].group); }} />
+            onSubmit={() => { if (matches().length) choose(matches()[0].group, matches()[0].name); }} />
         </View>
         {query() ? <Button testID="playground-clear" label={copy(["清除查找", "Clear search"])}
           appearance="secondary" onPress={() => query.set("")} /> : null}
+        <Button testID="playground-styles" variant={lab() ? "solid" : "filled"} expanded={lab()}
+          label={lab() ? copy(["收起样式调试", "Hide style editor"]) : copy(["样式调试", "Style editor"])}
+          onPress={() => lab.set(!lab())} />
       </View>
       {query().trim() ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {matches().length ? matches().map(({ name, group }) => (
             <Button label={name} appearance="secondary" size="small" testID={"playground-match-" + name}
-              accessibilityHint={copy(group.title)} onPress={() => choose(group)} />
+              accessibilityHint={copy(group.title)} onPress={() => choose(group, name)} />
           )) : <Text accessibilityLiveRegion="polite" style={{ ...typography.body, color: theme.tokens.textSecondary }}>
             {copy(["没有匹配的组件", "No matching components"])}
           </Text>}
@@ -58,6 +66,7 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
         {props.group.names.join(" · ")}
       </Text>
       <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>{copy(props.group.hint)}</Text>
+      {lab() ? <StyleLab initial={target()} /> : null}
     </View>
   );
 }

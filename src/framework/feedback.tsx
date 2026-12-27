@@ -1,15 +1,27 @@
-import { AnimatedValue, cleanup, context, Overlay, safeAreaInsets, signal, Text, token, View, windowSize, type JSX } from "nsh";
+import { StyleContext, feedbackProps, useComponentStyles, useProviderStyles } from "./component-styles";
+import { tw, focusRing, StyledContent, type TailwindProps } from "./tailwind";
+import { AnimatedValue, cleanup, computed, context, Overlay, safeAreaInsets, signal, Text, token, View, type JSX, type ViewStyle } from "nsh";
+import { windowSize } from "./window-info";
 import { Button as BaseButton, Toast, type ToastTransitionStatus } from "nsh/base";
 import { Button } from "./controls";
 import { useI18n } from "./i18n";
 import { typography, useTheme } from "./theme";
+import { componentPalette, type ComponentColor, type ControlSize } from "./variants";
 
 export type FeedbackLevel = "info" | "success" | "warning" | "error" | "loading";
 export type NotifyPlacement = "topLeft" | "top" | "topRight" | "bottomLeft" | "bottom" | "bottomRight";
 type Label = string | (() => string);
 const read = (label: Label) => typeof label === "function" ? label() : label;
 
-interface FeedbackOptions {
+interface FeedbackAppearance extends TailwindProps {
+  variant?: "solid" | "outlined" | "filled";
+  color?: ComponentColor;
+  size?: ControlSize;
+  showIcon?: boolean;
+  iconClass?: string;
+}
+
+interface FeedbackOptions extends FeedbackAppearance {
   key?: string;
   /** Seconds. Zero keeps this entry until it is dismissed or replaced. */
   duration?: number;
@@ -17,10 +29,17 @@ interface FeedbackOptions {
 }
 
 export interface MessageOptions extends FeedbackOptions {
+  labelClass?: string;
   content: Label;
 }
 
 export interface NotifyOptions extends FeedbackOptions {
+  titleClass?: string;
+  descriptionClass?: string;
+  closeClass?: string;
+  actionClass?: string;
+  actionLabelClass?: string;
+  progressClass?: string;
   title: Label;
   description?: Label;
   placement?: NotifyPlacement;
@@ -40,6 +59,7 @@ export interface FeedbackEvent {
 }
 
 interface Entry extends NotifyOptions {
+  labelClass?: string;
   key: string;
   level: FeedbackLevel;
   status: ToastTransitionStatus;
@@ -115,7 +135,7 @@ function createQueue(defaultSeconds: number, reducedMotion: () => boolean, limit
     return key;
   }
 
-  function show(level: FeedbackLevel, options: NotifyOptions) {
+  function show(level: FeedbackLevel, options: NotifyOptions & { labelClass?: string }) {
     const key = options.key ?? nextKey();
     if (disposed) return key;
     const previous = items().find(entry => entry.key === key);
@@ -169,12 +189,19 @@ function createQueue(defaultSeconds: number, reducedMotion: () => boolean, limit
 type Queue = ReturnType<typeof createQueue>;
 
 function createApi(messages: Queue, notices: Queue) {
+  const sheets = StyleContext() ?? [];
   const showMessage = (level: FeedbackLevel) => (input: string | MessageOptions, duration?: number) => {
-    const options = typeof input === "string" ? { content: input, duration } : input;
-    return messages.show(level, { ...options, title: options.content });
+    const options: MessageOptions = typeof input === "string" ? { content: input, duration } : input;
+    const styled = feedbackProps(sheets, "Message", { ...options, type: level }, ["iconClass", "labelClass"]);
+    return messages.show(level, { ...styled, title: options.content });
   };
   const showNotify = (level: FeedbackLevel) => (options: NotifyOptions) =>
-    notices.show(level, { ...options, placement: options.placement ?? "topRight" });
+    notices.show(level, {
+      ...feedbackProps(sheets, "Notify", { ...options, type: level }, [
+        "iconClass", "titleClass", "descriptionClass", "closeClass", "actionClass", "actionLabelClass", "progressClass",
+      ]),
+      placement: options.placement ?? "topRight",
+    });
   const message = {
     info: showMessage("info"), success: showMessage("success"), warning: showMessage("warning"),
     error: showMessage("error"), loading: showMessage("loading"), destroy: messages.destroy,
@@ -199,64 +226,98 @@ function createApi(messages: Queue, notices: Queue) {
 }
 
 export type FeedbackApi = ReturnType<typeof createApi>;
-const FeedbackContext = context<FeedbackApi | null>(null);
+const FeedbackContext = context<(() => FeedbackApi) | null>(null);
 
 export function useFeedback(): FeedbackApi {
   const api = FeedbackContext();
   if (!api) throw new Error("useFeedback requires a FeedbackProvider in this window");
-  return api;
+  return api();
 }
 
-function StatusIcon(props: { level: FeedbackLevel }) {
+function feedbackStyles(props: FeedbackAppearance, level: FeedbackLevel, highContrast: boolean) {
+  const tones = { success: "green", warning: "gold", info: "primary", error: "danger", loading: "primary" } as const;
+  const palette = componentPalette(props.color ?? tones[level], highContrast);
+  const surface: ViewStyle = {};
+  if (props.variant) {
+    const outlined = props.variant === "outlined";
+    surface.borderRadius = 9;
+    surface.borderWidth = outlined || highContrast ? 1 : 0;
+    surface.borderColor = palette.ink;
+    surface.backgroundColor = outlined ? token("card") : props.variant === "solid" ? palette.ink : palette.fill;
+  }
+  const text = props.variant === "solid" ? palette.onSolid : props.variant === "filled" ? palette.softInk
+    : props.variant === "outlined" ? palette.ink : token("popover-foreground");
+  const icon = props.variant ? text : !props.color && level === "success" ? token("chart-2")
+    : !props.color && level === "warning" ? token("chart-4") : palette.ink;
+  const extra = props.size === "small" ? -4 : props.size === "large" ? 4 : 0;
+  return { surface, text, icon, extra, secondary: props.variant ? text : token("muted-foreground") };
+}
+
+function StatusIcon(props: { level: FeedbackLevel; color: string; iconClass?: string }) {
   const theme = useTheme();
   const glyph = { success: "✓", warning: "!", info: "i", error: "×", loading: "↻" };
-  const color = () => {
-    if (props.level === "success") return token("chart-2");
-    if (props.level === "error") return token("destructive");
-    if (props.level === "warning") return token("chart-4");
-    return token("primary");
-  };
   return (
-    <View accessibilityElementsHidden class={props.level === "loading" && theme.motion === "normal" ? "animate-spin" : ""}
-      style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: color(),
+    <View accessibilityElementsHidden class={tw(props.iconClass, props.level === "loading" && theme.motion === "normal" ? "animate-spin" : "")}
+      style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: props.color,
         alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ fontSize: 13, lineHeight: 16, fontWeight: "700", color: color() }}>{glyph[props.level]}</Text>
+      <Text style={{ fontSize: 13, lineHeight: 16, fontWeight: "700", color: props.color }}>{glyph[props.level]}</Text>
     </View>
   );
 }
 
-export function Message(props: { content: Label; type?: FeedbackLevel }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 15, paddingVertical: 10 }}>
-      <StatusIcon level={props.type ?? "info"} />
-      <Text style={{ ...typography.body, flexShrink: 1, color: token("popover-foreground") }}>{read(props.content)}</Text>
-    </View>
-  );
-}
-
-export function Notify(props: Pick<NotifyOptions, "title" | "description" | "action" | "onClose"> & {
+type MessageProps = FeedbackAppearance & Pick<MessageOptions, "content" | "labelClass"> & { type?: FeedbackLevel };
+type NotifyProps = Omit<NotifyOptions, "placement" | "showProgress" | "progressClass" | "duration" | "key"> & {
   type?: FeedbackLevel;
   closeTestID?: string;
-}) {
-  const i18n = useI18n();
+};
+
+export function Message(source: MessageProps) {
+  const props = useComponentStyles("Message", source, "iconClass", "labelClass");
+  return messageBody(props, false);
+}
+
+function messageBody(props: MessageProps, queued: boolean) {
+  const theme = useTheme();
+  const styles = computed(() => feedbackStyles(props, props.type ?? "info", theme.appearance === "highContrast"));
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 14 }}>
-      <StatusIcon level={props.type ?? "info"} />
+    <View class={queued ? undefined : tw(props)} style={[{ flexDirection: "row", alignItems: "center", gap: 9,
+      paddingHorizontal: 15 + styles().extra, paddingVertical: 10 + styles().extra }, !queued && styles().surface]}>
+      {props.showIcon === false ? null : <StatusIcon level={props.type ?? "info"} color={styles().icon} iconClass={props.iconClass} />}
+      <Text class={tw(props.labelClass)} style={{ ...typography.body, flexShrink: 1, color: styles().text }}>{read(props.content)}</Text>
+    </View>
+  );
+}
+
+export function Notify(source: NotifyProps) {
+  const props = useComponentStyles("Notify", source,
+    "titleClass", "descriptionClass", "closeClass", "actionClass", "actionLabelClass", "iconClass");
+  return notifyBody(props, false);
+}
+
+function notifyBody(props: NotifyProps, queued: boolean) {
+  const i18n = useI18n();
+  const theme = useTheme();
+  const styles = computed(() => feedbackStyles(props, props.type ?? "info", theme.appearance === "highContrast"));
+  return (
+    <View class={queued ? undefined : tw(props)} style={[{ flexDirection: "row", alignItems: "flex-start", gap: 10,
+      padding: 14 + styles().extra }, !queued && styles().surface]}>
+      {props.showIcon === false ? null : <StatusIcon level={props.type ?? "info"} color={styles().icon} iconClass={props.iconClass} />}
       <View style={{ flex: 1, gap: 6 }}>
-        <Text style={{ ...typography.subtitle, fontWeight: "600", color: token("popover-foreground") }}>{read(props.title)}</Text>
-        {props.description ? <Text style={{ ...typography.body, color: token("muted-foreground") }}>{read(props.description)}</Text> : null}
+        <Text class={tw(props.titleClass)} style={{ ...typography.subtitle, fontWeight: "600", color: styles().text }}>{read(props.title)}</Text>
+        {props.description ? <Text class={tw(props.descriptionClass)} style={{ ...typography.body, color: styles().secondary }}>{read(props.description)}</Text> : null}
         {props.action ? (
           <View style={{ alignSelf: "flex-end", paddingTop: 6 }}>
-            <Button size="small" label={read(props.action.text)} onPress={() => props.action?.onClick()} />
+            <Button size="small" class={props.actionClass} labelClass={props.actionLabelClass}
+              variant={props.variant === "solid" ? "outlined" : "solid"} color={props.color}
+              label={read(props.action.text)} onPress={() => props.action?.onClick()} />
           </View>
         ) : null}
       </View>
       {props.onClose ? (
-        <BaseButton testID={props.closeTestID} accessibilityLabel={i18n.t("window.close")}
+        <BaseButton class={tw(props.closeClass, focusRing + " hover:opacity-75!")} testID={props.closeTestID} accessibilityLabel={i18n.t("window.close")}
           onPress={() => props.onClose?.()}
-          style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center", borderRadius: 5 }}
-          hoverStyle={{ backgroundColor: token("accent") }}>
-          <Text style={{ fontSize: 18, color: token("muted-foreground") }}>×</Text>
+          style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center", borderRadius: 5 }}>
+          <Text style={{ fontSize: 18, color: styles().secondary }}>×</Text>
         </BaseButton>
       ) : null}
     </View>
@@ -265,6 +326,7 @@ export function Notify(props: Pick<NotifyOptions, "title" | "description" | "act
 
 function FeedbackCard(props: { item: Entry; queue: Queue; compact: boolean }) {
   const theme = useTheme();
+  const styles = computed(() => feedbackStyles(props.item, props.item.level, theme.appearance === "highContrast"));
   const key = props.item.key;
   const close = () => props.queue.dismiss(key);
   const action = () => {
@@ -281,19 +343,19 @@ function FeedbackCard(props: { item: Entry; queue: Queue; compact: boolean }) {
     <Toast testID={(props.compact ? "message-" : "notify-") + key}
       transitionStatus={props.item.status}
       accessibilityLabel={[read(props.item.title), read(props.item.description ?? "")].filter(Boolean).join(". ")}
-      class={theme.motion === "normal" ? "shadow-lg transition-all duration-150 ease-out" : "shadow-lg"}
+      class={tw(props.item, theme.motion === "normal" ? "shadow-lg transition-all duration-150 ease-out" : "shadow-lg")}
       startingClass={props.compact ? "opacity-0 -translate-y-2" : "opacity-0 scale-95"}
       endingClass="opacity-0 scale-95" swipeDirection={null}
       onMouseEnter={() => props.queue.pause(key, true)} onMouseLeave={() => props.queue.pause(key, false)}
       style={{ maxWidth: "100%", width: props.compact ? undefined : 352, borderRadius: 9,
-        backgroundColor: token("popover"), borderColor: token("border"), borderWidth: 1 }}>
+        backgroundColor: token("popover"), borderColor: token("border"), borderWidth: 1, ...styles().surface }}>
       {props.compact
-        ? <Message type={props.item.level} content={props.item.title} />
-        : <Notify type={props.item.level} title={props.item.title} description={props.item.description}
-            action={action()} onClose={close} closeTestID={"notify-close-" + key} />}
+        ? messageBody({ ...props.item, type: props.item.level, content: props.item.title }, true)
+        : notifyBody({ ...props.item, type: props.item.level, action: action(), onClose: close, closeTestID: "notify-close-" + key }, true)}
       {props.item.progress ? (
-        <View testID={"notify-progress-" + key} style={{ height: 3, marginHorizontal: 8, borderRadius: 2,
-          backgroundColor: token("primary"), transformOrigin: "left center", transform: [{ scaleX: props.item.progress }] }} />
+        <View class={tw(props.item.progressClass)} testID={"notify-progress-" + key} style={{ height: 3, marginHorizontal: 8, borderRadius: 2,
+          backgroundColor: props.item.variant || props.item.color ? styles().icon : token("primary"),
+          transformOrigin: "left center", transform: [{ scaleX: props.item.progress }] }} />
       ) : null}
     </Toast>
   );
@@ -301,16 +363,17 @@ function FeedbackCard(props: { item: Entry; queue: Queue; compact: boolean }) {
 
 const placements: NotifyPlacement[] = ["topLeft", "top", "topRight", "bottomLeft", "bottom", "bottomRight"];
 
-export function FeedbackProvider(props: { children?: JSX.Element; top?: number; maxCount?: number }) {
+export function FeedbackProvider(source: TailwindProps & { children?: JSX.Element; top?: number; maxCount?: number }) {
+  const props = useProviderStyles("FeedbackProvider", source);
   const theme = useTheme();
   const limit = props.maxCount && Number.isFinite(props.maxCount) ? Math.max(1, Math.floor(props.maxCount)) : 4;
   const messages = createQueue(3, () => theme.motion === "reduced", limit);
   const notices = createQueue(4.5, () => theme.motion === "reduced", limit);
-  const api = createApi(messages, notices);
+  const api = () => createApi(messages, notices);
   // Keep the page in its own child branch so adding or removing overlays preserves its owner.
   return (
     <>
-      <FeedbackContext.Provider value={api}>{props.children}</FeedbackContext.Provider>
+      <FeedbackContext.Provider value={api}><StyledContent source={props}>{props.children}</StyledContent></FeedbackContext.Provider>
       <FeedbackLayers messages={messages} notices={notices} top={props.top} />
     </>
   );

@@ -5,7 +5,24 @@ import * as experimental from "maomi-ui/experimental";
 
 const desktop = { platform: "windows", width: 820, height: 560 } as const;
 
+test("the main package combines independently typed page modules", () => {
+  const orders = { detail: "/orders/:id" };
+  const orderPages: ui.RoutePages<keyof typeof orders> = {
+    detail: route => <ui.Text>{route.params.id}</ui.Text>,
+  };
+  const routes = { ...orders, home: "/" };
+  const pages: ui.RoutePages<keyof typeof routes> = {
+    ...orderPages, home: () => <ui.Text>Home</ui.Text>,
+  };
+  const router = ui.createRouter({ routes, initial: "/" });
+  expect(router.push("/orders/42")).toBe(true);
+  expect(pages[router.current().name]).toBe(orderPages.detail);
+  expect(typeof ui.RouterView).toBe("function");
+  expect(typeof ui.useRouter).toBe("function");
+});
+
 test("specialized exports are available only from their subpaths", () => {
+  expect(typeof ui.FileUpload).toBe("function");
   for (const [name, component] of Object.entries({ WindowAdapter: platform.WindowAdapter, ColorPicker: experimental.ColorPicker })) {
     expect(typeof component).toBe("function");
     expect(name in ui).toBe(false);
@@ -23,6 +40,8 @@ test("specialized exports are available only from their subpaths", () => {
 
 test("minimal entry renders a reactive button", async () => {
   const app = await open("./Minimal.tsx", desktop);
+  expect(app.layout("id:counter")?.height).toBe(48);
+  expect(app.viewStyle("id:counter")?.backgroundColor).toBe("#007affff");
   await app.press("label:点击 0");
   await app.waitFor("label:点击 1");
 });

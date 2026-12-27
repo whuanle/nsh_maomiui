@@ -1,14 +1,23 @@
+import { useComponentStyles } from "./component-styles";
+import { tw, type TailwindProps } from "./tailwind";
 import { platform, safeAreaInsets, signal, Text, token, View, type JSX, type ViewStyle } from "nsh";
 import { TitleBar } from "nsh/base";
-import { currentWindow, isAvailable, Window, type ResizeEdge, type WindowControl, type WindowProps } from "nsh/desktop";
+import { currentWindow, Window, type ResizeEdge, type WindowControl, type WindowProps } from "nsh/desktop";
 import { useI18n } from "./i18n";
 import { FeedbackProvider } from "./feedback";
+import { OverlayProvider } from "./overlay-manager";
+import { WindowScope } from "./window-context";
 import { useLayoutWidth } from "./layout";
 import { typography, useTheme } from "./theme";
+import { componentPalette, type ComponentColor } from "./variants";
+import { supportsNativeWindow as supportsWindowChrome } from "./window-info";
 
-const supportsWindowChrome = isAvailable && platform.idiom !== "terminal" && platform.name === platform.os;
-
-interface TitleContent {
+interface TitleContent extends TailwindProps {
+  titleBarVariant?: "plain" | "filled" | "accent";
+  titleBarAccent?: ComponentColor;
+  controlClass?: string;
+  titleClass?: string;
+  subtitleClass?: string;
   title: string;
   subtitle?: string;
   logo?: JSX.Element;
@@ -34,7 +43,7 @@ export interface WindowTitleBarProps extends TitleContent {
   backgroundColor?: string;
 }
 
-function CaptionButton(props: { control: WindowControl; restore?: boolean; testID?: string }) {
+function CaptionButton(props: { control: WindowControl; restore?: boolean; testID?: string; class?: string }) {
   const i18n = useI18n();
   const close = props.control === "close";
   const hovered = signal(false);
@@ -42,6 +51,7 @@ function CaptionButton(props: { control: WindowControl; restore?: boolean; testI
   // cancellable close request. An extra onPress would run it twice.
   return (
     <View
+      class={tw(props)}
       desktop={{ windowControl: props.control }}
       role="button"
       accessibilityLabel={i18n.t(props.restore ? "window.restore" : "window." + props.control)}
@@ -73,7 +83,10 @@ function CaptionButton(props: { control: WindowControl; restore?: boolean; testI
   );
 }
 
-export function WindowTitleBar(props: WindowTitleBarProps) {
+export function WindowTitleBar(source: WindowTitleBarProps) {
+  const props = useComponentStyles("WindowTitleBar", source, "controlClass", "titleClass", "subtitleClass");
+  const theme = useTheme();
+  const palette = () => componentPalette(props.titleBarAccent ?? "primary", theme.appearance === "highContrast");
   const desktop = supportsWindowChrome && !props.embedded && !props.systemControls;
   const layout = useLayoutWidth();
   const tight = () => desktop && layout.width() < 420;
@@ -84,35 +97,36 @@ export function WindowTitleBar(props: WindowTitleBarProps) {
   const buttons = () => (
     <View style={{ flexDirection: mac ? "row-reverse" : "row", alignSelf: "stretch" }}>
       <If when={props.minimizable !== false}>
-        <CaptionButton control="minimize" testID={id() + "-minimize"} />
+        <CaptionButton class={props.controlClass} control="minimize" testID={id() + "-minimize"} />
       </If>
       <If when={props.maximizable !== false && win?.state()?.mode !== "fullScreen"}>
-        <CaptionButton control="maximize" testID={id() + "-maximize"} restore={win?.state()?.mode === "maximized"} />
+        <CaptionButton class={props.controlClass} control="maximize" testID={id() + "-maximize"} restore={win?.state()?.mode === "maximized"} />
       </If>
       <If when={props.closable !== false}>
-        <CaptionButton control="close" testID={id() + "-close"} />
+        <CaptionButton class={props.controlClass} control="close" testID={id() + "-close"} />
       </If>
     </View>
   );
   const row = () => (
     <View
-      testID={id()}
+      testID={id()} class={tw(props)}
       onLayout={layout.onLayout}
       desktop={{ windowDrag: desktop && props.movable !== false }}
       style={{
         height: barHeight(props),
         flexGrow: props.systemControls ? 1 : 0, flexShrink: 0, flexDirection: "row", alignItems: "center", gap: tight() ? 2 : 10,
         paddingLeft: desktop && mac ? 0 : padding(), paddingRight: desktop && !mac ? 0 : padding(),
-        borderBottomWidth: 1, borderColor: token("border"),
-        backgroundColor: props.backgroundColor ?? "transparent",
+        borderBottomWidth: props.titleBarVariant === "accent" ? 2 : 1,
+        borderColor: props.titleBarVariant === "accent" ? palette().ink : token("border"),
+        backgroundColor: props.backgroundColor ?? (props.titleBarVariant === "filled" ? palette().fill : "transparent"),
       }}
     >
       <If when={desktop && mac}>{buttons()}</If>
       {props.logo}
       <View testID={id() + "-drag"} style={{ flex: 1, minWidth: 0, gap: 2, opacity: win?.state()?.focused === false ? 0.72 : 1 }}>
-        <Text style={{ ...typography.subtitle, numberOfLines: 1, fontWeight: "700", color: token("foreground") }}>{props.title}</Text>
+        <Text class={tw(props.titleClass)} style={{ ...typography.subtitle, numberOfLines: 1, fontWeight: "700", color: token("foreground") }}>{props.title}</Text>
         <If when={!!props.subtitle}>
-          <Text style={{ ...typography.caption, numberOfLines: 1, color: token("muted-foreground") }}>{props.subtitle}</Text>
+          <Text class={tw(props.subtitleClass)} style={{ ...typography.caption, numberOfLines: 1, color: token("muted-foreground") }}>{props.subtitle}</Text>
         </If>
       </View>
       {props.menu}
@@ -138,6 +152,8 @@ const resizeZones: Record<ResizeEdge, ViewStyle> = {
 };
 
 export interface CustomWindowProps extends Omit<WindowProps, "title" | "frame" | "titleBar" | "kind">, TitleContent {
+  titleBarClass?: string;
+  tintClass?: string;
   kind?: "normal" | "panel" | "dialog";
   borderWidth?: number;
   borderColor?: string;
@@ -160,7 +176,7 @@ function WindowSurface(props: CustomWindowProps) {
     return Math.max(0, Math.min(1, props.tintOpacity ?? 0.72));
   };
   return (
-    <View testID={props.id + (win ? "-frame" : "-fallback")} style={{
+    <View testID={props.id + (win ? "-frame" : "-fallback")} class={tw(props)} style={{
       flex: 1, overflow: normal() ? "hidden" : "visible",
       paddingTop: insets().top, paddingBottom: insets().bottom,
       paddingLeft: insets().left, paddingRight: insets().right,
@@ -168,13 +184,15 @@ function WindowSurface(props: CustomWindowProps) {
       borderColor: theme.appearance === "highContrast" ? token("border") : props.borderColor ?? token("border"),
       borderRadius: normal() ? Math.max(0, props.cornerRadius ?? 8) : 0,
     }}>
-      <View testID={props.id + "-tint"} style={{
+      <View testID={props.id + "-tint"} class={tw(props.tintClass)} style={{
         pointerEvents: "none",
         position: "absolute", top: 0, bottom: 0, left: 0, right: 0,
         backgroundColor: theme.appearance === "highContrast" ? token("card") : props.tintColor ?? token("card"),
         opacity: opacity(),
       }} />
       <WindowTitleBar
+        titleBarVariant={props.titleBarVariant} titleBarAccent={props.titleBarAccent} controlClass={props.controlClass}
+        class={props.titleBarClass} titleClass={props.titleClass} subtitleClass={props.subtitleClass}
         systemControls={props.systemControls}
         backgroundColor={theme.appearance === "highContrast" ? token("card") : props.titleBarColor}
         testID={props.id + "-titlebar"} title={props.title} subtitle={props.subtitle} logo={props.logo}
@@ -183,7 +201,9 @@ function WindowSurface(props: CustomWindowProps) {
         minimizable={props.minimizable ?? mainControls()}
         maximizable={props.resizable !== false && (props.maximizable ?? mainControls())}
       />
-      <FeedbackProvider top={barHeight(props) + 12}>{props.children}</FeedbackProvider>
+      <FeedbackProvider top={barHeight(props) + 12}>
+        <OverlayProvider>{props.children}</OverlayProvider>
+      </FeedbackProvider>
       <If when={normal() && props.resizable !== false}>
         {(Object.keys(resizeZones) as ResizeEdge[]).map(edge => (
           <View desktop={{ windowResize: edge }} testID={props.id + "-resize-" + edge}
@@ -194,7 +214,9 @@ function WindowSurface(props: CustomWindowProps) {
   );
 }
 
-export function CustomWindow(props: CustomWindowProps) {
+export function CustomWindow(source: CustomWindowProps) {
+  const props = useComponentStyles("CustomWindow", source,
+    "titleBarClass", "tintClass", "controlClass", "titleClass", "subtitleClass");
   const theme = useTheme();
   return (
     <Window
@@ -206,7 +228,9 @@ export function CustomWindow(props: CustomWindowProps) {
       transparent={supportsWindowChrome && !props.systemControls && !!props.transparent}
       backdrop={supportsWindowChrome && theme.appearance !== "highContrast" ? props.backdrop ?? "none" : "none"}
     >
-      <WindowSurface {...props} />
+      <WindowScope id={props.id} parent={props.parent} kind={props.kind}>
+        <WindowSurface {...props} />
+      </WindowScope>
     </Window>
   );
 }

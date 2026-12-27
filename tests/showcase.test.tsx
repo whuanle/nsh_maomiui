@@ -2,6 +2,7 @@ import { expect, open, test, type App } from "nsh/test";
 import * as framework from "../src/framework";
 import * as editor from "../src/extensions/editor";
 import * as textView from "../src/extensions/text-view";
+import { Video } from "../src/extensions/video";
 import { Canvas, CustomWindow, PlatformGate, WindowAdapter, WindowTitleBar } from "../src/framework/platform";
 import { Bar, Plot, PlotAxis } from "../src/extensions/plot";
 import { ColorPicker, ColorSwatch } from "../src/framework/experimental";
@@ -29,12 +30,18 @@ test("each public component and editing adapter resolves to one group by name", 
   expect(new Set(names).size).toBe(names.length);
   expect(new Set(showcaseGroups.map(group => group.id)).size).toBe(showcaseGroups.length);
   const exports = {
-    ...framework, ...editor, ...textView, Canvas, PlatformGate, WindowAdapter, CustomWindow, WindowTitleBar, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
+    ...framework, ...editor, ...textView, Video, Canvas, PlatformGate, WindowAdapter, CustomWindow, WindowTitleBar, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
   };
   const components = Object.keys(exports).filter(name =>
     /^[A-Z]/.test(name) && !name.endsWith("Context") && typeof exports[name as keyof typeof exports] === "function");
   expect(components.length).toBeGreaterThan(73);
   expect(components.length).toBe(names.length);
+  expect(findComponents("上传")[0]?.name).toBe("FileUpload");
+  expect(findComponents("图片")[0]?.name).toBe("Image");
+  expect(findComponents("图片压缩")[0]?.name).toBe("FileUpload");
+  expect(findComponents("compressImage")[0]?.name).toBe("FileUpload");
+  expect(findComponents("矢量图")[0]?.name).toBe("Svg");
+  expect(findComponents("视频")[0]?.name).toBe("Video");
   for (const name of components) {
     expect(findComponents("  " + name.toUpperCase() + "  ")[0]?.name).toBe(name);
   }
@@ -43,10 +50,14 @@ test("each public component and editing adapter resolves to one group by name", 
 test("each family mounts on demand and the previous example leaves the tree", async () => {
   const app = await playground();
   const cases = [
-    ["Combobox", "delivery-form"], ["ToggleGroup", "input-example"], ["Calendar", "date-example"],
+    ["GridItem", "adaptive-example"], ["DataGrid", "grid-example"], ["CommandScope", "actions-example"],
+    ["Draggable", "touch-example"], ["TaskCenterView", "tasks-example"],
+    ["Button", "button-variants"],
+    ["Combobox", "delivery-form"], ["FileUpload", "file-example"], ["ToggleGroup", "input-example"], ["Calendar", "date-example"],
     ["Accordion", "result-tabs"], ["Link", "interaction-example"], ["Command", "command-example"],
-    ["BottomNavigation", "preview-bottom"],
-    ["Menu", "overlay-window-case"], ["Image", "media-example"], ["Tree", "framework-split"],
+    ["BottomNavigation", "preview-bottom"], ["RouterView", "router-example"], ["MotionView", "motion-example"],
+    ["Menu", "overlay-window-case"], ["Image", "media-example"], ["Svg", "svg-example"],
+    ["Video", "clip"], ["Tree", "framework-split"],
     ["Inspector", "playground-open-orders"], ["ThemeProvider", "environment-example"], ["Editor", "editing-example"],
     ["Plot", "plot-example"], ["Canvas", "platform-example"], ["ColorPicker", "experimental-example"],
     ["View", "playground-controls"],
@@ -60,6 +71,20 @@ test("each family mounts on demand and the previous example leaves the tree", as
     expect(app.shows(previous)).toBe(false);
     previous = "id:" + id;
   }
+});
+
+test("button examples show the pressed combination and switch the last color", async () => {
+  const app = await playground();
+  await find(app, "Button");
+  await app.press("id:button-tailwind");
+  await app.waitFor('<Button label="Tailwind CSS" class="h-10 rounded-full border-0 bg-indigo-600 px-6 hover:bg-indigo-700 active:bg-indigo-800" labelClass="text-white font-bold" />');
+  await app.press("id:button-purple-dashed");
+  await app.waitFor('<Button color="purple" variant="dashed" label="Dashed" />');
+  await app.press("id:button-palette");
+  await app.press("role:option[green]");
+  expect(app.shows("id:button-cyan-link")).toBe(false);
+  await app.press("id:button-green-link");
+  await app.waitFor('<Button color="green" variant="link" label="Link" />');
 });
 
 test("bottom navigation previews retain selection and clear the unread count", async () => {
@@ -113,6 +138,20 @@ test("form submissions, result tabs, toolbar and accordion use live controls", a
   await app.press("快递");
   await app.press("id:delivery-submit");
   await app.waitFor("提交结果 · ship · Shanghai · 1");
+  await app.type("id:delivery-count", "");
+  await app.keyboard.press("mod+a");
+  await app.type("id:delivery-count", "0");
+  await app.press("id:delivery-submit");
+  expect(app.shows("数量应为 1 到 99 的整数")).toBe(true);
+  expect(app.shows("提交结果 · ship · Shanghai · 1")).toBe(true);
+  await app.keyboard.press("mod+a");
+  await app.type("id:delivery-count", "21");
+  await app.press("id:delivery-submit");
+  expect(app.shows("超过 20 件可能分批配送")).toBe(true);
+  expect(app.shows("提交结果 · ship · Shanghai · 21")).toBe(true);
+  await app.press("id:delivery-reset");
+  expect(app.value("id:delivery-count")).toBe("1");
+  expect(app.shows("超过 20 件可能分批配送")).toBe(false);
   await find(app, "Skeleton");
   await app.press("加载预览");
   expect(app.shows("id:result-loading")).toBe(true);

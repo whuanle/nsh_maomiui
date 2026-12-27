@@ -2,14 +2,26 @@
 export const showcaseGroups = [
   {
     id: "basics", title: ["基础与状态", "Basics & states"],
-    names: ["View", "Text", "Icon", "Spacer", "Separator", "Badge", "Avatar", "Button",
+    names: ["View", "Text", "Icon", "Spacer", "Separator", "Badge", "Avatar",
       "Checkbox", "Switch", "Radio", "TextField", "Select", "Tooltip", "Dialog"],
     hint: ["悬停主要操作查看提示，或补全邮箱以清除错误。", "Hover over the primary action or finish the email address to clear its error."],
   },
   {
+    id: "buttons", title: ["按钮颜色与变体", "Button colors & variants"],
+    names: ["Button"],
+    hint: ["点击按钮查看对应代码，切换末行颜色对比其他配色。", "Press a button to see its code. Change the last row to compare more colors."],
+  },
+  {
     id: "form", title: ["表单与选择", "Forms & choices"],
     names: ["Form", "FormField", "RadioGroup", "Combobox", "NumberInput"],
-    hint: ["选择配送方式、城市和数量，提交后核对下方摘要。", "Choose delivery, city and quantity, then submit to update the summary."],
+    keywords: ["表单验证", "校验", "告警", "validation", "rules"],
+    hint: ["清空城市或输入 0 会阻止提交。超过 20 件会显示告警，仍可提交。", "Clear the city or enter 0 to block submission. Quantities over 20 show a warning and can still be submitted."],
+  },
+  {
+    id: "files", title: ["文件选择与上传", "File selection & upload"],
+    names: ["FileUpload"],
+    keywords: ["文件上传", "选择文件", "文件选择", "附件", "filepicker", "图片压缩", "图片裁剪", "compressimage"],
+    hint: ["可混选 3 个文件，每个不超过 5 MiB。图片显示缩略图，其余显示类型图标。示例只在本地构建表单。", "Choose up to 3 files, 5 MiB each. Images show thumbnails and other files show type icons. Files stay local."],
   },
   {
     id: "input", title: ["输入与进度", "Input & progress"],
@@ -25,6 +37,17 @@ export const showcaseGroups = [
     id: "navigation", title: ["导航与反馈", "Navigation & feedback"],
     names: ["Tabs", "Toolbar", "Accordion", "Skeleton", "EmptyState"],
     hint: ["切换结果状态，使用工具栏展开或收起说明。", "Switch result states and use the toolbar to expand or collapse the details."],
+  },
+  {
+    id: "motion", title: ["组件动效与布局", "Motion & layout"],
+    names: ["MotionView"],
+    keywords: ["动画", "过渡", "弹簧", "布局动画", "animation", "transition", "spring"],
+    hint: ["连续收起和显示摘要，关闭弹簧后再交换两笔订单。", "Toggle the summary quickly. Turn off the spring and swap the orders again."],
+  },
+  {
+    id: "router", title: ["页面路由", "Page routing"],
+    names: ["RouterView"],
+    hint: ["打开订单并切换到物流，再后退、前进。这里的历史记录独立于工作台。", "Open an order, view shipping, then go back and forward. This example has its own history."],
   },
   {
     id: "bottom", title: ["底部导航", "Bottom navigation"],
@@ -52,6 +75,18 @@ export const showcaseGroups = [
     hint: ["切换损坏图片查看回退内容，滚动历史记录后回到顶部。", "Try a broken image to see its fallback, then scroll through history and return to the top."],
   },
   {
+    id: "svg", title: ["SVG 矢量图", "SVG images"],
+    names: ["Svg"],
+    keywords: ["矢量图形", "vector"],
+    hint: ["左侧是本地 SVG 文件。切换日落，观察右侧的内联 SVG 更新。", "The timer is an SVG file. Toggle sunset to change the inline SVG."],
+  },
+  {
+    id: "video", title: ["视频播放", "Video playback"],
+    names: ["Video"],
+    keywords: ["视频播放", "播放器", "mp4"],
+    hint: ["播放或跳到中点，切换无效片源后重新加载原片。", "Play or seek to the middle, then try an invalid source and reload the clip."],
+  },
+  {
     id: "layout", title: ["树与分栏", "Tree & panels"],
     names: ["Tree", "List", "Table", "SplitView", "ResizablePanelGroup", "ResizablePanel"],
     hint: ["拖动分隔条，展开树或更新最近订单。此对照案例保留部分中文文案。", "Drag a divider, expand the tree or refresh recent orders. Some comparison controls remain in Chinese."],
@@ -63,7 +98,7 @@ export const showcaseGroups = [
   },
   {
     id: "environment", title: ["环境与上下文", "Environment"],
-    names: ["EnvironmentProvider", "ThemeProvider", "I18nProvider", "PlatformProvider"],
+    names: ["EnvironmentProvider", "ThemeProvider", "I18nProvider", "PlatformProvider", "ContextBridge"],
     hint: ["使用上方开关与菜单，观察宿主信息、显示模式和数字格式。", "Use the controls above to inspect host details, appearance and number formatting."],
   },
   {
@@ -86,15 +121,47 @@ export const showcaseGroups = [
     names: ["ColorPicker", "ColorSwatch"],
     hint: ["点击色块修改标记色。实验组件的接口可能变更。", "Choose a swatch to change the marker. Experimental APIs may change."],
   },
+  {
+    id: "adaptive", title: ["自适应网格与主从视图", "Adaptive grid & detail"],
+    names: ["AdaptiveLayout", "AspectRatio", "Center", "Container", "Grid", "GridItem", "HStack",
+      "MasterDetail", "SafeArea", "Scaffold", "Stack", "UniformGrid", "VStack", "Wrap"],
+    hint: ["切换窄屏预览，打开详情后再返回列表。", "Try the compact layout, open details and return to the list."],
+  },
+  {
+    id: "grid", title: ["数据源与单元格编辑", "Editable data grid"],
+    names: ["DataGrid"], keywords: ["数据源", "datasource", "可编辑表格"],
+    hint: ["选择客户或城市后点编辑，或双击单元格。", "Select a customer or city and press Edit, or double-click a cell."],
+  },
+  {
+    id: "actions", title: ["命令与焦点", "Commands & focus"],
+    names: ["CommandScope", "UndoProvider", "FocusScope", "KeyboardAvoidingView", "OverlayProvider"],
+    hint: ["输入草稿，确认清空后可以撤销和重做。", "Clear a draft with confirmation, then undo or redo the change."],
+  },
+  {
+    id: "touch", title: ["拖放与移动操作", "Drag & mobile interactions"],
+    names: ["DragDropProvider", "Draggable", "DropZone", "ActionSheet", "BottomSheet", "PullToRefresh"],
+    hint: ["将第一项拖到队尾，或通过更多操作移动它。", "Drag the first item to the end or use the actions menu."],
+  },
+  {
+    id: "tasks", title: ["模块与后台任务", "Modules & background tasks"],
+    names: ["AsyncBoundary", "ErrorBoundary", "TaskCenterView", "ApplicationProvider", "ServiceProvider", "DiagnosticsProvider"],
+    hint: ["启动多个导出任务，观察队列、进度与耗时记录。", "Queue exports and inspect progress and timing events."],
+  },
 ] as const;
 
 export type ShowcaseGroup = typeof showcaseGroups[number];
 export const showcaseIndex = showcaseGroups.flatMap(group =>
   group.names.map(name => ({ name, group }))).sort((a, b) => a.name.localeCompare(b.name));
 
+const componentKeywords: Record<string, string[]> = {
+  Image: ["图片", "图像", "照片", "缩略图"],
+};
+
 export function findComponents(query: string) {
   const key = query.trim().toLowerCase();
   if (!key) return [];
-  return showcaseIndex.filter(({ name }) => name.toLowerCase().includes(key))
+  return showcaseIndex.filter(({ name, group }) => name.toLowerCase().includes(key)
+    || componentKeywords[name]?.some(word => word.includes(key))
+    || ("keywords" in group && group.keywords.some(word => word.includes(key))))
     .sort((a, b) => a.name.length - b.name.length);
 }

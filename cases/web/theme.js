@@ -11,5 +11,15 @@ export function createHost(player) {
     sync();
     window.addEventListener("pagehide", () => observer.disconnect(), { once: true });
   }
-  return { call(name) { throw new Error("Unknown host function: " + name); } };
+  let counter;
+  return {
+    async call(name, value) {
+      if (name !== "increment") throw new Error("Unknown host function: " + name);
+      if (!counter) {
+        const { instance } = await WebAssembly.instantiateStreaming(fetch("./RustCounter.wasm"));
+        counter = instance.exports;
+      }
+      return counter.increment(value);
+    },
+  };
 }

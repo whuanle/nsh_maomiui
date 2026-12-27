@@ -14,6 +14,25 @@ async function headless(app: App) {
   }
 }
 
+test("Video fallback retries a failed source and recovers on replacement", async () => {
+  const app = await open("./media.fixture.tsx", { platform: "windows", width: 520, height: 680 });
+  const stub = await headless(app);
+  await app.waitFor("Still");
+  expect(app.shows("id:player")).toBe(false);
+  await app.press("Invalid");
+  if (!stub) {
+    await app.waitFor("Failures 1");
+    await app.waitFor("Still");
+    expect(app.shows("id:player")).toBe(false);
+    await app.press("Retry");
+    await app.waitFor("Failures 2");
+  }
+  await app.press("Restore");
+  await app.waitFor("id:player");
+  if (!stub) await app.waitFor("Ready");
+  expect(app.shows("Still")).toBe(false);
+});
+
 test("local video unmounts while disabled and starts with fresh controls when reopened", async () => {
   const app = await start();
   await app.waitFor("id:clip");

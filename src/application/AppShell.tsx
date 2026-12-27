@@ -1,10 +1,15 @@
-import type { JSX } from "nsh";
 import { useTheme, typography } from "../framework/theme";
-import { computed, platform, signal, Text, token, View, windowSize } from "nsh";
+import { platform, signal, Text, token, View } from "nsh";
+import { availableHeight, windowSize } from "../framework/window-info";
 import { useLayoutWidth } from "../framework/layout";
-import { applicationRoutes } from "../domain/Shell";
+import { useLayoutMotion } from "../framework/motion";
+import { applicationPaths, applicationRoutes } from "../domain/Shell";
 import { Button } from "../framework/controls";
-import { Menu } from "../framework/composites";
+import { Dialog, Menu } from "../framework/composites";
+import { Command } from "../framework/command";
+import { CommandScope, defineCommand } from "../framework/commands";
+import { OverlayProvider } from "../framework/overlay-manager";
+import { RouterView, type RoutePages } from "../framework/router";
 import { canMount, CustomWindow, WindowTitleBar } from "../framework/platform";
 import { Sidebar } from "./Sidebar";
 import { WorkbenchBottomBar } from "./WorkbenchBottomBar";
@@ -17,35 +22,60 @@ import { FeedbackProvider } from "../framework/feedback";
 export interface AppShellProps {
   standalone?: boolean;
   store: ReturnType<typeof createAppStore>;
-  onNavigate?: (route: ApplicationRoute) => void;
-  children: (route: ApplicationRoute) => JSX.Element;
+  pages: RoutePages<ApplicationRoute>;
 }
 
 export function AppShell(props: AppShellProps) {
   const theme = useTheme();
   const i18n = useI18n();
-  const route = computed(() => props.store.navigation().route);
+  const router = props.store.router;
+  const route = () => router.current().name;
+  const jumping = signal(false);
+  const jump = defineCommand({
+    id: "workbench.jump", label: () => i18n.t("nav.jump"), shortcut: "mod+k",
+    execute: () => jumping.set(true),
+  });
   const layout = useLayoutWidth();
+  const animateLayout = useLayoutMotion();
   const narrow = () => layout.width() < 600;
   const bottomBar = () => narrow() || (platform.idiom === "phone" && windowSize().height < 600);
   const useMenu = () => layout.width() < 900 || bottomBar();
   const sidebarVisible = () => props.store.navigation().sidebarVisible;
-  const navigate = (next: ApplicationRoute) => (props.onNavigate ?? props.store.navigate)(next);
+  const navigate = props.store.navigate;
+  const historyButtons = () => (
+    <>
+      <Button testID="route-back" appearance="subtle" size="small" label="←"
+        accessibilityLabel={i18n.t("nav.back")} disabled={!router.canGoBack()}
+        onPress={() => { jumping.set(false); router.back(); }} />
+      <Button testID="route-forward" appearance="subtle" size="small" label="→"
+        accessibilityLabel={i18n.t("nav.forward")} disabled={!router.canGoForward()}
+        onPress={() => { jumping.set(false); router.forward(); }} />
+    </>
+  );
   const actions = () => (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       <If when={useMenu()}>
         <Menu align="end"
           trigger={<Button testID="navigation-menu" appearance="subtle" size="large"
             label="☰" accessibilityLabel={i18n.t("nav.primary")} />}
-          items={applicationRoutes.map(item => ({
-            id: item, testID: "nav-" + item, label: i18n.t("nav." + item), checked: route() === item,
-          }))}
-          onSelect={id => navigate(id as ApplicationRoute)} />
+          items={[
+            { id: "jump", testID: "route-jump", label: i18n.t("nav.jump") },
+            ...applicationRoutes.map(item => ({
+              id: item, testID: "nav-" + item, label: i18n.t("nav." + item), checked: route() === item,
+            })),
+          ]}
+          onSelect={id => {
+            if (id === "jump") void jump.execute();
+            else navigate(id as ApplicationRoute);
+          }} />
       </If>
       <If when={!useMenu()}>
+        {historyButtons()}
+        <Button testID="route-jump" size="small" appearance="secondary"
+          label={jump.label() + "  " + router.current().path} onPress={() => { void jump.execute(); }} />
         <Button testID="toggle-sidebar" size="small" appearance="subtle"
           label={i18n.t(sidebarVisible() ? "app.collapse" : "app.expand")}
-          onPress={() => props.store.setSidebarVisible(!sidebarVisible())} />
+          onPress={() => animateLayout(() => props.store.setSidebarVisible(!sidebarVisible()))} />
         <StatusBadge label={i18n.t("app.live")} tone="success" />
       </If>
     </View>
@@ -81,10 +111,27 @@ export function AppShell(props: AppShellProps) {
         <If when={!useMenu() && sidebarVisible()}>
           <Sidebar route={route()} onNavigate={navigate} />
         </If>
-        <View style={{ flex: 1 }}>{props.children(route())}</View>
+        <RouterView class="flex-1 overflow-hidden" systemBack={!jumping()} transition="auto" gestureEnabled={platform.idiom === "phone"}
+          router={router} pages={props.pages} />
       </View>
       <If when={bottomBar()}>
         <WorkbenchBottomBar route={route()} onNavigate={navigate} insetByWindow={!!props.standalone} />
+      </If>
+      <If when={jumping()}>
+        <Dialog open title={i18n.t("nav.jump")} onOpenChange={jumping.set}>
+          <Command autoFocus placeholder={i18n.t("nav.search")} maxHeight={Math.min(240, availableHeight() * 0.4)}
+            items={applicationRoutes.map(name => ({
+              id: applicationPaths[name], label: i18n.t("nav." + name) + "  " + applicationPaths[name],
+              checked: name === route(),
+            }))}
+            onCancel={() => jumping.set(false)}
+            onSelect={path => { jumping.set(false); router.push(path); }} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <If when={useMenu()}>{historyButtons()}</If>
+            <View style={{ flex: 1 }} />
+            <Button label={i18n.t("common.cancel")} appearance="subtle" onPress={() => jumping.set(false)} />
+          </View>
+        </Dialog>
       </If>
     </View>
   );
@@ -93,7 +140,9 @@ export function AppShell(props: AppShellProps) {
       <View style={{ flex: 1 }}>
         <WindowTitleBar embedded logo={logo()} title={i18n.t("app.title")} subtitle={narrow() ? undefined : i18n.t("app.subtitle")}
           backgroundColor={token("card")} actions={actions()} />
-        <FeedbackProvider top={narrow() ? 54 : 72}>{content()}</FeedbackProvider>
+        <FeedbackProvider top={narrow() ? 54 : 72}>
+          <OverlayProvider><CommandScope commands={[jump]}>{content()}</CommandScope></OverlayProvider>
+        </FeedbackProvider>
       </View>
     );
   }
@@ -106,7 +155,7 @@ export function AppShell(props: AppShellProps) {
         trigger={<Button testID="window-menu" appearance="subtle" size="small" label={i18n.t("app.view")} />} />}
       actions={actions()}
     >
-      {content()}
+      <CommandScope commands={[jump]}>{content()}</CommandScope>
     </CustomWindow>
   );
 }

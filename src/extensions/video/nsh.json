@@ -3,6 +3,9 @@
   "version": "0.1.0-preview.1",
   "nsh": ">=0.8.1",
   "exports": {
-    "maomi-ui-video": "index.ts"
+    "maomi-ui-video": "index.tsx"
+  },
+  "dependencies": {
+    "maomi-ui": "=0.1.0-preview.4"
   }
 }

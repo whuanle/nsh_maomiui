@@ -48,6 +48,29 @@ export function DocumentCommands() {
 - **Image** 接受 `src`、`alt`、`style`、`aspectRatio`（默认 1）、`objectFit`。为容器设置宽度或高度。空源为 idle，加载中显示 `loading`，成功后显示图片，失败或空源显示 `fallback`。可通过 `onStatusChange`、`onLoad`、`onError` 观察结果。`alt=""` 隐藏装饰图片的读屏内容。切换资源时撤下旧图和监听器，卸载后不再回填。宿主负责资源缓存和解码。
 - **Scroll** 用 `style` 限定视口，`contentStyle` 设置内容，`direction` 默认纵向。用 `contentOffset` 设置初始位置，`onScroll`、`onScrollEnd` 读取实际位置。通过 `scrollRef` 在已挂载期间调用 `scrollTo({ y: 0 })`。可传 `focusable`、`keyboardShouldPersistTaps`、`scrollbar` 和 `smoothWheel`。键盘滚动行为由宿主决定，未做逐平台按键映射。
 
+## 图片与 SVG
+
+把仓库 `cases/media` 下的图片放到组件旁边。导入的 PNG、JPEG、WebP 和 SVG 可以直接交给 `Image.src`。用 `cover` 填满封面，或用 `contain` 保留整张图。网络地址需在应用清单中授予对应的网络访问权限。需要生成裁剪后的文件或限制上传字节数时，使用 [compressImage 或 FileUpload 的压缩选项](./controls-input.md#上传前压缩图片)。
+
+```tsx
+import { Image, Svg, View } from "maomi-ui";
+import photo from "./dawn.png";
+import timer from "./tray-timer.svg";
+
+export function Gallery() {
+  const dot = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#16a34a"/></svg>';
+  return (
+    <View class="gap-3">
+      <Image src={photo} alt="山间日出" aspectRatio={16 / 9} style={{ width: "100%" }} />
+      <Svg src={timer} alt="计时器" style={{ width: 48 }} />
+      <Svg xml={dot} alt="服务在线" style={{ width: 24 }} />
+    </View>
+  );
+}
+```
+
+`Svg` 的 `src`（文件、URL 或数据地址）与 `xml`（完整 SVG 源码）二选一。源码由组件编码，颜色中的 `#` 可以直接写。默认使用透明背景、直角和 `contain`，非方形画布可以传 `aspectRatio`。两种组件共用加载事件、`fallback` 与 `alt`，可通过 `tintColor` 设置模板图的着色。纯装饰图传 `alt=""`。
+
 ## 复测
 
 ```powershell

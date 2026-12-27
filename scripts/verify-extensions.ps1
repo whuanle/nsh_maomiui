@@ -18,10 +18,8 @@ foreach ($kind in $kinds) {
     $entry = $info.exports.$name
     if ($info.name -ne $name -or $entry -cnotmatch '^index\.tsx?$' -or
         @($info.exports.PSObject.Properties).Count -ne 1) { throw "Unexpected entry for $kind" }
-    if ($kind -eq 'plot') {
-        if (@($info.dependencies.PSObject.Properties).Count -ne 1 -or
-            $info.dependencies.'maomi-ui' -ne "=$($core.version)") { throw 'Plot must use only the matching UI context' }
-    } elseif ($info.dependencies) { throw "Unexpected dependencies for $kind" }
+    if (@($info.dependencies.PSObject.Properties).Count -ne 1 -or
+        $info.dependencies.'maomi-ui' -ne "=$($core.version)") { throw "$kind must use the matching UI context" }
     $entries[$kind] = $entry
 }
 

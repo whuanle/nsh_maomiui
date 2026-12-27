@@ -59,8 +59,8 @@ function NotificationSettings(props: Pick<SettingsPageProps, "store" | "desktop"
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
         <View style={{ flex: 1, minWidth: 168 }}>
-          <FormField label={i18n.t("notifications.quietLabel")} children={field => (
-            <Select<"off" | "night" | "always"> {...field} testID="notification-quiet"
+          <FormField label={i18n.t("notifications.quietLabel")}>
+            <Select<"off" | "night" | "always"> testID="notification-quiet"
               value={store.draft().quiet ?? "off"}
               items={[
                 { value: "off", title: i18n.t("notifications.off") },
@@ -69,11 +69,11 @@ function NotificationSettings(props: Pick<SettingsPageProps, "store" | "desktop"
               ]}
               onChange={value => store.updateDraft({ quiet: value === "night" || value === "always" ? value : undefined })}
             />
-          )} />
+          </FormField>
         </View>
         <View style={{ flex: 1, minWidth: 168 }}>
-          <FormField label={i18n.t("notifications.duration")} children={field => (
-            <Select {...field} testID="notification-duration"
+          <FormField label={i18n.t("notifications.duration")}>
+            <Select testID="notification-duration"
               value={String(store.draft().notificationDuration ?? 0)}
               items={[
                 { value: "0", title: i18n.t("notifications.system") },
@@ -81,7 +81,7 @@ function NotificationSettings(props: Pick<SettingsPageProps, "store" | "desktop"
               ]}
               onChange={value => store.updateDraft({ notificationDuration: notificationDurations.find(seconds => String(seconds) === value) })}
             />
-          )} />
+          </FormField>
         </View>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
@@ -122,9 +122,8 @@ export function SettingsPage(props: SettingsPageProps) {
       <Form accessibilityLabel={i18n.t("settings.title")} onSubmit={store.submit} children={({ submit, submitting }) => (
         <View style={{ gap: 12 }}>
           <View style={{ maxWidth: 620, gap: 16, padding: theme.metrics.panel, backgroundColor: theme.tokens.base, borderWidth: 1, borderRadius: 8, borderColor: token("border") }}>
-            <FormField label={i18n.t("settings.locale")} children={(field) => (
+            <FormField label={i18n.t("settings.locale")}>
               <RadioGroup
-                {...field}
                 value={store.draft().locale}
                 options={[
                   { value: "zh-CN", label: i18n.t("settings.localeZh") },
@@ -132,11 +131,10 @@ export function SettingsPage(props: SettingsPageProps) {
                 ]}
                 onChange={(locale) => store.updateDraft({ locale })}
               />
-            )} />
+            </FormField>
 
-            <FormField label={i18n.t("settings.density")} children={(field) => (
+            <FormField label={i18n.t("settings.density")}>
               <Select
-                {...field}
                 value={store.draft().density}
                 onChange={(density) => { if (density) store.updateDraft({ density }); }}
                 items={[
@@ -146,7 +144,7 @@ export function SettingsPage(props: SettingsPageProps) {
                 ]}
                 testID="settings-density"
               />
-            )} />
+            </FormField>
 
             <Switch
               checked={store.draft().notifications}

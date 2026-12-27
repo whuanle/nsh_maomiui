@@ -49,11 +49,98 @@ mount(() => {
 });
 ```
 
+压缩包里的 `Minimal.tsx` 还演示了从同目录的 `mac.styles.ts` 导入样式。把 `<ThemeProvider components={macStyles}>` 放在所有窗口外即可统一应用，也可以只包住某个页面。样式文件导出满足 `ComponentStyles` 类型的对象，例如 `{ Button: { class: "rounded-lg", labelClass: "font-semibold" } }`。
+
+## Tailwind CSS
+
+先选组件支持的预设，再用工具类调整单个部位。下面的输入框用主题紫色浅底，标签单独加粗，字数放在右下角。
+
+```tsx
+import { TextField, type ComponentColor, type FieldVariant } from "maomi-ui";
+
+const color: ComponentColor = "purple";
+const variant: FieldVariant = "filled";
+<TextField label="项目名称" color={color} variant={variant} size="large"
+  maxLength={40} showCount class="rounded-xl px-4"
+  labelClass="font-bold" countClass="text-muted-foreground" />
+```
+
+- `ComponentColor` 支持 `default`、`primary`、`danger`、`red`、`volcano`、`orange`、`gold`、`yellow`、`lime`、`green`、`cyan`、`blue`、`geekblue`、`purple`、`magenta`、`pink`。前 3 项读取主题色，其余预设在高对比度模式下使用主色。
+- `FieldVariant` 适用于输入、选择和日期控件，支持 `outlined`、`filled`、`borderless`、`underlined`。`ChoiceVariant` 用于复选和单选，支持 `default`、`solid`、`outlined`、`filled`。
+- 其他变体由组件用途决定。例如 `Progress` 可选 `line` 或 `steps`，`Table` 可选 `plain`、`striped` 或 `bordered`，`Tabs` 可选 `segmented`、`line`、`solid` 或 `filled`。用 `TableProps["variant"]` 等属性类型约束配置值。
+
+`maomi-ui` 主入口的组件都接受 `class` 和 `classList`。直接在 TSX 中写 NSH 支持的 Tailwind 工具类，无需安装 Tailwind CLI。使用 `class`，不要写 React 的 `className`。任意 CSS 选择器、外部 `.css` 文件和浏览器插件不在本接口的支持范围内。
+
+```tsx
+import { signal } from "nsh";
+import { Button, Select, View } from "maomi-ui";
+
+function Shipping() {
+  const express = signal(false);
+  return (
+    <View class="gap-3 p-4">
+      <Button label={express() ? "已选加急" : "加急配送"}
+        selected={express()}
+        class="h-10 rounded-full border-0 bg-indigo-600 px-6 hover:bg-indigo-700 active:bg-indigo-800"
+        classList={{ "bg-emerald-700 hover:bg-emerald-800": express() }}
+        labelClass="font-bold text-white"
+        onPress={() => express.set(!express())} />
+      <Select defaultValue="am" accessibilityLabel="送达时间"
+        items={[{ value: "am", title: "上午" }, { value: "pm", title: "下午" }]}
+        triggerClass="rounded-xl border-indigo-400"
+        labelClass="font-bold" popupClass="rounded-xl" itemClass="h-10" />
+    </View>
+  );
+}
+```
+
+`class` 作用于主控件。带校验信息的输入框会把类交给输入控件，弹层组件会把类交给弹出的面板。子元素有独立样式，修改按钮文字时应传 `labelClass`。以下是常用部位，完整属性可以在编辑器中查看组件 Props。
+
+| 组件 | 可单独设置的部位 |
+| --- | --- |
+| Button、Badge、Toggle、Link | `labelClass` |
+| Checkbox、Radio、RadioGroup | `indicatorClass`、`labelClass`，RadioGroup 另有 `itemClass` |
+| Switch、Slider、Progress | `trackClass`，Switch 与 Slider 有 `thumbClass`，Slider 有 `rangeClass`，Progress 有 `indicatorClass` |
+| TextField、TextArea、FormField | `labelClass`，FormField 另有 `messageClass` |
+| Select、DatePicker | `triggerClass`、`popupClass`、`itemClass`，DatePicker 的 `labelClass` 用于日历日期文字 |
+| Combobox、NumberInput | `inputClass`，Combobox 另有 `popupClass`、`itemClass` |
+| Tabs、BottomNavigation、Toolbar、Tree | `itemClass`、`labelClass` |
+| Dialog | `titleClass`、`descriptionClass`、`backdropClass`、`footerClass`、`confirmButtonClass`、`cancelButtonClass` |
+| Menu、ContextMenu、Popover、HoverCard | `triggerClass`，菜单另有 `itemClass`、`labelClass` |
+| Table | `headerClass`、`rowClass`、`cellClass`、`labelClass` |
+| Message、Notify | `labelClass` 或 `titleClass`、`descriptionClass`。通过 `useFeedback()` 调用时，选项中的 `class` 控制整张卡片 |
+
+**覆盖规则**　Maomi 封装的控件会提高用户工具类的优先级，覆盖组件内置样式，同一属性也会覆盖传入的内联 `style`。启用的 `classList` 条目追加在 `class` 后面。状态和断点由 NSH 解析，例如 `hover:`、`disabled:`、`dark:` 和 `md:`。按钮指定 `hover:` 或 `active:` 时会接管对应的默认反馈。自定义背景时请同时考虑禁用态、深色模式和文字对比度。
+
+**布局和原生控件**　Provider、RouterView、PlatformGate 和 WindowAdapter 仅在传入 `class` 或 `classList` 时增加内容容器。BottomNavigation 指定分项样式时使用可自定义的标签栏。View、Text 和直接导出的 NSH 组件沿用原生优先级，普通工具类低于内联 `style`，需要时可写 `h-12!`。系统窗口、托盘等由平台管理，窗口内容可通过 CustomWindow 或 WindowAdapter 设置。
+
+## 读取窗口尺寸
+
+从 `maomi-ui` 导入 `windowSize`、`screenSize`、`availableWidth`、`availableHeight` 和 `useWindowInfo`。宽高单位是逻辑点。窗口缩放或设备旋转时，直接在 JSX 中读取的尺寸会更新。
+
+```tsx
+import { Button, Text, useWindowInfo, View } from "maomi-ui";
+
+function WindowTools() {
+  const info = useWindowInfo();
+  return (
+    <View style={{ flexDirection: info.availableSize.width < 600 ? "column" : "row" }}>
+      <Text>{`${info.size.width} × ${info.size.height}`}</Text>
+      <If when={info.canResize}>
+        <Button label="调整宽度" onPress={() => info.setSize({ width: 960 })} />
+      </If>
+    </View>
+  );
+}
+```
+
+把 `WindowTools` 放在目标窗口内部。`info.size` 表示内容区，`info.availableSize` 已扣除系统安全区。`info.screenSize` 来自当前显示器或浏览器。`info.screenSource === "viewport"` 时，宿主只提供了应用视口。桌面窗口的外框、显示器和焦点状态见 `info.state`。调用 `setSize` 可以只传宽或高，返回 `true` 表示请求已发出，实际结果从 `info.size` 读取。
+
 ## 按需添加扩展
 
 窗口、表单、列表和表格只需 `maomi-ui`。默认包提供根入口、`maomi-ui/platform` 和 `maomi-ui/experimental`。工作台展示多种专业组件，其依赖范围大于默认消费模板。
 
-在仓库根目录运行 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`，从 `output/verification/package` 选择需要的 ZIP。下表中的扩展版本均为 `0.1.0-preview.1`，文件名为包名加版本，例如 `maomi-ui-editor-0.1.0-preview.1.zip`。解压后各包与核心目录并列。扩展之间没有相互依赖。图表通过核心包共享主题和语言上下文，请将核心版本锁定为 `=0.1.0-preview.4`。其余八个扩展只引用 NSH。
+在仓库根目录运行 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`，从 `output/verification/package` 选择需要的 ZIP。下表中的扩展版本均为 `0.1.0-preview.1`，文件名为包名加版本，例如 `maomi-ui-editor-0.1.0-preview.1.zip`。解压后各包与核心目录并列。九个扩展通过同一份核心包读取组件样式，图表还会使用语言和动效设置。请将核心版本锁定为 `=0.1.0-preview.4`。
 
 | 场景 | 包名 | 主要导出 | NSH 宿主特性 |
 | --- | --- | --- | --- |

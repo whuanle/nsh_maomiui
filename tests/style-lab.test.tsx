@@ -1,0 +1,35 @@
+import { expect, open, test } from "nsh/test";
+
+test("edit Tailwind classes and switch variants without losing the live draft", async () => {
+  const app = await open("../App.tsx", { platform: "windows", width: 1280, height: 850 });
+  await app.press("id:nav-showcase");
+  await app.type("id:playground-search", "TextField");
+  await app.press("id:playground-match-TextField");
+  await app.press("id:playground-styles");
+  await app.waitFor("id:lab-field");
+  await app.type("id:lab-field", "Draft");
+  const draft = app.value("id:lab-field");
+  expect(draft).toContain("Draft");
+  await app.press("id:lab-variant-filled");
+  const fill = app.viewStyle("id:lab-field")?.backgroundColor;
+  await app.press("id:lab-color");
+  await app.press("role:option[cyan]");
+  expect(app.viewStyle("id:lab-field")?.backgroundColor === fill).toBe(false);
+  await app.type("id:lab-root", "bg-[#113355] h-[50px]");
+  await app.type("id:lab-part", "text-[#448855]");
+  await app.keyboard.press("enter");
+  expect(app.layout("id:lab-field")?.height).toBe(50);
+  expect(app.viewStyle("id:lab-field")?.backgroundColor).toBe("#113355ff");
+  expect(app.spanStyle("id:style-lab >> text:项目名称").color).toBe("#448855ff");
+  await app.press("id:lab-reset");
+  await app.press("id:lab-apply");
+  expect(app.value("id:lab-root")).toContain("rounded-xl");
+  expect(app.value("id:lab-field")).toBe(draft);
+  await app.press("id:lab-component");
+  await app.press("role:option[Badge]");
+  await app.press("id:lab-variant-solid");
+  expect(app.viewStyle("id:lab-badge")?.backgroundColor).toBe("#00787cff");
+  expect(app.value("id:lab-root")).toBe("");
+  await app.press("id:playground-styles");
+  expect(app.shows("id:style-lab")).toBe(false);
+});

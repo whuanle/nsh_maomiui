@@ -16,7 +16,8 @@
 | SearchBox、FilterBar、Inspector、Pagination、DataTable · `6c89ff1`、`bf29570` | [订单](../tests/orders-flow.test.tsx)、[基准](../bench/README.md) | 53 条样本的过滤、排序、分页、选中、编辑和刷新，三种规模的窗口化数据 | 全量百万行一次性输入超宿主限制；通用排序、远端请求和真实数据不在基准内 |
 | Tree、List、Table · `850600d`、`7049c66` | [数据表面与布局](../tests/layout-flow.test.tsx) | 键盘展开、选中与激活，实例编号复用，标题、单元格与合计 | Web 的列表复用按位置，树拖放和读屏待补 |
 | SplitView、ResizablePanelGroup、ResizablePanel · `5b24167` | [布局](../tests/layout-flow.test.tsx) | 拖动限制、折叠、窄窗和存储快照恢复，三栏完整回写 | 要求固定子项顺序；真实进程重启和缩放变化 |
-| EmptyState、Skeleton · `9f0893a` | [国际化与重试](../tests/i18n.test.ts) | 加载时阻止重复操作，占位数量和高度更新 | Skeleton 提供静态占位，动画未验收 |
+| EmptyState、Skeleton · `9f0893a` | [国际化与重试](../tests/i18n.test.ts) | 加载时阻止重复操作，占位数量和高度更新 | Skeleton 可用 animated 开启脉冲，减少动态效果时静态显示 |
+| MotionView、RouterView | [动效与边缘返回](../tests/motion.test.tsx) | 反向播放保留子树、减少动态效果、换序、短滑和返回守卫 | 真机高刷新率帧时间待测 |
 | Link、Collapsible、HoverCard、Command、Overlay · `e65536f` | [交互](../tests/interaction-controls.test.tsx) | 应用内链接、拒绝展开、取消悬浮、浮层定位、查询和高亮回退 | [高亮和聚焦限制](controls-interaction.md)，外链由调用方决定 |
 | AvatarGroup、Image、Scroll · `e65536f` | 交互测试 | 溢出计数、图片解码失败与替换、滚动并回顶 | Headless 不执行图片解码；长时资源占用待测 |
 | Sidebar、PageHeader、CommandBar、KpiCard、StatusBadge、Inspector · `0d80595`、`990c0ba` | [工作台](../tests/workbench-flow.test.tsx) | 概览刷新后查订单，7/30/90 天切换，性能报告和空状态 | 使用本地示例数据，未接入外部系统 |

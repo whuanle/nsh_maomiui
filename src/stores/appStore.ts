@@ -1,6 +1,7 @@
 import type { ThemeMotion } from "../framework/theme";
-import { signal } from "nsh";
-import type { ApplicationRoute, ShellNavigationState } from "../domain/Shell";
+import { computed, signal } from "nsh";
+import { createRouter, type RouterOptions } from "../framework/router";
+import { applicationPaths, type ApplicationRoute, type ShellNavigationState } from "../domain/Shell";
 
 export type { ApplicationRoute, ShellNavigationState } from "../domain/Shell";
 
@@ -15,8 +16,15 @@ export interface ApplicationEnvironmentSnapshot {
   motion: ThemeMotion;
 }
 
-export function createAppStore(initialRoute: ApplicationRoute = "overview") {
-  const navigation = signal<ShellNavigationState>({ route: initialRoute, sidebarVisible: true });
+export function createAppStore(
+  initialRoute: ApplicationRoute = "overview",
+  beforeEach?: RouterOptions<ApplicationRoute>["beforeEach"],
+) {
+  const router = createRouter({ routes: applicationPaths, initial: { name: initialRoute }, beforeEach });
+  const sidebarVisible = signal(true);
+  const navigation = computed<ShellNavigationState>(() => ({
+    route: router.current().name, sidebarVisible: sidebarVisible(),
+  }));
   const environment = signal<ApplicationEnvironmentSnapshot>({
     appearance: "light",
     density: "standard",
@@ -28,14 +36,13 @@ export function createAppStore(initialRoute: ApplicationRoute = "overview") {
   let preview: Partial<Preferences> = {};
 
   return {
+    router,
     navigation,
     environment,
     navigate(route: ApplicationRoute) {
-      navigation.update((state) => ({ ...state, route }));
+      return router.push({ name: route });
     },
-    setSidebarVisible(sidebarVisible: boolean) {
-      navigation.update((state) => ({ ...state, sidebarVisible }));
-    },
+    setSidebarVisible: sidebarVisible.set,
     setAppearance(appearance: ApplicationAppearance) {
       environment.update((state) => ({ ...state, appearance }));
     },

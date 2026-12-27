@@ -28,13 +28,13 @@ export function ApplicationC6C8Case() {
     <ApplicationI18nProvider locale={appStore.environment().locale}>
       <AppShell
         store={appStore}
-        children={(route) => {
-          if (route === "orders") return <OrdersPage store={ordersStore} />;
-          if (route === "analytics") return <AnalyticsPage store={analyticsStore} />;
-          if (route === "performance") return <PerformancePage report={dataTableReport} />;
-          if (route === "settings") return <SettingsPage store={settingsStore} />;
-          if (route === "showcase") return <ShowcasePage store={appStore} />;
-          return <OverviewPage store={overviewStore} />;
+        pages={{
+          overview: () => <OverviewPage store={overviewStore} />,
+          orders: () => <OrdersPage store={ordersStore} />,
+          analytics: () => <AnalyticsPage store={analyticsStore} />,
+          performance: () => <PerformancePage report={dataTableReport} />,
+          settings: () => <SettingsPage store={settingsStore} />,
+          showcase: () => <ShowcasePage store={appStore} />,
         }}
       />
     </ApplicationI18nProvider>

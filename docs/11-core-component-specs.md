@@ -17,9 +17,13 @@
 
 ```ts
 interface ButtonProps {
-  label?: string
-  children?: JSX.Element
+  class?: string
+  classList?: Record<string, boolean | null | undefined>
+  labelClass?: string
+  label: string
   appearance?: "primary" | "secondary" | "subtle" | "danger"
+  color?: ButtonColor
+  variant?: ButtonVariant
   size?: "small" | "medium" | "large"
   disabled?: boolean
   loading?: boolean
@@ -32,7 +36,36 @@ interface ButtonProps {
 }
 ```
 
-框架应把 `loading` 映射为原生 `busy=true` 与适当的 `disabled`；防止重复提交不由页面手写。
+`appearance` 提供配色与样式的默认组合。显式传入 `color` 或 `variant` 时，只覆盖对应的一项。省略所有外观属性时使用主色实心按钮。
+
+| appearance | color | variant |
+| --- | --- | --- |
+| primary | primary | solid |
+| secondary | default | outlined |
+| subtle | default | text |
+| danger | danger | solid |
+
+`ButtonColor` 支持主题色 `default`、`primary`、`danger` 和预设色 `red`、`volcano`、`orange`、`gold`、`yellow`、`lime`、`green`、`cyan`、`blue`、`geekblue`、`purple`、`magenta`、`pink`。高对比度模式下，13 种预设色统一使用主题主色。
+
+`ButtonVariant` 支持实心 `solid`、描边 `outlined`、虚线 `dashed`、浅底 `filled`、文字 `text` 和带下划线的 `link`。六种都保留按钮语义。跳转到网址时用 `Link`。
+
+```tsx
+<Button label="添加附件" color="primary" variant="dashed" onPress={pickFile} />
+<Button label="预览" color="purple" variant="filled" onPress={preview} />
+<Button label="移除" appearance="danger" variant="outlined" onPress={confirmRemove} />
+```
+
+用 `class` 设置按钮背景、边框、尺寸和状态，用 `labelClass` 设置内部文字。图标由调用方在 `iconStart`、`iconEnd` 中单独设置。
+
+```tsx
+<Button label="保存" disabled={saving()}
+  class="h-10 rounded-xl border-0 bg-indigo-600 px-6 hover:bg-indigo-700 active:bg-indigo-800 disabled:bg-zinc-500"
+  labelClass="font-bold text-white" />
+```
+
+[动态 classList 和其他组件的样式属性](packaging.md#tailwind-css)
+
+`loading` 同时设置原生 `busy` 和 `disabled`，加载期间阻止重复触发。
 
 ### 状态机
 

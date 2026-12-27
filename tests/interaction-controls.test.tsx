@@ -181,12 +181,36 @@ test("Image handles a corrupt local source, empty source, and a replacement", as
   await app.press("id:bad-source");
   await app.waitFor("资源 · error");
   expect(app.shows("暂无预览")).toBe(true);
-  expect(app.accessibility("role:image[山间日落]")?.busy).toBe(false);
+  expect(app.accessibility("role:image[山间日出]")?.busy).toBe(false);
   await app.press("id:clear-source");
   expect(app.shows("资源 · idle")).toBe(true);
   await app.press("id:local-source");
   await app.waitFor(expected);
   expect(app.shows("暂无预览")).toBe(false);
+});
+
+test("Svg decodes an asset and replaces inline XML independently", async () => {
+  const app = await open("./media.fixture.tsx", { platform: "windows", width: 520, height: 680 });
+  let expected = ".svg · loaded / XML · loaded";
+  try {
+    await app.failImages("data:image/x-unused*");
+    expected = ".svg · loading / XML · loading";
+  } catch (error) {
+    if (!(error instanceof Error && error.message.includes("failImages") && error.message.includes("headless only"))) throw error;
+  }
+  await app.waitFor(expected);
+  expect(app.shows("role:image[计时器]")).toBe(true);
+  await app.press("id:svg-sunset");
+  await app.waitFor("role:image[山间日落]");
+  await app.waitFor(expected);
+  await app.press("id:svg-sunset");
+  await app.waitFor("role:image[山间晴天]");
+  await app.waitFor(expected);
+  if (expected.includes("loading")) {
+    // NSH replaces the data payload with a cache key before the host receives it.
+    await app.failImages("data:image/svg+xml*");
+    await app.waitFor(".svg · loading / XML · error");
+  }
 });
 
 test("Scroll reports user movement and returns through ScrollRef", async () => {

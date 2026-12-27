@@ -1,6 +1,7 @@
-import { platform, WebView } from "nsh";
+import { withComponentStyles } from "maomi-ui";
+import { platform, WebView as NativeWebView } from "nsh";
 
-export { WebView };
+export const WebView = withComponentStyles("WebView", NativeWebView);
 export type { WebViewProps, WebViewRef } from "nsh";
 
 /** Check the runtime without mounting a view or navigating to a page. */

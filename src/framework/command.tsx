@@ -1,12 +1,28 @@
+import { useComponentStyles } from "./component-styles";
+import { tw, type TailwindProps } from "./tailwind";
 import { cleanup, effect, signal, Text, token, type JSX } from "nsh";
 import { Command as BaseCommand, type CommandEntry, type CommandItem, type CommandRef } from "nsh/base";
 import { controlledDisplay } from "./field-feedback";
 import { useI18n } from "./i18n";
 import { typography, useTheme } from "./theme";
+import { componentPalette, type ComponentColor, type ControlSize } from "./variants";
 
 export type { CommandEntry, CommandItem, CommandRef } from "nsh/base";
 
-export interface CommandProps {
+export interface CommandProps extends TailwindProps {
+  size?: ControlSize;
+  color?: ComponentColor;
+  header?: JSX.Element;
+  footer?: JSX.Element;
+  searchPrefix?: JSX.Element;
+  searchSuffix?: JSX.Element;
+  separator?: boolean;
+  searchBarClass?: string;
+  searchClass?: string;
+  listClass?: string;
+  itemClass?: string;
+  groupClass?: string;
+  separatorClass?: string;
   items: readonly CommandItem[];
   renderItem?: (entry: CommandEntry) => JSX.Element;
   query?: string | null;
@@ -30,8 +46,17 @@ export interface CommandProps {
   commandRef?: (ref: CommandRef) => void;
 }
 
-export function Command(props: CommandProps) {
+export function Command(source: CommandProps) {
+  const props = useComponentStyles("Command", source,
+    "searchBarClass", "searchClass", "listClass", "itemClass", "groupClass", "separatorClass");
   const theme = useTheme();
+  const rowHeight = () => theme.metrics.row[props.size ?? "medium"];
+  const padding = () => theme.metrics.paddingX[props.size ?? "medium"];
+  const highlightClass = () => {
+    if (!props.color) return "focus:bg-accent focus:text-accent-foreground";
+    const palette = componentPalette(props.color, theme.appearance === "highContrast");
+    return `focus:bg-[${palette.ink}]! focus:text-[${palette.onSolid}]!`;
+  };
   const i18n = useI18n();
   const command = signal<CommandRef>();
   const query = controlledDisplay(() => props.query === undefined ? undefined : props.query ?? "");
@@ -76,10 +101,12 @@ export function Command(props: CommandProps) {
   effect(() => follow(props.highlight, command()));
   return (
     <BaseCommand
+      class={tw(props, "focus-within:border-ring!")}
       ref={(ref) => { command.set(ref); props.commandRef?.(ref); }}
       testID={props.testID} items={props.items.slice()} query={query.displayed()} defaultQuery={props.defaultQuery}
       searchable={props.searchable} filterable={props.filterable} autoFocus={props.autoFocus}
       renderItem={props.renderItem}
+      header={props.header} footer={props.footer} searchPrefix={props.searchPrefix} separator={props.separator}
       accessibilityLabel={props.accessibilityLabel ?? i18n.t("command.list")}
       searchAccessibilityLabel={props.searchAccessibilityLabel ?? props.placeholder ?? i18n.t("command.search")}
       placeholder={props.placeholder ?? i18n.t("command.search")} loading={props.loading}
@@ -103,21 +130,20 @@ export function Command(props: CommandProps) {
       onSelect={({ id }) => props.onSelect(id)} onCancel={props.onCancel}
       style={{ backgroundColor: token("card"), borderRadius: token("radius"), borderWidth: 1,
         borderColor: token("border"), overflow: "hidden" }}
-      focusWithinStyle={{ borderColor: token("ring") }}
-      searchBarStyle={{ flexDirection: "row", alignItems: "center", paddingHorizontal: theme.metrics.paddingX.medium,
+      searchBarClass={tw(props.searchBarClass)} searchBarStyle={{ flexDirection: "row", alignItems: "center", paddingHorizontal: padding(),
         borderBottomWidth: 1, borderColor: token("border") }}
-      searchStyle={{ flex: 1, height: theme.metrics.row.large, ...typography.body,
+      searchClass={tw(props.searchClass)} searchStyle={{ flex: 1, height: theme.metrics.row.large, ...typography.body,
         color: token("foreground"), placeholderColor: token("muted-foreground") }}
-      searchSuffix={props.loading ? (
+      searchSuffix={props.searchSuffix ?? (props.loading ? (
         <Text style={{ ...typography.caption, color: token("muted-foreground") }}>{i18n.t("common.loading")}</Text>
-      ) : null}
-      listStyle={{ minHeight: props.loading ? theme.metrics.row.medium : 0, maxHeight: props.maxHeight ?? theme.metrics.row.medium * 7 }}
-      itemClass="focus:bg-accent focus:text-accent-foreground checked:font-semibold disabled:opacity-50"
-      itemStyle={{ ...typography.body, height: theme.metrics.row.medium,
-        paddingHorizontal: theme.metrics.paddingX.medium, justifyContent: "center", color: token("foreground") }}
-      groupStyle={{ ...typography.caption, color: token("muted-foreground"),
-        paddingHorizontal: theme.metrics.paddingX.medium, paddingVertical: 4 }}
-      separatorStyle={{ height: 1, backgroundColor: token("border") }}
+      ) : null)}
+      listClass={tw(props.listClass)} listStyle={{ minHeight: props.loading ? rowHeight() : 0, maxHeight: props.maxHeight ?? rowHeight() * 7 }}
+      itemClass={tw(props.itemClass, highlightClass() + " checked:font-semibold disabled:opacity-50")}
+      itemStyle={{ ...typography.body, height: rowHeight(),
+        paddingHorizontal: padding(), justifyContent: "center", color: token("foreground") }}
+      groupClass={tw(props.groupClass)} groupStyle={{ ...typography.caption, color: token("muted-foreground"),
+        paddingHorizontal: padding(), paddingVertical: 4 }}
+      separatorClass={tw(props.separatorClass)} separatorStyle={{ height: 1, backgroundColor: token("border") }}
       empty={props.empty ?? (
         <Text style={{ ...typography.body, padding: theme.metrics.panel, color: token("muted-foreground") }}>
           {i18n.t("command.empty")}

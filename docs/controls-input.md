@@ -34,7 +34,62 @@ export function UploadSteps() {
 | DatePicker | `open/onOpenChange` 单独控制浮层。支持 `placeholder`、`cleanable`、日期上下界及禁用规则。Escape 取消，清空按钮回传 null。 |
 | Calendar | `value` 使用 ISO 日期或日期对。`selectRange` 时首击使用 `onChangeStart` 报告半选，结束才触发 `onChange`。Tab 依次经过上一页、月、年、下一页和日期。方向键移动，PageUp/PageDown 翻月，Home/End 到周首尾，Enter 或空格选择。 |
 
-有输入值的字段支持 `disabled`、`invalid`、`errorMessage` 和 FormField 的关联属性。DatePicker 与 Calendar 共用 `min/max`（含边界）、`firstDayOfWeek`、`yearRange` 与 `disabledDate(iso)`。复杂规则由宿主异步查询并按日期缓存，规则改变时传入新的函数引用。范围选择校验端点，业务若禁止跨度中夹有禁选日，应在 `onChange` 中校验整个区间。
+自动检查和数据收集见[表单校验与告警](./form-validation.md)。有输入值的字段支持 `disabled`、`invalid`、`errorMessage` 和 FormField 的关联属性。DatePicker 与 Calendar 共用 `min/max`（含边界）、`firstDayOfWeek`、`yearRange` 与 `disabledDate(iso)`。复杂规则由宿主异步查询并按日期缓存，规则改变时传入新的函数引用。范围选择校验端点，业务若禁止跨度中夹有禁选日，应在 `onChange` 中校验整个区间。
+
+## FileUpload 文件选择与上传
+
+只选文件时用 `<FileUpload onChange={files => attachments.set(files)} />`，其中 `attachments` 是 `signal<File[]>([])`。单选会替换原文件，多选会追加。传入 `value={attachments()}` 后，可从表单外部清空列表。取消或选到不合规文件时保留原值。
+
+```tsx
+import { FileUpload } from "maomi-ui";
+
+export function Attachments(props: { endpoint: string }) {
+  return (
+    <FileUpload drag pastable listType="picture" multiple maxFiles={3} maxSize={5 * 1024 * 1024}
+      accept={["pdf", "png", "jpg", "jpeg"]}
+      compress={{ maxDimension: 1280, quality: 0.8, maxBytes: 512 * 1024 }}
+      onUpload={async (files, { signal }) => {
+        const body = new FormData();
+        for (const file of files) body.append("files", file);
+        const response = await fetch(props.endpoint, { method: "POST", body, signal });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+      }} />
+  );
+}
+```
+
+传入 `onUpload` 才会显示“开始上传”。提交时锁定列表，失败后保留文件供重试。`maxSize` 以字节为单位，`accept` 按扩展名匹配。服务端还需验证文件内容和大小。若应用在 `nsh.json` 声明了 `capabilities`，请在其中加入 `"picker": true`，并允许访问实际上传地址。运行 `nsh test tests/file-upload.test.tsx` 检查选取、校验和重试。
+
+| 使用场景 | 配置与行为 |
+| --- | --- |
+| 混合附件 | 默认显示图片缩略图，解码失败或其他文件显示对应的类型图标。`previewMode="icon"` 跳过图片解码，`"none"` 隐藏图标。通过 `getFileKind(file)` 获取分类，或用 `renderIcon(file, kind, size)` 自定义图标，返回 null 则沿用内置图标 |
+| 图片与头像 | `listType` 支持 `text`、`picture`、`picture-card` 和 `picture-circle`。设置 `onPreview` 显示预览按钮，`showList={false}` 可自行绘制头像 |
+| 拖放和粘贴 | `drag` 接收 Web 拖放文件，`pastable` 允许粘贴截图。原生宿主仅提供本地 URI 时，通过 `resolveFiles` 返回文件，或使用系统选择按钮 |
+| 入列前校验 | `beforeUpload` 对每个文件返回 true、false 或新的 File，支持异步读取和转换，转换后会再次校验 |
+| 列表操作 | `onRemove` 返回 false 阻止删除。`renderItem` 接收 file、kind、index、disabled、thumbnail 和 remove，自定义排序时调用 `item.thumbnail()` 复用默认预览 |
+| 自动上传 | `autoUpload` 配合 `onUpload` 自动提交新增文件，保留失败文件供重试。初始值和外部写入不会自动发送 |
+| 取消与进度 | 将 `signal` 传入请求。分片上传时调用 `reportProgress(已完成字节 / 总字节 * 100)`，可用 `progress={{ variant: "steps", steps: 10 }}` 显示分段进度 |
+
+### 上传前压缩图片
+
+`compress` 默认关闭。设为 `true` 时，静态 JPEG 和 PNG 保留原格式，最长边限制为 1600 像素，小图保持原尺寸，JPEG 质量为 0.8。PNG 保留透明通道。原图已满足限制、无需裁剪或转换且重编码更大时，返回原文件。SVG、动图和其他附件原样通过。
+
+选择、拖放和粘贴共用同一流程。先用 `maxSize` 和 `accept` 检查输入，再执行 `beforeUpload` 和压缩，最后复查文件大小及扩展名。示例允许选择最大 5 MiB 的文件，并把静态图片限制在 512 KiB 内。预览、`onChange` 和 `onUpload` 都使用处理后的文件。自动上传失败后重试会复用该文件。
+
+单独生成缩略图时，可以直接调用 `compressImage(file, options, signal?)`。以下代码从至少 280 × 260 像素的图片中截取正方形，再生成最长边 120 像素的 JPEG。
+
+```ts
+import { compressImage } from "maomi-ui";
+
+export function thumbnail(file: File, signal?: AbortSignal) {
+  return compressImage(file, {
+    crop: { x: 40, y: 20, width: 240, height: 240 },
+    maxDimension: 120, format: "jpeg", quality: 0.75, maxBytes: 32 * 1024,
+  }, signal);
+}
+```
+
+`crop` 使用原图像素坐标，矩形必须在图内。`quality` 取 0 到 1，仅作用于 JPEG。指定 `format: "jpeg"` 会把透明部分填白，并在转换时把后缀改为 `.jpg`。设置 `accept` 时应同时允许输入和输出后缀。`maxBytes` 超限时会从原图重新缩小，缩至 1 像素仍超限则抛出异常。组件通过 `onError` 报告失败，继续处理同批其他文件。压缩需要宿主支持离屏画布，可在 Windows 或 Web 运行 `nsh test tests/image-compression.test.tsx --target windows`，将目标换为 `web` 可验证浏览器渲染。
 
 ## 验证与限制
 

@@ -1,14 +1,16 @@
-import { cleanup, context, horizontalSizeClass, platform, safeArea, signal, Storage, token, windowSize,
+import { useComponentStyles } from "./component-styles";
+import { tw, type TailwindProps } from "./tailwind";
+import { componentPalette, type ComponentColor } from "./variants";
+import { useTheme } from "./theme";
+import { cleanup, context, horizontalSizeClass, platform, signal, Storage, token, View,
   type Bounds, type JSX, type ViewStyle } from "nsh";
 import {
   ResizablePanel as NativePanel, ResizablePanelGroup as NativeGroup,
   SplitView as NativeSplit, type ColumnVisibility,
 } from "nsh/base";
+import { availableWidth } from "./window-info";
 
-/** Window width in points, excluding system UI and a margin on each side. */
-export function availableWidth(margin = 0) {
-  return Math.max(0, windowSize().width - safeArea().left - safeArea().right - 2 * margin);
-}
+export { availableWidth } from "./window-info";
 
 /** Bind onLayout to a stretch container, then read width() in responsive styles. */
 export function useLayoutWidth() {
@@ -47,7 +49,9 @@ interface PanelLayout {
   collapsed: boolean[];
 }
 
-export interface ResizablePanelProps {
+export interface ResizablePanelProps extends TailwindProps {
+  color?: ComponentColor;
+  variant?: "plain" | "filled" | "outlined";
   size?: number;
   defaultSize?: number;
   minSize?: number;
@@ -62,7 +66,14 @@ export interface ResizablePanelProps {
   testID?: string;
 }
 
-export interface ResizablePanelGroupProps {
+interface HandleProps {
+  handleClass?: string;
+  handleThumbClass?: string;
+  handleColor?: ComponentColor;
+  handleVariant?: "line" | "grip" | "hover";
+}
+
+export interface ResizablePanelGroupProps extends TailwindProps, HandleProps {
   direction?: "horizontal" | "vertical";
   onLayout?: (event: { bounds: Bounds }) => void;
   /** Preferred sizes in points, in child order. Keep hidden panels in the array. */
@@ -83,10 +94,21 @@ export interface ResizablePanelGroupProps {
 
 const PanelContext = context<null | ((panel: ResizablePanelProps) => { size(): number | undefined; collapsed(): boolean })>(null);
 
-export function ResizablePanel(props: ResizablePanelProps) {
+export function ResizablePanel(source: ResizablePanelProps) {
+  const props = useComponentStyles("ResizablePanel", source);
   const panel = PanelContext()?.(props);
+  const theme = useTheme();
+  const surface = (): ViewStyle | undefined => {
+    if (!props.variant || props.variant === "plain") return undefined;
+    const palette = props.color && componentPalette(props.color, theme.appearance === "highContrast");
+    return props.variant === "filled"
+      ? { backgroundColor: palette?.fill ?? token("secondary") }
+      : { borderWidth: 1, borderColor: palette?.ink ?? token("border"), borderRadius: token("radius") };
+  };
   return (
     <NativePanel
+      class={tw(props)}
+      style={surface()}
       testID={props.testID}
       size={props.size ?? panel?.size() ?? props.defaultSize}
       minSize={props.minSize}
@@ -100,7 +122,10 @@ export function ResizablePanel(props: ResizablePanelProps) {
   );
 }
 
-export function ResizablePanelGroup(props: ResizablePanelGroupProps) {
+export function ResizablePanelGroup(source: ResizablePanelGroupProps) {
+  const props = useComponentStyles("ResizablePanelGroup", source, "handleClass", "handleThumbClass");
+  const theme = useTheme();
+  const accent = () => props.handleColor && componentPalette(props.handleColor, theme.appearance === "highContrast").ink;
   const panels: ResizablePanelProps[] = [];
   const memory = preference<PanelLayout>(
     props.persistKey && `maomi.panels.v1.${props.persistKey}`,
@@ -146,13 +171,18 @@ export function ResizablePanelGroup(props: ResizablePanelGroupProps) {
   return (
     <PanelContext.Provider value={register}>
       <NativeGroup
+        class={tw(props)}
         axis={props.direction ?? "horizontal"}
         disabled={props.disabled}
         testID={props.testID}
         style={props.style}
         onLayout={props.onLayout}
-        handleStyle={{ backgroundColor: token("border") }}
-        handleThumbStyle={{ height: 20, width: 3, backgroundColor: token("muted-foreground") }}
+        handleClass={tw(props.handleClass)}
+        handleStyle={{ backgroundColor: props.handleVariant === "line" ? accent() ?? token("border") : token("border") }}
+        handleThumbClass={tw(props.handleThumbClass, props.handleVariant === "hover"
+          ? "opacity-0! group-hover:opacity-100! group-active:opacity-100!" : undefined)}
+        handleThumbStyle={props.handleVariant === "line" ? undefined :
+          { height: 20, width: 3, backgroundColor: accent() ?? token("muted-foreground") }}
         handleAccessibilityLabel={props.handleAccessibilityLabel}
         onResize={({ sizes }) => {
           const all = save(sizes);
@@ -173,7 +203,10 @@ interface ColumnWidth {
   max?: number;
 }
 
-export interface SplitViewProps {
+export interface SplitViewProps extends TailwindProps, HandleProps {
+  sidebarClass?: string;
+  contentClass?: string;
+  detailClass?: string;
   visibility?: ColumnVisibility;
   defaultVisibility?: ColumnVisibility;
   onVisibilityChange?: (visibility: ColumnVisibility) => void;
@@ -192,7 +225,9 @@ export interface SplitViewProps {
   style?: ViewStyle;
 }
 
-export function SplitView(props: SplitViewProps) {
+export function SplitView(source: SplitViewProps) {
+  const props = useComponentStyles("SplitView", source,
+    "sidebarClass", "contentClass", "detailClass", "handleClass", "handleThumbClass");
   const memory = preference<ColumnVisibility>(
     props.persistKey && `maomi.split.v1.${props.persistKey}`,
     props.defaultVisibility ?? "automatic",
@@ -209,14 +244,20 @@ export function SplitView(props: SplitViewProps) {
   // unless a desktop caller requests explicit widths, drag reports or restore.
   if (platform.os === "ios" || platform.os === "android"
     || !(props.persistKey || props.sidebarWidth || props.contentWidth || props.detailMinWidth || props.onLayoutChange)) {
+    const column = (key: "sidebar" | "content" | "detail") => {
+      const part = `${key}Class` as const;
+      if (!(part in props) || !(key in props)) return props[key];
+      return <View class={tw(props[part])} style={{ flex: 1 }}>{props[key]}</View>;
+    };
     return (
       <NativeSplit
+        class={tw(props)}
         testID={props.testID}
         style={props.style}
         columnVisibility={visibility()}
-        sidebar={props.sidebar}
-        content={props.content}
-        detail={props.detail}
+        sidebar={column("sidebar")}
+        content={column("content")}
+        detail={column("detail")}
         onColumnVisibilityChange={({ columnVisibility }) => setVisibility(columnVisibility)}
       />
     );
@@ -232,6 +273,9 @@ export function SplitView(props: SplitViewProps) {
   };
   return (
     <ResizablePanelGroup
+      class={props.class} classList={props.classList}
+      handleColor={props.handleColor} handleVariant={props.handleVariant}
+      handleClass={props.handleClass} handleThumbClass={props.handleThumbClass}
       testID={props.testID} style={props.style}
       onLayout={layout.onLayout}
       persistKey={props.persistKey && `split.${props.persistKey}`}
@@ -239,17 +283,19 @@ export function SplitView(props: SplitViewProps) {
       onLayoutChange={props.onLayoutChange}
     >
       <ResizablePanel
+        class={props.sidebarClass}
         fixed={!compact()} visible={sidebar()} defaultSize={props.sidebarWidth?.ideal ?? 320}
         minSize={compact() ? undefined : props.sidebarWidth?.min} maxSize={compact() ? undefined : props.sidebarWidth?.max}
       >{props.sidebar}</ResizablePanel>
       {hasMiddle ? (
         <ResizablePanel
+          class={props.contentClass}
           fixed={!compact()} visible={visibility() !== "detailOnly" && (!compact() || !sidebar())}
           defaultSize={props.contentWidth?.ideal ?? 320}
           minSize={compact() ? undefined : props.contentWidth?.min} maxSize={compact() ? undefined : props.contentWidth?.max}
         >{middle}</ResizablePanel>
       ) : null}
-      <ResizablePanel visible={!compact() || visibility() === "detailOnly"} minSize={compact() ? undefined : props.detailMinWidth}>
+      <ResizablePanel class={props.detailClass} visible={!compact() || visibility() === "detailOnly"} minSize={compact() ? undefined : props.detailMinWidth}>
         {props.detail}
       </ResizablePanel>
     </ResizablePanelGroup>

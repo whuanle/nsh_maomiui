@@ -1,9 +1,14 @@
+import { useComponentStyles } from "./component-styles";
+import { useTemplate } from "./templates";
+import { tw, focusBorder, hasVariant, type TailwindProps } from "./tailwind";
 import { dataTableStyles, useTheme, typography } from "./theme";
+import { componentPalette, type ComponentColor, type ControlSize } from "./variants";
 import { Button, Select } from "./controls";
+import { motionTokens } from "./motion";
 import { availableWidth } from "./layout";
 import { useI18n } from "./i18n";
-import type { JSX } from "nsh";
-import { List as BaseList, cleanup, signal, Text, token, View } from "nsh";
+import type { JSX, ViewStyle } from "nsh";
+import { List as BaseList, cleanup, computed, signal, Text, token, View } from "nsh";
 import {
   Accordion as BaseAccordion,
   AccordionHeader,
@@ -38,6 +43,7 @@ import {
   Tooltip as BaseTooltip,
   Tree as BaseTree,
   type DataTableColumn,
+  type DataTableProps as BaseDataTableProps,
   type DataTableRef,
   type DataTableSelection,
   type OpenChangeReason,
@@ -47,7 +53,26 @@ import {
   type TreeItem,
 } from "nsh/base";
 
-export interface TooltipProps {
+interface MessageAppearance {
+  color?: ComponentColor;
+  variant?: "solid" | "outlined" | "filled";
+}
+
+function useMessageColors(props: MessageAppearance, fallback: () => ComponentColor) {
+  const theme = useTheme();
+  return computed(() => {
+    const palette = componentPalette(props.color ?? fallback(), theme.appearance === "highContrast");
+    switch (props.variant) {
+      case "outlined": return { background: token("card"), text: palette.ink, border: palette.ink };
+      case "filled": return { background: palette.fill, text: palette.softInk, border: palette.ink };
+      default: return { background: palette.ink, text: palette.onSolid, border: palette.ink };
+    }
+  });
+}
+
+export interface TooltipProps extends TailwindProps, MessageAppearance {
+  maxWidth?: number;
+  labelClass?: string;
   label: string;
   children?: JSX.Element;
   open?: boolean;
@@ -59,9 +84,13 @@ export interface TooltipProps {
   testID?: string;
 }
 
-export function Tooltip(props: TooltipProps) {
+export function Tooltip(source: TooltipProps) {
+  const props = useComponentStyles("Tooltip", source, "labelClass");
+  const colors = useMessageColors(props, () => "default");
+  const custom = () => props.color || props.variant;
   const bubble = () => (
     <BaseTooltip
+      class={tw(props)}
       open={props.open}
       defaultOpen={props.defaultOpen}
       placement={props.placement ?? "top"}
@@ -69,16 +98,16 @@ export function Tooltip(props: TooltipProps) {
       disabled={props.disabled}
       onOpenChange={({ open, reason }) => props.onOpenChange?.(open, reason)}
       style={{
-        maxWidth: 260,
+        maxWidth: props.maxWidth ?? 260,
         paddingHorizontal: 8,
         paddingVertical: 4,
         borderRadius: 6,
         borderWidth: 1,
-        borderColor: token("border"),
-        backgroundColor: token("foreground"),
+        borderColor: custom() ? colors().border : token("border"),
+        backgroundColor: custom() ? colors().background : token("foreground"),
       }}
     >
-      <Text style={{ ...typography.body, color: token("background") }}>{props.label}</Text>
+      <Text class={tw(props.labelClass)} style={{ ...typography.body, color: custom() ? colors().text : token("background") }}>{props.label}</Text>
     </BaseTooltip>
   );
   // NSH evaluates children on each read. Only the wrapper should instantiate them.
@@ -92,7 +121,14 @@ export interface TabOption<T extends string = string> {
   disabled?: boolean;
 }
 
-export interface TabsProps<T extends string = string> {
+export interface TabsProps<T extends string = string> extends TailwindProps {
+  variant?: "segmented" | "line" | "solid" | "filled";
+  color?: ComponentColor;
+  size?: ControlSize;
+  block?: boolean;
+  itemClass?: string;
+  labelClass?: string;
+  indicatorClass?: string;
   value: T;
   onValueChange: (value: T) => void;
   options: readonly TabOption<T>[];
@@ -103,31 +139,42 @@ export interface TabsProps<T extends string = string> {
   renderPanel?: (value: T) => JSX.Element;
 }
 
-export function Tabs<T extends string>(props: TabsProps<T>) {
+export function Tabs<T extends string>(source: TabsProps<T>) {
+  const props = useComponentStyles("Tabs", source, "itemClass", "labelClass", "indicatorClass");
   const theme = useTheme();
+  const palette = computed(() => componentPalette(props.color ?? "primary", theme.appearance === "highContrast"));
+  const segmented = () => !props.variant || props.variant === "segmented";
+  const selectedText = () => props.variant === "solid" ? palette().onSolid
+    : props.variant === "filled" ? palette().softInk : props.color || !segmented() ? palette().ink : token("foreground");
+  const indicator = (): ViewStyle => {
+    const vertical = props.orientation === "vertical";
+    if (props.variant === "line") {
+      return { ...(vertical ? { left: 0, width: 3 } : { bottom: 0, height: 3 }), backgroundColor: palette().ink };
+    }
+    return {
+      ...(vertical ? { left: 3, right: 3 } : { top: 3, bottom: 3 }),
+      borderRadius: token("radius"), borderWidth: segmented() ? 1 : 0,
+      borderColor: props.color ? palette().ink : token("border"),
+      backgroundColor: props.variant === "solid" ? palette().ink : props.variant === "filled" ? palette().fill : token("card"),
+    };
+  };
   const hasSelection = () => props.options.some(option => option.key === props.value);
   return (
     <View style={{ gap: 8 }}>
       <BaseTabs
+        class={tw(props)}
         orientation={props.orientation ?? "horizontal"}
         accessibilityLabel={props.accessibilityLabel}
         testID={props.testID}
-        indicatorStyle={{
-          top: 3,
-          bottom: 3,
-          borderRadius: token("radius") as number,
-          borderWidth: 1,
-          borderColor: token("border"),
-          backgroundColor: token("card"),
-        }}
+        indicatorClass={tw(props.indicatorClass)} indicatorStyle={indicator()}
         style={{
-          minHeight: theme.metrics.row.medium,
+          minHeight: theme.metrics.row[props.size ?? "medium"],
           flexDirection: props.orientation === "vertical" ? "column" : "row",
           flexWrap: props.orientation === "vertical" ? "nowrap" : "wrap",
           gap: 2,
           padding: 3,
           borderRadius: token("radius") as number,
-          backgroundColor: token("muted"),
+          backgroundColor: segmented() ? token("muted") : "transparent",
           alignSelf: props.orientation === "vertical" ? "flex-start" : "stretch",
         }}
       >
@@ -137,6 +184,7 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
           const disabled = () => option.disabled || props.disabledKeys?.includes(option.key) || false;
           return (
             <Tab
+              class={tw(props.itemClass, focusBorder + " active:opacity-72! disabled:opacity-50!")}
               selected={selected()}
               disabled={disabled()}
               onPress={() => {
@@ -144,8 +192,9 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
               }}
               accessibilityLabel={option.label}
               style={{
-                minHeight: theme.metrics.row.medium - 6,
-                minWidth: props.orientation === "vertical" ? 120 : 100,
+                minHeight: theme.metrics.row[props.size ?? "medium"] - 6,
+                flex: props.block && props.orientation !== "vertical" ? 1 : undefined,
+                minWidth: props.orientation === "vertical" ? 120 : props.block ? 0 : 100,
                 paddingHorizontal: 10,
                 borderRadius: token("radius") as number,
                 borderWidth: 1,
@@ -153,16 +202,14 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
                 alignItems: "center",
                 justifyContent: "center",
               }}
-              hoverStyle={disabled() || selected() ? undefined : { backgroundColor: token("accent") }}
-              activeStyle={disabled() ? undefined : { opacity: 0.72 }}
-              focusVisibleStyle={{ borderColor: token("ring"), outlineStyle: "solid", outlineWidth: 2, outlineColor: token("ring") }}
-              disabledStyle={{ opacity: 0.5 }}
+              hoverStyle={disabled() || selected() || hasVariant(props.itemClass, "hover") ? undefined : { backgroundColor: token("accent") }}
             >
               <Text
+                class={tw(props.labelClass)}
                 style={{
                   fontSize: 13,
                   fontWeight: selected() ? "600" : "500",
-                  color: selected() ? token("foreground") : token("muted-foreground"),
+                  color: selected() ? selectedText() : token("muted-foreground"),
                 }}
               >
                 {option.label}
@@ -181,7 +228,12 @@ export type DialogCloseReason = "confirm" | "cancelPress" | "cancel" | "backdrop
 /** @deprecated Import window components and types from maomi-ui/platform. */
 export { WindowAdapter, type WindowAdapterProps, type WindowCloseReason } from "./window-adapter";
 
-export interface PopoverProps {
+export interface PopoverProps extends TailwindProps {
+  closeOnEscape?: boolean;
+  closeOnPressOutside?: boolean;
+  margin?: number;
+  size?: ControlSize;
+  triggerClass?: string;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean, reason: OverlayCloseReason) => void;
@@ -194,21 +246,27 @@ export interface PopoverProps {
   testID?: string;
 }
 
-export function Popover(props: PopoverProps) {
+export function Popover(source: PopoverProps) {
+  const props = useComponentStyles("Popover", source, "triggerClass");
   const draft = signal(props.defaultOpen ?? false);
   const open = () => !props.disabled && (props.open ?? draft());
   return (
     <BasePopover
+      popupClass={tw(props)}
+      class={tw(props.triggerClass)}
       open={open()}
       defaultOpen={props.defaultOpen}
       placement={props.placement}
       align={props.align}
       offset={props.offset}
+      margin={props.margin}
+      closeOnEscape={props.closeOnEscape}
+      closeOnPressOutside={props.closeOnPressOutside}
       trigger={props.trigger}
       testID={props.testID}
       popupStyle={{
-        minWidth: Math.min(220, availableWidth(8)),
-        maxWidth: availableWidth(8),
+        minWidth: Math.min(props.size === "small" ? 160 : props.size === "large" ? 320 : 220, availableWidth(props.margin ?? 8)),
+        maxWidth: availableWidth(props.margin ?? 8),
         padding: 12,
         borderRadius: token("radius") as number,
         borderWidth: 1,
@@ -227,6 +285,7 @@ export function Popover(props: PopoverProps) {
 }
 
 export interface MenuItemOption {
+  shortcut?: string;
   id: string;
   testID?: string;
   label: string;
@@ -235,7 +294,13 @@ export interface MenuItemOption {
   checked?: boolean;
 }
 
-export interface MenuProps {
+export interface MenuProps extends TailwindProps {
+  color?: ComponentColor;
+  size?: ControlSize;
+  shortcutClass?: string;
+  triggerClass?: string;
+  itemClass?: string;
+  labelClass?: string;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean, reason: OverlayCloseReason) => void;
@@ -248,28 +313,37 @@ export interface MenuProps {
   testID?: string;
 }
 
-function MenuItems(props: Pick<MenuProps, "items" | "disabled" | "onSelect">) {
+function MenuItems(props: ContextMenuProps) {
+  const theme = useTheme();
+  const palette = computed(() => componentPalette(props.color ?? "primary", theme.appearance === "highContrast"));
   return props.items.map((item) => (
     <MenuItem
+      class={tw(props.itemClass)}
       testID={item.testID}
       disabled={props.disabled || item.disabled}
       destructive={item.destructive}
       checked={item.checked}
       onSelect={() => props.onSelect?.(item.id)}
-      style={{ minHeight: availableWidth() < 600 ? 44 : 32, paddingHorizontal: 8, justifyContent: "center",
-        backgroundColor: item.checked ? token("accent") : "transparent", borderRadius: 4 }}
+      style={{ minHeight: availableWidth() < 600 ? 44 : props.size ? theme.metrics.control[props.size] : 32,
+        paddingHorizontal: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12,
+        backgroundColor: item.checked ? props.color ? palette().fill : token("accent") : "transparent", borderRadius: 4 }}
     >
-      <Text style={{ fontSize: 13, color: item.destructive ? token("destructive") : token("foreground") }}>{item.label}</Text>
+      <Text class={tw(props.labelClass)} style={{ fontSize: 13, flexShrink: 1, color: item.destructive ? token("destructive")
+        : item.checked && props.color ? palette().softInk : token("foreground") }}>{item.label}</Text>
+      {item.shortcut ? <Text class={tw(props.shortcutClass)} style={{ ...typography.caption, color: token("muted-foreground") }}>{item.shortcut}</Text> : null}
     </MenuItem>
   ));
 }
 
 export type ContextMenuProps = Omit<MenuProps, "placement" | "align">;
 
-export function ContextMenu(props: ContextMenuProps) {
+export function ContextMenu(source: ContextMenuProps) {
+  const props = useComponentStyles("ContextMenu", source, "labelClass", "shortcutClass", "triggerClass", "itemClass");
   const draft = signal(props.defaultOpen ?? false);
   return (
     <BaseContextMenu
+      popupClass={tw(props)}
+      class={tw(props.triggerClass)}
       open={!props.disabled && (props.open ?? draft())}
       trigger={props.trigger}
       disabled={props.disabled}
@@ -280,7 +354,7 @@ export function ContextMenu(props: ContextMenuProps) {
         props.onOpenChange?.(open, reason);
       }}
     >
-      <MenuItems items={props.items} disabled={props.disabled} onSelect={props.onSelect} />
+      {MenuItems(props)}
     </BaseContextMenu>
   );
 }
@@ -297,11 +371,14 @@ function menuStyle() {
   };
 }
 
-export function Menu(props: MenuProps) {
+export function Menu(source: MenuProps) {
+  const props = useComponentStyles("Menu", source, "shortcutClass", "triggerClass", "itemClass", "labelClass");
   const draft = signal(props.defaultOpen ?? false);
   const open = () => !props.disabled && (props.open ?? draft());
   return (
     <BaseMenu
+      popupClass={tw(props)}
+      class={tw(props.triggerClass)}
       open={open()}
       defaultOpen={props.defaultOpen}
       placement={props.placement}
@@ -315,12 +392,22 @@ export function Menu(props: MenuProps) {
         props.onOpenChange?.(next, reason);
       }}
     >
-      <MenuItems items={props.items} disabled={props.disabled} onSelect={props.onSelect} />
+      {MenuItems(props)}
     </BaseMenu>
   );
 }
 
-export interface DialogProps {
+export interface DialogProps extends TailwindProps {
+  size?: ControlSize;
+  confirmDisabled?: boolean;
+  confirmColor?: ComponentColor;
+  animation?: "slide" | "fade" | "none";
+  backdropClass?: string;
+  titleClass?: string;
+  descriptionClass?: string;
+  footerClass?: string;
+  confirmButtonClass?: string;
+  cancelButtonClass?: string;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean, reason: DialogCloseReason) => void;
@@ -336,29 +423,41 @@ export interface DialogProps {
   testID?: string;
 }
 
-export function Dialog(props: DialogProps) {
+export function Dialog(source: DialogProps) {
+  const template = useTemplate("Dialog");
+  const props = useComponentStyles("Dialog", source,
+    "backdropClass", "titleClass", "descriptionClass", "footerClass", "confirmButtonClass", "cancelButtonClass");
   const theme = useTheme();
   const draft = signal(props.defaultOpen ?? false);
   const open = () => props.open ?? draft();
   const i18n = useI18n();
   const close = (reason: DialogCloseReason) => {
-    if (!open()) return;
+    if (!open() || (reason === "confirm" && props.confirmDisabled)) return;
     if (props.open === undefined) draft.set(false);
     if (reason === "confirm") props.onConfirm?.();
     else props.onCancel?.();
     props.onOpenChange?.(false, reason);
   };
+  const content = () => (
+    <>
+      {props.title ? <Text class={tw(props.titleClass)} style={{ fontSize: 16, lineHeight: 22, fontWeight: "600", color: token("foreground") }}>{props.title}</Text> : null}
+      {props.description ? <Text class={tw(props.descriptionClass)} style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>{props.description}</Text> : null}
+      {props.children}
+    </>
+  );
   return (
     <BaseDialog
+      class={tw(props)}
       open={open()}
       role={props.role ?? "dialog"}
+      animation={theme.motion === "reduced" ? "none" : props.animation}
       testID={props.testID}
       accessibilityLabel={props.title}
       accessibilityDescription={props.description}
-      backdropStyle={{ backgroundColor: "rgba(0,0,0,0.35)" }}
+      backdropClass={tw(props.backdropClass)} backdropStyle={{ backgroundColor: "rgba(0,0,0,0.35)" }}
       style={{
         margin: "auto",
-        width: 380,
+        width: props.size === "small" ? 300 : props.size === "large" ? 560 : 380,
         maxWidth: "90%",
         padding: theme.metrics.panel,
         gap: 12,
@@ -369,20 +468,24 @@ export function Dialog(props: DialogProps) {
       }}
       onOpenChange={({ reason }) => close(reason)}
     >
-      {props.title ? <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: "600", color: token("foreground") }}>{props.title}</Text> : null}
-      {props.description ? <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>{props.description}</Text> : null}
-      {props.children}
+      {template ? template(props, content) : content()}
       <If when={!!props.onConfirm}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
-          <Button appearance="secondary" label={props.cancelLabel ?? i18n.t("common.cancel")} onPress={() => close("cancelPress")} />
-          <Button appearance={props.destructive ? "danger" : "primary"} label={props.confirmLabel ?? i18n.t("common.confirm")} onPress={() => close("confirm")} />
+        <View class={tw(props.footerClass)} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
+          <Button class={props.cancelButtonClass} appearance="secondary" label={props.cancelLabel ?? i18n.t("common.cancel")} onPress={() => close("cancelPress")} />
+          <Button class={props.confirmButtonClass} appearance={props.destructive ? "danger" : "primary"}
+            color={props.confirmColor} disabled={props.confirmDisabled}
+            label={props.confirmLabel ?? i18n.t("common.confirm")} onPress={() => close("confirm")} />
         </View>
       </If>
     </BaseDialog>
   );
 }
 
-export interface SheetProps {
+export interface SheetProps extends TailwindProps {
+  size?: ControlSize;
+  titleClass?: string;
+  backdropClass?: string;
+  footerClass?: string;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean, reason: OverlayCloseReason) => void;
@@ -395,27 +498,42 @@ export interface SheetProps {
   detent?: SheetDetent | null;
   onDetentChange?: (detent: SheetDetent) => void;
   grabber?: boolean;
+  grabberClass?: string;
+  grabberAccessibilityLabel?: string;
+  closeOnSwipe?: boolean;
+  closeOnEscape?: boolean;
+  closeOnBackdropPress?: boolean;
   testID?: string;
 }
 
-export function Sheet(props: SheetProps) {
+export function Sheet(source: SheetProps) {
+  const props = useComponentStyles("Sheet", source, "titleClass", "backdropClass", "footerClass", "grabberClass");
   const draft = signal(props.defaultOpen ?? false);
   const draftDetent = signal<SheetDetent | null>(props.detents?.[0] ?? null);
   const open = () => props.open ?? draft();
   const detent = () => props.detent ?? draftDetent();
   return (
     <BaseSheet
+      footerClass={tw(props.footerClass)}
+      backdropClass={tw(props.backdropClass)}
+      popupClass={tw(props)}
       open={open()}
       defaultOpen={props.defaultOpen}
       side={props.side ?? "bottom"}
       accessibilityLabel={props.title}
       grabber={props.grabber}
+      grabberClass={tw(props.grabberClass)}
+      grabberAccessibilityLabel={props.grabberAccessibilityLabel}
+      closeOnSwipe={props.closeOnSwipe}
+      closeOnEscape={props.closeOnEscape}
+      closeOnBackdropPress={props.closeOnBackdropPress}
       detents={[...(props.detents ?? [])]}
       detent={detent()}
       testID={props.testID}
       popupStyle={{
-        minWidth: props.side === "left" || props.side === "right" ? Math.min(320, availableWidth()) : undefined,
-        padding: 16,
+        minWidth: props.side === "left" || props.side === "right"
+          ? Math.min(props.size === "small" ? 240 : props.size === "large" ? 480 : 320, availableWidth()) : undefined,
+        padding: props.size === "small" ? 12 : props.size === "large" ? 24 : 16,
         borderRadius: token("radius") as number,
         borderWidth: 1,
         borderColor: token("border"),
@@ -432,7 +550,7 @@ export function Sheet(props: SheetProps) {
       }}
       onCancel={() => props.onCancel?.()}
     >
-      {props.title ? <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: "600", color: token("foreground") }}>{props.title}</Text> : null}
+      {props.title ? <Text class={tw(props.titleClass)} style={{ fontSize: 16, lineHeight: 22, fontWeight: "600", color: token("foreground") }}>{props.title}</Text> : null}
       {props.children}
     </BaseSheet>
   );
@@ -445,7 +563,15 @@ export interface AccordionOption {
   disabled?: boolean;
 }
 
-export interface AccordionProps {
+export interface AccordionProps extends TailwindProps {
+  reveal?: boolean;
+  color?: ComponentColor;
+  variant?: "outlined" | "filled" | "plain";
+  size?: ControlSize;
+  itemClass?: string;
+  triggerClass?: string;
+  labelClass?: string;
+  panelClass?: string;
   openKeys?: readonly string[];
   defaultOpenKeys?: readonly string[];
   onOpenChange?: (openKeys: readonly string[]) => void;
@@ -455,12 +581,16 @@ export interface AccordionProps {
   testID?: string;
 }
 
-export function Accordion(props: AccordionProps) {
+export function Accordion(source: AccordionProps) {
+  const props = useComponentStyles("Accordion", source, "itemClass", "triggerClass", "labelClass", "panelClass");
   const theme = useTheme();
+  const palette = computed(() => componentPalette(props.color ?? "primary", theme.appearance === "highContrast"));
+  const outlined = () => !props.variant || props.variant === "outlined";
   const draft = signal<string[]>([...(props.defaultOpenKeys ?? [])]);
   const openKeys = () => props.openKeys ?? draft();
   return (
     <BaseAccordion
+      class={tw(props)}
       value={[...openKeys()]}
       multiple={props.multiple}
       disabled={props.disabled}
@@ -473,21 +603,30 @@ export function Accordion(props: AccordionProps) {
     >
       {props.options.map((option) => (
         <AccordionItem
+          class={tw(props.itemClass)}
           value={option.key}
           disabled={props.disabled || option.disabled}
-          style={{ borderWidth: 1, borderColor: token("border"), borderRadius: token("radius") as number, overflow: "hidden" }}
+          style={{ borderWidth: outlined() ? 1 : 0, borderBottomWidth: props.variant === "filled" ? 0 : 1,
+            borderColor: props.color && openKeys().includes(option.key) ? palette().ink : token("border"),
+            backgroundColor: props.variant === "filled" ? palette().fill : "transparent",
+            borderRadius: props.variant === "plain" ? 0 : token("radius"), overflow: "hidden" }}
         >
           <AccordionHeader level={3} style={{ margin: 0 }}>
             <AccordionTrigger
-              expandedStyle={{ backgroundColor: token("accent") }}
-              style={{ minHeight: theme.metrics.row.medium, paddingHorizontal: theme.metrics.paddingX.medium, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+              class={tw(props.triggerClass, !props.color && outlined() ? "expanded:bg-accent!" : undefined)}
+              style={{ minHeight: theme.metrics.row[props.size ?? "medium"], paddingHorizontal: theme.metrics.paddingX[props.size ?? "medium"],
+                backgroundColor: props.color && outlined() && openKeys().includes(option.key) ? palette().fill : undefined,
+                flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
               accessibilityLabel={option.title}
             >
-              <Text style={{ fontSize: 13, fontWeight: "500", color: token("foreground") }}>{option.title}</Text>
+              <Text class={tw(props.labelClass)} style={{ fontSize: 13, fontWeight: "500",
+                color: (props.color || props.variant === "filled") && openKeys().includes(option.key) ? palette().softInk : token("foreground") }}>{option.title}</Text>
             </AccordionTrigger>
           </AccordionHeader>
-          <AccordionPanel accessibilityLabel={option.title} style={{ padding: 10 }}>
-            {option.content}
+          <AccordionPanel class={tw(props.panelClass)} accessibilityLabel={option.title}
+            reveal={!!props.reveal && theme.motion === "normal"} revealSpring={motionTokens.spring}
+            style={{ padding: props.reveal ? 0 : 10 }}>
+            {props.reveal ? <View style={{ padding: 10 }}>{option.content}</View> : option.content}
           </AccordionPanel>
         </AccordionItem>
       ))}
@@ -502,7 +641,12 @@ export interface ToolbarItem {
   pressed?: boolean;
 }
 
-export interface ToolbarProps {
+export interface ToolbarProps extends TailwindProps {
+  color?: ComponentColor;
+  variant?: "outlined" | "filled" | "text";
+  size?: ControlSize;
+  itemClass?: string;
+  labelClass?: string;
   items: readonly ToolbarItem[];
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
@@ -512,10 +656,14 @@ export interface ToolbarProps {
   testID?: string;
 }
 
-export function Toolbar(props: ToolbarProps) {
+export function Toolbar(source: ToolbarProps) {
+  const props = useComponentStyles("Toolbar", source, "itemClass", "labelClass");
   const theme = useTheme();
+  const palette = computed(() => componentPalette(props.color ?? "primary", theme.appearance === "highContrast"));
+  const height = () => theme.metrics.control[props.size ?? "medium"];
   return (
     <BaseToolbar
+      class={tw(props)}
       axis={props.orientation ?? "horizontal"}
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel}
@@ -526,6 +674,7 @@ export function Toolbar(props: ToolbarProps) {
       {props.items.map((item) => (
         <ToolbarGroup>
           <BaseButton
+            class={tw(props.itemClass, focusBorder + " disabled:opacity-50!")}
             selected={item.pressed}
             disabled={props.disabled || item.disabled}
             accessibilityLabel={item.label}
@@ -533,11 +682,14 @@ export function Toolbar(props: ToolbarProps) {
               props.onAction?.(item.id);
               props.onValueChange?.(item.id, !item.pressed);
             }}
-            focusVisibleStyle={{ borderColor: token("ring"), outlineStyle: "solid", outlineWidth: 2, outlineColor: token("ring") }}
-            disabledStyle={{ opacity: 0.5 }}
-            style={{ height: theme.metrics.control.medium, minWidth: theme.metrics.control.medium, paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: token("border"), backgroundColor: item.pressed ? token("accent") : "transparent", alignItems: "center", justifyContent: "center" }}
+            style={{ height: height(), minWidth: height(), paddingHorizontal: 8, borderRadius: 4,
+              borderWidth: !props.variant || props.variant === "outlined" ? 1 : 0,
+              borderColor: item.pressed && props.color ? palette().ink : token("border"),
+              backgroundColor: item.pressed ? (props.color ? palette().fill : token("accent"))
+                : props.variant === "filled" ? token("muted") : "transparent", alignItems: "center", justifyContent: "center" }}
           >
-            <Text style={{ fontSize: 12, color: token("foreground") }}>{item.label}</Text>
+            <Text class={tw(props.labelClass)} style={{ fontSize: 12,
+              color: item.pressed && props.color ? palette().softInk : token("foreground") }}>{item.label}</Text>
           </BaseButton>
         </ToolbarGroup>
       ))}
@@ -545,7 +697,14 @@ export function Toolbar(props: ToolbarProps) {
   );
 }
 
-export interface PaginationProps {
+export interface PaginationProps extends TailwindProps {
+  color?: ComponentColor;
+  size?: ControlSize;
+  compact?: boolean;
+  visiblePages?: number;
+  pageSizeClass?: string;
+  summaryClass?: string;
+  itemClass?: string;
   page: number;
   pageSize?: number;
   pageSizes?: readonly number[];
@@ -562,14 +721,21 @@ export interface PaginationProps {
   testID?: string;
 }
 
-export function Pagination(props: PaginationProps) {
+export function Pagination(source: PaginationProps) {
+  const props = useComponentStyles("Pagination", source, "pageSizeClass", "summaryClass", "itemClass");
   const theme = useTheme();
   const disabled = () => props.disabled || props.loading;
-  const compact = () => availableWidth() < 600;
+  const compact = () => props.compact ?? (availableWidth() < 600);
+  const selectedClass = () => {
+    if (!props.color) return "selected:bg-primary selected:text-primary-foreground";
+    const palette = componentPalette(props.color, theme.appearance === "highContrast");
+    return `selected:bg-[${palette.ink}] selected:text-[${palette.onSolid}]`;
+  };
   return (
-    <View style={{ maxWidth: "100%", flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+    <View style={{ maxWidth: "100%", flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }} class={tw(props)}>
       <If when={props.pageSize !== undefined && !!props.onPageSizeChange}>
         <Select
+          class={props.pageSizeClass}
           testID={props.testID ? `${props.testID}-size` : undefined}
           accessibilityLabel={props.pageSizeLabel ?? "Page size"}
           disabled={disabled()}
@@ -584,6 +750,7 @@ export function Pagination(props: PaginationProps) {
       </If>
       <BasePagination
         compact={compact()}
+        visiblePages={props.visiblePages}
         page={props.page}
         totalPages={Math.max(1, props.pageCount)}
         disabled={disabled()}
@@ -592,12 +759,16 @@ export function Pagination(props: PaginationProps) {
         nextAccessibilityLabel={props.nextLabel}
         testID={props.testID}
         style={{ gap: 4, alignItems: "center" }}
-        itemClass="bg-card text-foreground selected:bg-primary selected:text-primary-foreground disabled:opacity-50 focus-visible:border-ring"
-        itemStyle={{ height: theme.metrics.control.medium, minWidth: 32, paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: token("border"), alignItems: "center", justifyContent: "center" }}
+        itemClass={tw(props.itemClass, "bg-card text-foreground disabled:opacity-50 focus-visible:border-ring " + selectedClass())}
+        itemStyle={{ height: theme.metrics.control[props.size ?? "medium"], minWidth: props.size ? theme.metrics.control[props.size] : 32,
+          paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: token("border"), alignItems: "center", justifyContent: "center" }}
         onChange={({ page }) => props.onPageChange(page)}
       >
         <If when={compact()}>
-          <Text style={{ ...typography.body, color: theme.tokens.text }}>{props.page} / {Math.max(1, props.pageCount)}</Text>
+          <Text class={tw(props.summaryClass)} style={{ ...typography.body,
+            color: props.color ? componentPalette(props.color, theme.appearance === "highContrast").ink : theme.tokens.text }}>
+            {props.page} / {Math.max(1, props.pageCount)}
+          </Text>
         </If>
       </BasePagination>
     </View>
@@ -617,7 +788,19 @@ export interface TableRowValue {
   cells: readonly (string | number | boolean | null)[];
 }
 
-export interface TableProps {
+export interface TableProps extends TailwindProps {
+  variant?: "plain" | "striped" | "bordered";
+  size?: ControlSize;
+  color?: ComponentColor;
+  headerLabelClass?: string;
+  oddRowClass?: string;
+  captionClass?: string;
+  footerClass?: string;
+  renderCell?: (row: TableRowValue, column: TableColumn, index: number) => JSX.Element;
+  headerClass?: string;
+  rowClass?: string;
+  cellClass?: string;
+  labelClass?: string;
   columns: readonly TableColumn[];
   rows: readonly TableRowValue[];
   caption?: JSX.Element | string;
@@ -628,24 +811,36 @@ export interface TableProps {
   testID?: string;
 }
 
-export function Table(props: TableProps) {
+export function Table(source: TableProps) {
+  const props = useComponentStyles("Table", source,
+    "headerLabelClass", "oddRowClass", "captionClass", "footerClass", "headerClass", "rowClass", "cellClass", "labelClass");
   const theme = useTheme();
+  const palette = computed(() => componentPalette(props.color ?? "primary", theme.appearance === "highContrast"));
+  const cellStyle = (index: number): ViewStyle => ({
+    flex: 1, paddingHorizontal: theme.metrics.paddingX[props.size ?? "medium"],
+    height: theme.metrics.row[props.size ?? "medium"], justifyContent: "center",
+    ...(props.variant === "bordered" ? { borderColor: token("border"), borderTopWidth: 1,
+      borderRightWidth: 1, borderLeftWidth: index === 0 ? 1 : 0 } : {}),
+  });
   const rowName = (row: TableRowValue) => {
     const value = row.cells[props.columns.findIndex(column => column.rowHeader)];
     return value == null ? undefined : String(value);
   };
   return (
-    <BaseTable testID={props.testID} accessibilityLabel={props.accessibilityLabel ?? (typeof props.caption === "string" ? props.caption : undefined)}>
+    <BaseTable class={tw(props)} testID={props.testID}
+      style={props.variant === "bordered" ? { borderBottomWidth: 1, borderColor: token("border") } : undefined}
+      accessibilityLabel={props.accessibilityLabel ?? (typeof props.caption === "string" ? props.caption : undefined)}>
       {props.caption ? (
         typeof props.caption === "string"
-          ? <TableCaption><Text style={{ color: token("foreground") }}>{props.caption}</Text></TableCaption>
-          : <TableCaption>{props.caption}</TableCaption>
+          ? <TableCaption class={tw(props.captionClass)}><Text style={{ color: token("foreground") }}>{props.caption}</Text></TableCaption>
+          : <TableCaption class={tw(props.captionClass)}>{props.caption}</TableCaption>
       ) : null}
-      <TableHeader>
+      <TableHeader class={tw(props.headerClass)} style={{ backgroundColor: props.color ? palette().fill : undefined }}>
         <TableRow>
-          {props.columns.map((column) => (
-            <TableHead accessibilityLabel={column.title} style={{ flex: 1, paddingHorizontal: theme.metrics.paddingX.medium, height: theme.metrics.row.medium, justifyContent: "center" }}>
-              <Text style={{ textAlign: column.align ?? "start", fontSize: 12, fontWeight: "600", color: token("muted-foreground") }}>{column.title}</Text>
+          {props.columns.map((column, index) => (
+            <TableHead accessibilityLabel={column.title} style={cellStyle(index)}>
+              <Text class={tw(props.headerLabelClass, tw(props.labelClass))} style={{ textAlign: column.align ?? "start",
+                fontSize: 12, fontWeight: "600", color: props.color ? palette().softInk : token("muted-foreground") }}>{column.title}</Text>
             </TableHead>
           ))}
         </TableRow>
@@ -656,13 +851,16 @@ export function Table(props: TableProps) {
         ) : props.rows.length === 0 ? (
           <TableRow><TableCell>{props.empty != null && typeof props.empty !== "string"
             ? props.empty : <EmptyState title={props.empty ?? "No data"} />}</TableCell></TableRow>
-        ) : props.rows.map((row) => (
-          <TableRow accessibilityLabel={rowName(row)} testID={props.testID && `${props.testID}-row-${row.id}`}>
+        ) : props.rows.map((row, index) => (
+          <TableRow accessibilityLabel={rowName(row)} class={tw(index % 2 ? props.oddRowClass : undefined, tw(props.rowClass))}
+            style={{ backgroundColor: props.variant === "striped" && index % 2 ? token("muted") : undefined }}
+            testID={props.testID && `${props.testID}-row-${row.id}`}>
             {props.columns.map((column, columnIndex) => {
               const value = row.cells[columnIndex];
               return (
-                <TableCell accessibilityLabel={value == null ? undefined : String(value)} style={{ flex: 1, paddingHorizontal: theme.metrics.paddingX.medium, height: theme.metrics.row.medium, justifyContent: "center" }}>
-                  <Text style={{ textAlign: column.align ?? "start", fontSize: 13, color: token("foreground") }}>{value === null || value === undefined ? "" : String(value)}</Text>
+                <TableCell accessibilityLabel={value == null ? undefined : String(value)} class={tw(props.cellClass)} style={cellStyle(columnIndex)}>
+                  {props.renderCell ? props.renderCell(row, column, columnIndex)
+                    : <Text class={tw(props.labelClass)} style={{ textAlign: column.align ?? "start", fontSize: 13, color: token("foreground") }}>{value === null || value === undefined ? "" : String(value)}</Text>}
                 </TableCell>
               );
             })}
@@ -670,7 +868,7 @@ export function Table(props: TableProps) {
         ))}
       </TableBody>
       {props.footer ? (
-        <TableFooter>
+        <TableFooter class={tw(props.footerClass)}>
           <TableRow>
             <TableCell>
               {typeof props.footer === "string" ? <Text style={{ color: token("foreground") }}>{props.footer}</Text> : props.footer}
@@ -682,7 +880,15 @@ export function Table(props: TableProps) {
   );
 }
 
-export interface DataTableProps<T = unknown> {
+export interface DataTableProps<T = unknown> extends TailwindProps, Pick<BaseDataTableProps<T>,
+  "classes" | "cellClasses" | "rowClasses" | "renderCell" | "renderHeaderCell" | "stripe" |
+  "cellSelectable" | "cellRangeSelectable" | "rowHeader" | "loopSelection" | "headerHeight" |
+  "groups" | "rowSelectable" | "columnSelectable" | "resizableColumns" | "movableColumns" |
+  "onColumnResize" | "onColumnMove" | "onContextMenu" | "onRowPress" | "onColumnPress" |
+  "onVisibleColumnsChange" | "selectOnModifierPress" | "onDoublePress" |
+  "hasMore" | "loadMoreThreshold" | "onLoadMore"> {
+  size?: ControlSize;
+  color?: ComponentColor;
   tableRef?: (table: DataTableRef) => void;
   columns: readonly DataTableColumn[];
   rows: readonly T[];
@@ -704,28 +910,61 @@ export interface DataTableProps<T = unknown> {
   style?: import("nsh").ViewStyle;
 }
 
-export function DataTable<T>(props: DataTableProps<T>) {
+export function DataTable<T>(source: DataTableProps<T>) {
+  const props = useComponentStyles("DataTable", source, "classes");
   const theme = useTheme();
+  const styles = () => {
+    const defaults = dataTableStyles();
+    if (!props.color) return defaults;
+    const palette = componentPalette(props.color, theme.appearance === "highContrast");
+    const selected = { backgroundColor: palette.fill, color: palette.softInk };
+    return { ...defaults, rowSelected: selected, cellSelected: selected, selectionOutline: { borderColor: palette.ink } };
+  };
   const draftSelection = signal<DataTableSelection | null>(props.defaultSelection ?? null);
   const selection = () => props.selection === undefined ? draftSelection() : props.selection;
   return (
     <BaseDataTable<T>
+      class={tw(props)}
       ref={(table) => props.tableRef?.(table)}
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel}
       style={props.style ?? { flex: 1 }}
       columns={[...props.columns]}
+      groups={props.groups}
+      resizableColumns={props.resizableColumns}
+      movableColumns={props.movableColumns}
+      onColumnResize={props.onColumnResize}
+      onColumnMove={props.onColumnMove}
+      onRowPress={props.onRowPress}
+      onColumnPress={props.onColumnPress}
+      onContextMenu={props.onContextMenu}
+      onVisibleColumnsChange={props.onVisibleColumnsChange}
+      selectOnModifierPress={props.selectOnModifierPress}
       data={props.rows as T[]}
       dataStart={props.dataStart}
       rowCount={props.rowCount}
       onVisibleRowsChange={props.onVisibleRowsChange ? ({ range }) => props.onVisibleRowsChange?.(range) : undefined}
-      styles={dataTableStyles()}
-      headerHeight={theme.metrics.row.medium}
-      rowHeight={props.rowHeight ?? theme.metrics.row.medium}
+      styles={styles()}
+      classes={props.classes && Object.fromEntries(Object.entries(props.classes).map(([key, value]) => [key, tw(value ?? undefined)]))}
+      rowClasses={props.rowClasses?.map(value => tw(value) ?? "")}
+      cellClasses={props.cellClasses?.map(cell => ({ ...cell, class: tw(cell.class) ?? "" }))}
+      renderCell={props.renderCell}
+      renderHeaderCell={props.renderHeaderCell}
+      stripe={props.stripe}
+      cellSelectable={props.cellSelectable}
+      cellRangeSelectable={props.cellRangeSelectable}
+      loopSelection={props.loopSelection}
+      rowHeader={props.rowHeader}
+      hasMore={props.hasMore}
+      loadMoreThreshold={props.loadMoreThreshold}
+      onLoadMore={props.onLoadMore}
+      headerHeight={props.headerHeight ?? theme.metrics.row[props.size ?? "medium"]}
+      rowHeight={props.rowHeight ?? theme.metrics.row[props.size ?? "medium"]}
       empty={props.empty}
       loading={props.loading}
       loadingView={<Skeleton shape="row" count={5} />}
-      rowSelectable
+      rowSelectable={props.rowSelectable ?? true}
+      columnSelectable={props.columnSelectable}
       selection={selection()}
       sort={props.sortKey ? { key: props.sortKey, direction: props.sortDirection } : null}
       onSelectionChange={({ selection: next }) => {
@@ -733,6 +972,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         props.onSelectionChange?.(next);
       }}
       onDoublePress={({ target }) => {
+        props.onDoublePress?.({ target });
         if (target.row != null) props.onActivate?.(target.row);
       }}
       onRowActivate={({ row }) => props.onActivate?.(row)}
@@ -741,7 +981,12 @@ export function DataTable<T>(props: DataTableProps<T>) {
   );
 }
 
-export interface TreeProps {
+export interface TreeProps extends TailwindProps {
+  size?: ControlSize;
+  color?: ComponentColor;
+  indent?: number;
+  itemClass?: string;
+  labelClass?: string;
   items: readonly TreeItem[];
   expandedKeys?: readonly string[];
   defaultExpandedKeys?: readonly string[];
@@ -756,22 +1001,26 @@ export interface TreeProps {
   style?: import("nsh").ViewStyle;
 }
 
-export function Tree(props: TreeProps) {
+export function Tree(source: TreeProps) {
+  const props = useComponentStyles("Tree", source, "itemClass", "labelClass");
   const theme = useTheme();
+  const palette = computed(() => componentPalette(props.color ?? "primary", theme.appearance === "highContrast"));
   const draftExpanded = signal<string[]>([...(props.defaultExpandedKeys ?? [])]);
   const draftSelected = signal<string | null>(props.defaultSelectedKey ?? null);
   const expanded = () => props.expandedKeys ?? draftExpanded();
   const selected = () => props.selectedKey === undefined ? draftSelected() : props.selectedKey;
   return (
     <BaseTree
+      class={tw(props)}
       testID={props.testID}
       items={[...props.items]}
       expanded={[...expanded()]}
       selected={selected()}
-      itemClass="selected:bg-accent focus-visible:border-ring disabled:opacity-50"
-      itemStyle={{ height: theme.metrics.row.medium, justifyContent: "center", borderWidth: 1, borderColor: "transparent" }}
+      itemClass={tw(props.itemClass, "selected:bg-accent focus-visible:border-ring disabled:opacity-50")}
+      itemStyle={{ height: theme.metrics.row[props.size ?? "medium"], justifyContent: "center", borderWidth: 1, borderColor: "transparent" }}
       renderItem={({ id, label, folder, depth }) => (
-        <Text style={{ paddingLeft: depth * 16 + 4, color: token("foreground") }}>
+        <Text class={tw(props.labelClass)} style={{ paddingLeft: depth * (props.indent ?? 16) + 4,
+          color: props.color && selected() === id ? palette().softInk : token("foreground") }}>
           {folder ? (expanded().includes(id) ? "▾ " : "▸ ") : "   "}{label}
         </Text>
       )}
@@ -791,7 +1040,9 @@ export function Tree(props: TreeProps) {
   );
 }
 
-interface ListOptions<T> {
+interface ListOptions<T> extends TailwindProps, Pick<import("nsh").ListProps<T>,
+  "header" | "footer" | "separator" | "onLoadMore" | "loadMoreThreshold" | "initialScrollIndex" | "initialScrollAtEnd"> {
+  contentClass?: string;
   items: readonly T[];
   /** NSH 0.8.1 Web reuses cells by position on replacement, even with a key. */
   getItemKey?: (item: T, index: number) => string;
@@ -809,10 +1060,28 @@ export type ListProps<T> = ListOptions<T> & (
   | { renderItem: (item: T, index: number) => JSX.Element; renderCell?: never }
 );
 
-export function List<T>(props: ListProps<T>) {
-  const renderCell = props.renderCell ?? ((item, index) => () => props.renderItem!(item(), index()));
+export function List<T>(source: ListProps<T>) {
+  const props = useComponentStyles("List", source, "contentClass");
+  const renderCell = props.renderCell ?? ((item, index) => {
+    const content = () => props.renderItem!(item(), index());
+    // Keep the value-based renderer in its own reactive scope. The native
+    // separator wrapper runs on every splice even for unchanged rows.
+    return "separator" in props ? <View>{content()}</View> : content;
+  });
+  // NSH installs a separator cell when the prop exists, even for undefined.
+  // Omit the key for ordinary lists so replacement preserves untouched rows.
+  const slots = "separator" in props ? { get separator() { return props.separator; } } : {};
   return (
     <BaseList
+      header={props.header}
+      footer={props.footer}
+      {...slots}
+      onLoadMore={props.onLoadMore}
+      loadMoreThreshold={props.loadMoreThreshold}
+      initialScrollIndex={props.initialScrollIndex}
+      initialScrollAtEnd={props.initialScrollAtEnd}
+      contentClass={tw(props.contentClass)}
+      class={tw(props)}
       role="list"
       each={props.items}
       keyExtractor={props.getItemKey}
@@ -825,7 +1094,14 @@ export function List<T>(props: ListProps<T>) {
   );
 }
 
-export interface EmptyStateProps {
+export interface EmptyStateProps extends TailwindProps {
+  color?: ComponentColor;
+  size?: ControlSize;
+  variant?: "plain" | "filled" | "outlined";
+  actionLabelClass?: string;
+  titleClass?: string;
+  descriptionClass?: string;
+  actionClass?: string;
   icon?: JSX.Element;
   title: string;
   description?: string;
@@ -835,23 +1111,37 @@ export interface EmptyStateProps {
   testID?: string;
 }
 
-export function EmptyState(props: EmptyStateProps) {
+export function EmptyState(source: EmptyStateProps) {
+  const props = useComponentStyles("EmptyState", source,
+    "actionLabelClass", "titleClass", "descriptionClass", "actionClass");
   const i18n = useI18n();
+  const theme = useTheme();
+  const palette = computed(() => componentPalette(props.color ?? "primary", theme.appearance === "highContrast"));
   return (
-    <View testID={props.testID} role="group" accessibilityState={{ busy: props.loading }}
-      style={{ minHeight: 120, alignItems: "center", justifyContent: "center", gap: 6, padding: 16 }}>
+    <View testID={props.testID} role="group" class={tw(props)} accessibilityState={{ busy: props.loading }}
+      style={{ minHeight: props.size === "small" ? 80 : props.size === "large" ? 160 : 120,
+        alignItems: "center", justifyContent: "center", gap: 6, padding: props.size === "small" ? 8 : 16,
+        backgroundColor: props.variant === "filled" ? palette().fill : undefined,
+        borderWidth: props.variant === "outlined" ? 1 : 0, borderRadius: token("radius"),
+        borderColor: props.color ? palette().ink : token("border") }}>
       {props.icon}
-      <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{props.loading ? i18n.t("common.loading") : props.title}</Text>
-      {props.description ? <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{props.description}</Text> : null}
+      <Text class={tw(props.titleClass)} style={{ fontSize: 14, fontWeight: "600",
+        color: props.color ? palette().softInk : token("foreground") }}>{props.loading ? i18n.t("common.loading") : props.title}</Text>
+      {props.description ? <Text class={tw(props.descriptionClass)} style={{ fontSize: 12, color: token("muted-foreground") }}>{props.description}</Text> : null}
       {props.actionLabel ? (
-        <Button appearance="secondary" disabled={props.loading || !props.onAction}
+        <Button class={props.actionClass} labelClass={props.actionLabelClass} appearance="secondary"
+          color={props.color} size={props.size} disabled={props.loading || !props.onAction}
           label={props.actionLabel} onPress={() => props.onAction?.()} />
       ) : null}
     </View>
   );
 }
 
-export interface SkeletonProps {
+export interface SkeletonProps extends TailwindProps {
+  color?: ComponentColor;
+  widths?: readonly (number | `${number}%`)[];
+  round?: boolean;
+  itemClass?: string;
   shape?: "text" | "row" | "circle" | "rect";
   count?: number;
   animated?: boolean;
@@ -859,18 +1149,20 @@ export interface SkeletonProps {
   testID?: string;
 }
 
-export function Skeleton(props: SkeletonProps) {
+export function Skeleton(source: SkeletonProps) {
+  const props = useComponentStyles("Skeleton", source, "itemClass");
+  const theme = useTheme();
   const size = () => props.size ?? (props.shape === "text" ? 12 : props.shape === "circle" ? 32 : 40);
+  const background = () => props.color ? componentPalette(props.color, theme.appearance === "highContrast").fill : token("muted");
   return (
-    <View testID={props.testID} style={{ gap: 6 }}>
-      {Array.from({ length: props.count ?? 1 }).map(() => (
+    <View testID={props.testID} style={{ gap: 6 }}
+      class={tw(props, props.animated && theme.motion === "normal" ? "animate-pulse" : undefined)}>
+      {Array.from({ length: props.count ?? props.widths?.length ?? 1 }).map((_, index) => (
         <View
-          accessibilityElementsHidden
-          style={props.shape === "circle"
-            ? { width: size(), height: size(), borderRadius: size() / 2, backgroundColor: token("muted") }
-            : props.shape === "text"
-              ? { width: 160, height: size(), borderRadius: 4, backgroundColor: token("muted") }
-              : { width: "100%", height: size(), borderRadius: 4, backgroundColor: token("muted") }}
+          accessibilityElementsHidden class={tw(props.itemClass)}
+          style={{ width: props.shape === "circle" ? size() : props.widths?.[index] ?? (props.shape === "text" ? 160 : "100%"),
+            height: size(), borderRadius: props.shape === "circle" || props.round ? size() / 2 : 4,
+            backgroundColor: background() }}
         />
       ))}
     </View>
@@ -882,7 +1174,7 @@ export type { ResizablePanelGroupProps, ResizablePanelProps, SplitViewProps } fr
 
 export type ToastTone = "neutral" | "success" | "warning" | "danger";
 
-export interface ToastRecord {
+export interface ToastRecord extends MessageAppearance {
   id: string;
   tone: ToastTone;
   title: string;
@@ -961,7 +1253,11 @@ export function createToastStore(initialMaxVisible = 3, onExpire?: (id: string) 
   };
 }
 
-export interface ToastProps {
+export interface ToastProps extends TailwindProps, MessageAppearance {
+  actionLabelClass?: string;
+  titleClass?: string;
+  descriptionClass?: string;
+  actionClass?: string;
   tone?: ToastTone;
   title: string;
   description?: string;
@@ -971,17 +1267,22 @@ export interface ToastProps {
   testID?: string;
 }
 
-export function Toast(props: ToastProps) {
-  const background = () => props.tone === "danger" ? token("destructive")
+export function Toast(source: ToastProps) {
+  const props = useComponentStyles("Toast", source,
+    "actionLabelClass", "titleClass", "descriptionClass", "actionClass");
+  const colors = useMessageColors(props, () => props.tone === "danger" ? "danger" : props.tone === "warning" ? "gold"
+    : props.tone === "success" ? "green" : "default");
+  const custom = () => props.color || props.variant;
+  const background = () => custom() ? colors().background : props.tone === "danger" ? token("destructive")
     : props.tone === "success" ? token("primary")
       : props.tone === "warning" ? token("accent")
         : token("popover");
-  const text = () => props.tone === "danger" ? token("destructive-foreground")
+  const text = () => custom() ? colors().text : props.tone === "danger" ? token("destructive-foreground")
     : props.tone === "success" ? token("primary-foreground") : token("foreground");
   return (
     <View
       testID={props.testID}
-      role="alert"
+      role="alert" class={tw(props)}
       accessibilityLabel={[props.title, props.description].filter(Boolean).join(". ")}
       style={{
         minWidth: Math.min(280, availableWidth(16)),
@@ -990,22 +1291,27 @@ export function Toast(props: ToastProps) {
         gap: 4,
         borderRadius: token("radius") as number,
         borderWidth: 1,
-        borderColor: token("border"),
+        borderColor: custom() ? colors().border : token("border"),
         backgroundColor: background(),
       }}
     >
-      <Text style={{ fontSize: 13, fontWeight: "600", color: text() }}>{props.title}</Text>
-      {props.description ? <Text style={{ fontSize: 12, color: text() }}>{props.description}</Text> : null}
+      <Text class={tw(props.titleClass)} style={{ fontSize: 13, fontWeight: "600", color: text() }}>{props.title}</Text>
+      {props.description ? <Text class={tw(props.descriptionClass)} style={{ fontSize: 12, color: text() }}>{props.description}</Text> : null}
       {props.actionLabel ? (
-        <BaseButton accessibilityLabel={props.actionLabel} onPress={() => props.onAction?.()} style={{ height: 28, alignSelf: "flex-end", justifyContent: "center", paddingHorizontal: 8 }}>
-          <Text style={{ fontSize: 12, fontWeight: "600", color: text() }}>{props.actionLabel}</Text>
+        <BaseButton class={tw(props.actionClass)} accessibilityLabel={props.actionLabel} onPress={() => props.onAction?.()} style={{ height: 28, alignSelf: "flex-end", justifyContent: "center", paddingHorizontal: 8 }}>
+          <Text class={tw(props.actionLabelClass)} style={{ fontSize: 12, fontWeight: "600", color: text() }}>{props.actionLabel}</Text>
         </BaseButton>
       ) : null}
     </View>
   );
 }
 
-export interface ToastStackProps {
+export interface ToastStackProps extends TailwindProps, MessageAppearance {
+  titleClass?: string;
+  descriptionClass?: string;
+  actionClass?: string;
+  actionLabelClass?: string;
+  itemClass?: string;
   items: readonly ToastRecord[];
   maxVisible?: number;
   position?: "topLeft" | "topRight" | "bottomLeft" | "bottomRight";
@@ -1015,9 +1321,12 @@ export interface ToastStackProps {
   testID?: string;
 }
 
-export function ToastStack(props: ToastStackProps) {
+export function ToastStack(source: ToastStackProps) {
+  const props = useComponentStyles("ToastStack", source,
+    "titleClass", "descriptionClass", "actionClass", "actionLabelClass", "itemClass");
   return (
     <BaseToastStack
+      class={tw(props)}
       placement={props.position ?? "bottomRight"}
       testID={props.testID}
       style={{ position: "absolute", right: 16, bottom: 16, width: Math.min(320, availableWidth(16)) }}
@@ -1044,6 +1353,13 @@ export function ToastStack(props: ToastStackProps) {
               onDismissRequest={() => dismiss(false)}
             >
               <Toast
+                class={props.itemClass}
+                color={item().color ?? props.color}
+                variant={item().variant ?? props.variant}
+                titleClass={props.titleClass}
+                descriptionClass={props.descriptionClass}
+                actionClass={props.actionClass}
+                actionLabelClass={props.actionLabelClass}
                 tone={item().tone}
                 title={item().title}
                 description={item().description}

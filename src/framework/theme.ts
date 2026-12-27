@@ -1,6 +1,10 @@
+import { styledChildren, type TailwindProps } from "./tailwind";
 import type { DataTableStyles } from "nsh/base";
 import type { JSX, Theme } from "nsh";
-import { cleanup, computed, context, effect, reduceMotion, setColorScheme, setTheme, token } from "nsh";
+import { cleanup, colorScheme, computed, effect, reduceMotion, setColorScheme, setTheme, token } from "nsh";
+import { TemplateContext, type ComponentTemplates } from "./templates";
+import { createContext } from "./scope";
+import { StyleContext, useProviderStyles, type ComponentStyles } from "./component-styles";
 
 export type ThemeAppearance = "light" | "dark" | "highContrast";
 export type ThemeDensity = "compact" | "standard" | "comfortable";
@@ -95,42 +99,85 @@ export interface ThemeTokens {
   radiusControl: number;
 }
 
-interface ThemeSettings {
-  appearance: ThemeAppearance;
+export interface ThemeSettings {
+  appearance: ThemeAppearance | "system";
   density: ThemeDensity;
   motion: ThemeMotion;
+  components?: ComponentStyles;
+  palette?: Theme;
+  templates?: ComponentTemplates;
 }
 
 export interface ThemeEnvironment extends ThemeSettings {
+  appearance: ThemeAppearance;
+  readonly preferredAppearance?: ThemeSettings["appearance"];
   accent: string;
   tokens: ThemeTokens;
 }
 
 export function createThemeEnvironment(read: () => ThemeSettings): ThemeEnvironment {
   return {
-    get appearance() { return read().appearance; },
+    get preferredAppearance() { return read().appearance; },
+    get appearance() {
+      const mode = read().appearance;
+      return mode === "system" ? colorScheme() : mode;
+    },
+    get palette() { return read().palette; },
+    get templates() { return read().templates; },
     get density() { return read().density; },
     get motion() { return reduceMotion() ? "reduced" : read().motion; },
+    get components() { return read().components; },
     get accent() { return tokens.accent; },
     tokens,
   };
 }
 
 const defaultTheme = createThemeEnvironment(() => ({ appearance: "light", density: "standard", motion: "normal" }));
-export const ThemeContext = context<ThemeEnvironment>(defaultTheme);
+export const ThemeContext = createContext<ThemeEnvironment>(defaultTheme);
 
-export function ThemeProvider(props: { value: ThemeEnvironment; children?: JSX.Element }) {
-  const appearance = computed(() => props.value.appearance);
+function bindNativeAppearance(theme: ThemeEnvironment) {
+  const appearance = computed(() => theme.preferredAppearance ?? theme.appearance);
   effect(() => {
     const mode = appearance();
-    setTheme(mode === "highContrast" ? contrastTheme : null);
-    setColorScheme(mode === "light" ? "light" : "dark");
+    setTheme(mode === "highContrast" ? contrastTheme : theme.palette ?? null);
+    setColorScheme(mode === "highContrast" ? "dark" : mode);
   });
   cleanup(() => {
     setTheme(null);
     setColorScheme("system");
   });
-  return ThemeContext.Provider({ value: props.value, get children() { return props.children; } });
+}
+
+export function ThemeProvider(source: TailwindProps & {
+  value?: ThemeEnvironment;
+  components?: ComponentStyles;
+  templates?: ComponentTemplates;
+  name?: string;
+  children?: JSX.Element;
+}) {
+  const props = useProviderStyles("ThemeProvider", source);
+  const parent = ThemeContext();
+  const inherited = StyleContext();
+  const theme = props.value ?? parent;
+  const templates = { ...TemplateContext(), ...props.value?.templates, ...props.templates };
+  // setTheme and setColorScheme affect every NSH window in this engine.
+  if (props.value && !inherited && parent === defaultTheme) bindNativeAppearance(theme);
+  const sheets = [...(inherited ?? [])];
+  if (props.value && "components" in theme) {
+    sheets.push(Object.assign(computed(() => theme.components), { layer: props.name }));
+  }
+  if ("components" in props) sheets.push(Object.assign(() => props.components, { layer: props.name }));
+  return ThemeContext.Provider({
+    value: theme,
+    get children() {
+      return TemplateContext.Provider({
+        value: templates,
+        get children() {
+          return StyleContext.Provider({ value: sheets, get children() { return styledChildren(props); } });
+        },
+      });
+    },
+  });
 }
 
 export function useTheme() {

@@ -3,11 +3,14 @@ import { Button, FeedbackProvider, useFeedback } from "maomi-ui";
 import { Jobs } from "app/jobs";
 
 function ExportPage() {
-  const { dispatch } = useFeedback();
+  const { dispatch, message } = useFeedback();
   const busy = signal(false);
   const status = signal("等待导出");
   let active = true;
-  cleanup(() => { active = false; });
+  cleanup(() => {
+    active = false;
+    if (busy()) message.destroy("export");
+  });
   async function run(rows: string[]) {
     if (busy()) return;
     busy.set(true);

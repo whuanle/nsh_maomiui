@@ -1,5 +1,6 @@
 import { mount, signal } from "nsh";
-import { Button, createThemeEnvironment, ThemeProvider, View } from "maomi-ui";
+import { Button, createThemeEnvironment, ThemeProvider, useAppLinks, View } from "maomi-ui";
+import manifest from "./nsh.json";
 import { CustomWindow } from "maomi-ui/platform";
 import { OrdersPage, type Order } from "./OrdersPage";
 import { SettingsPage, type Settings } from "./SettingsPage";
@@ -12,6 +13,14 @@ mount(() => {
     leaveOrders = undefined;
     page.set("settings");
   };
+  useAppLinks({
+    schemes: manifest.schemes, focusWindow: "main",
+    accept: link => link.path === "/orders" || link.path === "/settings",
+    onOpen(link) {
+      if (link.path === "/settings") showSettings();
+      else page.set("orders");
+    },
+  });
   const settings = signal<Settings>({ operator: "", compact: false });
   const orders = signal<Order[]>([
     { id: "PO-101", customer: "云杉", shipped: false },

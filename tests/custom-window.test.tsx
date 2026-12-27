@@ -60,6 +60,11 @@ test("the transparent preview can be closed and opened again", async () => {
   for (let i = 0; i < 2; i++) {
     await app.press("id:window-preview-open");
     await app.waitFor("id:preview-titlebar");
+    await app.waitFor("510 × 300");
+    await app.press("id:preview-resize");
+    await app.waitFor("680 × 400");
+    await app.press("id:preview-resize");
+    await app.waitFor("510 × 300");
     expect(app.viewStyle("id:preview-tint")!.opacity).toBeLessThan(1);
     const before = app.viewStyle("id:preview-tint")!.opacity;
     await app.drag("role:adjustable[背景不透明度]", { x: -45 });

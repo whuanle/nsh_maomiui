@@ -1,3 +1,4 @@
+import { useComponentStyles } from "maomi-ui";
 import { effect, signal, split, token, untracked } from "nsh";
 import {
   DiffView as BaseDiffView, Editor as BaseEditor,
@@ -9,8 +10,18 @@ export type {
   DiffLayout, DiffLineRange, DiffStats, EditorCommand, EditorDiagnostic, EditorRef, EditorSelection,
 } from "nsh/base";
 
+// Use native classes so a caller can override individual utilities or provide inline style.
+export type EditorVariant = "plain" | "outlined" | "filled";
+
+function surface(variant: EditorVariant | undefined, classes?: string) {
+  if (!variant || variant === "plain") return classes;
+  const base = variant === "outlined" ? "rounded-lg border border-input bg-card" : "rounded-lg bg-secondary";
+  return classes ? base + " " + classes : base;
+}
+
 export interface EditorProps extends Omit<BaseEditorProps,
   "value" | "defaultValue" | "onChange" | "onSelectionChange" | "accessibilityLabel"> {
+  variant?: EditorVariant;
   accessibilityLabel: string;
   value: string;
   /** Omitting the callback makes the document read-only. */
@@ -18,8 +29,9 @@ export interface EditorProps extends Omit<BaseEditorProps,
   onSelectionChange?: (selections: EditorSelection[]) => void;
 }
 
-export function Editor(props: EditorProps) {
-  const [options, native] = split(props, ["value", "onChange", "onSelectionChange", "readOnly"] as const);
+export function Editor(source: EditorProps) {
+  const props = useComponentStyles("Editor", source, "classes");
+  const [options, native] = split(props, ["value", "onChange", "onSelectionChange", "readOnly", "variant", "class"] as const);
   // In NSH 0.8.1 an accepted keystroke echoed back after the next one can
   // replace newer text. Only send external changes and rejected edits.
   const initial = untracked(() => options.value);
@@ -35,7 +47,8 @@ export function Editor(props: EditorProps) {
   });
   const locked = () => options.readOnly || !options.onChange;
   return (
-    <BaseEditor {...native} defaultValue={initial} value={echo() ?? replacement()} readOnly={locked()}
+    <BaseEditor {...native} class={surface(options.variant, options.class)}
+      defaultValue={initial} value={echo() ?? replacement()} readOnly={locked()}
       focusVisibleStyle={native.focusVisibleStyle ?? { outlineStyle: "solid", outlineWidth: 2, outlineColor: token("ring") }}
       onChange={({ value }) => {
         nativeText = value;
@@ -59,6 +72,7 @@ export type ReadOnlyDiffRef = Omit<DiffViewRef, "acceptHunk" | "revertHunk">;
 export interface DiffViewProps extends Omit<BaseDiffViewProps,
   "oldValue" | "newValue" | "patch" | "accessibilityLabel" | "onChange" | "renderHunkActions" |
   "onLineSelectionChange" | "onStatsChange" | "ref"> {
+  variant?: EditorVariant;
   before: string;
   after: string;
   accessibilityLabel: string;
@@ -67,10 +81,11 @@ export interface DiffViewProps extends Omit<BaseDiffViewProps,
   ref?: (ref: ReadOnlyDiffRef) => void;
 }
 
-export function DiffView(props: DiffViewProps) {
-  const [options, native] = split(props, ["before", "after", "onSelectionChange", "onStatsChange"] as const);
+export function DiffView(source: DiffViewProps) {
+  const props = useComponentStyles("DiffView", source, "classes");
+  const [options, native] = split(props, ["before", "after", "onSelectionChange", "onStatsChange", "variant", "class"] as const);
   return (
-    <BaseDiffView {...native} oldValue={options.before} newValue={options.after}
+    <BaseDiffView {...native} class={surface(options.variant, options.class)} oldValue={options.before} newValue={options.after}
       onStatsChange={({ stats }) => options.onStatsChange?.(stats)}
       onLineSelectionChange={({ range }) => options.onSelectionChange?.(range)} />
   );

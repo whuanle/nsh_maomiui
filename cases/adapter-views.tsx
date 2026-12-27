@@ -1,5 +1,5 @@
-import { signal, Text, token, View } from "nsh";
-import { Button, Slider, Toggle, typography, useI18n, useTheme } from "../src/framework";
+import { signal, Text, token, View, type Size } from "nsh";
+import { Button, Slider, Toggle, typography, useI18n, useTheme, useWindowInfo } from "../src/framework";
 import { DiffView, Editor, type DiffStats } from "../src/extensions/editor";
 import { TextView } from "../src/extensions/text-view";
 import { ColorPicker, ColorSwatch } from "../src/framework/experimental";
@@ -79,6 +79,25 @@ export function PlotExample() {
   );
 }
 
+function dimensions({ width, height }: Size) {
+  return Math.round(width) + " × " + Math.round(height);
+}
+
+const previewSize = { width: 510, height: 300 };
+
+function PreviewSizeControl() {
+  const { copy, row, body } = exampleStyles();
+  const info = useWindowInfo();
+  const next = () => info.size.width < 600 ? { width: 680, height: 400 } : previewSize;
+  return (
+    <View style={row}>
+      <Text testID="preview-size" style={body()}>{dimensions(info.size)}</Text>
+      <Button testID="preview-resize" size="small" appearance="secondary" disabled={!info.canResize}
+        label={copy("调整为 ", "Resize to ") + dimensions(next())} onPress={() => info.setSize(next())} />
+    </View>
+  );
+}
+
 function WindowPreview() {
   const { copy, body, row } = exampleStyles();
   const open = signal(false);
@@ -93,11 +112,12 @@ function WindowPreview() {
         onPress={() => open.set(true)} />
       <CustomWindow id="preview" parent="main" title={title()} transparent shadow={false} closeOnEscape
         titleBarColor={token("card")}
-        defaultPosition="parentCenter" defaultSize={{ width: 510, height: 300 }} minSize={{ width: 380, height: 240 }}
+        defaultPosition="parentCenter" defaultSize={previewSize} minSize={{ width: 380, height: 240 }}
         open={open()} onOpenChange={event => open.set(event.open)} tintOpacity={opacity() / 100}
         borderColor={token("primary")} borderWidth={border() ? 2 : 0} cornerRadius={rounded() ? 18 : 0}>
         <View style={{ flex: 1, padding: 18, justifyContent: "flex-end" }}>
           <View style={{ gap: 12, padding: 16, backgroundColor: token("card"), borderRadius: 10 }}>
+            <PreviewSizeControl />
             <Text style={body()}>{tintLabel() + " · " + opacity() + "%"}</Text>
             <Slider testID="preview-opacity" accessibilityLabel={tintLabel()} value={opacity()}
               min={0} max={100} step={1} onChange={value => { if (typeof value === "number") opacity.set(value); }} />
@@ -114,10 +134,19 @@ function WindowPreview() {
 
 export function PlatformExample() {
   const { copy, panel, body, row } = exampleStyles();
+  const info = useWindowInfo();
   const enabled = signal(false);
   const summary = () => copy("已完成 75%", "75% complete");
   return (
     <View style={panel()} testID="platform-example">
+      <View style={row}>
+        <Text style={body()}>{copy("窗口 ", "Window ") + dimensions(info.size)}</Text>
+        <Text style={body()}>{copy("可用 ", "Available ") + dimensions(info.availableSize)}</Text>
+        <If when={info.screenSource !== "viewport"}>
+          <Text style={body()}>{copy("屏幕 ", "Screen ") + dimensions(info.screenSize)}</Text>
+        </If>
+        <Text style={body()}>{copy("缩放 ", "Scale ") + info.scaleFactor + "×"}</Text>
+      </View>
       <If when={canMount("Window")}><WindowPreview /></If>
       <View style={row}>
         <Toggle testID="canvas-toggle" label={copy("启用画布", "Use canvas")} pressed={enabled()} onPressedChange={enabled.set} />

@@ -1,18 +1,43 @@
-import { cleanup, effect, platform, resource, signal, type JSX } from "nsh";
+import { useProviderStyles, withComponentStyles } from "./component-styles";
+import {
+  MenuBar as NativeMenuBar,
+  NavPage as NativeNavPage,
+  NavStack as NativeNavStack,
+  Scrollbar as NativeScrollbar,
+  TitleBar as NativeTitleBar,
+} from "nsh/base";
+import { StyledContent, type TailwindProps } from "./tailwind";
+import { Canvas as NativeCanvas, cleanup, effect, platform, resource, signal, type JSX } from "nsh";
 import { isAvailable, Tray, type TrayOptions } from "nsh/desktop";
 
 export { useDesktopNotifications } from "./desktop-notifications";
+export {
+  createPlatformServices, platformServices, useCapability, type PlatformServices,
+  type PlatformAdapters, type CapabilityName, type CapabilityStatus, type Capability, type PlatformResult,
+} from "./platform-services";
+export {
+  defineWindow, createWindowManager, WindowManagerProvider, useWindowManager,
+  type WindowManager, type WindowDefinition, type ManagedWindow, type ManagedWindowInfo,
+  type ManagedWindowOptions, type WindowResult, type WindowSession, type WindowManagerProviderProps,
+} from "./window-manager";
 export type { DesktopNotification, DesktopNotifications, DesktopPreferences, DesktopResult } from "./desktop-notifications";
 
-export { Canvas } from "nsh";
+export const Canvas = withComponentStyles("Canvas", NativeCanvas);
+export const MenuBar = withComponentStyles("MenuBar", NativeMenuBar,
+  "titleClass", "popupClass", "itemClass", "shortcutClass", "checkClass", "separatorClass");
+export const NavPage = withComponentStyles("NavPage", NativeNavPage, "headerClass");
+export const NavStack = withComponentStyles("NavStack", NativeNavStack);
+export const Scrollbar = withComponentStyles("Scrollbar", NativeScrollbar, "thumbClass");
+export const TitleBar = withComponentStyles("TitleBar", NativeTitleBar);
+
 export type { CanvasProps, CanvasRenderingContext2D, CanvasSize } from "nsh";
-export { WindowAdapter, type WindowAdapterProps, type WindowCloseReason } from "./window-adapter";
+export { WindowAdapter, useWindowOpener, type WindowAdapterProps, type WindowCloseReason } from "./window-adapter";
 export { CustomWindow, WindowTitleBar, type CustomWindowProps, type WindowTitleBarProps } from "./custom-window";
 export { Menu, Tray, Window, currentWindow, titleBar, windowState } from "nsh/desktop";
 export type {
   MenuItem, TrayOptions, WindowOptions, WindowProps, WindowRef, WindowState, WindowCloseCause,
 } from "nsh/desktop";
-export { MenuBar, NavPage, NavStack, createNavStack, Scrollbar, TitleBar } from "nsh/base";
+export { createNavStack } from "nsh/base";
 export type {
   MenuBarProps, NavPageProps, NavStackProps, NavStackChangeEvent, NavStackState, ScrollbarProps,
   ScrollbarTheme, TitleBarProps,
@@ -52,7 +77,7 @@ export function canMount(feature: PlatformFeature | PlatformProbe): boolean | Pr
   }
 }
 
-export interface PlatformGateProps {
+export interface PlatformGateProps extends TailwindProps {
   feature: PlatformFeature | PlatformProbe;
   /** Disable for a policy restriction or an optional backend omitted by this build. */
   enabled?: boolean;
@@ -64,8 +89,9 @@ export interface PlatformGateProps {
   render: (fail: () => void) => JSX.Element;
 }
 
-export function PlatformGate(props: PlatformGateProps) {
-  return () => {
+export function PlatformGate(source: PlatformGateProps) {
+  const props = useProviderStyles("PlatformGate", source);
+  const content = () => {
     if (props.enabled === false) return props.fallback;
     void props.resourceKey;
     const check = canMount(props.feature);
@@ -82,6 +108,7 @@ export function PlatformGate(props: PlatformGateProps) {
       return props.render(() => { if (active) failed.set(true); });
     };
   };
+  return <StyledContent source={props}>{content}</StyledContent>;
 }
 
 /** Call once in the app owner. NSH has one tray icon per application. */
