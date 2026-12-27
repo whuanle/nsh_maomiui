@@ -4,7 +4,7 @@ export {
   type PlatformAdapters, type CapabilityName, type CapabilityStatus, type Capability, type PlatformResult,
 } from "./platform-services";
 export {
-  defineWindow, createWindowManager, WindowManagerProvider, useWindowManager,
+  defineWindow, createWindowManager, WindowManagerProvider, useWindowManager, UnsupportedWindowError,
   type WindowManager, type WindowDefinition, type ManagedWindow, type ManagedWindowInfo,
   type ManagedWindowOptions, type WindowResult, type WindowSession, type WindowManagerProviderProps,
 } from "./shell/window-manager";

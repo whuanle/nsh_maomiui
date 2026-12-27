@@ -12,7 +12,11 @@ const allowed = {
   shell: ['foundation', 'runtime', 'platform', 'ui', 'shell'],
 };
 // Standalone controls can measure their own surface and persist panel preferences.
-const uiAdapters = new Set(['platform/viewport.ts', 'platform/storage.ts']);
+const uiAdapters = new Map([
+  ['ui/layout/layout.tsx', ['platform/viewport.ts', 'platform/storage.ts']],
+  ['ui/composites/feedback.tsx', ['platform/viewport.ts']],
+]);
+const primitives = new Set(['batch', 'cleanup', 'computed', 'context', 'effect', 'signal', 'untracked']);
 const errors = [];
 const sources = new Set();
 const graph = new Map();
@@ -31,37 +35,51 @@ if (manifest.size !== files.length) errors.push('Repeated package path');
 for (const file of sources) if (!manifest.has(file)) errors.push('Missing from framework-files.json: ' + file);
 for (const file of files) if (!sources.has(file)) errors.push('Invalid package path: ' + file);
 
-// Recognize static import/export declarations (including multiline named lists),
-// side-effect imports, dynamic imports and TS import types separately.
+// Mask strings and comments before reading declarations. Keep line breaks so a
+// trailing comment cannot absorb the next declaration. TSX uses the same imports.
 function* imports(source) {
-  const declaration = /^\s*(?:import|export)\s+(?:(type)\s+)?(?:(?:([\w$]+)\s*,?\s*)?(?:\*\s*(?:as\s+[\w$]+)?|\{([^}]*)\})?\s+from\s*)?['"]([^'"]+)['"]/gm;
-  for (const [, type, binding, names, name] of source.matchAll(declaration)) {
+  const strings = [];
+  const literals = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|\x60(?:\\.|[^\x60\\])*\x60/g;
+  const code = source.replace(literals, literal => {
+    if (literal.startsWith('/')) return ' ';
+    strings.push(literal.slice(1, -1));
+    return '"' + (strings.length - 1) + '"';
+  });
+  const declaration = /\b(?:import|export)\b\s*(?:(type)\b\s*)?(?:(?:([\w$]+)\s*,?\s*)?(?:\*\s*(?:as\s+[\w$]+)?|\{([^}]*)\})?\s*\bfrom\s*)?"(\d+)"/g;
+  for (const [, type, binding, names, index] of code.matchAll(declaration)) {
     const named = names?.split(',').map(item => item.trim()).filter(Boolean);
     const onlyTypes = !!type || (!binding && named?.length && named.every(item => /^type\s+/.test(item)));
-    yield { name, onlyTypes };
+    const values = named?.filter(item => !/^type\s+/.test(item)).map(item => item.split(/\s+/)[0]);
+    yield { name: strings[index], onlyTypes, values: binding ? undefined : values };
   }
-  for (const [, type, name] of source.matchAll(/\b(typeof\s+)?import\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) {
-    yield { name, onlyTypes: !!type };
+  for (const match of code.matchAll(/\bimport\s*\(\s*"(\d+)"\s*[,)]/g)) {
+    const prefix = code.slice(0, match.index);
+    const qualified = /^\s*\./.test(code.slice(match.index + match[0].length));
+    const onlyTypes = /\btypeof\s*$/.test(prefix)
+      || (qualified && /(?:\btype\s+\w+\s*=|[:<])\s*$/.test(prefix));
+    yield { name: strings[match[1]], onlyTypes };
   }
 }
 
 for (const file of sources) {
-  if (!/\.tsx?$/.test(file) || file.endsWith('.d.ts')) continue;
+  if (!/\.(?:tsx?|m?js)$/.test(file) || file.endsWith('.d.ts')) continue;
   const layer = file === 'runtime.ts' ? 'runtime' : file.split('/')[0];
   if (file.includes('/') && !Object.hasOwn(allowed, layer)) errors.push('Unknown framework layer: ' + file);
   const edges = new Set();
   graph.set(file, edges);
   const source = readFileSync(path.join(root, file), 'utf8');
-  for (const { name, onlyTypes } of imports(source)) {
+  for (const { name, onlyTypes, values } of imports(source)) {
     if (!name.startsWith('.')) {
       if (name.startsWith('maomi-ui')) errors.push(file + ' imports the package or extension ' + name);
-      if (!onlyTypes && ['runtime', 'foundation'].includes(layer) && name.startsWith('nsh/')) {
-        errors.push(file + ' directly imports ' + name);
+      if (!onlyTypes && ['runtime', 'foundation'].includes(layer)) {
+        if (name !== 'nsh' || !values?.every(value => primitives.has(value))) {
+          errors.push(file + ' imports a host dependency: ' + name + ' ' + (values ?? []).join(', '));
+        }
       }
       continue;
     }
     const base = path.join(path.dirname(file), name);
-    const target = [base, base + '.ts', base + '.tsx', base + '.js', base + '/index.ts', base + '/index.tsx']
+    const target = [base, base + '.ts', base + '.tsx', base + '.js', base + '.mjs', base + '/index.ts', base + '/index.tsx']
       .find(candidate => sources.has(candidate));
     if (!target) {
       errors.push(file + ' has an external or unresolved reference: ' + name);
@@ -72,7 +90,7 @@ for (const file of sources) {
       continue;
     }
     edges.add(target);
-    if (layer === 'ui' && uiAdapters.has(target)) continue;
+    if (uiAdapters.get(file)?.includes(target)) continue;
     if (allowed[layer] && !allowed[layer].includes(target.split('/')[0]) && !target.endsWith('.json')) {
       errors.push(file + ' crosses layer boundary to ' + target);
     }
@@ -95,7 +113,7 @@ function visit(file) {
 }
 for (const file of graph.keys()) visit(file);
 
-console.log(graph.size + ' TS modules, ' + typeEdges + ' type-only references, ' + sources.size + ' package files');
+console.log(graph.size + ' source modules, ' + typeEdges + ' type-only references, ' + sources.size + ' package files');
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;

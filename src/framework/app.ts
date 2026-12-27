@@ -10,7 +10,7 @@ export { useAppLifecycle, useWindowLifecycle, usePageLifecycle, type AppLifecycl
   type WindowLifecycle, type PageLifecycle, type AppPhase } from "./shell/lifecycle";
 export { usePageActive } from "./foundation/page-active";
 export { useWindowContext, type WindowContextValue } from "./shell/window-context";
-export { defineWindow, createWindowManager, WindowManagerProvider, useWindowManager,
+export { defineWindow, createWindowManager, WindowManagerProvider, useWindowManager, UnsupportedWindowError,
   type WindowDefinition, type WindowManager, type WindowManagerProviderProps, type ManagedWindow,
   type ManagedWindowInfo, type ManagedWindowOptions, type WindowResult, type WindowSession } from "./shell/window-manager";
 export { createRouter, nestRoutes, RouterView, useRouter, RouterContext, type Router, type RouterOptions,

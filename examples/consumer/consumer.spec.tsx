@@ -3,7 +3,7 @@ import * as ui from "maomi-ui";
 import * as platform from "maomi-ui/platform";
 import * as experimental from "maomi-ui/experimental";
 import { ApplicationProvider, createApplication, defineModule, usePlatformServices } from "maomi-ui/app";
-import { createRuntime, createRouter, createServiceToken } from "maomi-ui/runtime";
+import { createRuntime, createRouter, createServiceToken, createWindowRegistry, UnsupportedWindowError } from "maomi-ui/runtime";
 
 const desktop = { platform: "windows", width: 820, height: 560 } as const;
 
@@ -14,6 +14,13 @@ test("application and runtime entries share their identities with the compatibil
   expect(createRouter).toBe(ui.createRouter);
   expect(createServiceToken).toBe(ui.createServiceToken);
   expect(usePlatformServices).toBe(platform.usePlatformServices);
+  expect(UnsupportedWindowError).toBe(platform.UnsupportedWindowError);
+  const windows = createWindowRegistry({
+    storage: { async getItem() { return null; }, async setItem() {} },
+  });
+  windows.register({ name: "workspace", requireNative: true });
+  expect(() => windows.open("workspace", null)).toThrow(UnsupportedWindowError);
+  windows.dispose();
   const events: string[] = [];
   const runtime = createRuntime({
     initial: "/",

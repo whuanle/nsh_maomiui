@@ -4,6 +4,8 @@ export type { Runtime, RuntimeOptions, RuntimeModule, ModuleContext, ModuleMenu 
 export { createServiceScope, createServiceToken } from "./runtime/services";
 export type { ServiceLifetime, ServiceRegistration, ServiceScope, ServiceToken } from "./runtime/services";
 export { createRouter, nestRoutes } from "./runtime/router";
+export { createWindowRegistry, UnsupportedWindowError, type WindowRegistryOptions, type WindowPolicy, type ManagedWindow,
+  type ManagedWindowInfo, type WindowSession, type WindowResult } from "./runtime/windows";
 export type { Navigation, RouteLocation, Router, RouterOptions, RouterSnapshot, RouteTarget } from "./runtime/router";
 export { createAppLink, parseAppLink, type AppLink } from "./foundation/app-links";
 export { createI18n, type I18n, type I18nOptions } from "./foundation/i18n";
