@@ -1,7 +1,7 @@
 import { StyleContext, feedbackProps, useComponentStyles, useProviderStyles } from "./component-styles";
 import { tw, focusRing, StyledContent, type TailwindProps } from "./tailwind";
 import { AnimatedValue, cleanup, computed, context, Overlay, safeAreaInsets, signal, Text, token, View, type JSX, type ViewStyle } from "nsh";
-import { windowSize } from "./window-info";
+import { windowSize } from "./platform/viewport";
 import { Button as BaseButton, Toast, type ToastTransitionStatus } from "nsh/base";
 import { Button } from "./controls";
 import { useI18n } from "./i18n";

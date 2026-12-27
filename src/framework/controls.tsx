@@ -1,7 +1,8 @@
 import { bindControl } from "./form-binding";
 import { useComponentStyles } from "./component-styles";
 import { useTemplate } from "./templates";
-import { useCommandInput, type CommandAction } from "./commands";
+import { useCommandInput } from "./command-scope";
+import type { CommandAction } from "./runtime/commands";
 import { useControlFocus, useFocusItem, type FocusItemOptions } from "./focus";
 import { useErrorHandler } from "./error-handler";
 import { tw, focusRing, focusBorder, hasVariant, type TailwindProps } from "./tailwind";

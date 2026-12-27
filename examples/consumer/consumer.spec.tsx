@@ -2,8 +2,32 @@ import { expect, open, test } from "nsh/test";
 import * as ui from "maomi-ui";
 import * as platform from "maomi-ui/platform";
 import * as experimental from "maomi-ui/experimental";
+import { ApplicationProvider, createApplication, defineModule, usePlatformServices } from "maomi-ui/app";
+import { createRuntime, createRouter, createServiceToken } from "maomi-ui/runtime";
 
 const desktop = { platform: "windows", width: 820, height: 560 } as const;
+
+test("application and runtime entries share their identities with the compatibility API", () => {
+  expect(ApplicationProvider).toBe(ui.ApplicationProvider);
+  expect(createApplication).toBe(ui.createApplication);
+  expect(defineModule).toBe(ui.defineModule);
+  expect(createRouter).toBe(ui.createRouter);
+  expect(createServiceToken).toBe(ui.createServiceToken);
+  expect(usePlatformServices).toBe(platform.usePlatformServices);
+  const events: string[] = [];
+  const runtime = createRuntime({
+    initial: "/",
+    modules: [{
+      name: "orders", routes: { list: "/", detail: "/orders/:id" },
+      setup: () => () => events.push("stopped"),
+    }],
+  });
+  expect(runtime.router.push("/orders/42")).toBe(true);
+  expect(runtime.router.current().params.id).toBe("42");
+  runtime.dispose();
+  runtime.dispose();
+  expect(events).toEqual(["stopped"]);
+});
 
 test("the main package combines independently typed page modules", () => {
   const orders = { detail: "/orders/:id" };

@@ -9,9 +9,9 @@ import {
   ResizablePanel as NativePanel, ResizablePanelGroup as NativeGroup,
   SplitView as NativeSplit, type ColumnVisibility,
 } from "nsh/base";
-import { availableWidth } from "./window-info";
+import { availableWidth } from "./platform/viewport";
 
-export { availableWidth } from "./window-info";
+export { availableWidth } from "./platform/viewport";
 
 /** Bind onLayout to a stretch container, then read width() in responsive styles. */
 export function useLayoutWidth() {

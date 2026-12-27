@@ -11,6 +11,8 @@ const allowed = {
   ui: ['foundation', 'ui'],
   shell: ['foundation', 'runtime', 'platform', 'ui', 'shell'],
 };
+// Layout and feedback read the containing NSH surface even outside an application provider.
+const viewport = 'platform/viewport.ts';
 const errors = [];
 const sources = new Set();
 const graph = new Map();
@@ -32,10 +34,10 @@ for (const file of files) if (!sources.has(file)) errors.push('Invalid package p
 // Recognize static import/export declarations (including multiline named lists),
 // side-effect imports, dynamic imports and TS import types separately.
 function* imports(source) {
-  const declaration = /^\s*(?:import|export)\s+(?:(type)\s+)?(?:(?:[\w$]+\s*,?\s*)?(?:\*\s*(?:as\s+[\w$]+)?|\{([^}]*)\})?\s+from\s*)?['"]([^'"]+)['"]/gm;
-  for (const [, type, names, name] of source.matchAll(declaration)) {
+  const declaration = /^\s*(?:import|export)\s+(?:(type)\s+)?(?:(?:([\w$]+)\s*,?\s*)?(?:\*\s*(?:as\s+[\w$]+)?|\{([^}]*)\})?\s+from\s*)?['"]([^'"]+)['"]/gm;
+  for (const [, type, binding, names, name] of source.matchAll(declaration)) {
     const named = names?.split(',').map(item => item.trim()).filter(Boolean);
-    const onlyTypes = !!type || (named?.length && named.every(item => /^type\s+/.test(item)));
+    const onlyTypes = !!type || (!binding && named?.length && named.every(item => /^type\s+/.test(item)));
     yield { name, onlyTypes };
   }
   for (const [, type, name] of source.matchAll(/\b(typeof\s+)?import\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) {
@@ -69,6 +71,7 @@ for (const file of sources) {
       continue;
     }
     edges.add(target);
+    if (layer === 'ui' && target === viewport) continue;
     if (allowed[layer] && !allowed[layer].includes(target.split('/')[0]) && !target.endsWith('.json')) {
       errors.push(file + ' crosses layer boundary to ' + target);
     }
