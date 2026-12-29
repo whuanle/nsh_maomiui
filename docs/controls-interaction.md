@@ -30,7 +30,7 @@ export function DocumentCommands() {
 - 每个 `CommandItem` 需要唯一的 `id` 和可读的 `label`。支持关键词、分组、`checked` 和禁用项。设置 `renderItem` 可用 `entry.shortcutLabel` 显示本机快捷键，快捷键绑定由应用负责。原生列表按 `maxHeight` 限制高度。
 - 上下键跳过禁用项并循环，Enter 或点击调用 `onSelect(id)`。移入行只改变高亮。Esc 先清空查询，查询已经为空时调用 `onCancel`。搜索框和列表分别用 `searchAccessibilityLabel`、`accessibilityLabel` 命名，列表和行使用原生 listbox、option 语义。
 - 省略 `query` 时由原生搜索框从 `defaultQuery` 开始管理。受控时同步接收 `onQueryChange`，拒绝回填会恢复原值，`null` 显式清空。只控制查询词时，恢复查询也会一并恢复之前的可选项，并过滤回填期间的临时高亮通知。提交操作应放在 `onSelect`。
-- 用 `onHighlightChange(id)` 观察高亮，没有可选结果时收到 `null`。传入 `highlight` 可指定当前可见、可选的 ID，父级拒绝移动后通过 `CommandRef.highlight` 恢复。NSH 0.8.1 没有取消高亮的方法。传 `null` 或省略时由宿主管理高亮，有可选项时它会保留高亮。不要强制指定已过滤或禁用的 ID。通过 `commandRef` 可请求焦点和读取 `matchedCount()`。
+- 用 `onHighlightChange(id)` 观察高亮，没有可选结果时收到 `null`。传入 `highlight` 可指定当前可见、可选的 ID，父级拒绝移动后通过 `CommandRef.highlight` 恢复。NSH 0.11.1 的 `CommandRef` 没有取消高亮的方法。传 `null` 或省略时由宿主管理高亮，有可选项时它会保留高亮。不要强制指定已过滤或禁用的 ID。通过 `commandRef` 可请求焦点和读取 `matchedCount()`。
 - `searchable={false}` 隐藏输入框，支持原生键入定位。`filterable={false}` 时由应用更新结果。设置 `loading` 后读屏可感知列表忙碌，搜索栏显示加载提示并隐藏 `empty`。若不允许选择上一批结果，应同步移除或禁用这些项。
 
 ## 展开、悬浮和定位

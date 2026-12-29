@@ -633,13 +633,16 @@ function optionField<T extends string>(props: OptionFieldProps<T>) {
   };
   const clearLabel = () => props.clearButtonAccessibilityLabel ?? i18n.t("common.clear");
   const clearButton = () => props.clearButton ?? <Text style={{ ...typography.subtitle, color: token("foreground") }}>×</Text>;
-  return { value, open, query, change, changeOpen, changeQuery, theme, itemClass, clearLabel, clearButton, i18n, field: fieldFeedback(props) };
+  const empty = () => props.empty === undefined
+    ? <Text style={{ ...typography.body, padding: 8, color: token("muted-foreground") }}>{i18n.t("select.empty")}</Text>
+    : props.empty;
+  return { value, open, query, change, changeOpen, changeQuery, theme, itemClass, clearLabel, clearButton, empty, i18n, field: fieldFeedback(props) };
 }
 
 export function Select<T extends string>(source: SelectProps<T>) {
   const props = bindControl(useComponentStyles("Select", source,
     "triggerClass", "labelClass", "arrowClass", "searchClass", "popupClass", "itemClass", "listClass", "groupClass", "clearButtonClass", "errorClass"), null);
-  const { value, open, query, change, changeOpen, changeQuery, theme, itemClass, field, clearLabel, clearButton, i18n } = optionField(props);
+  const { value, open, query, change, changeOpen, changeQuery, theme, itemClass, field, clearLabel, clearButton, empty, i18n } = optionField(props);
   const title = () => props.items.find((item) => item.value === value())?.title ?? props.placeholder ?? i18n.t("common.choose");
 
   return (
@@ -651,14 +654,14 @@ export function Select<T extends string>(source: SelectProps<T>) {
         open={open()}
         query={query()}
         searchable={props.searchable}
-        searchClass={tw(props.searchClass)} searchPlaceholder={props.searchPlaceholder}
-        searchAccessibilityLabel={props.searchAccessibilityLabel} searchTestID={props.searchTestID}
-        listClass={tw(props.listClass)} groupClass={tw(props.groupClass)} empty={props.empty}
+        searchClass={tw(props.searchClass)} searchPlaceholder={props.searchPlaceholder ?? i18n.t("select.search")}
+        searchAccessibilityLabel={props.searchAccessibilityLabel ?? props.searchPlaceholder ?? i18n.t("select.search")} searchTestID={props.searchTestID}
+        listClass={tw(props.listClass)} groupClass={tw(props.groupClass)} empty={empty()}
         clearButtonClass={tw(props.clearButtonClass, "size-7 items-center justify-center")}
         clearButtonAccessibilityLabel={clearLabel()} clearButton={clearButton()}
         disabled={props.disabled}
         cleanable={props.cleanable}
-        placeholder={props.placeholder}
+        placeholder={props.placeholder ?? i18n.t("common.choose")}
         testID={props.testID}
         accessibilityLabel={props.accessibilityLabel}
         accessibilityDescribedBy={field.describedBy()} accessibilityState={field.state()}
@@ -677,8 +680,9 @@ export function Select<T extends string>(source: SelectProps<T>) {
               gap: 8,
             }}
           >
-            <Text class={tw(props.labelClass)} style={{ flex: 1, ...typography.body, color: value() === null ? token("muted-foreground") : token("foreground") }}>{title()}</Text>
-            <Text class={tw(props.arrowClass)} style={{ ...typography.caption, color: token("muted-foreground") }}>▾</Text>
+            <Text testID={props.testID ? props.testID + ":value" : undefined}
+              class={tw(props.labelClass)} style={{ flex: 1, ...typography.body, color: value() === null ? token("muted-foreground") : token("foreground") }}>{title()}</Text>
+            <Text accessibilityElementsHidden class={tw(props.arrowClass)} style={{ ...typography.caption, color: token("muted-foreground") }}>▾</Text>
           </View>
         }
         popupClass={tw(props.popupClass)} popupStyle={{ backgroundColor: token("popover"), borderColor: token("border") }}
@@ -711,7 +715,7 @@ function editorStyle(props: FieldProps & FieldAppearance, theme: ReturnType<type
 export function Combobox<T extends string>(source: ComboboxProps<T>) {
   const props = bindControl(useComponentStyles("Combobox", source,
     "inputClass", "footerClass", "popupClass", "itemClass", "listClass", "groupClass", "clearButtonClass", "errorClass"), null);
-  const { value, open, query, change, changeOpen, changeQuery, theme, itemClass, field, clearLabel, clearButton } = optionField(props);
+  const { value, open, query, change, changeOpen, changeQuery, theme, itemClass, field, clearLabel, clearButton, empty } = optionField(props);
   return (
     <View onFocusOut={props.onBlur} style={{ gap: 4 }}>
       <BaseCombobox ref={node => props.fieldRef?.(node)}
@@ -729,7 +733,7 @@ export function Combobox<T extends string>(source: ComboboxProps<T>) {
         accessibilityDescribedBy={field.describedBy()} accessibilityState={field.state()}
         onChange={({ value: next }) => change(next[0] ?? null)}
         onOpenChange={changeOpen} onQueryChange={changeQuery}
-        listClass={tw(props.listClass)} groupClass={tw(props.groupClass)} empty={props.empty}
+        listClass={tw(props.listClass)} groupClass={tw(props.groupClass)} empty={empty()}
         clearButtonClass={tw(props.clearButtonClass, "size-7 items-center justify-center")}
         clearButtonAccessibilityLabel={clearLabel()} clearButton={clearButton()}
         prefix={props.prefix} suffix={props.suffix} footer={props.footer} footerClass={tw(props.footerClass)}

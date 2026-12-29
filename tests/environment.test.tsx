@@ -80,6 +80,9 @@ test("showcase exposes disabled, loading, error, motion, RTL and native tooltip 
   for (let i = 0; i < 20 && !app.shows("显示操作提示"); i++) await app.keyboard.press("tab");
   expect(app.shows("显示操作提示")).toBe(true);
   await app.keyboard.press("escape");
+  // Native tooltips leave Escape to the app and follow keyboard focus.
+  expect(app.shows("显示操作提示")).toBe(true);
+  await app.keyboard.press("tab");
   await app.waitFor("显示操作提示", { state: "gone" });
   await app.hover("id:playground-primary");
   await app.waitFor("显示操作提示");

@@ -11,6 +11,7 @@ mount(() => {
       <View style={{ flex: 1 }}>
         {() => active()
           ? <DataTableScrollFixture
+              semantics={host.params.semantics === true}
               rows={count === 10_000 || count === 1_000_000 ? count : 100_000}
               variant={variant} close={() => active.set(false)} />
           : <Text>Unmounted</Text>}

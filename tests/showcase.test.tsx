@@ -37,6 +37,8 @@ test("each public component and editing adapter resolves to one group by name", 
   expect(components.length).toBeGreaterThan(73);
   expect(components.length).toBe(names.length);
   expect(findComponents("上传")[0]?.name).toBe("FileUpload");
+  expect(findComponents("系统弹窗")[0]?.name).toBe("systemDialog");
+  expect(findComponents("AlertDialog")[0]?.group.id).toBe("overlays");
   expect(findComponents("图片")[0]?.name).toBe("Image");
   expect(findComponents("图片压缩")[0]?.name).toBe("FileUpload");
   expect(findComponents("compressImage")[0]?.name).toBe("FileUpload");

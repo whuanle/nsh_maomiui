@@ -1,5 +1,5 @@
 import { batch, signal, untracked } from "nsh";
-import { createI18n, type I18n } from "../design/i18n";
+import { createI18n, type FrameworkMessageKey, type I18n } from "../design/i18n";
 
 export type FormValues = Record<string, unknown>;
 export type ValidateTrigger = "onChange" | "onBlur" | "onSubmit";
@@ -64,19 +64,24 @@ function matches(type: FormRule["type"], value: unknown) {
   }
 }
 
-async function checkRule(rule: FormRule, value: unknown, values: FormValues, label: string, i18n: I18n, signal: AbortSignal) {
-  const fail = (key = "invalid", limit?: number) => rule.message || i18n.t("form." + key, { label, limit });
+// Literal messages belong to the caller. Only framework failures follow locale changes.
+type FormMessageKey = Extract<FrameworkMessageKey, `form.${string}`>;
+type FormMessage = string | { key: FormMessageKey; limit?: number };
+
+async function checkRule(rule: FormRule, value: unknown, values: FormValues, signal: AbortSignal) {
+  const fail = (key: FormMessageKey = "form.invalid", limit?: number): FormMessage =>
+    rule.message || { key, limit };
   const empty = value == null || (typeof value === "string" && !value.trim()) || (Array.isArray(value) && !value.length);
-  if (rule.required && empty) return fail("required");
+  if (rule.required && empty) return fail("form.required");
   if (!empty) {
     if (rule.type && !matches(rule.type, value)) {
-      return fail(rule.type === "email" || rule.type === "url" ? rule.type : "invalid");
+      return fail(rule.type === "email" ? "form.email" : rule.type === "url" ? "form.url" : "form.invalid");
     }
     const size = typeof value === "string" ? Array.from(value).length : Array.isArray(value) ? value.length : value;
     const numeric = typeof value === "number";
-    if (rule.len !== undefined && size !== rule.len) return fail(numeric ? "equal" : "length", rule.len);
-    if (rule.min !== undefined && !(typeof size === "number" && size >= rule.min)) return fail(numeric ? "min" : "short", rule.min);
-    if (rule.max !== undefined && !(typeof size === "number" && size <= rule.max)) return fail(numeric ? "max" : "long", rule.max);
+    if (rule.len !== undefined && size !== rule.len) return fail(numeric ? "form.equal" : "form.length", rule.len);
+    if (rule.min !== undefined && !(typeof size === "number" && size >= rule.min)) return fail(numeric ? "form.min" : "form.short", rule.min);
+    if (rule.max !== undefined && !(typeof size === "number" && size <= rule.max)) return fail(numeric ? "form.max" : "form.long", rule.max);
     if (rule.pattern && (typeof value !== "string" || !new RegExp(rule.pattern).test(value))) return fail();
     if (rule.enum && !rule.enum.includes(value)) return fail();
   }
@@ -91,9 +96,13 @@ async function checkRule(rule: FormRule, value: unknown, values: FormValues, lab
   }
 }
 
-function createField(options: FieldOptions) {
-  const errors = signal<string[]>([]);
-  const warnings = signal<string[]>([]);
+function createField(name: string, options: FieldOptions) {
+  const errors = signal<FormMessage[]>([]);
+  const warnings = signal<FormMessage[]>([]);
+  function translate(message: FormMessage) {
+    if (typeof message === "string") return message;
+    return (options.i18n ?? fallback).t(message.key, { label: options.label || name, limit: message.limit });
+  }
   const validating = signal(false);
   const touched = signal(false);
   let version = 0;
@@ -106,7 +115,7 @@ function createField(options: FieldOptions) {
     errors.set([]);
     warnings.set([]);
   }
-  async function validate(name: string, value: unknown, values: FormValues) {
+  async function validate(value: unknown, values: FormValues) {
     const current = ++version;
     request?.abort();
     const controller = new AbortController();
@@ -118,12 +127,12 @@ function createField(options: FieldOptions) {
     touched.set(true);
     const rules = options.rules ?? [];
     const required = options.required && !rules.some(rule => rule.required && !rule.warningOnly);
-    const alerts: string[] = [];
-    const failures: string[] = [];
+    const alerts: FormMessage[] = [];
+    const failures: FormMessage[] = [];
     try {
       for (const rule of required ? [{ required: true }, ...rules] : rules) {
         const message = await Promise.race([
-          checkRule(rule, value, values, options.label || name, options.i18n ?? fallback, controller.signal),
+          checkRule(rule, value, values, controller.signal),
           stopped,
         ]);
         if (version !== current) return false;
@@ -144,7 +153,8 @@ function createField(options: FieldOptions) {
       }
     }
   }
-  return { options, errors, warnings, validating, touched, clear, validate, version: () => version };
+  return { options, errors: () => errors().map(translate), warnings: () => warnings().map(translate),
+    validating, touched, clear, validate, version: () => version };
 }
 
 export function createForm(initialValues: FormValues = {}) {
@@ -179,7 +189,7 @@ export function createForm(initialValues: FormValues = {}) {
 
   function registerField(name: string, config: FieldOptions = {}) {
     if (!name.trim() || fields.has(name)) throw new Error("Invalid or duplicate form field: " + name);
-    const field = createField(config);
+    const field = createField(name, config);
     fields.set(name, field);
     revision++;
     if (!defaults.has(name)) defaults.set(name, config.initialValue);
@@ -200,7 +210,7 @@ export function createForm(initialValues: FormValues = {}) {
     const field = fields.get(name);
     if (!field) return;
     const when = field.options.validateTrigger ?? options.validateTrigger ?? "onChange";
-    if (when === event || (Array.isArray(when) && when.includes(event))) void field.validate(name, getFieldValue(name), getFieldsValue());
+    if (when === event || (Array.isArray(when) && when.includes(event))) void field.validate(getFieldValue(name), getFieldsValue());
   }
 
   function write(patch: FormValues, user: boolean, reset = false) {
@@ -214,7 +224,7 @@ export function createForm(initialValues: FormValues = {}) {
           if (user) trigger(name, "onChange");
         } else if (field.options.dependencies?.some(key => Object.hasOwn(patch, key))) {
           field.clear();
-          if (field.touched()) void field.validate(name, getFieldValue(name), getFieldsValue());
+          if (field.touched()) void field.validate(getFieldValue(name), getFieldsValue());
         }
       }
     });
@@ -239,7 +249,7 @@ export function createForm(initialValues: FormValues = {}) {
     const selected = names ? [...new Set(names)] : [...fields.keys()];
     const checks = selected.map(name => {
       const field = fields.get(name);
-      const pending = field?.validate(name, getFieldValue(name), snapshot);
+      const pending = field?.validate(getFieldValue(name), snapshot);
       return { field, pending, version: field?.version() };
     });
     const results = await Promise.all(checks.map(check => check.pending));

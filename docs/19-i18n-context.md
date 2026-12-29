@@ -89,12 +89,18 @@ Context 可以局部覆盖：
 
 ## 国际化消息
 
-组件不得内置面向用户的文案。组件库只提供：
+组件的默认提示、占位文字和读屏名称统一从 `src/framework/foundation/i18n.ts` 读取。应用没有提供语言环境时使用 `zh-CN`。语言标识首段为 `zh` 时使用中文词典，其余使用英文。组件提供以下扩展点。
 
 - 锚点和 slot
 - 默认语义 role
 - 可覆盖的 label、placeholder、empty、error 和 action
-- 无明确文案时由应用国际化入口提供兜底文案
+- 无明确文案时使用 `useI18n().t(key, params)`，依次查找 `messages`、`fallbackMessages` 和框架词典
+
+应用在 `ApplicationProvider` 下调用 `app.setLocale("en-US")`。独立界面可以直接切换 `<I18nProvider value={english() ? en : zh}>` 的词典。局部提供器只影响子树。
+
+表单必填校验失败后保存 `form.required`，显示时读取当前字段标题并代入 `{label}`。文件拒绝提示同样保留消息键和文件名。切换语言时无需重新校验或打开选择器。调用者提供的 `message` 和服务端返回的字符串保持原样，已交给 `onFinishFailed` 的错误列表保留提交时的语言。
+
+新增默认提示时，同时添加中英文词条。运行 `nsh check` 检查键名，再运行 `nsh test tests/i18n.test.ts` 检查译文和占位参数。
 
 组件内部不得拼接有语序歧义的句子：
 
@@ -113,10 +119,10 @@ common.cancel
 common.confirm
 common.loading
 table.empty
-table.rowsSelected
-table.sortAscending
-validation.required
-dialog.closeConfirmTitle
+grid.ascending
+form.required
+file.tooLarge
+pagination.previous
 ```
 
 不允许把英文词拼接成新句子；复数、性别、书写方向和列表都由消息系统处理。

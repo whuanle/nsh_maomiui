@@ -73,6 +73,6 @@ function OpenOrder(props: { id: string }) {
 
 每个实例默认在内存中保存自己的历史。用 `useRouterPersistence(router, "main.history")` 跨重启恢复，用 `useRouterHost` 接入浏览器地址栏和系统协议链接。活动路由视图开启 `systemBack` 时，有后退历史就会处理 Android 返回键。详见[页面缓存、系统导航与状态恢复](https://docs.whuanle.cn/zh/nsh__maomiui/navigation-state)和[应用模块与依赖注入](https://docs.whuanle.cn/zh/nsh__maomiui/application-modules)。
 
-工作台声明了 `maomi-ui` 协议。在仓库根目录执行 `node src/framework/package-windows.mjs`，解压 `.nsh/out` 下的 ZIP 并运行一次 EXE。随后在浏览器里打开 `maomi-ui://orders` 或 `maomi-ui://settings`。Windows 版 NSH 0.8.1 需要这一步打包来补齐发布包的协议元数据。应用接入、白名单和各平台登记方式见[协议注册与浏览器唤起应用](https://docs.whuanle.cn/zh/nsh__maomiui/app-links)。
+工作台声明了 `maomi-ui` 协议。在仓库根目录执行 `node src/framework/package-windows.mjs`，解压 `.nsh/out` 下的 ZIP 并运行一次 EXE。随后在浏览器里打开 `maomi-ui://orders` 或 `maomi-ui://settings`。NSH 0.11.1 会将 `schemes` 写入 Windows 发布包的 `nsh/app.json`，脚本会核对应用 ID 和协议。应用接入、白名单和各平台登记方式见[协议注册与浏览器唤起应用](https://docs.whuanle.cn/zh/nsh__maomiui/app-links)。
 
 参考[订单示例](../cases/router.tsx)、[框架实现](../src/framework/router.tsx)和[路由回归测试](../tests/router.test.tsx)。

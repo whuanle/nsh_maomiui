@@ -1,6 +1,6 @@
 # 在浏览器里操作 Maomi UI
 
-在项目根目录使用 Node.js 和 NSH 0.8.1 构建，再通过 HTTP 打开网页。
+在项目根目录使用 Node.js 和 NSH 0.11.1 构建，再通过 HTTP 打开网页。
 
 ```powershell
 node scripts/build-web-docs.mjs

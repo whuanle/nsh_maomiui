@@ -59,7 +59,7 @@ test("focused scope takes a shortcut, composing text suppresses it, leaving rest
     expect(app.shows("text:count:0")).toBe(true);
     await app.compose("id:first", "");
   } catch (error) {
-    if (!(error instanceof Error && error.message === "`compose` runs headless and on macOS for now")) throw error;
+    if (!(error instanceof Error && error.message.startsWith("`compose` runs headless"))) throw error;
   }
   await app.keyboard.press("mod+shift+k");
   expect(app.shows("text:count:1")).toBe(true);

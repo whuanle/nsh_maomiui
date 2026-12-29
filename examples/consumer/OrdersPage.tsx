@@ -58,6 +58,7 @@ export function OrdersPage(props: {
       </View>
       <Text class="text-foreground">{props.operator ? `当前经办人 · ${props.operator}` : "请先在设置中保存经办人"}</Text>
       <DataTable tableRef={ref => table = ref} columns={columns} accessibilityLabel="订单" testID="table"
+        semanticRowKey={row => row[0]}
         rows={visible().map(row => [row.id, row.customer, row.shipped ? "已发货" : "待发货"])}
         empty={<Text class="text-foreground">没有匹配的订单</Text>}
         selection={index() < 0 ? null : { row: index() }}

@@ -1,6 +1,7 @@
 // Preview API. Keep this list explicit so implementation helpers stay private.
 // Platform and experimental controls use subpaths. Specialized controls ship separately.
 export type { TailwindProps } from "./ui/design/tailwind";
+export { isDebugMode, configureDevTools, devToolsOptions, type DevToolsOptions } from "./shell/devtools";
 export { MotionView, motionTokens, useLayoutMotion } from "./ui/design/motion";
 export type { MotionPreset, MotionViewProps } from "./ui/design/motion";
 export { captureContext, createContext, useContext, type ContextSnapshot } from "./foundation/scope";
@@ -25,6 +26,9 @@ export {
   type BottomSheetProps, type PullToRefreshProps, type RefreshController,
 } from "./shell/mobile";
 export { useAccessibility, auditAccessibility, type AccessibilityNode, type AccessibilityIssue } from "./ui/accessibility";
+export {
+  createSemanticReader, gridCellID, parseGridCellID, type GridCellIdentity, type SemanticReference, type SemanticTarget,
+} from "./ui/grid-semantics";
 export {
   createDiagnostics, DiagnosticsProvider, useDiagnostics, type Diagnostics, type DiagnosticEvent,
   type DiagnosticsOptions, type DiagnosticsProviderProps,
@@ -76,7 +80,7 @@ export { FeedbackProvider, Message, Notify, useFeedback } from "./ui/composites/
 export type {
   FeedbackApi, FeedbackEvent, FeedbackLevel, MessageOptions, NotifyOptions, NotifyPlacement,
 } from "./ui/composites/feedback";
-export { I18nContext, I18nProvider, createI18n, formatCalendarDate, useI18n } from "./ui/design/i18n";
+export { I18nContext, I18nProvider, createI18n, formatCalendarDate, parseLocalePack, useI18n, type LocalePack } from "./ui/design/i18n";
 export type { I18n, I18nOptions, I18nResourceLoader, I18nResourceSnapshot, MessageKey } from "./ui/design/i18n";
 
 export { Avatar, Badge, Icon, Separator, Spacer, Text, View } from "./ui/controls/primitives";

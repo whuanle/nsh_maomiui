@@ -1,14 +1,31 @@
 # Maomi UI
 
-基于 Native Shell（NSH）的跨平台桌面应用框架。既可以在现有 TSX 页面中使用控件，也可以通过模块、路由、窗口和平台服务组织完整应用。当前供本地试用，以 Windows 为主要验证平台。
+基于 Native Shell（NSH）的跨平台桌面应用框架。既可以在现有 TSX 页面中使用控件，也可以通过模块、路由、窗口和平台服务组织完整应用。当前为预览版，以 Windows 为主要验证平台。
 
 从 [应用分层与生命周期](docs/adr/006-application-framework-layers.md) 了解框架边界。[工作台入口](src/App.tsx) 演示了如何注册工作区、订单和设置模块，共用路由、语言和应用服务。
 
 ## 在独立项目中试用
 
+使用 NSH 0.11.1 或更高版本。进入应用的  `nsh.json` 所在目录，从 [crates.io](https://crates.io/crates/maomi-ui) 安装主包。新项目可先运行 `nsh init Counter --template ts`，再进入 `Counter` 目录。
+
+```sh
+nsh add maomi-ui@=0.1.0-preview.4
+```
+
+将包内的 `theme.json` 复制或合并到应用目录，在 `nsh.json` 顶层设置 `"theme": "theme.json"`。以下入口都由主包提供。
+
+```tsx
+import { Button, Text, ThemeProvider } from "maomi-ui";
+import { Window } from "maomi-ui/platform";
+```
+
+[完整配置与可运行的计数器](docs/packaging.md#从-cratesio-安装) · [扩展包安装命令](docs/packaging.md#按需添加扩展)
+
+### 本地源码包
+
 用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.4.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。
 
-普通桌面应用只需 `maomi-ui`。编辑器、文档阅读、富文本、表情、图表、视频、Shader、WebView 和终端可从[九个扩展包](docs/packaging.md#按需添加扩展)中按需选择。打包时附加 `-Extensions` 可验证每个扩展的独立工程和旧版兼容工程。
+在打包命令后附加 `-Extensions` 可验证九个扩展的独立工程和旧版兼容工程。
 
 [安装和迁移](docs/packaging.md) · [示例源码](examples/consumer/App.tsx) · [变更记录](CHANGELOG.md)
 
@@ -23,7 +40,7 @@
 
 ## 运行工作台
 
-在装有 NSH 0.8.1 的项目根目录执行以下命令。
+本仓库和 CI 使用 [NSH 0.11.1](https://github.com/longbridge/nsh/releases/tag/v0.11.1)。已有旧版 CLI 时运行 `nsh update stable`，用 `nsh --version` 确认版本，再在项目根目录执行以下命令。
 
 ```powershell
 nsh check
@@ -41,6 +58,7 @@ nsh run
 - 搜索 `BottomNavigation`，切换 iOS、Android 和通用样式，点按图标、清空未读角标。工作台宽度小于 600 点时，底栏的**更多**可打开性能页和组件演练。[底部导航接入示例](docs/bottom-navigation.md)
 - 在 [TSX 与 Rust 互操作](docs/rust-interop.md) 中运行可取消的 CSV 任务，观察进度回调、Rust 状态绑定和面板卸载。
 - 搜索 `Message` 或 `Notify` 试用窗体内提示、通知和撤销操作。[Rust 发送窗口反馈](docs/20-overlay-window.md#窗体内的-message-和-notify)
+- 搜索 `systemDialog`，点击「系统错误」体验必须确认的弹窗。[错误确认、重试和 Windows 启动失败示例](docs/20-overlay-window.md#需要用户确认的系统弹窗)
 - 在**订单**按客户名筛选，单击查看详情，按 Enter 编辑，保存后刷新。53 条示例订单只在当前应用实例中修改。**设置**中的偏好另存于 NSH Storage。
 - 在**设置 → 通知**选择免打扰、静音、隐藏内容、图标提醒和撤回时间。保存后点击**发送测试通知**，3 秒内切到其他应用，观察系统通知。[桌面通知接入与平台差异](docs/desktop-notifications.md)
 - 在**概览**刷新一次，转到**分析**查看近 7 天的收入。两个页面共用本地样本。**性能**页展示已保存的 Windows 表格测量结果。
@@ -50,6 +68,8 @@ nsh run
 运行 `nsh run cases/rich-editor-case.tsx` 试用[富文本便笺](docs/adapters.md#富文本便笺)。输入一段文字，按 Ctrl+A 选中后加粗，保存快照。清空内容再恢复，检查正文和下方的 Markdown 是否一起恢复。快照在关闭窗口后失效。
 
 运行 `nsh run cases/dock-area-case.tsx` 试用[稿件工作区](docs/adapters.md#稿件工作区)。点击“左右对照”并保存布局，输入新标题，切回默认布局再恢复。两栏位置应还原，标题仍为最新内容。
+
+运行 `nsh run cases/window-host-case.tsx` 试用[虚拟窗体](docs/20-overlay-window.md#虚拟窗体与独立窗口)。在家庭温度看板中添加监视器、切换缩略和完整内容，或在桌面点击「独立打开」。关闭看板后，弹出的监视器仍能采样和暂停。
 
 ## 图形、视频与系统托盘
 

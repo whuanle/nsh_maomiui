@@ -5,6 +5,7 @@ import { createThemeEnvironment, dataTableStyles, ThemeProvider } from "../../sr
 import { buildData, columns, type BenchSize, type Variant } from "./data";
 
 interface Config {
+  semantics?: boolean;
   rows: BenchSize;
   variant: Variant;
   close: () => void;
@@ -106,6 +107,7 @@ export function DataTableScrollFixture(props: Config) {
           />
         ) : (
           <DataTable tableRef={capture} testID="bench-table" style={{ height: 648 }}
+            semanticRowKey={props.semantics ? row => String(row[0]) : undefined}
             columns={cols()} rows={page().rows} dataStart={page().start} rowCount={props.rows}
             rowHeight={28} onVisibleRowsChange={onVisible}
             selection={selection()} onSelectionChange={select} onActivate={activate}

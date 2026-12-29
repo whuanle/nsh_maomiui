@@ -15,7 +15,12 @@ test("Editor controls the text, selection, read-only state and diff statistics",
   expect(app.value(editor)).toBe(draft);
   expect(app.accessibility("id:adapter-diff")?.name).toContain("+1  −1");
   await app.press("id:editor-lock");
-  await app.type(editor, "x");
+  // Headless rejects the edit up front. Windows and Web ignore the keystroke.
+  try {
+    await app.type(editor, "x");
+  } catch (error) {
+    if (!(error instanceof Error && error.message.includes("is not editable"))) throw error;
+  }
   expect(app.value(editor)).toBe(draft);
   await app.press("id:editor-reset");
   await app.waitFor("与原稿比较  +0  −0");

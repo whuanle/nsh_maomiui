@@ -71,7 +71,8 @@ NSH 原生组件不等于框架组件。框架的职责是：只保留原生行�
 
 | 框架名 | NSH 原生组件 | 原生能力摘要 | 状态机 | 稳定度 |
 | --- | --- | --- | --- | --- |
-| `Dialog` | `Dialog`、`AlertDialog` | 模态、关闭原因、焦点、动作、文本输入、sheet | `closed/opening/open/closing` | Stable |
+| `Dialog` | `Dialog` | 窗内模态、关闭原因、焦点、自定义内容 | `closed/opening/open/closing` | Stable |
+| [`systemDialog`](./20-overlay-window.md#需要用户确认的系统弹窗) | `AlertDialog` | 平台服务，等待错误确认或用户选择 | `confirmed/cancelled/failed` | Preview |
 | `Sheet` | `Sheet` | 从边缘或底部展示、detent、返回和关闭原因 | `closed/opening/open/closing` | Stable |
 | `Popover` | `Popover` | 锚点、placement、align、open、dismiss、焦点恢复 | `closed/open/opening/closing` | Stable |
 | `HoverCard` | `HoverCard` | 指针悬停、延时、避免闪烁、关闭与锚点 | `closed/preview/open/closing` | Stable |

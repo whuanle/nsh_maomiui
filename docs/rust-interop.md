@@ -15,7 +15,7 @@
 
 ## 运行桌面示例
 
-从 [App.tsx](../examples/rust-interop/App.tsx) 和 [native/src/lib.rs](../examples/rust-interop/native/src/lib.rs) 对照阅读，在 Maomi UI 源码根目录运行。示例使用 Native Shell 0.8.1、Rust 2024 和仓库里的 Maomi UI 源码包。首次构建会编译原生宿主。
+从 [App.tsx](../examples/rust-interop/App.tsx) 和 [native/src/lib.rs](../examples/rust-interop/native/src/lib.rs) 对照阅读，在 Maomi UI 源码根目录运行。示例使用 Native Shell 0.11.1、Rust 2024 和仓库里的 Maomi UI 源码包。首次构建会编译原生宿主。
 
 ```powershell
 Set-Location examples/rust-interop
@@ -59,7 +59,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-nsh-core = "=0.8.1"
+nsh-core = "=0.11.1"
 ```
 
 ```rust
@@ -400,7 +400,7 @@ pub fn Preview(props: PreviewProps, cx: Scope<PreviewEvent>) -> impl IntoElement
 
 示例为了让取消容易观察，每行等待 300 毫秒并提交一次工作。处理真实的大文件时，先移除演示延时，再按块读取、编码和上报进度。例如每 500 行交给一次 `blocking`，下一块开始前检查取消。块内也需要快速停止时，可让任务和工作线程共享 `Arc<AtomicBool>`，在循环中检查。不要在持有互斥锁或实例借用时等待异步结果。
 
-浏览器里的[文档计数器的 Web 宿主](../cases/web/theme.js)走的是 `host.call → host.js → WebAssembly`。本篇桌面工程从 `app/csv` 直接导入原生模块。NSH 0.8.1 的 `blocking` 和 `background` 只在原生目标提供。迁移到 Web 时，可以复用拆分、转义等纯计算代码，另行安排浏览器端的任务执行方式。
+浏览器里的[文档计数器的 Web 宿主](../cases/web/theme.js)走的是 `host.call → host.js → WebAssembly`。本篇桌面工程从 `app/csv` 直接导入原生模块。NSH 0.11.1 的 `blocking` 和 `background` 只在原生目标提供。迁移到 Web 时，可以复用拆分、转义等纯计算代码，另行安排浏览器端的任务执行方式。
 
 ## 从现象定位问题
 

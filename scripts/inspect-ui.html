@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maomi UI · 界面检查器</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing: border-box }
+body { margin: 0; color: #182639; background: #f3f6fa; font: 14px "Segoe UI","Microsoft YaHei",sans-serif }
+header, nav { display: flex; align-items: center; gap: 12px }
+header { padding: 0 20px; height: 54px; background: #172b43; color: white }
+header span { color: #bed4ec; font-size: 13px }
+header a { margin-left: auto; color: #abdcff }
+main { display: grid; grid-template-columns: clamp(275px,27vw,420px) 1fr; height: calc(100vh - 54px) }
+aside { display: flex; flex-direction: column; background: white; border-right: 1px solid #d2deeb; min-height: 0 }
+nav { padding: 12px; gap: 4px; flex-wrap: wrap }
+nav button { padding-inline: 8px }
+#count { color: #506479; font-size: 12px; margin-left: auto }
+button, input { font: inherit; border-radius: 5px; background: transparent; border: none; color: inherit; padding: 7px 12px }
+button { cursor: pointer }
+button:hover { background: #eff4fa }
+button[aria-pressed=true] { background: #d9ecff; color: #0058a8 }
+input { margin: 0 12px 12px; border: 1px solid #bed0df }
+#tree { overflow: auto; padding: 0 8px 12px }
+#tree button { display: block; width: max-content; min-width: 100%; padding-block: 5px; text-align: left; white-space: pre }
+section { min-width: 0; overflow: auto; padding: 18px }
+figure { position: relative; margin: 0 auto; cursor: crosshair; overflow: hidden; box-shadow: 0 2px 14px #10294720 }
+img { display: block; width: 100% }
+#box,.related { position: absolute; background: #1284ff29; outline: 2px solid #0066e0; outline-offset: -2px; pointer-events: none }
+.related { background: #00ac952c; outline-color: #008471 }
+#fields { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+#fields button { display: grid; text-align: left; gap: 3px; border: 1px solid #cad8e8; min-width: 110px; overflow-wrap: anywhere }
+#fields small { color: #51677f }
+#fields:empty, pre:empty { display: none }
+article { background: white; border-radius: 8px; padding: 14px 18px; margin-top: 16px }
+strong { overflow-wrap: anywhere }
+pre { font: 13px/1.5 Consolas,monospace; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0 }
+@media(max-width:760px) { main { display: flex; flex-direction: column-reverse } aside { height: 42% } section { height: 58% } header span { display: none } }
+</style>
+<header><b>Maomi UI　界面检查器</b><span id="info"></span><a href="snapshot.json">JSON</a></header>
+<main>
+  <aside>
+    <nav><button id="layout">布局树</button><button id="semantics">语义树</button><button id="records">表格行</button><span id="count"></span></nav>
+    <input id="filter" type="search" aria-label="筛选节点" placeholder="搜索 ID、类型、角色或名称">
+    <div id="tree"></div>
+  </aside>
+  <section>
+    <figure><img src="window.png" alt="捕获的窗口"><div id="box" hidden></div></figure>
+    <article><strong id="heading">点击画面检查布局，重复点击可切换重叠节点。</strong><div id="fields"></div><pre id="detail"></pre></article>
+  </section>
+</main>
+<script>
+const data = /*SNAPSHOT*/;
+const $ = selector => document.querySelector(selector);
+const { width, height } = data.size;
+$('#info').textContent = 'Windows 快照　' + width + ' × ' + height + ' pt';
+$('figure').style.maxWidth = width + 'px';
+const lists = { layout: [], semantics: [], records: [] };
+function flatten(nodes, list, depth = 0) {
+  for (const node of nodes) {
+    const { children, ...props } = node;
+    const label = [props.type ?? props.role ?? 'group', props.testID, props.name || props.state?.label,
+      props.hidden ? '隐藏' : props.clipped ? '裁剪' : '', props.issue].filter(Boolean).join('  ');
+    list.push({ props, label, depth });
+    flatten(children, list, depth + 1);
+  }
+}
+flatten(data.layout, lists.layout);
+if (data.semantics) flatten([data.semantics], lists.semantics);
+const byID = new Map(lists.layout.filter(item => item.props.testID && !item.props.issue)
+  .map(item => [item.props.testID, item]));
+for (const props of data.gridRows) {
+  const cells = Object.values(props.cells ?? {});
+  lists.records.push({ props, depth: 0, label: props.row + '  ·  ' + props.grid,
+    search: cells.map(cell => cell.name).join(' ') });
+}
+function position(element, f) {
+  Object.assign(element.style, {
+    left: f.x / width * 100 + '%', top: f.y / height * 100 + '%',
+    width: f.width / width * 100 + '%', height: f.height / height * 100 + '%',
+  });
+}
+function clearRow() {
+  $('#fields').replaceChildren();
+  document.querySelectorAll('.related').forEach(node => node.remove());
+}
+let mode = 'layout', selected;
+function select(item) {
+  clearRow();
+  selected = item;
+  $('#tree [aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
+  item.button.setAttribute('aria-pressed', 'true');
+  item.button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  $('#heading').textContent = item.label;
+  $('#detail').textContent = JSON.stringify(item.props, null, 2);
+  const f = item.props.frame;
+  $('#box').hidden = !f || item.props.hidden || f.width <= 0 || f.height <= 0;
+  if (f) position($('#box'), f);
+  if (mode === 'records' && item.props.cells) {
+    $('#detail').textContent = '';
+    for (const [key, cell] of Object.entries(item.props.cells)) {
+      const target = byID.get(cell.id);
+      const mark = document.createElement('div');
+      mark.className = 'related';
+      position(mark, target.props.frame);
+      $('figure').append(mark);
+      const button = document.createElement('button');
+      const title = document.createElement('small');
+      title.textContent = key;
+      button.append(title, cell.name ?? '未采集名称');
+      button.title = cell.id;
+      button.onclick = () => { switchMode('layout'); select(target); };
+      $('#fields').append(button);
+    }
+  }
+}
+function render() {
+  const query = $('#filter').value.trim().toLowerCase();
+  const rows = lists[mode].filter(({label,props,search}) =>
+    [label, props.state?.role, props.childRole, search].join(' ').toLowerCase().includes(query));
+  $('#count').textContent = rows.length + ' 个节点';
+  for (const key of Object.keys(lists)) $('#' + key).setAttribute('aria-pressed', String(key === mode));
+  $('#tree').replaceChildren(...rows.map(item => {
+    const b = document.createElement('button');
+    b.style.paddingLeft = (query ? 8 : 8 + 9 * item.depth) + 'px';
+    b.textContent = item.label;
+    b.setAttribute('aria-pressed', String(selected === item));
+    b.onclick = () => select(item);
+    return item.button = b;
+  }));
+}
+function switchMode(key) {
+  clearRow();
+  mode = key;
+  selected = undefined;
+  $('#filter').value = $('#detail').textContent = '';
+  $('#box').hidden = true;
+  $('#heading').textContent = {
+    layout: '点击画面检查布局，重复点击可切换重叠节点。',
+    semantics: '选择语义节点查看状态。点击画面返回布局树。',
+    records: lists.records.length ? '选择业务行查看已挂载的单元格。点击字段可定位到布局树。' : '没有可验证的表格行。请检查 testID 和 semanticRowKey。',
+  }[key];
+  render();
+}
+for (const key of Object.keys(lists)) $('#' + key).onclick = () => switchMode(key);
+$('#filter').oninput = render;
+$('figure').onclick = event => {
+  const rect = $('img').getBoundingClientRect();
+  const x = (event.clientX - rect.left) * width / rect.width;
+  const y = (event.clientY - rect.top) * height / rect.height;
+  const hits = lists.layout.filter(({props: {frame: f, hidden}}) =>
+    !hidden && x >= f.x && y >= f.y && x < f.x + f.width && y < f.y + f.height)
+    .reverse().sort((a,b) => b.depth - a.depth);
+  if (!hits.length) return;
+  if (mode !== 'layout' || $('#filter').value) switchMode('layout');
+  select(hits[(hits.indexOf(selected) + 1) % hits.length]);
+};
+render();
+</script>
+</html>

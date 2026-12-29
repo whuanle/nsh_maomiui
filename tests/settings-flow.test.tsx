@@ -171,14 +171,14 @@ test("Chinese query, IME where supported, and number commit on Enter or blur", a
   const app = await open("./settings-controls.tsx", desktop);
   await app.press("clear");
   await app.press("role:combobox[Choose]");
-  // NSH 0.8.1 can drive marked text headless, but Windows and Web only accept committed text.
+  // The Web driver accepts committed text but cannot simulate IME composition.
   try {
     await app.compose("id:combo", "ni");
     expect(app.shows("query []")).toBe(true);
     await app.compose("id:combo", "");
   } catch (error) {
     // This driver reports a plain Error instead of ERR_NSH_TEST_UNSUPPORTED.
-    if (!(error instanceof Error && error.message === "`compose` runs headless and on macOS for now")) throw error;
+    if (!(error instanceof Error && error.message.startsWith("`compose` runs headless"))) throw error;
   }
   await app.type("id:combo", "你");
   expect(app.shows("query [你]")).toBe(true);

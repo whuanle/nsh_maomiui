@@ -251,6 +251,7 @@ export function DataGrid<T, F = undefined>(source: DataGridProps<T, F>) {
   return (
     <>
       <DataTable columns={gridColumns()} rows={data.rows()} loading={data.loading()}
+        semanticRowKey={options.semanticRowKey}
         testID={options.testID} style={options.style} rowHeader={options.rowHeader}
         class={options.class} classList={options.classList} classes={options.classes}
         rowClasses={options.rowClasses} cellClasses={options.cellClasses}

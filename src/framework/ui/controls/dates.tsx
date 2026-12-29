@@ -8,7 +8,7 @@ import {
 } from "nsh/base";
 import { controlledDisplay, fieldFeedback, fieldSurface, stringField, type FieldAppearance, type FieldProps } from "./field-feedback";
 import { componentPalette } from "../design/variants";
-import { formatCalendarDate, useI18n, type I18n } from "../design/i18n";
+import { formatCalendarDate, formatCalendarPart, useI18n, type I18n } from "../design/i18n";
 import { typography, useTheme } from "../design/theme";
 import { availableWidth } from "../layout/layout";
 
@@ -99,15 +99,12 @@ export interface DatePickerProps extends CalendarProps {
 }
 
 function itemLabel(item: CalendarEntry, i18n: I18n) {
-  const zh = i18n.locale().startsWith("zh");
   switch (item.kind) {
     case "previous": return "‹";
     case "next": return "›";
-    case "weekday": return zh ? "日一二三四五六"[item.value]
-      : i18n.formatDate(Date.UTC(2026, 0, 4 + item.value), { weekday: "short", timeZone: "UTC" });
+    case "weekday": return formatCalendarPart(i18n, "weekday", item.value);
     case "monthToggle":
-    case "month": return zh ? `${item.value}月`
-      : i18n.formatDate(Date.UTC(2026, item.value - 1, 1), { month: "short", timeZone: "UTC" });
+    case "month": return formatCalendarPart(i18n, "month", item.value);
     default: return String(item.value);
   }
 }

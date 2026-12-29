@@ -67,7 +67,7 @@ export const showcaseGroups = [
   {
     id: "overlays", title: ["浮层与窗口", "Overlays & windows"],
     names: ["Popover", "Menu", "ContextMenu", "Sheet", "Toast", "ToastStack", "WindowAdapter", "FeedbackProvider", "Message", "Notify"],
-    hint: ["点击 Message 查看顶部提示，或点击 Notify 后撤销归档。右键可打开 ContextMenu。", "Try Message, undo an archive from Notify, or right-click ContextMenu."],
+    hint: ["点击「系统错误」体验必须确认的弹窗，或用 Message 和 Notify 查看非阻塞提示。", "Try System error for a required acknowledgment, or Message and Notify for non-blocking feedback."],
   },
   {
     id: "media", title: ["图片与滚动", "Images & scrolling"],
@@ -154,13 +154,19 @@ export const showcaseIndex = showcaseGroups.flatMap(group =>
   group.names.map(name => ({ name, group }))).sort((a, b) => a.name.localeCompare(b.name));
 
 const componentKeywords: Record<string, string[]> = {
+  systemDialog: ["系统弹窗", "系统错误", "系统提醒", "alertdialog"],
   Image: ["图片", "图像", "照片", "缩略图"],
 };
+
+// Services have demos but do not count as exported JSX components.
+const searchable = [...showcaseIndex, {
+  name: "systemDialog", group: showcaseGroups.find(group => group.id === "overlays")!,
+}];
 
 export function findComponents(query: string) {
   const key = query.trim().toLowerCase();
   if (!key) return [];
-  return showcaseIndex.filter(({ name, group }) => name.toLowerCase().includes(key)
+  return searchable.filter(({ name, group }) => name.toLowerCase().includes(key)
     || componentKeywords[name]?.some(word => word.includes(key))
     || ("keywords" in group && group.keywords.some(word => word.includes(key))))
     .sort((a, b) => a.name.length - b.name.length);

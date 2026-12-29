@@ -27,6 +27,21 @@ export interface ManagedWindowOptions extends Presentation {
   parent?: string | null;
 }
 
+interface WindowPresentation<P, R> {
+  readonly params: P;
+  readonly canPopOut: boolean;
+  /** Open or focus a top-level desktop window. Single-surface platforms return null. */
+  popOut(): ManagedWindow<P, R> | null;
+}
+
+export interface WindowPreviewContext<P, R> extends WindowPresentation<P, R> {
+  readonly detached: boolean;
+}
+
+export interface WindowRenderContext<P, R> extends ManagedWindow<P, R>, WindowPresentation<P, R> {
+  readonly mode: "embedded" | "native" | "dialog";
+}
+
 export interface WindowDefinition<P, R> {
   name: string;
   multiple?: boolean;
@@ -36,7 +51,8 @@ export interface WindowDefinition<P, R> {
   options?: Presentation;
   /** Opt into session restore for nonmodal windows. Validate the saved JSON before opening. */
   restore?: (params: unknown) => params is P;
-  render(window: ManagedWindow<P, R>): JSX.Element;
+  preview?(window: WindowPreviewContext<P, R>): JSX.Element;
+  render(window: WindowRenderContext<P, R>): JSX.Element;
 }
 
 export function defineWindow<P = void, R = void>(definition: WindowDefinition<P, R>) {
@@ -53,6 +69,7 @@ interface Scene {
 }
 
 interface Host {
+  embedded: ReturnType<typeof createWindowRegistry>;
   scenes(): readonly Scene[];
   mount(): () => void;
   bind(snapshot: ContextSnapshot, parent?: string): WindowManager;
@@ -81,8 +98,12 @@ export interface WindowManager {
 
 /** Capture the storage adapter once, while the application owner is available. */
 export function createWindowManager(options: { storage?: StateStorage } = {}): WindowManager {
+  const storage = options.storage ?? useStateStorage();
+  // Inline handles use the same guard/result protocol, without scenes or session records.
+  const embedded = createWindowRegistry({ storage });
   const registry = createWindowRegistry({
-    ...windowHost, native: supportsNativeWindow, storage: options.storage ?? useStateStorage(),
+    ...windowHost, native: supportsNativeWindow, storage,
+    reserved: embedded.has,
   });
   const scenes = new WeakMap<Handle, Scene>();
   const definitions = new Map<string, { token: object; restore(handle: Handle): void }>();
@@ -98,7 +119,9 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
         id: handle.id, parent: handle.parentId ?? undefined, modal: handle.modal,
         closeOnPress: false, closeOnEscape: false, closeOnBlur: false,
       },
-      render: () => definition.render(handle),
+      render: () => definition.render({
+        ...handle, mode: supportsNativeWindow ? "native" : "dialog", canPopOut: false, popOut: () => null,
+      }),
     });
     // Callers may keep a completed handle longer than its source page.
     void handle.result.then(() => scenes.delete(handle));
@@ -109,6 +132,7 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
     const known = definitions.get(name);
     if (known?.token === definition) return;
     registry.register({ name, multiple, group, restore, requireNative, modal: definition.options?.modal });
+    embedded.register({ name, multiple: true, group });
     definitions.set(name, {
       token: definition,
       // The registry checked the name and the definition's parameter schema.
@@ -128,8 +152,10 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
   const restoreScene = (handle: Handle) => definitions.get(handle.name)!.restore(handle);
   function bind(source?: ContextSnapshot, parent?: string): WindowManager {
     const manager: WindowManager = {
-      register, focus: registry.focus, windows: registry.windows, close: registry.close, closeAll: registry.closeAll,
-      send: registry.send, snapshot: registry.snapshot, saveSession: registry.saveSession,
+      register, focus: registry.focus, windows: registry.windows, closeAll: registry.closeAll,
+      close: id => embedded.has(id) ? embedded.close(id) : registry.close(id),
+      send: (id, message) => registry.send(id, message) || embedded.send(id, message),
+      snapshot: registry.snapshot, saveSession: registry.saveSession,
       restore: session => registry.restore(session, restoreScene),
       restoreSession: key => registry.restoreSession(key, restoreScene),
       open: (definition, params, options) => open(definition, params, options, source),
@@ -142,15 +168,17 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
   }
 
   const host: Host = {
-    bind, registerScope: registry.registerScope, requestScopeClose: registry.requestScopeClose, hostClosed: registry.hostClosed,
+    embedded, bind, registerScope: registry.registerScope, requestScopeClose: registry.requestScopeClose, hostClosed: registry.hostClosed,
     scenes: () => registry.handles().map(handle => scenes.get(handle)!),
     mount() {
       if (mounted) throw new Error("WindowManager already has a provider");
       mounted = true;
       registry.mount();
+      embedded.mount();
       return () => {
         mounted = false;
         registry.dispose();
+        embedded.dispose();
       };
     },
   };
@@ -161,7 +189,13 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
 export function useWindowManager(): WindowManager {
   const manager = ManagerContext();
   if (!manager) throw new Error("useWindowManager requires WindowManagerProvider");
-  return hosts.get(manager)!.bind(captureContext(), useWindowContext()?.id);
+  const owner = useWindowContext();
+  return hosts.get(manager)!.bind(captureContext(), owner?.hostId);
+}
+
+/** Internal to WindowHost. Embedded entries never participate in native window ownership. */
+export function embeddedWindows(manager: WindowManager) {
+  return hosts.get(manager)!.embedded;
 }
 
 export interface WindowManagerProviderProps extends TailwindProps {

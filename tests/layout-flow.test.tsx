@@ -186,12 +186,13 @@ test("a controlled three-panel layout retains the hidden middle size on drag", a
   expect(app.shows("id:order-middle")).toBe(false);
   await app.drag("role:adjustable[调整订单分栏]", { x: 150 });
   expect(app.layout("id:order-left")?.width).toBe(300);
-  expect(app.layout("id:order-right")?.width).toBe(980);
-  expect(app.shows("300 / 200 / 980")).toBe(true);
+  // NSH reserves one point per visible divider.
+  expect(app.layout("id:order-right")?.width).toBe(979);
+  expect(app.shows("300 / 200 / 979")).toBe(true);
   await app.press("id:toggle-middle");
   expect(app.layout("id:order-left")?.width).toBe(300);
   expect(app.layout("id:order-middle")?.width).toBe(200);
-  expect(app.layout("id:order-right")?.width).toBe(780);
+  expect(app.layout("id:order-right")?.width).toBe(778);
 });
 
 test("compact split shows a single column and returns to the tree", async () => {

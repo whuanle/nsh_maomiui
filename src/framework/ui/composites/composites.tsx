@@ -7,6 +7,7 @@ import { Button, Select } from "../controls/controls";
 import { motionTokens } from "../design/motion";
 import { availableWidth } from "../layout/layout";
 import { useI18n } from "../design/i18n";
+import { gridCellID } from "../grid-semantics";
 import type { JSX, ViewStyle } from "nsh";
 import { List as BaseList, cleanup, computed, signal, Text, token, View } from "nsh";
 import {
@@ -43,6 +44,8 @@ import {
   Tooltip as BaseTooltip,
   Tree as BaseTree,
   type DataTableColumn,
+  type DataTableCell,
+  type DataTableHeaderCell,
   type DataTableProps as BaseDataTableProps,
   type DataTableRef,
   type DataTableSelection,
@@ -720,6 +723,7 @@ export interface PaginationProps extends TailwindProps {
 }
 
 export function Pagination(source: PaginationProps) {
+  const i18n = useI18n();
   const props = useComponentStyles("Pagination", source, "pageSizeClass", "summaryClass", "itemClass");
   const theme = useTheme();
   const disabled = () => props.disabled || props.loading;
@@ -735,7 +739,7 @@ export function Pagination(source: PaginationProps) {
         <Select
           class={props.pageSizeClass}
           testID={props.testID ? `${props.testID}-size` : undefined}
-          accessibilityLabel={props.pageSizeLabel ?? "Page size"}
+          accessibilityLabel={props.pageSizeLabel ?? i18n.t("pagination.size")}
           disabled={disabled()}
           value={String(props.pageSize)}
           items={(props.pageSizes ?? [10, 25, 50]).map((size) => ({
@@ -752,9 +756,11 @@ export function Pagination(source: PaginationProps) {
         page={props.page}
         totalPages={Math.max(1, props.pageCount)}
         disabled={disabled()}
-        accessibilityLabel={props.accessibilityLabel ?? "Pagination"}
-        previousAccessibilityLabel={props.previousLabel}
-        nextAccessibilityLabel={props.nextLabel}
+        accessibilityLabel={props.accessibilityLabel ?? i18n.t("pagination.label")}
+        previousAccessibilityLabel={props.previousLabel ?? i18n.t("pagination.previous")}
+        nextAccessibilityLabel={props.nextLabel ?? i18n.t("pagination.next")}
+        renderItem={item => <Text>{item.kind === "previous" ? props.previousLabel ?? "‹"
+          : item.kind === "next" ? props.nextLabel ?? "›" : item.kind === "ellipsis" ? "…" : String(item.page)}</Text>}
         testID={props.testID}
         style={{ gap: 4, alignItems: "center" }}
         itemClass={tw(props.itemClass, "bg-card text-foreground disabled:opacity-50 focus-visible:border-ring " + selectedClass())}
@@ -810,6 +816,7 @@ export interface TableProps extends TailwindProps {
 }
 
 export function Table(source: TableProps) {
+  const i18n = useI18n();
   const props = useComponentStyles("Table", source,
     "headerLabelClass", "oddRowClass", "captionClass", "footerClass", "headerClass", "rowClass", "cellClass", "labelClass");
   const theme = useTheme();
@@ -848,7 +855,7 @@ export function Table(source: TableProps) {
           <TableRow><TableCell><Skeleton shape="text" count={1} /></TableCell></TableRow>
         ) : props.rows.length === 0 ? (
           <TableRow><TableCell>{props.empty != null && typeof props.empty !== "string"
-            ? props.empty : <EmptyState title={props.empty ?? "No data"} />}</TableCell></TableRow>
+            ? props.empty : <EmptyState title={props.empty ?? i18n.t("table.empty")} />}</TableCell></TableRow>
         ) : props.rows.map((row, index) => (
           <TableRow accessibilityLabel={rowName(row)} class={tw(index % 2 ? props.oddRowClass : undefined, tw(props.rowClass))}
             style={{ backgroundColor: props.variant === "striped" && index % 2 ? token("muted") : undefined }}
@@ -890,6 +897,8 @@ export interface DataTableProps<T = unknown> extends TailwindProps, Pick<BaseDat
   tableRef?: (table: DataTableRef) => void;
   columns: readonly DataTableColumn[];
   rows: readonly T[];
+  /** Opt in to keyed visible text cells. Requires a table testID and unique, public row keys. */
+  semanticRowKey?: (row: T) => string;
   rowCount?: number;
   rowHeight?: number;
   accessibilityLabel?: string;
@@ -911,6 +920,47 @@ export interface DataTableProps<T = unknown> extends TailwindProps, Pick<BaseDat
 export function DataTable<T>(source: DataTableProps<T>) {
   const props = useComponentStyles("DataTable", source, "classes");
   const theme = useTheme();
+  const i18n = useI18n();
+  // NSH 0.11 splits frozen columns into separate rows. Keep the real
+  // renderers virtualized, and identify each cell using its bound record.
+  function semanticCell(cell: DataTableCell) {
+    const column = props.columns[cell.column];
+    const record = () => props.rows[cell.row - (props.dataStart ?? 0)];
+    const key = () => record() == null ? undefined : props.semanticRowKey?.(record());
+    const id = () => {
+      const row = key();
+      return props.testID && row != null && !props.loading
+        ? gridCellID({ grid: props.testID, row, column: cell.key }) : undefined;
+    };
+    return <Text testID={id()} accessibilityLabel={cell.text}
+      accessibilityDescription={id() ? key() + " · " + (column.title ?? cell.key) : undefined}
+      style={{ ...typography.body, numberOfLines: 1, paddingHorizontal: 8, textAlign: column.align ?? "start",
+        color: token(cell.selected ? "accent-foreground" : "foreground") }}>{cell.text}</Text>;
+  }
+  // The native sort icon has no accessible name. Replace just that action
+  // in keyed mode, keeping the column header and the resize handle native.
+  const keyed = () => !!props.semanticRowKey && !!props.testID;
+  const namedSort = () => keyed() && !props.renderHeaderCell && !!props.onSortChange
+    && props.columns.some(column => column.sortable);
+  function semanticHeader(header: DataTableHeaderCell) {
+    const column = props.columns[header.column];
+    const title = <Text style={{ ...typography.body, fontWeight: "600", flex: 1, numberOfLines: 1,
+      textAlign: column.align ?? "start", color: token("foreground") }}>{header.title}</Text>;
+    const direction = () => props.sortKey === header.key ? props.sortDirection : null;
+    const next = () => direction() === "ascending" ? "descending" : direction() === "descending" ? null : "ascending";
+    return <View style={{ flexDirection: "row", paddingHorizontal: 8, alignItems: "center", flex: 1 }}>
+      {title}
+      {column.sortable ? <BaseButton class={focusBorder} testID={"sort:" + header.key}
+        accessibilityLabel={i18n.t("grid." + (next() ?? "unsort"), { column: header.title })}
+        style={{ width: 24, alignItems: "center", justifyContent: "center", height: "100%" }}
+        hoverStyle={{ backgroundColor: token("muted") }}
+        onPress={() => props.onSortChange?.(next() ? header.key : "", next())}>
+        <Text accessibilityElementsHidden style={{ color: token("foreground"), fontSize: 14 }}>
+          {direction() === "ascending" ? "↑" : direction() === "descending" ? "↓" : "↕"}
+        </Text>
+      </BaseButton> : null}
+    </View>;
+  }
   const styles = () => {
     const defaults = dataTableStyles();
     if (!props.color) return defaults;
@@ -927,7 +977,7 @@ export function DataTable<T>(source: DataTableProps<T>) {
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel}
       style={props.style ?? { flex: 1 }}
-      columns={[...props.columns]}
+      columns={namedSort() ? props.columns.map(c => c.sortable ? { ...c, sortable: false } : c) : [...props.columns]}
       groups={props.groups}
       resizableColumns={props.resizableColumns}
       movableColumns={props.movableColumns}
@@ -946,8 +996,8 @@ export function DataTable<T>(source: DataTableProps<T>) {
       classes={props.classes && Object.fromEntries(Object.entries(props.classes).map(([key, value]) => [key, tw(value ?? undefined)]))}
       rowClasses={props.rowClasses?.map(value => tw(value) ?? "")}
       cellClasses={props.cellClasses?.map(cell => ({ ...cell, class: tw(cell.class) ?? "" }))}
-      renderCell={props.renderCell}
-      renderHeaderCell={props.renderHeaderCell}
+      renderCell={props.renderCell ?? (keyed() ? semanticCell : undefined)}
+      renderHeaderCell={namedSort() ? semanticHeader : props.renderHeaderCell}
       stripe={props.stripe}
       cellSelectable={props.cellSelectable}
       cellRangeSelectable={props.cellRangeSelectable}

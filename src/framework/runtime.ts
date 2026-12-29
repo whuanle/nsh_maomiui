@@ -8,7 +8,7 @@ export { createWindowRegistry, UnsupportedWindowError, type WindowRegistryOption
   type ManagedWindowInfo, type WindowSession, type WindowResult } from "./runtime/windows";
 export type { Navigation, RouteLocation, Router, RouterOptions, RouterSnapshot, RouteTarget } from "./runtime/router";
 export { createAppLink, parseAppLink, type AppLink } from "./foundation/app-links";
-export { createI18n, type I18n, type I18nOptions } from "./foundation/i18n";
+export { createI18n, parseLocalePack, type LocalePack, type I18n, type I18nOptions } from "./foundation/i18n";
 export { defineCommand, type CommandDefinition, type CommandAction } from "./runtime/commands";
 export { createTaskCenter, type TaskCenter, type TaskCenterOptions, type TaskContext,
   type BackgroundTask, type TaskOutcome, type TaskStatus } from "./runtime/async-tasks";

@@ -259,8 +259,8 @@ export function SplitView(source: SplitViewProps) {
   }
   props.splitRef?.({ visibility, setVisibility });
 
-  // NSH 0.8.1's SplitView exposes visibility only. Keep its platform navigation
-  // unless a desktop caller requests explicit widths, drag reports or restore.
+  // Keep native navigation on mobile. Desktop panels also report drag sizes
+  // and support persisted widths and custom handles.
   if (platform.os === "ios" || platform.os === "android"
     || !(props.persistKey || props.sidebarWidth || props.contentWidth || props.detailMinWidth || props.onLayoutChange)) {
     const column = (key: "sidebar" | "content" | "detail") => {
@@ -274,6 +274,8 @@ export function SplitView(source: SplitViewProps) {
         testID={props.testID}
         style={props.style}
         columnVisibility={visibility()}
+        sidebarWidth={props.sidebarWidth}
+        contentWidth={props.contentWidth}
         sidebar={column("sidebar")}
         content={column("content")}
         detail={column("detail")}

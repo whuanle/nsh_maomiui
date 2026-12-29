@@ -3,18 +3,20 @@ import {
   type ClipboardModule, type NotificationPermission, type PickerModule, type ShowNotificationOptions,
 } from "nsh";
 import { Application, displays, GlobalShortcut } from "nsh/desktop";
+import type { AlertDialogModule } from "nsh/base";
 import { AppSettings, Haptics, type HapticImpact, type HapticNotification } from "nsh/mobile";
 import type { UpdateCheckOptions } from "nsh/updater";
 import type { StateStorage } from "../foundation/platform-context";
 import { supportsNativeWindow } from "./window-info";
 import { createClipboard, createPicker } from "./controls";
+import { createSystemDialog } from "./system-dialog";
 import type { NotificationAdapter } from "./notifications";
 import { failure, invoke, type Failure, type PlatformResult } from "./result";
 
 export type { PlatformResult } from "./result";
 
 export type CapabilityName =
-  | "clipboard" | "storage" | "picker" | "launcher" | "network" | "notifications"
+  | "clipboard" | "storage" | "picker" | "launcher" | "network" | "notifications" | "systemDialog"
   | "display" | "haptics" | "appSettings" | "launchAtLogin" | "globalShortcut"
   | "updates" | "share" | "secureStorage" | "print" | "camera";
 
@@ -34,6 +36,7 @@ export interface PlatformAdapters {
   clipboard?: ClipboardModule;
   storage?: StateStorage;
   picker?: PickerModule;
+  systemDialog?: AlertDialogModule;
   notifications?: NotificationAdapter;
   launcher?: typeof openUrl;
   network?: typeof network;
@@ -111,6 +114,7 @@ export function createPlatformServices(adapters: PlatformAdapters = {}) {
   const storage = adapters.storage ?? Storage;
   const clipboard = createClipboard(adapters.clipboard);
   const picker = createPicker(adapters.picker);
+  const systemDialog = createSystemDialog(adapters.systemDialog);
   const launcher = adapters.launcher ?? openUrl;
   const notifications = adapters.notifications ?? Notifications;
   const settings = adapters.appSettings ?? (mobile ? AppSettings : undefined);
@@ -133,7 +137,7 @@ export function createPlatformServices(adapters: PlatformAdapters = {}) {
       return capability("unknown", async () => await settings.available() ? "available" : "unavailable");
     }
     const supported = {
-      clipboard, picker, launcher, network: true, storage: true, display: desktop,
+      clipboard, picker, systemDialog, launcher, network: true, storage: true, display: desktop,
       haptics, launchAtLogin: login, globalShortcut: shortcut, appSettings: settings,
       updates: checkUpdate, share, print, secureStorage: adapters.secureStorage,
     };
@@ -200,7 +204,7 @@ export function createPlatformServices(adapters: PlatformAdapters = {}) {
     colorScheme, wakeCount, displays, network: adapters.network ?? network,
     storage: { adapter: storage, ...storeService(storage) },
     secureStorage: storeService(adapters.secureStorage),
-    clipboard, picker,
+    clipboard, picker, systemDialog,
     notifications: {
       adapter: adapters.notifications,
       show: (options: ShowNotificationOptions) => withPermission("notifications", () =>

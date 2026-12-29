@@ -1,7 +1,5 @@
 .nsh/
 target/
 /.playwright-cli/
-/output/playwright/
-/output/verification/
-/output/web-docs/
-/output/maomi-ui-web.zip
+# Generated projects contain copies of *.test.tsx picked up by nsh test.
+/output/

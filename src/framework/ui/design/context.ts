@@ -73,7 +73,7 @@ export function EnvironmentProvider(source: TailwindProps & {
     value: props.environment.theme,
     get children() {
       return I18nProvider({
-        value: props.environment.locale.i18n,
+        get value() { return props.environment.locale.i18n; },
         get children() {
           return PlatformProvider({
             value: props.environment.platform,

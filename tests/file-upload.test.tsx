@@ -17,6 +17,17 @@ async function canPick(app: App) {
   }
 }
 
+test("FileUpload translates an existing rejection without reopening the picker", async () => {
+  const app = await open("./component-i18n.fixture.tsx", { width: 640, height: 800 });
+  if (!await canPick(app)) return;
+  app.onPick(() => [sample("bad.pdf")]);
+  await app.press("id:pick");
+  await app.waitFor("bad.pdf 的文件类型不支持");
+  await app.press("Switch");
+  expect(app.shows("Unsupported file type for bad.pdf")).toBe(true);
+  expect(app.picks().length).toBe(1);
+});
+
 test("FileUpload filters a mixed selection, appends up to the cap and removes one item", async () => {
   const app = await start();
   if (!await canPick(app)) return;

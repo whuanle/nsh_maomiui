@@ -1,5 +1,6 @@
 import { cleanup, effect, lifecycle, untracked, wakeCount } from "nsh";
 import { usePageActive } from "../foundation/page-active";
+import { EmbeddedViewport } from "../platform/window-info";
 import { bindApplicationEvents, bindWindowEvents, type ApplicationEvents, type WindowEvents } from "../platform/lifecycle";
 import { observePage, observePhases, type PageLifecycle, type PhaseHooks } from "../runtime/lifecycle";
 import { useDiagnostics } from "./diagnostics";
@@ -26,6 +27,15 @@ export function useWindowLifecycle(hooks: WindowLifecycle) {
   cleanup(() => diagnostics.record("window.close"));
   untracked(() => hooks.onOpen?.());
   cleanup(() => hooks.onClose?.());
+  const viewport = EmbeddedViewport();
+  if (viewport) {
+    // A card has local bounds and no independent desktop focus, display or mode.
+    if (hooks.onBoundsChange) effect(() => {
+      const size = viewport.size();
+      untracked(() => hooks.onBoundsChange?.({ origin: { x: 0, y: 0 }, size }));
+    });
+    return;
+  }
   if (bindWindowEvents(hooks)) return;
   let focused = untracked(lifecycle) === "active";
   effect(() => {

@@ -1,4 +1,5 @@
 export { useDesktopNotifications } from "./desktop-notifications";
+export type { SystemErrorOptions, SystemConfirmOptions } from "./platform/system-dialog";
 export {
   createPlatformServices, platformServices, PlatformServicesProvider, usePlatformServices, useCapability, type PlatformServices,
   type PlatformAdapters, type CapabilityName, type CapabilityStatus, type Capability, type PlatformResult,
@@ -25,3 +26,5 @@ export type {
   MenuBarProps, NavPageProps, NavStackProps, NavStackChangeEvent, NavStackState, ScrollbarProps,
   ScrollbarTheme, TitleBarProps,
 } from "nsh/base";
+export { WindowHost, type WindowHostProps } from "./shell/window-host";
+export type { WindowRenderContext, WindowPreviewContext } from "./shell/window-manager";

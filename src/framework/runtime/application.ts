@@ -1,5 +1,5 @@
 import { computed, signal } from "nsh";
-import { createI18n, type I18n } from "../foundation/i18n";
+import { bindI18n, createI18n, parseLocalePack, type I18n, type LocalePack } from "../foundation/i18n";
 import type { CommandAction } from "./commands";
 import { createRouter, type Navigation, type Router } from "./router";
 import { createServiceScope, type ServiceRegistration, type ServiceScope } from "./services";
@@ -38,6 +38,8 @@ export interface RuntimeOptions {
 export interface Runtime extends ModuleContext {
   readonly commands: readonly CommandAction[];
   readonly menus: readonly ModuleMenu[];
+  /** Replace one locale's imported messages and return its tag. Activation is explicit. */
+  importLocalePack(input: unknown): string;
   setLocale(locale: string): void;
   dispose(): void;
 }
@@ -55,21 +57,28 @@ function createDictionary(options: RuntimeOptions) {
     }
   }
   const locale = signal(options.locale ?? "zh-CN");
-  const current = computed(() => createI18n({
-    locale: locale(), direction: options.direction?.(locale()),
-    messages: languages.get(locale()), fallbackMessages: languages.get(options.fallbackLocale ?? "zh-CN"),
-  }));
-  const i18n: I18n = {
-    locale,
-    direction: () => current().direction(),
-    t: (key, params) => current().t(key, params),
-    formatNumber: (n, options) => current().formatNumber(n, options),
-    formatPercent: (n, options) => current().formatPercent(n, options),
-    formatDate: (date, options) => current().formatDate(date, options),
-    formatRelativeTime: (n, unit) => current().formatRelativeTime(n, unit),
-    formatList: (values, options) => current().formatList(values, options),
-  };
-  return { i18n, setLocale: locale.set };
+  const packs = new Map<string, LocalePack>();
+  const fallback = options.fallbackLocale ?? "zh-CN";
+  const revision = signal(0);
+  function importLocalePack(input: unknown) {
+    const pack = parseLocalePack(input);
+    packs.set(pack.locale, pack);
+    if (pack.locale === locale() || pack.locale === fallback) revision.update(value => value + 1);
+    return pack.locale;
+  }
+  function messages(tag: string) {
+    const pack = packs.get(tag);
+    return pack ? { ...languages.get(tag), ...pack.messages } : languages.get(tag);
+  }
+  const current = computed(() => {
+    revision();
+    const tag = locale();
+    return createI18n({
+      locale: tag, direction: options.direction?.(tag) ?? packs.get(tag)?.direction,
+      messages: messages(tag), fallbackMessages: tag === fallback ? undefined : messages(fallback),
+    });
+  });
+  return { i18n: bindI18n(current), setLocale: locale.set, importLocalePack };
 }
 
 /** Validate the manifest before starting modules. Dispose in reverse registration order. */
@@ -86,7 +95,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
   }
   const router = createRouter({ routes, initial: options.initial, beforeEach: options.beforeEach, onError: options.onError });
-  const { i18n, setLocale } = createDictionary(options);
+  const { i18n, setLocale, importLocalePack } = createDictionary(options);
   const services = createServiceScope(options.modules.flatMap(module => module.services ?? []));
   const context = { router, services, i18n };
   const releases: Array<() => void> = [services.dispose];
@@ -110,7 +119,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const release = module.setup?.(context);
       if (release) releases.push(release);
     }
-    return { ...context, commands, menus, setLocale, dispose };
+    return { ...context, commands, menus, importLocalePack, setLocale, dispose };
   } catch (cause) {
     try { dispose(); } catch (error) { throw new AggregateError([cause, error], "Module startup failed"); }
     throw cause;

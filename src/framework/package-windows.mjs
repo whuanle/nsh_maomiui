@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync
 import { join, resolve } from 'node:path';
 import { appSchemes } from './app-schemes.mjs';
 
-// NSH 0.8.1 omits schemes from Windows app.json. Publish only the corrected
-// archive so no installer or updater built from the original metadata escapes.
+// NSH writes schemes into Windows app.json. Check the staged metadata before
+// exporting the ZIP and normalize it if the manifest used mixed case or duplicates.
 function packageWindows() {
   const manifest = JSON.parse(readFileSync('nsh.json', 'utf8'));
   const schemes = appSchemes(manifest.schemes ?? []);

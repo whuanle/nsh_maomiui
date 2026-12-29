@@ -53,6 +53,8 @@ export interface WindowPolicy {
 export interface WindowRegistryOptions {
   native?: boolean;
   exists?: (id: string) => boolean;
+  /** Non-native identifiers which must not be allocated as window ids or used as parents. */
+  reserved?: (id: string) => boolean;
   focus?: (id: string) => void;
   storage: Pick<StateStorage, "getItem" | "setItem">;
 }
@@ -98,6 +100,7 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
   const policies = new Map<string, WindowPolicy>();
   const scopes = new Map<string, { parentId: string | null; closing: boolean }>();
   const exists = (id: string) => !!find(id) || scopes.has(id) || !!options.exists?.(id);
+  const taken = (id: string) => exists(id) || !!options.reserved?.(id);
   const closing = new Set<Entry>();
   let sequence = 0;
   let disposed = false;
@@ -200,9 +203,9 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
     }
     let id = requested ?? name;
     if (requested === undefined && policy.multiple) {
-      do { id = name + "-" + ++sequence; } while (exists(id));
+      do { id = name + "-" + ++sequence; } while (taken(id));
     }
-    if (!id.trim() || exists(id)) throw new Error("Invalid or duplicate window id: " + id);
+    if (!id.trim() || taken(id)) throw new Error("Invalid or duplicate window id: " + id);
     if (parent === id || childrenOf(id).length) {
       throw new Error("Invalid window parent or shadowed window id: " + id);
     }
@@ -269,7 +272,7 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
       const deferred: WindowSession["windows"] = [];
       for (const item of pending) {
         if (!item || typeof item.name !== "string" || typeof item.id !== "string" || !item.id.trim()) continue;
-        if (exists(item.id)) continue;
+        if (taken(item.id)) continue;
         if (item.parentId !== null && typeof item.parentId !== "string") continue;
         const policy = policies.get(item.name);
         if (!policy?.restore || policy.modal) continue;
@@ -297,6 +300,7 @@ export function createWindowRegistry(options: WindowRegistryOptions) {
 
   return {
     register, open, focus, snapshot, restore,
+    has: (id: string) => !!find(id),
     windows: () => entries().map(entry => entry.info),
     handles: () => entries().map(entry => entry.handle),
     close(id: string) {

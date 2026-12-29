@@ -28,7 +28,7 @@ export function UploadSteps() {
 | ToggleGroup | `options` 中每项有 `value`、`label`，可单独禁用。单选再次按下返回 null，`multiple` 返回数组。用 `onValueChange` 接收。Tab 进入工具栏，按 `orientation` 对应的方向键移动，跳过禁用项，空格确认。 |
 | TextArea | 默认三行。支持 `rows`、`maxLength`、`readOnly`、`selectedRange`、`onPaste` 和组合输入事件。默认 Enter 换行，`submitBehavior="submit"` 时 Enter 提交，Shift+Enter 换行。粘贴、光标和输入法均由原生 Input 处理。 |
 | OtpInput | 必填 `length`，可设 `groups`、`masked`、`validationType`。支持粘贴和退格。填满且父级接收后调用 `onComplete`。另开 `autoSubmit` 时在无错误状态下调用 `onSubmit`。宿主只公布一个输入框，建议用 `accessibilityLabel` 说明位数。 |
-| Slider | `value` 可为数值或双端数组，支持 `min/max/step`、`marks`、`orientation`。方向键调整，Home/End 到达两端。`onChange` 报告请求，`onChangeEnd` 报告当时接受的值，双端可用 `startAccessibilityLabel` 区分起点。 |
+| Slider | `value` 可为数值或双端数组，支持 `min/max/step`、`marks`、`orientation`。方向键调整，Home/End 到达两端。`onChange` 报告请求，按住键连续调整时，松键或失焦后 `onChangeEnd` 报告最终接受的值。双端可用 `startAccessibilityLabel` 区分起点。 |
 | Progress | 按 `value / max` 更新原生进度和本地化标签，默认满量程 100，进度限制在 0–100%。`status="failed"` 使用错误色，`indeterminate` 时显示静态短条和加载文案，去除百分比。 |
 | TimeField | `HH:mm` 或 `precision="second"` 对应的 `HH:mm:ss`，支持 `min/max` 和 `hourCycle`。左右键选段，上下键增减，数字逐段输入。单个数字的中间值可能暂时越界，例如输入 16 时先收到 01，保存时应校验完整时间。 |
 | DatePicker | `open/onOpenChange` 单独控制浮层。支持 `placeholder`、`cleanable`、日期上下界及禁用规则。Escape 取消，清空按钮回传 null。 |

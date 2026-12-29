@@ -9,7 +9,7 @@ import { useWindowClose } from "./window-context";
 import { useLayoutWidth } from "../ui/layout/layout";
 import { typography, useTheme } from "../ui/design/theme";
 import { componentPalette, type ComponentColor } from "../ui/design/variants";
-import { supportsNativeWindow as supportsWindowChrome } from "../platform/window-info";
+import { EmbeddedViewport, supportsNativeWindow as supportsWindowChrome } from "../platform/window-info";
 
 interface TitleContent extends TailwindProps {
   titleBarVariant?: "plain" | "filled" | "accent";
@@ -86,7 +86,8 @@ export function WindowTitleBar(source: WindowTitleBarProps) {
   const props = useComponentStyles("WindowTitleBar", source, "controlClass", "titleClass", "subtitleClass");
   const theme = useTheme();
   const palette = () => componentPalette(props.titleBarAccent ?? "primary", theme.appearance === "highContrast");
-  const desktop = supportsWindowChrome && !props.embedded && !props.systemControls;
+  const embedded = props.embedded || !!EmbeddedViewport();
+  const desktop = supportsWindowChrome && !embedded && !props.systemControls;
   const layout = useLayoutWidth();
   const tight = () => desktop && layout.width() < 420;
   const padding = () => tight() ? 8 : 14;
@@ -133,7 +134,7 @@ export function WindowTitleBar(source: WindowTitleBarProps) {
       <If when={desktop && !mac}>{buttons()}</If>
     </View>
   );
-  if (supportsWindowChrome && props.systemControls && !props.embedded) {
+  if (supportsWindowChrome && props.systemControls && !embedded) {
     return <TitleBar>{row()}</TitleBar>;
   }
   return row();

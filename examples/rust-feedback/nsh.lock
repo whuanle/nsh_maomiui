@@ -7,8 +7,10 @@
       "path": "../../src/framework",
       "exports": {
         "maomi-ui": "index.ts",
+        "maomi-ui/app": "app.ts",
         "maomi-ui/experimental": "experimental.ts",
-        "maomi-ui/platform": "platform.tsx"
+        "maomi-ui/platform": "platform.tsx",
+        "maomi-ui/runtime": "runtime.ts"
       }
     }
   ]

@@ -19,3 +19,5 @@ export { createRouter, nestRoutes, RouterView, useRouter, RouterContext, type Ro
 export { useRouterHost, useRouterPersistence, type RouterHostOptions } from "./router-host";
 export { createAppLink, parseAppLink, useAppLinks, type AppLink, type AppLinkOptions } from "./app-links";
 export { PlatformServicesProvider, usePlatformServices, useCapability } from "./shell/platform-services";
+export { WindowHost, type WindowHostProps } from "./shell/window-host";
+export type { WindowRenderContext, WindowPreviewContext } from "./shell/window-manager";

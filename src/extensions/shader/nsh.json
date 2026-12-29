@@ -1,7 +1,7 @@
 {
   "name": "maomi-ui-shader",
   "version": "0.1.0-preview.1",
-  "nsh": ">=0.8.1",
+  "nsh": ">=0.11.1",
   "exports": {
     "maomi-ui-shader": "index.ts"
   },

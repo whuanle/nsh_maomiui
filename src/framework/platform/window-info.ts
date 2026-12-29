@@ -1,4 +1,4 @@
-import { pixelRatio, platform, safeArea, type Edges, type OS, type Size } from "nsh";
+import { context, pixelRatio, platform, safeArea, type Edges, type OS, type Size } from "nsh";
 import { currentWindow, displays, windowState, type WindowState } from "nsh/desktop";
 import { available, contentSize, supportsNativeWindow } from "./viewport";
 export { availableHeight, availableWidth, supportsNativeWindow, windowSize } from "./viewport";
@@ -41,18 +41,21 @@ export interface WindowInfo {
   setSize(size: Partial<Size>): boolean;
 }
 
+export const EmbeddedViewport = context<{ id: string; size(): Size } | null>(null);
+
 /** Capture the containing window during render. Read its live properties in JSX or effects. */
 export function useWindowInfo(): WindowInfo {
+  const viewport = EmbeddedViewport();
   const win = supportsNativeWindow ? currentWindow() : null;
   const state = () => win?.state() ?? null;
-  const size = () => contentSize(state());
+  const size = () => viewport?.size() ?? contentSize(state());
   const resizable = (value: WindowState | null) => value?.mode === "normal" && !value.minimized;
   return {
-    id: win?.id ?? null,
+    id: viewport?.id ?? win?.id ?? null,
     os: platform.os,
     get size() { return size(); },
-    get availableSize() { return available(size(), 0); },
-    get safeArea() { return safeArea(); },
+    get availableSize() { return viewport ? size() : available(size(), 0); },
+    get safeArea() { return viewport ? { top: 0, left: 0, bottom: 0, right: 0 } : safeArea(); },
     get orientation() {
       const { width, height } = size();
       if (width === height) return "square";
@@ -61,9 +64,10 @@ export function useWindowInfo(): WindowInfo {
     get scaleFactor() { return state()?.scaleFactor ?? pixelRatio(); },
     get screenSize() { return screenInfo(state()).size; },
     get screenSource() { return screenInfo(state()).source; },
-    get state() { return state(); },
-    get canResize() { return resizable(state()); },
+    get state() { return viewport ? null : state(); },
+    get canResize() { return !viewport && resizable(state()); },
     setSize({ width, height }) {
+      if (viewport) return false;
       const current = state();
       if (!win || !current || !resizable(current)) return false;
       if (width === undefined && height === undefined) return false;

@@ -2,10 +2,12 @@ import { cleanup, context, type JSX } from "nsh";
 import type { WindowOptions, WindowProps } from "nsh/desktop";
 import { PlatformContext, usePlatform } from "../ui/design/context";
 import { ServiceBoundary } from "./service-scope";
-import { supportsNativeWindow, useWindowInfo, type WindowInfo } from "../platform/window-info";
+import { EmbeddedViewport, supportsNativeWindow, useWindowInfo, type WindowInfo } from "../platform/window-info";
 import { closeHostWindow } from "../platform/windows";
 
 export interface WindowContextValue {
+  /** Physical owner for dialogs opened inside an embedded view. */
+  readonly hostId?: string;
   readonly id: string;
   readonly parentId: string | null;
   readonly kind: NonNullable<WindowOptions["kind"]>;
@@ -51,16 +53,19 @@ export function useWindowContext() {
 
 /** Mount under the native Window so currentWindow() captures the destination. */
 export function WindowScope(props: Pick<WindowOptions, "id" | "parent" | "kind"> & { main?: boolean; children?: JSX.Element }) {
+  const embedded = EmbeddedViewport();
+  const owner = useWindowContext();
   const info = useWindowInfo();
   const platform = usePlatform();
   const host = WindowRegistrationContext();
   const value: WindowContextValue = {
+    hostId: embedded ? owner?.hostId : props.id,
     id: props.id,
     parentId: typeof props.parent === "string" ? props.parent : props.parent?.id ?? null,
     kind: props.kind ?? "normal",
     info,
   };
-  if (host) cleanup(host.registerScope(value.id, value.parentId));
+  if (host && !embedded) cleanup(host.registerScope(value.id, value.parentId));
   return windowContext.Provider({
     value,
     get children() {

@@ -12,6 +12,7 @@
 | Menu/ContextMenu | 锚定打开到关闭 | 否 | 否 | 命令、右键、下拉操作 |
 | Sheet | 模态或非模态展示 | 一般是 | 否 | 移动端、窄屏、底部操作 |
 | Dialog | 独立任务和确认 | 是 | 否 | 表单、确认、复杂只读信息 |
+| systemDialog | 等待用户明确选择 | 是 | 由宿主决定 | 必须确认的错误、重试或停止 |
 | Toast | 队列通知 | 否 | 否 | 成功、错误、撤销、异步反馈 |
 | Window | 独立宿主生命周期 | 可模态 | 是 | 编辑器、多文档、设置、独立预览 |
 
@@ -36,7 +37,7 @@ interface PortalHandle {
 
 - Portal 不改变组件的逻辑父子关系；主题、locale 和 Store 仍由 Provider/Store 约定传递。
 - Overlay 默认挂在当前 Window 的 root，而不是任意 DOM 页面或坐标。
-- Popover、Menu 和 Tooltip 使用 NSH anchor/placement，不由 JS 计算像素位置。
+- Popover、Menu 和 Tooltip 使用 NSH anchor/placement，不由 JS 计算像素位置。键盘聚焦时显示的 Tooltip 会在焦点移走时关闭，Esc 仍由应用处理。
 - Dialog、Sheet 和 Toast 使用统一 Overlay Host 管理层级和焦点。
 - Portal 中的资源和监听器随 handle/组件销毁清理。
 
@@ -71,6 +72,57 @@ interface ConfirmDialogProps {
 ```
 
 多窗体和跨窗口场景禁止把回调直接透传给另一个 Host；回调只存在于创建当前窗口的上下文中，跨窗口使用命令、消息或共享 Store。
+
+## 需要用户确认的系统弹窗
+
+在工作台「组件演练」搜索 `systemDialog`，点击「系统错误」。确认后，案例会显示「已确认错误，同步已停止」。点击「系统提醒」可以分别试用「继续编辑」和「放弃」。
+
+应用已挂载且宿主能响应事件时，在组件创建时取出 `usePlatformServices().systemDialog`。组件外可直接使用 `platformServices.systemDialog`。这两个入口都来自 `maomi-ui/platform`，无需挂载 `FeedbackProvider` 或 `OverlayProvider`。
+
+```ts
+import { platformServices } from "maomi-ui/platform";
+
+async function handleStartupFailure(exit: () => void) {
+  const result = await platformServices.systemDialog.error({
+    title: "启动失败",
+    description: "无法打开数据目录。请检查目录权限后重新启动应用。",
+    confirmLabel: "退出应用",
+  });
+  if (result.ok) exit();
+  else console.error("启动已停止，未收到退出确认", result.reason);
+}
+```
+
+`error` 只有一个按钮，禁用 Esc、返回键和遮罩关闭请求。确认只代表用户已读。启动失败的分支应直接返回，避免继续初始化。把退出放在确认之后，提前调用退出会销毁弹窗。宿主无法显示弹窗时，保留可见的错误页或写入日志。
+
+可恢复的错误用 `confirm`，只在用户明确选择重试时重新执行。删除或放弃数据可传 `destructive: true`。
+
+```ts
+async function connectWithRetry(connect: () => Promise<boolean>) {
+  while (!(await connect())) {
+    const choice = await platformServices.systemDialog.confirm({
+      title: "连接失败",
+      description: "服务器暂时不可用。请检查网络连接。",
+      confirmLabel: "重试",
+      cancelLabel: "停止",
+    });
+    if (!choice.ok) return false;
+  }
+  return true;
+}
+```
+
+两个方法返回 `Promise<PlatformResult<void>>`。仅肯定按钮返回 `ok: true`。取消、宿主返回空选择或未知动作时，结果为 `ok: false` 且 `reason` 为 `cancelled`。宿主报错时可根据 `reason` 区分 `unsupported`、`unavailable`、`denied` 和 `failed`。框架不会自动改用 Message，也不会结束进程。
+
+### 主窗口创建前的 Windows 启动错误
+
+`await` 暂停当前调用流程，事件循环和其他任务仍能运行。NSH 的 Windows `AlertDialog` 依赖宿主窗口。若启动器在创建窗口前就发现配置损坏，可在 Rust 主线程通过 [MessageBoxW 示例](../examples/rust-feedback/native/examples/startup_error.rs) 同步等待用户关闭错误框，再以退出码 1 结束进程。
+
+```powershell
+cargo run --manifest-path examples/rust-feedback/native/Cargo.toml --example startup_error
+```
+
+这是独立启动器示例，须在自己的 Windows 启动入口接入。仅适用于有交互桌面的进程。其他线程仍会运行，已有任务需单独取消。进程已崩溃或 UI 线程卡死时，不能依赖进程内的弹窗代码继续执行。
 
 ## 窗体内的 Message 和 Notify
 
@@ -115,7 +167,7 @@ mount(() => <FeedbackProvider><Page /></FeedbackProvider>);
 
 ### Rust 任务如何触发界面更新
 
-从仓库根目录进入 [Rust 混合示例](../examples/rust-feedback/App.tsx)，使用 NSH 0.8.1 和 Rust 工具链执行以下命令。首次运行需要编译宿主。
+从仓库根目录进入 [Rust 混合示例](../examples/rust-feedback/App.tsx)，使用 NSH 0.11.1 和 Rust 工具链执行以下命令。首次运行需要编译宿主。
 
 ~~~powershell
 Set-Location examples/rust-feedback
@@ -197,6 +249,72 @@ interface ToastStore {
 - Toast 不抢占键盘焦点
 - 长时间操作的通知允许暂停
 - 销毁窗口时只清除属于该窗口的 Toast，避免影响其他窗口
+
+## 虚拟窗体与独立窗口
+
+在仓库根目录运行 `nsh run cases/window-host-case.tsx`。示例使用模拟温度数据。先暂停客厅的采样，再点击「独立打开」。新窗口仍处于暂停状态。点击「继续」，关掉独立窗口，原卡片会重新显示完整曲线。再次弹出后关闭主窗口，独立窗口仍可工作。
+
+用 `defineWindow` 将缩略内容和完整界面放进同一个定义。用 `WindowHost` 指定看板上每个实例的呈现方式。组件和窗口管理器都可以从 `maomi-ui/app` 或 `maomi-ui/platform` 导入。
+
+```tsx
+import { mount, signal, Text, View } from "nsh";
+import { Button } from "maomi-ui";
+import { defineWindow, WindowAdapter, WindowHost, WindowManagerProvider } from "maomi-ui/platform";
+
+function sensor(name: string) {
+  return { name, readings: signal(0) };
+}
+
+const monitor = defineWindow<ReturnType<typeof sensor>>({
+  name: "monitor", multiple: true,
+  options: { title: "监视器", defaultSize: { width: 480, height: 320 } },
+  preview(ctx) {
+    return <Text>{ctx.params.name + " · " + ctx.params.readings() + " 次采样"}</Text>;
+  },
+  render(win) {
+    const s = win.params;
+    return (
+      <View style={{ gap: 8, padding: 12 }}>
+        <Text>{s.name + " · " + s.readings() + " 次采样"}</Text>
+        <Button label="采样" onPress={() => s.readings.update(n => n + 1)} />
+        <If when={win.canPopOut}>
+          <Button label="独立打开" onPress={() => { win.popOut(); }} />
+        </If>
+      </View>
+    );
+  },
+});
+
+function App() {
+  const living = sensor("客厅");
+  const garden = sensor("庭院");
+  return (
+    <WindowManagerProvider>
+      <WindowAdapter id="main" title="看板">
+        <WindowHost window={monitor} id="living" params={living} mode="embedded" />
+        <WindowHost window={monitor} id="garden" params={garden} mode="preview" openOnPress />
+      </WindowAdapter>
+    </WindowManagerProvider>
+  );
+}
+mount(App);
+```
+
+| 操作 | 看板内的内容 | 独立窗口 |
+| --- | --- | --- |
+| `mode="preview"` | 仅调用开发者提供的 `preview`，可显示状态、低频图片或最近一次读数 | 无 |
+| `mode="embedded"`（默认） | 调用 `render`，支持完整交互，`useWindowInfo()` 读取容器尺寸，`setSize()` 返回 `false` | 无 |
+| 点击带 `openOnPress` 的缩略内容，或调用 `popOut()` | 卸载完整视图，改用缩略内容。没有提供缩略内容时显示标题 | 创建无父窗口的普通非模态窗口，重复打开会聚焦已有窗口 |
+| 关闭独立窗口 | 恢复当前 `mode`。已移除的卡片不会重建 | 释放窗口内容 |
+
+将 `WindowManagerProvider` 放在主窗口外部，让独立窗口的生命周期由应用管理。应用退出或卸载该 Provider 时，所有托管窗口都会结束。Web 等单界面宿主上，`canPopOut` 为 `false`，`popOut()` 返回 `null`，可通过切换 `mode` 在当前页面展开。
+
+**状态与资源管理**
+
+- 同一窗体定义用于多个监视器时设置 `multiple: true`。动态列表用设备 ID 作为 `Each` 的 key，并为每台设备指定稳定、唯一的 `WindowHost.id` 作为弹出窗口 ID。
+- 切换呈现方式会重新挂载视图。在 `render` 内创建的局部状态随视图销毁。将需保留的数据放在应用级 store，或像示例一样通过 `params` 共享同一进程内的信号。跨进程重启恢复只传可序列化的设备 ID，重新从 store 取数据。
+- 在 `render` 中用 `cleanup` 释放计时器和解码器。可将 `active` 绑定到页面可见性，设为 `false` 时卸载嵌入或缩略内容，已弹出的窗口继续运行。缩略内容由开发者单独绘制，框架不会后台启动完整视图来截屏。
+- 嵌入模式的 `win.close()` 和 `win.confirm(value)` 只结束当前卡片的内容，关闭守卫通过后由 `onResult` 接收结果。独立窗口的结果通过 `win.popOut()?.result` 获取。虚拟实例不进入 `manager.windows()` 和窗口会话快照。
 
 ## 子窗体和多 Window
 

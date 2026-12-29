@@ -119,7 +119,12 @@ test("search resets selection, Escape discards and confirmation updates one orde
   await app.type("id:query", "102");
   expect(app.enabled("id:ship")).toBe(false);
   expect(app.shows("role:cell[PO-101]")).toBe(false);
+  // Both orders occupy the first row. NSH 0.9 can treat the second press
+  // at that position as a double-click and open the dialog via onActivate.
+  await app.wait(650);
   await app.press("role:cell[PO-102]");
+  const status = "id:" + ui.gridCellID({ grid: "table", row: "PO-102", column: "status" });
+  expect(app.accessibility(status)?.name).toBe("待发货");
   await app.press("id:ship");
   await app.waitFor("Lin · PO-102 · 竹林");
   await app.keyboard.press("escape");
@@ -128,6 +133,7 @@ test("search resets selection, Escape discards and confirmation updates one orde
   await app.press("id:ship");
   await app.press("label:确认提交");
   await app.waitFor("role:cell[已发货]");
+  expect(app.accessibility(status)?.name).toBe("已发货");
   expect(app.enabled("id:ship")).toBe(false);
   await app.press("id:settings");
   await app.press("id:orders");

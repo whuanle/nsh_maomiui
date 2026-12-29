@@ -13,4 +13,3 @@ export interface ShellNavigationState {
   route: ApplicationRoute;
   sidebarVisible: boolean;
 }
-

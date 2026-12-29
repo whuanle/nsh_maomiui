@@ -207,6 +207,7 @@ export function DataSurfacesCase(props: { initialMode?: "native" | "framework" }
       {mode() === "columns" ? <ControlledColumns /> : native() ? (
         <NativeSplit
           testID="data-surfaces-case" style={{ flex: 1 }}
+          sidebarWidth={{ min: 100, ideal: 320 }}
           columnVisibility={visibility()} onColumnVisibilityChange={event => visibility.set(event.columnVisibility)}
           sidebar={sidebar(
             <NativeTree

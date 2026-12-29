@@ -77,10 +77,14 @@ test("Slider commits by keyboard, Progress follows changes, indeterminate and re
   await app.keyboard.press("tab");
   await app.keyboard.press("end");
   expect(app.shows("进度 · 100%")).toBe(true);
+  // NSH commits a held key on key-up or blur. Headless press simulates key-down.
+  await app.keyboard.press("tab");
   expect(app.shows("已确认步骤 · 8")).toBe(true);
+  await app.keyboard.press("shift+tab");
   await app.keyboard.press("home");
   await app.keyboard.press("right");
   await app.keyboard.press("right");
+  await app.keyboard.press("tab");
   expect(app.shows("已确认步骤 · 2")).toBe(true);
   await app.press("id:pending");
   expect(app.shows("进度 · 加载中…")).toBe(true);
@@ -92,6 +96,7 @@ test("Slider commits by keyboard, Progress follows changes, indeterminate and re
   await app.keyboard.press("tab");
   await app.keyboard.press("end");
   expect(app.shows("最近请求 · 8")).toBe(true);
+  await app.keyboard.press("tab");
   expect(app.accessibility("label:步骤")?.value).toBe("2");
   expect(app.shows("已确认步骤 · 2")).toBe(true);
   expect(app.shows("进度 · 25%")).toBe(true);

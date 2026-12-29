@@ -10,6 +10,10 @@
 ## 文档导航
 
 - [框架分层、应用装配与窗口生命周期](./adr/006-application-framework-layers.md)
+- [界面检查器与 AI 桌面自动化（含可运行原型）](./adr/007-inspection-and-automation.md)
+- [开发者工具产品规划与跨平台验收](./29-devtools-and-automation.md)
+- [AI 操作契约与真实客户端验收](./30-agent-automation.md)
+- [表格语义、业务行定位与过期引用](./grid-semantics.md)
 
 - [交互式组件文档规范（全部设计和组件完成后启动）](./28-interactive-docs-spec.md)
 - [Web 交互原型与嵌入方式](./web/README.md)

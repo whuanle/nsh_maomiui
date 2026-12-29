@@ -37,7 +37,7 @@ preview.4 默认消费项目从 ZIP 解压后通过类型检查、Release 构建
 
 ## 可重复验证
 
-在 Windows 上使用 NSH 0.8.1 和 PowerShell 7。以干净的提交执行 [verify.ps1](../scripts/verify.ps1)，保留同次运行生成的 `environment.json`、`summary.json`、各端日志、JUnit XML 和截图。不把上次的测试计数沿用到新提交。
+在 Windows 上使用 NSH 0.11.1 和 PowerShell 7。以干净的提交执行 [verify.ps1](../scripts/verify.ps1)，保留同次运行生成的 `environment.json`、`summary.json`、各端日志、JUnit XML 和截图。不把上次的测试计数沿用到新提交。
 
 ```powershell
 ./scripts/verify.ps1 -Targets headless,windows,web -Screenshots
@@ -86,6 +86,6 @@ preview.4 默认消费项目从 ZIP 解压后通过类型检查、Release 构建
 
 ## 发布判断
 
-NSH 0.8.1 的 Windows 和 Web 宿主对初始 `Command::Tokens` 发出警告。已对照 NSH 源码 `98b97b1` 的 `crates/nsh-core/src/core/components.rs` 与后续提交 `dedbef94e`。后者让无需该命令的宿主显式忽略它。本项目保留 0.8.1 和原始日志。应用视图解析出的颜色可以独立检查，系统菜单和原生对话框应按宿主外观另行验收。
+NSH 0.8.1 的 Windows 和 Web 宿主对初始 `Command::Tokens` 发出警告。已对照 NSH 源码 `98b97b1` 的 `crates/nsh-core/src/core/components.rs` 与后续提交 `dedbef94e`。后者让无需该命令的宿主显式忽略它。本次历史记录保留 0.8.1 的原始日志。应用视图解析出的颜色可以独立检查，系统菜单和原生对话框应按宿主外观另行验收。
 
 [对比度回归](../tests/contrast.test.tsx)切换深色、高对比、浅色，分别取标题、提示、主按钮、次按钮、禁用按钮和邮箱错误文字与背景色，共 18 对。在 Headless、Windows、Chrome 和 Edge 的最低值均为浅色主按钮的 4.86∶1。这个计算只覆盖选定的不透明颜色，未衡量字形抗锯齿、系统对比度主题和读屏体验。未通过完整设备验收的能力继续保留预览或平台限定。

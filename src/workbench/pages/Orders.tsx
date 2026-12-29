@@ -99,6 +99,7 @@ export function OrdersPage(props: OrdersPageProps) {
         <DataTable
           tableRef={(ref) => { table = ref; }}
           testID="orders-data-table"
+          semanticRowKey={row => row[0]}
           accessibilityLabel={i18n.t("orders.title")}
           style={{ flex: 1, minHeight: theme.metrics.row.medium * 6, minWidth: 0 }}
           columns={columns()}

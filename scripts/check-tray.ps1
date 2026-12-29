@@ -25,7 +25,7 @@ namespace Maomi {
                 GetWindowThreadProcessId(hwnd, out uint pid);
                 if (pid != target) return true;
                 windows++;
-                // NSH 0.8.1 (98b97b1), nsh-platform-windows/src/tray.rs: UID = 1.
+                // NSH 0.11.1 (9b9260c), nsh-platform-windows/src/tray.rs: UID = 1.
                 var icon = new IconId { size = (uint)Marshal.SizeOf<IconId>(), window = hwnd, uid = 1 };
                 int hr = Shell_NotifyIconGetRect(ref icon, out Rect rect);
                 if (hr >= 0 && rect.right > rect.left && rect.bottom > rect.top) icons++;

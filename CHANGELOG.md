@@ -1,5 +1,10 @@
 # Maomi UI 变更记录
 
+## 未发布
+
+- 主包和九个扩展包的最低 NSH 版本升至 0.11.1。旧版 CLI 可用 `nsh update stable` 升级。两个 Rust 示例同步锁定 `nsh-core = "=0.11.1"`。
+- 分栏示例显式指定侧栏的首选宽度和最小宽度。计算可用宽度时，每个可见分隔条占 1 点。
+
 ## 0.1.0-preview.4
 
 - 编辑和文档阅读分别使用 `maomi-ui-editor`、`maomi-ui-text-view`，图表改用 `maomi-ui-plot`。`maomi-ui-plot 0.1.0-preview.1` 依赖 `maomi-ui 0.1.0-preview.4` 共享主题和语言上下文。

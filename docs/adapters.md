@@ -1,6 +1,6 @@
 # 编辑、绘图、实验控件和平台入口
 
-适用 NSH 0.8.1（98b97b1）。从项目根目录运行 `nsh run cases/adapters-case.tsx`。也可以把 [EditingExample、PlotExample、PlatformExample、ExperimentalExample](../cases/adapter-views.tsx) 单独放进自己的页面。示例只读写内存，链接指向本页锚点。
+适用 NSH 0.11.1。从项目根目录运行 `nsh run cases/adapters-case.tsx`。也可以把 [EditingExample、PlotExample、PlatformExample、ExperimentalExample](../cases/adapter-views.tsx) 单独放进自己的页面。示例只读写内存，链接指向本页锚点。
 
 [独立扩展](packaging.md#按需添加扩展)与核心包分开安装。编辑和绘图提供框架约定，实验控件、平台控件保留宿主 API。下表最后一列是扩大支持范围前还要补的验证。macOS、Linux、移动设备、终端界面和自定义宿主未实测。裁剪版运行时要在构建时保留所导入的 `editor`、`rich-editor`、`term`、`plot` 等特性。运行时的降级组件无法挽救模块导入失败。
 

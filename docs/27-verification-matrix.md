@@ -1,5 +1,22 @@
 # 组件验收证据
 
+## 表格语义与外部定位 · NSH 0.11.1
+
+基于 2026-12-29 本地工作树。使用中文工作台、独立消费项目和 1280 × 800 窗口。接入方法和重放命令见[表格语义](./grid-semantics.md)。
+
+| 能力 | 结论 | 验收边界 |
+| --- | --- | --- |
+| NSH 将固定列与其他单元格输出为同一原生行 | 失败 | [最小复现](../cases/native-grid-semantics.tsx)。三个测试目标都会拆行。禁止按位置拼接 |
+| 显式业务键绑定、排序、翻页、失效引用 | 已验证 | [订单流程](../tests/orders-flow.test.tsx)、[工作台](../tests/inspection-contract.test.tsx)、[独立表格](../tests/inspection-grid.test.tsx) 在 Windows 与 Web 各 15/15。完整 Headless 306/306 |
+| 真实单元格在虚拟滚动时换绑 | 已验证 | [滚动测试](../bench/data-table/scroll.test.tsx) 在 Windows 与 Web 各 3/3。普通表格 10 万行往返，启用行键的 100 万行首尾跳转。没有测量持续录制成本 |
+| 开发宿主和离线 Windows 包的 UIA 映射 | 已验证 | [进程外测试](../scripts/check-windows-automation.ps1) 核对两条不同状态、排序名称、下拉框子目标、搜索结果。离线包预构建 runner 通过已知窗口句柄测到两个正确的状态与筛选结果。原生 ComboBox 自身仍缺 ID |
+| 静态 Web 包的外部 DOM 与角色查询 | 已验证 | [Playwright](../scripts/check-web-automation.py) 使用 Edge 151 直接加载本地打包资源，按角色操作、用真实单元格的 data-testid 定位。原始 ARIA 行仍分开 |
+| 独立归档、焦点与回归 | 已验证 | [消费项目](../examples/consumer/consumer.spec.tsx) 三端各 7/7，核对发货前后同一单号。Windows 订单编辑器焦点检查通过 7 步 |
+| 实时 TSX 调用点、原生命中路径、同一提交的跨树身份 | 不可用 | 本次只能关联带显式 ID 的控件与业务行，未接入宿主插桩 |
+| 模型盲测、读屏器、macOS、Linux、移动设备、签名安装包、自编译 Windows runner | 未测 | 不能从测试宿主推断上述能力 |
+
+## 既有组件验收
+
 下表列出当前能重放的操作。Windows 一列只描述该操作观察到的结果。组件按共同的测试入口分组，测试脚本见 [tests](../tests)。对应提交、报告和当时的环境见[交付记录](25-delivery-roadmap.md)。所有入口目前供本地预览，稳定版还需完成[设备检查](release-candidate-checklist.md)和[各组件质量门禁](15-testing-quality.md)。
 
 | 实现与提交 | 交互回归 | Windows 验证范围 | 发布前仍需核对 |

@@ -5,7 +5,7 @@ import { useComponentStyles } from "../ui/design/component-styles";
 import { cleanup, effect, signal, Text, token, View, type JSX, type PickedFile } from "nsh";
 import { Button, TextField, type ButtonProps } from "../ui/controls/controls";
 import { fieldFeedback, type FieldProps } from "../ui/controls/field-feedback";
-import { useI18n } from "../ui/design/i18n";
+import { useI18n, type FrameworkMessageKey } from "../ui/design/i18n";
 import { compressImage, type ImageCompressionOptions } from "../platform/images/image-compression";
 import { Progress, type ProgressProps } from "../ui/controls/inputs";
 import { FileVisual, getFileKind, type FileIconRenderer, type FileKind, type FilePreviewMode } from "../ui/composites/file-visual";
@@ -74,6 +74,8 @@ function asPicked(file: File): PickedFile {
   return { file, name: file.name, size: file.size, type: file.type, status: "read" };
 }
 
+type UploadIssue = { key: Extract<FrameworkMessageKey, `file.${string}`>; params?: Record<string, unknown> };
+
 export function FileUpload(source: FileUploadProps) {
   const props = bindControl(useComponentStyles("FileUpload", source, "triggerClass", "itemClass", "dropClass", "errorClass"), []);
   const picker = PlatformContext()?.picker ?? createPicker();
@@ -84,7 +86,7 @@ export function FileUpload(source: FileUploadProps) {
   const busy = signal<"pick" | "upload" | null>(null);
   const result = signal<"idle" | "uploaded" | "failed" | "cancelled">("idle");
   const percent = signal<number | undefined>(undefined);
-  const warning = signal("");
+  const issues = signal<UploadIssue[]>([]);
   const dragging = signal(false);
   const locked = () => !!props.disabled || busy() !== null;
   const limit = () => props.multiple ? props.maxFiles ?? 100 : 1;
@@ -110,15 +112,15 @@ export function FileUpload(source: FileUploadProps) {
 
   function remove(index: number) {
     if (locked() || props.onRemove?.(files()[index]) === false) return;
-    warning.set("");
+    issues.set([]);
     change(files().filter((_, i) => i !== index));
   }
 
-  function validate(name: string, size: number) {
-    if (size > (props.maxSize ?? 512 * 1024 * 1024)) return i18n.t("file.tooLarge", { name });
+  function validate(name: string, size: number): UploadIssue | undefined {
+    if (size > (props.maxSize ?? 512 * 1024 * 1024)) return { key: "file.tooLarge", params: { name } };
     const allowed = extensions();
     if (allowed.length && !allowed.some(ext => name.toLowerCase().endsWith("." + ext))) {
-      return i18n.t("file.type", { name });
+      return { key: "file.type", params: { name } };
     }
   }
 
@@ -127,7 +129,7 @@ export function FileUpload(source: FileUploadProps) {
     if (locked() || full()) return;
     busy.set("pick");
     const incoming: File[] = [];
-    const errors: string[] = [];
+    const errors: UploadIssue[] = [];
     let opening = picker;
     try {
       const picked = await source();
@@ -136,12 +138,12 @@ export function FileUpload(source: FileUploadProps) {
       const free = limit() - (props.multiple ? files().length : 0);
       for (const { file, name, size } of picked) {
         if (incoming.length >= free) {
-          errors.push(i18n.t("file.limit", { count: limit() }));
+          errors.push({ key: "file.limit", params: { count: limit() } });
           break;
         }
         const issue = validate(name, size);
         if (!file || issue) {
-          errors.push(issue ?? i18n.t("file.tooLarge", { name }));
+          errors.push(issue ?? { key: "file.tooLarge", params: { name } });
           continue;
         }
         let checked;
@@ -154,7 +156,7 @@ export function FileUpload(source: FileUploadProps) {
         }
         if (disposed || props.disabled) return;
         if (checked === false) {
-          errors.push(i18n.t("file.reject", { name }));
+          errors.push({ key: "file.reject", params: { name } });
           continue;
         }
         let ready = checked === true ? file : checked;
@@ -164,7 +166,7 @@ export function FileUpload(source: FileUploadProps) {
             ready = await compressImage(ready, compression === true ? {} : compression, lifetime.signal);
           } catch (error) {
             if (disposed || props.disabled) return;
-            errors.push(i18n.t("file.compressError", { name }));
+            errors.push({ key: "file.compressError", params: { name } });
             props.onError?.(error);
             continue;
           }
@@ -176,7 +178,7 @@ export function FileUpload(source: FileUploadProps) {
       }
     } catch (error) {
       if (!disposed) {
-        warning.set(i18n.t(opening ? "file.pickError" : "file.readError"));
+        issues.set([{ key: opening ? "file.pickError" : "file.readError" }]);
         props.onError?.(error);
       }
       return;
@@ -184,7 +186,7 @@ export function FileUpload(source: FileUploadProps) {
       if (!disposed) busy.set(null);
     }
     if (disposed || props.disabled) return;
-    warning.set(errors.join("\n"));
+    issues.set(errors);
     if (!incoming.length) return;
     const base = props.multiple ? files() : [];
     const next = [...base, ...incoming.slice(0, Math.max(0, limit() - base.length))];
@@ -217,7 +219,7 @@ export function FileUpload(source: FileUploadProps) {
   function receiveExternal(picked: PickedFile[], uris: string[]) {
     if (locked() || full()) return;
     if (!picked.length && !(uris.length && props.resolveFiles)) {
-      warning.set(i18n.t("file.noFiles"));
+      issues.set([{ key: "file.noFiles" }]);
       return;
     }
     void receive(async () => picked.length ? picked : (await props.resolveFiles!(uris)).map(asPicked));
@@ -345,9 +347,9 @@ export function FileUpload(source: FileUploadProps) {
           {files().map(row)}
         </View>
       ) : null}
-      {warning() || result() === "failed" ? (
+      {issues().length || result() === "failed" ? (
         <Text role="alert" class={tw(props.errorClass)} style={{ ...typography.caption, color: token("destructive") }}>
-          {result() === "failed" ? i18n.t("file.uploadError") : warning()}
+          {result() === "failed" ? i18n.t("file.uploadError") : issues().map(issue => i18n.t(issue.key, issue.params)).join("\n")}
         </Text>
       ) : null}
       {field.message()}
