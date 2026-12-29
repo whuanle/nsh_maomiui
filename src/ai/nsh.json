@@ -1,0 +1,10 @@
+{
+  "name": "maomi-ai",
+  "version": "0.1.0-preview.1",
+  "nsh": ">=0.11.1",
+  "exports": {
+    "maomi-ai": "index.ts",
+    "maomi-ai/protocols": "protocols.ts",
+    "maomi-ai/storage": "storage.ts"
+  }
+}

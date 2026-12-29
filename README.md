@@ -21,6 +21,17 @@ import { Window } from "maomi-ui/platform";
 
 [完整配置与可运行的计数器](docs/packaging.md#从-cratesio-安装) · [扩展包安装命令](docs/packaging.md#按需添加扩展)
 
+### AI 对话与前端执行引擎
+
+使用主包主题后，按需安装[执行引擎](https://crates.io/crates/maomi-ai)和[对话面板](https://crates.io/crates/maomi-ui-chat)。两个 AI 包独立版本管理。只运行工具或本地计划时，执行第一条命令即可。
+
+```sh
+nsh add maomi-ai@=0.1.0-preview.1
+nsh add maomi-ui-chat@=0.1.0-preview.1
+```
+
+[接入指南](docs/ai-runtime.md) · [仪表盘与审批示例](examples/ai-assistant) · [协议与工具测试](tests/ai/runtime.test.mjs)
+
 ### 本地源码包
 
 用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.5.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。

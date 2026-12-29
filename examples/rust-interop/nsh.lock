@@ -2,6 +2,16 @@
   "version": 2,
   "packages": [
     {
+      "name": "maomi-ai",
+      "version": "0.1.0-preview.1",
+      "path": "../../src/ai",
+      "exports": {
+        "maomi-ai": "index.ts",
+        "maomi-ai/protocols": "protocols.ts",
+        "maomi-ai/storage": "storage.ts"
+      }
+    },
+    {
       "name": "maomi-ui",
       "version": "0.1.0-preview.5",
       "path": "../../src/framework",

@@ -1,5 +1,11 @@
 # Maomi UI 变更记录
 
+## v0.1.0-preview.6 · 2026-12-29
+
+- 仓库标签标记首个 AI 版本。新增 `maomi-ai 0.1.0-preview.1` 和 `maomi-ui-chat 0.1.0-preview.1`，最低 NSH 0.11.1。主包仍为 `0.1.0-preview.5`，TextView 和 Plot 仍为 `0.1.0-preview.2`。
+- 引擎支持流式协议适配、前端工具、本地计划、审批、执行回执和历史恢复。对话面板支持过程折叠、分支编辑、附件、Skills 和命令候选。
+- 新增[仪表盘示例](examples/ai-assistant)和 [Rust 工具示例](examples/rust-interop/AiTool.tsx)。生产接入需要配置业务端点、文件服务和授权。
+
 ## 0.1.0-preview.5 · 2026-12-29
 
 - 九个扩展包同步升至 `0.1.0-preview.2`，精确依赖 `maomi-ui 0.1.0-preview.5`。使用扩展的应用请一并升级主包和扩展。

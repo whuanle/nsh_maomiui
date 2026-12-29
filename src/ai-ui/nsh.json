@@ -1,0 +1,14 @@
+{
+  "name": "maomi-ui-chat",
+  "version": "0.1.0-preview.1",
+  "nsh": ">=0.11.1",
+  "exports": {
+    "maomi-ui-chat": "index.tsx",
+    "maomi-ui-chat/runtime": "runtime.ts"
+  },
+  "dependencies": {
+    "maomi-ui": "=0.1.0-preview.5",
+    "maomi-ai": "=0.1.0-preview.1",
+    "maomi-ui-text-view": "=0.1.0-preview.2"
+  }
+}

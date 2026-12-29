@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maomi UI · 对话交互草图</title>
+<style>
+* {box-sizing:border-box}
+:root {--ink:#18282c;--dim:#5a6b70;--line:#dfe6e6;--brand:#086856;--tint:#e2f2eb;--warn:#945010}
+body {margin:0;color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei UI",sans-serif}
+button,textarea {font:inherit;color:inherit}
+button {cursor:pointer;border:1px solid var(--line);border-radius:7px;background:white;padding:6px 13px;font-size:14px;font-weight:500}
+button:hover {background:#f0f5f5}
+button:disabled {opacity:.62;cursor:default}
+:focus-visible {outline:2px solid var(--brand);outline-offset:2px}
+button.primary {background:var(--brand);color:white;border-color:var(--brand)}
+button.primary:hover {background:#085345}
+button.flat {border-color:transparent;color:var(--dim);background:transparent}
+button.flat:hover {background:#e9efee}
+h1,h2,p {margin:0}
+h1 {font-size:16px}
+h2 {font-size:17px}
+small,.small {font-size:13px;color:var(--dim)}
+body {display:grid;grid-template-columns:264px 1fr;height:100dvh;background:white}
+aside {display:flex;flex-direction:column;padding:24px 16px 16px;background:#f4f7f7;border-right:1px solid var(--line)}
+.brand,.author,header,.row,.actions,footer {display:flex;align-items:center;gap:10px}
+.brand {padding-left:9px;font-size:18px;font-weight:650;letter-spacing:-.5px}
+.mark {display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--brand);color:white}
+svg {width:20px;height:20px;vertical-align:middle}
+.brand small {font-weight:400;margin-left:2px}
+nav {display:grid;gap:6px}
+.caption {margin:40px 10px 10px;font-size:12px;color:var(--dim)}
+nav button {text-align:left;background:transparent;border:0;padding:12px 13px;font-size:15px}
+nav button[aria-current=true] {background:#dfeeea;color:#074f43;font-weight:600}
+nav small {display:block;margin-top:3px;font-weight:400}
+nav small:before,.tag:before {content:"";display:inline-block;width:6px;height:6px;margin:0 7px 2px 0;border-radius:50%;background:currentColor}
+aside section {margin-top:auto;padding:16px 10px 4px;border-top:1px solid var(--line)}
+aside p {margin:6px 0 14px}
+main {display:grid;grid-template-rows:auto 1fr auto;min-height:0;min-width:0}
+header {padding:15px 28px;border-bottom:1px solid var(--line);min-height:64px}
+header small {margin-left:auto}
+.tag {background:#f3f6f6;border-radius:30px;font-size:12px;padding:3px 10px;color:var(--dim);white-space:nowrap}
+.tag.warn {background:#fff1dc;color:var(--warn)}
+.tag.ok {background:var(--tint);color:var(--brand)}
+#timeline {overflow:auto;min-height:0;scrollbar-gutter:stable both-edges}
+.wrap {width:min(720px,calc(100% - 44px));margin:auto}
+article {padding:36px 0}
+.question {width:fit-content;max-width:86%;margin:0 0 24px auto;padding:11px 16px;border-radius:14px 14px 4px 14px;background:#eef2f5}
+.author {font-size:14px;margin:12px 0}
+.author .mark {background:var(--tint);color:var(--brand);width:27px;height:27px}
+.author small {margin-left:2px}
+details {margin:16px 0;color:var(--dim);font-size:14px}
+summary {cursor:pointer;width:fit-content}
+table {width:100%;text-align:left;border-collapse:collapse;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
+th,td {padding:7px 9px;border-bottom:1px solid var(--line)}
+th {background:#f6f8f8}
+.card {border:1px solid #cfdcda;border-radius:12px;margin:20px 0 0;overflow:hidden}
+.card section {padding:19px 22px}
+.card p {margin-top:5px}
+dl {margin:16px 0 0;display:grid;grid-template-columns:88px 1fr;row-gap:5px;font-size:14px}
+dt {color:var(--dim)}
+dd {margin:0;overflow-wrap:anywhere}
+footer {flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);background:#f8faf9}
+footer small {margin-right:auto}
+.actions {flex-wrap:wrap;gap:7px}
+.notice {background:#fff7eb;color:#81430b;padding:11px 15px;border-radius:9px;font-size:14px;margin:18px 0}
+.ok {color:var(--brand)}
+#compose {padding:12px 0 18px}
+.input {border:1px solid #c6d3d1;border-radius:13px;padding:12px 15px;box-shadow:0 3px 10px #0e453509}
+.input:focus-within {border-color:var(--brand)}
+textarea {display:block;border:0;resize:none;width:100%;outline:none!important;background:transparent}
+.input .row {justify-content:space-between}
+#reason {margin:8px auto 0;text-align:center;font-size:12px;color:var(--dim)}
+#reply {white-space:pre-wrap;line-height:1.9}
+#versions {margin-left:auto}
+#versions button {padding:1px 10px}
+#jump {margin-left:auto;color:var(--brand);padding:3px 10px;font-size:13px}
+@media(max-height:800px){
+ article {padding:15px 0}
+ .question {margin-bottom:14px}
+ details {margin:10px 0}
+ .card {margin-top:14px}
+ .card section {padding:14px 18px}
+ dl {margin-top:9px;row-gap:3px}
+ footer {padding:10px 18px}
+ textarea {height:36px}
+}
+@media(max-width:760px){
+ body {grid-template-columns:100%;grid-template-rows:auto 1fr}
+ aside {padding:8px 12px;border:0}
+ .caption,aside p,aside strong,header small {display:none}
+ .brand {font-size:15px;margin-bottom:7px;padding-left:4px}
+ aside section {position:absolute;right:12px;top:6px;border:0;padding:0}
+ aside section button {padding:3px 9px;font-size:13px}
+ nav {grid-template-columns:1fr 1fr}
+ nav button {padding:6px 9px;font-size:14px}
+ nav small {margin:0;font-size:12px}
+ header {padding:9px 17px;min-height:auto;justify-content:space-between}
+ .wrap {width:calc(100% - 28px)}
+ #timeline {scrollbar-gutter:auto}
+ article {padding:16px 0}
+ .card section,footer {padding:13px}
+ dl {grid-template-columns:70px 1fr}
+ footer small {width:100%}
+ #compose {padding:4px 0 9px}
+ textarea {height:36px}
+ .input {padding:8px 11px}
+ #versions {gap:3px}
+ .question {max-width:95%;margin-bottom:15px}
+ .author {gap:6px}
+}
+</style>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="logo" viewBox="0 0 24 24">
+<path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 19V5l9 8 9-8v14M7 16l5 5 5-5"/>
+</symbol></svg>
+<aside>
+  <div class="brand"><span class="mark"><svg><use href="#logo"/></svg></span>Maomi UI <small>交互草图</small></div>
+  <div class="caption">示例会话</div>
+  <nav aria-label="切换会话">
+    <button id="orders">超时订单跟进<small></small></button>
+    <button id="report">本周履约摘要<small></small></button>
+  </nav>
+  <section><strong>试一试</strong>
+    <p class="small">确认建单后核对丢失的回执，或切到周报重新生成。试写的草稿会留在各自的会话里。</p>
+    <button id="reset">重置演示</button>
+  </section>
+</aside>
+<main>
+  <header><h1></h1><span id="status" role="status" class="tag"></span><button id="jump" hidden>前往处理</button><small>离线演示 · 模拟数据</small></header>
+  <div id="timeline"><article class="wrap"></article></div>
+  <div id="compose" class="wrap">
+    <div class="input">
+      <textarea aria-label="会话草稿" rows="2" placeholder="试写草稿，然后切换会话…" maxlength="2000"></textarea>
+      <div class="row"><small id="draftState"></small><button id="send" disabled>发送</button></div>
+    </div>
+    <div id="reason">模拟数据 · 仅演示草稿和任务操作，不向外发送</div>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s)
+const mark = '<span class="mark"><svg aria-hidden="true"><use href="#logo"/></svg></span>'
+const orderLabels = {pending:'待确认',sending:'提交中',unknown:'结果待核实',checking:'查询中',done:'已建单',declined:'已拒绝'}
+const orderCards = {
+  pending:['给仓储组创建跟进单？','将合并创建 1 张工单，通知仓储组，不会修改订单状态。','请核对范围后确认','<button data-do="decline">拒绝</button><button class="primary" data-do="approve">确认建单</button>'],
+  sending:['正在提交跟进单','已记录你的决定，正在等待回执。','操作号 OP-731',''],
+  unknown:['未收到建单回执','连接中断，工单可能已经创建。可用原操作号查询，避免重复建单。','操作号 OP-731','<button class="primary" data-do="check">查询提交结果</button>'],
+  checking:['正在核对提交结果','正在查询原操作号，没有再次提交。','操作号 OP-731',''],
+  done:['已创建工单 W-204','查到原提交记录。仓储组已收到 1 张跟进单。','操作号 OP-731 · 已核对',''],
+  declined:['已拒绝建单','没有提交工单，查询明细仍可查看。','本次操作已结束','']
+}
+const full = '本周共发出 1,248 笔订单，较上周增加 48 笔，增幅为 4%。其中 1,212 笔在 48 小时内发出，按时发货率为 97.1%。\n\n超时主要集中在周二和周三，两天合计 24 笔，占本周超时订单的三分之二。建议下周优先检查这两天的拣货排班和截单时间。'
+const partial = '本周共发出 1,248 笔订单，较上周增加 48 笔。其中 1,212 笔在 48 小时内发出，按时发货率为'
+let active, order, versions, selected, drafts, offsets, expanded, timer, stream
+const names = ['超时订单跟进','本周履约摘要']
+function reset() {
+  clearTimeout(timer)
+  clearInterval(stream)
+  active=0
+  order='pending'
+  versions=[{text:partial,status:'传输中断'}]
+  selected=0
+  drafts=['','']
+  offsets=[0,0]
+  expanded=false
+  render()
+}
+function orderView() {
+  const [title,body,tip,actions]=orderCards[order]
+  return `<details ${expanded?'open':''}><summary>已查询 126 笔待发货订单 · 查看 3 笔明细</summary>
+    <table><thead><tr><th>订单号</th><th>仓库</th><th>已等待</th></tr></thead>
+    <tbody><tr><td>ORD-1042</td><td>华东一仓</td><td>72 小时</td></tr>
+    <tr><td>ORD-1086</td><td>华东一仓</td><td>63 小时</td></tr>
+    <tr><td>ORD-1107</td><td>华南二仓</td><td>51 小时</td></tr></tbody></table></details>
+    <p>有 <b>3 笔订单</b> 超过 48 小时未发货。华东一仓 2 笔，华南二仓 1 笔，最长已等 72 小时。</p>
+    <div class="card"><section><h2 tabindex="-1">${title}</h2><p class="small">${body}</p>
+    <dl><dt>标题</dt><dd>超时未发货订单跟进</dd><dt>接收方</dt><dd>仓储组</dd><dt>关联订单</dt><dd>ORD-1042、ORD-1086、ORD-1107</dd></dl>
+    </section><footer><small>${tip}</small><div class="actions">${actions}</div></footer></div>`
+}
+function reportView() {
+  const {text,status}=versions[selected]
+  const hint={'传输中断':'连接中断，已保留收到的内容。重新生成会创建新版本。','已停止':'已停止生成，本版内容已保留。'}[status]
+  return `<p id="reply">${text}</p>${hint?'<div class="notice">'+hint+'</div>':''}
+    <div class="actions" style="margin-top:18px">${status==='生成中'?'': '<button data-do="retry">重新生成</button>'}</div>`
+}
+function updateDraft() {
+  $('#draftState').textContent=drafts[active]?'草稿已保留在当前页面':'当前会话草稿'
+}
+function render() {
+  const running=versions.at(-1).status==='生成中'
+  const status=active?versions[selected].status:orderLabels[order]
+  $('h1').textContent=names[active]
+  $('#status').textContent=status
+  $('#status').className='tag '+(['待确认','传输中断','结果待核实'].includes(status)?'warn':['已建单','已完成'].includes(status)?'ok':'')
+  $('#orders small').textContent=orderLabels[order]
+  $('#report small').textContent=versions.at(-1).status+' · '+versions.length+' 版'
+  $('#orders').setAttribute('aria-current',String(!active))
+  $('#report').setAttribute('aria-current',String(!!active))
+  const buttons=active && versions.length>1?`<div class="row" id="versions">
+    <button data-do="prev" aria-label="上一版" ${!selected||running?'disabled':''}>‹</button><small>第 ${selected+1} / ${versions.length} 版</small>
+    <button data-do="next" aria-label="下一版" ${selected===versions.length-1||running?'disabled':''}>›</button></div>`:''
+  $('article').innerHTML=`<p class="question">${active?'按本周的发货数据写一段周报摘要，指出最值得关注的问题。':'找出超过 48 小时未发货的订单，给仓储组建一张跟进单，提交前让我确认。'}</p>
+    <div class="author">${mark}<b>业务助手</b><small>${active?'履约周报':'订单管理'}</small>${buttons}</div>
+    ${active?reportView():orderView()}`
+  if(!active) $('details').ontoggle=e=>{if(e.target.isConnected) expanded=e.target.open}
+  $('textarea').value=drafts[active]
+  updateDraft()
+  $('#send').disabled=!(active && running)
+  $('#send').textContent=active && running?'停止生成':'发送'
+  updateJump()
+}
+function updateJump() {
+  const target=$('footer button.primary')
+  $('#jump').hidden=!target || target.getBoundingClientRect().bottom<=$('#timeline').getBoundingClientRect().bottom
+}
+$('#jump').onclick=()=>{
+  $('#timeline').scrollTop=$('#timeline').scrollHeight
+  $('.card h2')?.focus({preventScroll:true})
+}
+$('#timeline').onscroll=updateJump
+new ResizeObserver(updateJump).observe($('article'))
+function switchTo(index) {
+  offsets[active]=$('#timeline').scrollTop
+  active=index
+  render()
+  $('#timeline').scrollTop=offsets[active]
+}
+function changeOrder(next,then) {
+  order=next
+  render()
+  if(then) timer=setTimeout(()=>{order=then;if(!active)render();else $('#orders small').textContent=orderLabels[order]},850)
+}
+function finish(status) {
+  clearInterval(stream)
+  versions.at(-1).status=status
+  if(active) render()
+  else $('#report small').textContent=status+' · '+versions.length+' 版'
+}
+function regenerate() {
+  const answer={text:'',status:'生成中'}
+  selected=versions.push(answer)-1
+  render()
+  stream=setInterval(()=>{
+    answer.text=full.slice(0,answer.text.length+2)
+    if(active) $('#reply').textContent=answer.text
+    if(answer.text===full)finish('已完成')
+  },85)
+}
+$('article').onclick=e=>{
+  const action=e.target.dataset.do
+  if(action==='decline' && order==='pending')changeOrder('declined')
+  if(action==='approve' && order==='pending')changeOrder('sending','unknown')
+  if(action==='check' && order==='unknown')changeOrder('checking','done')
+  if(action==='retry')regenerate()
+  if(action==='prev'||action==='next'){selected+=action==='prev'?-1:1;render()}
+}
+$('#send').onclick=()=>finish('已停止')
+$('textarea').oninput=e=>{drafts[active]=e.target.value;updateDraft()}
+$('#orders').onclick=()=>switchTo(0)
+$('#report').onclick=()=>switchTo(1)
+$('#reset').onclick=reset
+reset()
+</script>
+</html>

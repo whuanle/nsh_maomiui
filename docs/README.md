@@ -10,6 +10,9 @@
 ## 文档导航
 
 - [框架分层、应用装配与窗口生命周期](./adr/006-application-framework-layers.md)
+- [Maomi AI 预览版接入指南与可运行示例](./ai-runtime.md)
+- [AI 应用运行时、前端工具和执行引擎](./31-ai-conversation.md)
+- [AI 对话与工作台组件](./ai-conversation-ui.md) · [离线交互草图](./ai-conversation.html)
 - [界面检查器与 AI 桌面自动化（含可运行原型）](./adr/007-inspection-and-automation.md)
 - [开发者工具产品规划与跨平台验收](./29-devtools-and-automation.md)
 - [AI 操作契约与真实客户端验收](./30-agent-automation.md)

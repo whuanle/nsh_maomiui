@@ -1,12 +1,14 @@
 #requires -Version 7.0
 # Build isolated crates from the same file lists as verify-package.ps1. Never upload here.
-param([Parameter(Mandatory)][string]$Destination)
+param([Parameter(Mandatory)][string]$Destination, [switch]$AiOnly)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $root = (New-Item -ItemType Directory -Path $Destination).FullName
 $catalog = Import-PowerShellDataFile "$PSScriptRoot/extensions.psd1"
 $core = Get-Content -Raw "$repo/src/framework/nsh.json" | ConvertFrom-Json
 $summary = @{
+    'maomi-ai' = 'Headless agent runtime, streaming protocols and frontend tools for Native Shell (NSH)'
+    'maomi-ui-chat' = 'Chat timeline, composer, attachments and tool approvals for Maomi UI and Native Shell (NSH)'
     core = 'TSX components, themes, routing and application services for Native Shell (NSH)'
     editor = 'Code editor and diff views for Maomi UI and Native Shell (NSH)'
     emoji = 'Emoji picker for Maomi UI and Native Shell (NSH)'
@@ -18,9 +20,15 @@ $summary = @{
     video = 'Video playback with platform fallbacks for Maomi UI and Native Shell (NSH)'
     webview = 'Embedded web view for Maomi UI and Native Shell (NSH)'
 }
-foreach ($kind in @('core') + @($catalog.Keys | Sort-Object)) {
+$ai = @{
+    'maomi-ai' = 'ai'
+    'maomi-ui-chat' = 'ai-ui'
+}
+$packages = @('maomi-ai', 'maomi-ui-chat')
+if (!$AiOnly) { $packages = @('core') + @($catalog.Keys | Sort-Object) + $packages }
+foreach ($kind in $packages) {
     $main = $kind -eq 'core'
-    $name = if ($main) { 'maomi-ui' } else { "maomi-ui-$kind" }
+    $name = if ($main) { 'maomi-ui' } elseif ($ai[$kind]) { $kind } else { "maomi-ui-$kind" }
     $stage = (New-Item -ItemType Directory "$root/$name").FullName
     $license = 'MIT'
     if ($main) {
@@ -46,6 +54,52 @@ Import application services from `maomi-ui/app`, runtime APIs from `maomi-ui/run
 
 Maomi UI code is MIT licensed. The JPEG encoder includes BSD-3-Clause code. See THIRD-PARTY-NOTICES.txt.
 '@
+    } elseif ($ai[$kind]) {
+        $source = "$repo/src/$($ai[$kind])"
+        Copy-Item -LiteralPath "$source/nsh.json" -Destination $stage
+        Get-ChildItem -LiteralPath $source -File | Where-Object Extension -In '.ts','.tsx' |
+            Copy-Item -Destination $stage
+        if ($kind -eq 'maomi-ai') {
+            $usage = @'
+This is a TypeScript package for NSH. It has no UI dependency. Register tools and execute them locally or connect to AG-UI, MoAI, MoAI BI, OpenAI, Claude or Gemini using a profile.
+
+```ts
+import { createAgentRuntime } from "maomi-ai"
+import { agUi } from "maomi-ai/protocols"
+
+const engine = createAgentRuntime()
+const page = engine.bindSurface({
+  scope: "demo", resource: "report-1", surface: "reports",
+  revision: () => 1, tools: [],
+})
+const profile = agUi({ endpoint: "https://example.com/agent" })
+const job = engine.start({ target: page.id, profile, threadId: "report", prompt: "Summarize" })
+```
+
+Use an absolute endpoint for native clients. Import storage adapters from `maomi-ai/storage`. Only expose authorized operations and data to a model.
+'@
+        } else {
+            $chat = Get-Content -Raw "$stage/nsh.json" | ConvertFrom-Json
+            foreach ($dep in 'ai','framework','extensions/text-view') {
+                $manifest = Get-Content -Raw "$repo/src/$dep/nsh.json" | ConvertFrom-Json
+                if ($chat.dependencies.($manifest.name) -cne "=$($manifest.version)") { throw "Wrong dependency $dep" }
+            }
+            $usage = @'
+This package depends on `maomi-ai`, `maomi-ui` and `maomi-ui-text-view` through nsh.json. Merge the Maomi UI theme into the application theme. Add `maomi-ai` directly if your app imports the protocol profiles.
+
+```tsx
+import { ChatPanel } from "maomi-ui-chat"
+import { type ChatView } from "maomi-ui-chat/runtime"
+
+export function Assistant(props: { view: ChatView }) {
+  return <ChatPanel view={props.view} placeholder="Ask a question" />
+}
+```
+
+Create the view with `bindChatView`. Configure suggestions, file uploads and approvals in the host application. Dispose the view when the panel unmounts.
+'@
+        }
+        $usage += "`n`n[Runnable dashboard example](https://github.com/whuanle/nsh_maomiui/tree/main/examples/ai-assistant)"
     } else {
         $source = "$repo/src/extensions/$kind"
         $ext = Get-Content -Raw "$source/nsh.json" | ConvertFrom-Json
@@ -91,7 +145,7 @@ path = "lib.rs"
 
 SUMMARY_HERE.
 
-This crate distributes a TSX module for Native Shell. Install it in an NSH app with NSH NSH_MINIMUM or later.
+This crate distributes a TypeScript or TSX module for Native Shell. Install it in an NSH app with NSH NSH_MINIMUM or later.
 
 ```sh
 nsh add SPEC_HERE
