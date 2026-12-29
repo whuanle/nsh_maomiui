@@ -1,7 +1,57 @@
 import { expect, open, test } from "nsh/test";
-import { createForm, createI18n, formatCalendarDate } from "../src/framework";
+import { createForm, createI18n, formatCalendarDate, parseLocalePack } from "../src/framework";
 import { createRuntime } from "../src/framework/runtime";
 import { frameworkMessages } from "../src/framework/foundation/i18n";
+import french from "../examples/locale-packs/fr-FR.json";
+
+test("translation packs work as JSON imports, strings and app-local runtime overrides", async () => {
+  const fr = createI18n(parseLocalePack(french));
+  expect(fr.t("form.required", { label: "Email" })).toBe("Email est obligatoire");
+  expect(fr.t("common.retry")).toBe("Retry");
+  const app = createRuntime({ initial: "/", fallbackLocale: "en-US", modules: [{
+    name: "main", routes: { home: "/" },
+    locales: { "fr-FR": { "file.choose": "Parcourir" }, "en-US": { help: "Help" } },
+  }] });
+  const form = createForm();
+  form.registerField("email", { label: "Email", required: true, i18n: app.i18n });
+  await form.submit();
+  const tag = app.importLocalePack("\uFEFF" + JSON.stringify(french));
+  expect(app.i18n.locale()).toBe("zh-CN");
+  app.setLocale(tag);
+  expect(form.getFieldError("email")).toEqual(["Email est obligatoire"]);
+  expect(app.i18n.t("file.choose")).toBe("Choisir des fichiers");
+  expect(app.i18n.t("help")).toBe("Help");
+  app.importLocalePack({ locale: "en-US", messages: { help: "More help" } });
+  expect(app.i18n.t("help")).toBe("More help");
+  expect(() => app.importLocalePack({ locale: tag, messages: { "form.required": "Incorrect {name}" } })).toThrow("form.required");
+  expect(form.getFieldError("email")).toEqual(["Email est obligatoire"]);
+  const messages = { "form.required": "Veuillez remplir {label}" };
+  app.importLocalePack({ locale: tag, messages });
+  messages["form.required"] = "mutated";
+  expect(form.getFieldError("email")).toEqual(["Veuillez remplir Email"]);
+  expect(app.i18n.t("file.choose")).toBe("Parcourir");
+  app.setLocale(app.importLocalePack({ locale: "ar", direction: "rtl", messages: { help: "مساعدة" } }));
+  expect(app.i18n.direction()).toBe("rtl");
+  app.setLocale(tag);
+  expect(app.i18n.direction()).toBe("ltr");
+  expect(app.i18n.t("help")).toBe("More help");
+  app.dispose();
+});
+
+test("invalid packs fail before use while custom keys and repeated placeholders are allowed", () => {
+  for (const value of ["{", null, [], {}, { locale: "en_US", messages: {} },
+    { locale: "en", direction: "vertical", messages: {} }, { locale: "en", messages: [] },
+    { locale: "en", messages: { greeting: 1 } }, { locale: "en", messages: { name: "  " } },
+    { locale: "en", messages: { "form.min": "At least {limit}" } },
+    { locale: "en", messages: { "common.retry": "Try {count}" } }]) {
+    expect(() => parseLocalePack(value)).toThrow();
+  }
+  const dict = createI18n(parseLocalePack({ locale: "fr", messages: {
+    "form.min": "{limit} / {label} / {limit}", "app.hello": "Bonjour {name}",
+  } }));
+  expect(dict.t("form.min", { label: "A", limit: 3 })).toBe("3 / A / 3");
+  expect(dict.t("app.hello", { name: "Luc" })).toBe("Bonjour Luc");
+});
 
 test("both built-in catalogs have nonempty translations with the same parameters", () => {
   function parameters(messages: Record<string, string>) {

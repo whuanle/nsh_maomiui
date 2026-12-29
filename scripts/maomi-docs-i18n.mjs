@@ -2,11 +2,38 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { frameworkMessages, parseLocalePack } from '../src/framework/foundation/i18n.ts';
 
 const read = path => readFileSync(path, 'utf8');
 const json = value => JSON.stringify(value, null, 2) + '\n';
 const keyFor = text => createHash('sha256').update(text).digest('hex').slice(0, 12);
 const placeholders = value => (value.match(/\{\w+\}/g) ?? []).sort().join();
+
+// These portable packs use public message keys, separate from the hashed demo strings.
+function publishLocalePacks(ts, site, dest, mode) {
+  const dir = join(dest, 'language-packs');
+  if (mode !== '--check') mkdirSync(dir, { recursive: true });
+  function emit(name, content) {
+    const path = join(dir, name);
+    if (mode === '--check') {
+      if (read(path).replaceAll('\r\n', '\n') !== content) throw new Error('Stale language pack asset: ' + name);
+    } else writeFileSync(path, content);
+  }
+  const sample = parseLocalePack(read(new URL('../examples/locale-packs/fr-FR.json', import.meta.url)));
+  for (const pack of [
+    { locale: 'zh-CN', direction: 'ltr', messages: frameworkMessages.zh },
+    { locale: 'en-US', direction: 'ltr', messages: frameworkMessages.en },
+    sample,
+  ]) emit(pack.locale + '.json', json(parseLocalePack(pack)));
+
+  // Embed the same validator and dictionaries so the saved page also works offline.
+  const source = read(new URL('../src/framework/foundation/i18n.ts', import.meta.url));
+  const { outputText } = ts.transpileModule(source, { compilerOptions: {
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, removeComments: true,
+  } });
+  const page = read(join(site, 'docs/tools/maomi-ui-locales/editor.html')).replaceAll('\r\n', '\n');
+  emit('editor.html', page.replace('/* maomi-i18n */', () => outputText.replace(/<\/script/gi, '<\\/script')));
+}
 
 // Translate only the TSX literals that are actually compiled as previews.
 // Keep the bilingual switch demo's two dictionaries intact.
@@ -118,6 +145,7 @@ export function localizeExamples(site, moduleId, examples, files, mode) {
   return {
     scopes,
     publish(dest) {
+      publishLocalePacks(ts, site, dest, mode);
       if (mode === '--check') {
         for (const [demo, scope] of scopes) {
           const html = read(join(dest, demo + '.html'));
