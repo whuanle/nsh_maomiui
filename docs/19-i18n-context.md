@@ -180,6 +180,19 @@ const I18nContext = context<I18n>()
 
 禁用运行时切换文案的组件不得缓存翻译字符串；禁止在模块顶层读取一次 locale 后永久保存。
 
+## 导入用户翻译
+
+资源包是 UTF-8 JSON，包含 `locale`、可选的 `direction` 和扁平的 `messages`。参考 [法语示例](../examples/locale-packs/fr-FR.json)。独立界面用 `createI18n(parseLocalePack(json))` 创建词典。使用应用运行时的页面可按以下方式导入。
+
+```ts
+const locale = app.importLocalePack(await file.text());
+app.setLocale(locale);
+```
+
+导入会先检查语言标识、方向、词条类型和内置提示的占位符。失败时抛出异常，已注册的资源不会改变。每个应用实例独立保存资源包。重新导入相同语言会替换之前的整包，缺失的词条依次回退到该语言的模块词典、回退语言的资源包和模块词典、框架默认提示。
+
+运行 `node scripts/build-maomi-docs.mjs --locales` 可以从当前词典生成编辑器和模板，运行 `node scripts/build-maomi-docs.mjs --check` 检查文件是否同步。
+
 ## 资源加载和翻译拆包
 
 多语言资源可以按 namespace 懒加载：

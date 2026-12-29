@@ -1,4 +1,4 @@
-import { computed, signal } from "nsh";
+import { computed, signal, untracked } from "nsh";
 import { bindI18n, createI18n, parseLocalePack, type I18n, type LocalePack } from "../foundation/i18n";
 import type { CommandAction } from "./commands";
 import { createRouter, type Navigation, type Router } from "./router";
@@ -63,7 +63,7 @@ function createDictionary(options: RuntimeOptions) {
   function importLocalePack(input: unknown) {
     const pack = parseLocalePack(input);
     packs.set(pack.locale, pack);
-    if (pack.locale === locale() || pack.locale === fallback) revision.update(value => value + 1);
+    if (pack.locale === untracked(locale) || pack.locale === fallback) revision.update(value => value + 1);
     return pack.locale;
   }
   function messages(tag: string) {
