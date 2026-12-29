@@ -2,13 +2,13 @@
 
 ## 从 crates.io 安装
 
-使用 NSH 0.11.1 或更高版本。已有应用时，进入 `nsh.json` 所在目录。新项目先运行 `nsh init Counter --template ts`，再进入 `Counter` 目录。执行以下命令安装[主包预览版](https://crates.io/crates/maomi-ui/0.1.0-preview.4)。
+使用 NSH 0.11.1 或更高版本。已有应用时，进入 `nsh.json` 所在目录。新项目先运行 `nsh init Counter --template ts`，再进入 `Counter` 目录。执行以下命令安装[主包预览版](https://crates.io/crates/maomi-ui/0.1.0-preview.5)。
 
 ```sh
-nsh add maomi-ui@=0.1.0-preview.4
+nsh add maomi-ui@=0.1.0-preview.5
 ```
 
-`nsh add` 将版本写入 `nsh.json`，并在 `nsh.lock` 中记录来源和校验值。若之前使用本地包，请确认 `dependencies` 中的主包已改为 `"maomi-ui": "=0.1.0-preview.4"`，没有旧的 `path`。运行 `nsh check` 后，在 `nsh.lock` 中确认 `maomi-ui` 的 `source` 为 `crates.io`。
+`nsh add` 将版本写入 `nsh.json`，并在 `nsh.lock` 中记录来源和校验值。若之前使用本地包，请确认 `dependencies` 中的主包已改为 `"maomi-ui": "=0.1.0-preview.5"`，没有旧的 `path`。运行 `nsh check` 后，在 `nsh.lock` 中确认 `maomi-ui` 的 `source` 为 `crates.io`。
 
 ### 配置应用主题
 
@@ -19,14 +19,14 @@ nsh add maomi-ui@=0.1.0-preview.4
 ```powershell
 $nshHome = if ($env:NSH_HOME) { $env:NSH_HOME } else { Join-Path $HOME '.nsh' }
 if (!(Test-Path ./theme.json)) {
-  Copy-Item "$nshHome/nshms/maomi-ui/0.1.0-preview.4/theme.json" ./theme.json
+  Copy-Item "$nshHome/nshms/maomi-ui/0.1.0-preview.5/theme.json" ./theme.json
 }
 ```
 
 **macOS / Linux**
 
 ```sh
-test -e theme.json || cp "${NSH_HOME:-$HOME/.nsh}/nshms/maomi-ui/0.1.0-preview.4/theme.json" ./theme.json
+test -e theme.json || cp "${NSH_HOME:-$HOME/.nsh}/nshms/maomi-ui/0.1.0-preview.5/theme.json" ./theme.json
 ```
 
 在 `nsh.json` 顶层添加 `"theme": "theme.json"`。下面是新建的 `Counter` 应用配置。已有项目只需合并 `theme` 和 `dependencies`，保留原有应用标识、入口和其他依赖。
@@ -38,7 +38,7 @@ test -e theme.json || cp "${NSH_HOME:-$HOME/.nsh}/nshms/maomi-ui/0.1.0-preview.4
   "version": "1.0.0",
   "build": 1,
   "dependencies": {
-    "maomi-ui": "=0.1.0-preview.4"
+    "maomi-ui": "=0.1.0-preview.5"
   },
   "theme": "theme.json"
 }
@@ -86,7 +86,7 @@ Maomi UI 的自有代码采用 MIT 许可。主包的 JPEG 编码器还包含 BS
 ```powershell
 ./scripts/verify-package.ps1 -Targets headless,windows,web
 $starter = Join-Path ([IO.Path]::GetTempPath()) ("maomi-starter-" + [guid]::NewGuid())
-Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.4.zip -DestinationPath $starter
+Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.5.zip -DestinationPath $starter
 Set-Location "$starter/consumer"
 nsh check
 nsh build --release
@@ -156,7 +156,7 @@ mount(() => {
 {
   "theme": "theme.json",
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.4", "path": "../maomi-ui" }
+    "maomi-ui": { "version": "=0.1.0-preview.5", "path": "../maomi-ui" }
   }
 }
 ```
@@ -270,26 +270,26 @@ function WindowTools() {
 窗口、表单、列表和表格只需 `maomi-ui`。例如需要编辑器时，运行下面的命令，再将 `editor` 加入应用 `nsh.json` 的 `features` 数组。NSH 会自动解析扩展依赖的主包。
 
 ```sh
-nsh add maomi-ui-editor@=0.1.0-preview.1
+nsh add maomi-ui-editor@=0.1.0-preview.2
 ```
 
-九个扩展的版本均为 `0.1.0-preview.1`，精确依赖主包 `0.1.0-preview.4`。从扩展导入控件时只写包名，例如 `import { Editor, DiffView } from "maomi-ui-editor"`。
+九个扩展的版本均为 `0.1.0-preview.2`，精确依赖主包 `0.1.0-preview.5`。从扩展导入控件时只写包名，例如 `import { Editor, DiffView } from "maomi-ui-editor"`。
 
 | 场景 | 在应用目录执行 | 可导入的 API | 宿主特性 |
 | --- | --- | --- | --- |
-| [编辑与比较代码](https://crates.io/crates/maomi-ui-editor/0.1.0-preview.1) | `nsh add maomi-ui-editor@=0.1.0-preview.1` | `Editor`, `DiffView` | `editor` |
-| [阅读 Markdown 和 HTML](https://crates.io/crates/maomi-ui-text-view/0.1.0-preview.1) | `nsh add maomi-ui-text-view@=0.1.0-preview.1` | `TextView` | 按需启用 `highlight`、`math` |
-| [富文本编辑](https://crates.io/crates/maomi-ui-rich-editor/0.1.0-preview.1) | `nsh add maomi-ui-rich-editor@=0.1.0-preview.1` | `RichEditor`, `createRichEditor` | `rich-editor` |
-| [表情选择](https://crates.io/crates/maomi-ui-emoji/0.1.0-preview.1) | `nsh add maomi-ui-emoji@=0.1.0-preview.1` | `EmojiPicker` | `emoji-picker` |
-| [统计图表](https://crates.io/crates/maomi-ui-plot/0.1.0-preview.1) | `nsh add maomi-ui-plot@=0.1.0-preview.1` | `Plot`, `Bar`, `Line` | `plot` |
-| [视频播放](https://crates.io/crates/maomi-ui-video/0.1.0-preview.1) | `nsh add maomi-ui-video@=0.1.0-preview.1` | `Video`, `canMountVideo` | `media` |
-| [着色器与特效](https://crates.io/crates/maomi-ui-shader/0.1.0-preview.1) | `nsh add maomi-ui-shader@=0.1.0-preview.1` | `Shader`, `canMountShader` | `shader` |
-| [嵌入网页](https://crates.io/crates/maomi-ui-webview/0.1.0-preview.1) | `nsh add maomi-ui-webview@=0.1.0-preview.1` | `WebView`, `canMountWebView` | `webview` |
-| [终端](https://crates.io/crates/maomi-ui-terminal/0.1.0-preview.1) | `nsh add maomi-ui-terminal@=0.1.0-preview.1` | `Terminal`, `canMountTerminal` | `term` |
+| [编辑与比较代码](https://crates.io/crates/maomi-ui-editor/0.1.0-preview.2) | `nsh add maomi-ui-editor@=0.1.0-preview.2` | `Editor`, `DiffView` | `editor` |
+| [阅读 Markdown 和 HTML](https://crates.io/crates/maomi-ui-text-view/0.1.0-preview.2) | `nsh add maomi-ui-text-view@=0.1.0-preview.2` | `TextView` | 按需启用 `highlight`、`math` |
+| [富文本编辑](https://crates.io/crates/maomi-ui-rich-editor/0.1.0-preview.2) | `nsh add maomi-ui-rich-editor@=0.1.0-preview.2` | `RichEditor`, `createRichEditor` | `rich-editor` |
+| [表情选择](https://crates.io/crates/maomi-ui-emoji/0.1.0-preview.2) | `nsh add maomi-ui-emoji@=0.1.0-preview.2` | `EmojiPicker` | `emoji-picker` |
+| [统计图表](https://crates.io/crates/maomi-ui-plot/0.1.0-preview.2) | `nsh add maomi-ui-plot@=0.1.0-preview.2` | `Plot`, `Bar`, `Line` | `plot` |
+| [视频播放](https://crates.io/crates/maomi-ui-video/0.1.0-preview.2) | `nsh add maomi-ui-video@=0.1.0-preview.2` | `Video`, `canMountVideo` | `media` |
+| [着色器与特效](https://crates.io/crates/maomi-ui-shader/0.1.0-preview.2) | `nsh add maomi-ui-shader@=0.1.0-preview.2` | `Shader`, `canMountShader` | `shader` |
+| [嵌入网页](https://crates.io/crates/maomi-ui-webview/0.1.0-preview.2) | `nsh add maomi-ui-webview@=0.1.0-preview.2` | `WebView`, `canMountWebView` | `webview` |
+| [终端](https://crates.io/crates/maomi-ui-terminal/0.1.0-preview.2) | `nsh add maomi-ui-terminal@=0.1.0-preview.2` | `Terminal`, `canMountTerminal` | `term` |
 
 ### 使用离线扩展包
 
-在仓库根目录运行 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`，从 `output/verification/package` 选择需要的 ZIP。例如编辑器的文件名是 `maomi-ui-editor-0.1.0-preview.1.zip`。解压后各包与核心目录并列。
+在仓库根目录运行 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`，从 `output/verification/package` 选择需要的 ZIP。例如编辑器的文件名是 `maomi-ui-editor-0.1.0-preview.2.zip`。解压后各包与核心目录并列。
 
 例如通过本地 ZIP 使用终端时，在应用的 `nsh.json` 中合并以下内容。保留已有特性和依赖。
 
@@ -297,8 +297,8 @@ nsh add maomi-ui-editor@=0.1.0-preview.1
 {
   "features": ["term"],
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.4", "path": "../maomi-ui" },
-    "maomi-ui-terminal": { "version": "=0.1.0-preview.1", "path": "../maomi-ui-terminal" }
+    "maomi-ui": { "version": "=0.1.0-preview.5", "path": "../maomi-ui" },
+    "maomi-ui-terminal": { "version": "=0.1.0-preview.2", "path": "../maomi-ui-terminal" }
   }
 }
 ```
@@ -332,7 +332,7 @@ import { TextView } from "maomi-ui-text-view";
 
 原 `feature="Video"` 迁移为 `feature={canMountVideo}`。Shader、WebView、Terminal 也按上表传入探测函数，禁用时可跳过探测。单独判断时调用 `canMountShader()` 或 `await canMountWebView()`。预检通过仍需要处理视频和网页的运行时错误。
 
-旧代码可改用 `maomi-ui-0.1.0-legacy.4.zip`。在新目录解压，依赖指向其中的 `maomi-ui` 并锁定 `=0.1.0-legacy.4`。兼容版包含九个扩展，并恢复原四个子入口与字符串预检。兼容版和普通版二选一，避免同名包覆盖。兼容入口计划保留到 0.2.x 结束。仅普通版随附消费模板。
+旧代码可改用 `maomi-ui-0.1.0-legacy.5.zip`。在新目录解压，依赖指向其中的 `maomi-ui` 并锁定 `=0.1.0-legacy.5`。兼容版包含九个扩展，并恢复原四个子入口与字符串预检。兼容版和普通版二选一，避免同名包覆盖。兼容入口计划保留到 0.2.x 结束。仅普通版随附消费模板。
 
 ## 用模板验证两页流程
 

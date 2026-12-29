@@ -1,11 +1,11 @@
 {
   "name": "maomi-ui-rich-editor",
-  "version": "0.1.0-preview.1",
+  "version": "0.1.0-preview.2",
   "nsh": ">=0.11.1",
   "exports": {
     "maomi-ui-rich-editor": "index.ts"
   },
   "dependencies": {
-    "maomi-ui": "=0.1.0-preview.4"
+    "maomi-ui": "=0.1.0-preview.5"
   }
 }

@@ -1,12 +1,18 @@
 # 本地预览与发布清单
 
-当前状态为本地开发预览。应用清单中的 `1.0.0` 和早期候选说明的 `1.0.0-rc.1` 均不表示组件库已发布。没有执行外部发布或签名。
+组件库在 crates.io 提供预览版。应用清单中的 `1.0.0` 是工作台版本，早期候选说明中的 `1.0.0-rc.1` 是拟定版本。
 
-组件库版本为 `maomi-ui 0.1.0-preview.4`。导入路径、主题及迁移步骤见[接入文档](packaging.md)，行为变化见[变更记录](../CHANGELOG.md)。本轮运行环境为 Windows 11 10.0.26300 x64、i5-13600KF、约 63.8 GiB RAM、RTX 4060 Ti、2560 × 1440 @ 60 Hz、96 DPI、系统配置缩放 100%，NSH 0.8.1 (98b97b1)。
+组件库版本为 `maomi-ui 0.1.0-preview.5`。导入路径、主题及迁移步骤见[接入文档](packaging.md)，行为变化见[变更记录](../CHANGELOG.md)。
 
-本次用 `-Extensions` 额外验证九个单装工程和一个兼容工程。核对 `extensions.json` 中的 ZIP、依赖锁与目标平台，查看各工程独立的 JUnit 结果。Windows 与 Web 验证事件回报，Headless 只检查视频和网页控件的挂载。Web 的 Shader 示例验证 Canvas 回退。兼容工程挂载 WebView 和 Terminal，其他七项验证旧导入或预检。
+### preview.5 验收
+
+使用 NSH 0.11.1，Headless 全量通过 317/317。独立消费项目在 Headless 和 Web 各通过 7/7，九个扩展的单装工程与旧版兼容工程在两端各通过 10/10。主包和九个扩展均通过 Cargo 发布预检。本轮未重跑 Windows 原生测试。
 
 ### preview.4 验收
+
+运行环境为 Windows 11 10.0.26300 x64、i5-13600KF、约 63.8 GiB RAM、RTX 4060 Ti、2560 × 1440 @ 60 Hz、96 DPI、系统配置缩放 100%，NSH 0.8.1 (98b97b1)。
+
+本次用 `-Extensions` 额外验证九个单装工程和一个兼容工程。核对 `extensions.json` 中的 ZIP、依赖锁与目标平台，查看各工程独立的 JUnit 结果。Windows 与 Web 验证事件回报，Headless 只检查视频和网页控件的挂载。Web 的 Shader 示例验证 Canvas 回退。兼容工程挂载 WebView 和 Terminal，其他七项验证旧导入或预检。
 
 `114fc15` 的 Headless 与 Web 各 133/133。Windows 首轮 130/133，原生和框架表格往返滚动、预览标签拆分与合并超过单项 30 秒。用 `dac4c1f` 对照时，放宽单项时限后，原生表格用时 33.1 秒，标签拖动用时 32.4 秒。`dc85f55` 只把这三个场景的上限调整为 75 秒，测试距离和断言未变。重跑这两个测试文件，三端各 4/4，无跳过。Windows 全量及复测按文件和用例名合计覆盖 133 项，未在调整后重跑整套 Windows 测试。
 
@@ -27,9 +33,9 @@ preview.3 拆包后在独立副本完成 Headless 全量 133/133，Windows 和 W
 
 Windows 和 Web 的[视频画面检查](local-video.md)分别耗时 3194 毫秒和 3116 毫秒从中点播放至结束。海报与末帧各命中九个预期色点，暂停后两次采样的 741 个点均无变化。[托盘探针](tray.md)确认 Windows Shell 图标注册变化。系统图标和菜单点击仍需人工验证。
 
-### 当前组件包
+### 组件包验证
 
-preview.4 默认消费项目从 ZIP 解压后通过类型检查、Release 构建，Headless、Windows、Web 各通过 5/5，均无跳过。用下列命令重建并验证。成功后在 `output/verification/package/` 中核对 `maomi-ui-0.1.0-preview.4.zip` 和 `summary.json` 中的 SHA-256。该目录还保存独立项目的依赖锁文件与各端 JUnit 报告。
+preview.4 默认消费项目从 ZIP 解压后通过类型检查、Release 构建，Headless、Windows、Web 各通过 5/5，均无跳过。用下列命令重建并验证当前版本。成功后在 `output/verification/package/` 中核对 `maomi-ui-0.1.0-preview.5.zip` 和 `summary.json` 中的 SHA-256。该目录还保存独立项目的依赖锁文件与各端 JUnit 报告。
 
 ```powershell
 ./scripts/verify-package.ps1 -Targets headless,windows,web -Extensions

@@ -9,7 +9,7 @@
 使用 NSH 0.11.1 或更高版本。进入应用的  `nsh.json` 所在目录，从 [crates.io](https://crates.io/crates/maomi-ui) 安装主包。新项目可先运行 `nsh init Counter --template ts`，再进入 `Counter` 目录。
 
 ```sh
-nsh add maomi-ui@=0.1.0-preview.4
+nsh add maomi-ui@=0.1.0-preview.5
 ```
 
 将包内的 `theme.json` 复制或合并到应用目录，在 `nsh.json` 顶层设置 `"theme": "theme.json"`。以下入口都由主包提供。
@@ -23,7 +23,7 @@ import { Window } from "maomi-ui/platform";
 
 ### 本地源码包
 
-用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.4.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。
+用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.5.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。
 
 在打包命令后附加 `-Extensions` 可验证九个扩展的独立工程和旧版兼容工程。
 
