@@ -1,3 +1,4 @@
+import { TransferItem, AsyncActionButton, DesktopGauge } from "maomi-ui-designs/desktop";
 import { expect, open, test, type App } from "nsh/test";
 import * as framework from "../src/framework";
 import * as glass from "maomi-ui-designs/glass";
@@ -35,6 +36,7 @@ test("each public component and editing adapter resolves to one group by name", 
   expect(new Set(names).size).toBe(names.length);
   expect(new Set(showcaseGroups.map(group => group.id)).size).toBe(showcaseGroups.length);
   const exports = {
+    TransferItem, AsyncActionButton, DesktopGauge,
     ...glass, ...designs, ToolLauncher,
     ...framework, ...editor, ...textView, RichEditor, Terminal, PlotMetric, TrendPlot, SignalPlot, PlotNavigator, Video, Canvas, PlatformGate, WindowAdapter, CustomWindow, WindowTitleBar, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
   };
@@ -58,6 +60,7 @@ test("each public component and editing adapter resolves to one group by name", 
 test("each family mounts on demand and the previous example leaves the tree", async () => {
   const app = await playground();
   const cases = [
+    ["TransferItem", "desktop-studio"],
     ["Dialog", "dialog-gallery"], ["RichEditor", "studio-open"], ["PlotMetric", "plot-studio"], ["Terminal", "terminal-studio"],
     ["LikeButton", "widgets-example"], ["ToolLauncher", "kits-example"],
     ["GlassDock", "glass-example"], ["GlassFan", "glass-studio"],
@@ -68,7 +71,7 @@ test("each family mounts on demand and the previous example leaves the tree", as
     ["Accordion", "result-tabs"], ["Link", "interaction-example"], ["Command", "command-example"],
     ["BottomNavigation", "preview-bottom"], ["RouterView", "router-example"], ["MotionView", "motion-example"],
     ["Menu", "overlay-window-case"], ["Image", "media-example"], ["Svg", "svg-example"],
-    ["Video", "clip"], ["Tree", "framework-split"],
+    ["Video", "media-studio"], ["Tree", "framework-split"],
     ["Inspector", "playground-open-orders"], ["ThemeProvider", "environment-example"], ["Editor", "editing-example"],
     ["Plot", "plot-example"], ["Canvas", "platform-example"], ["ColorPicker", "experimental-example"],
     ["View", "playground-controls"],

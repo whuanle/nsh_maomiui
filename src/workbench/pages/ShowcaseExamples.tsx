@@ -1,3 +1,4 @@
+import { DesktopStudio } from "../../../cases/desktop-studio";
 import { GlassStudio } from "../../../cases/glass-studio";
 import { cleanup, View, type JSX } from "nsh";
 import { Button } from "maomi-ui";
@@ -9,7 +10,7 @@ import { TerminalStudio } from "../../../cases/terminal-studio";
 import { PlotStudio } from "../../../cases/plot-studio";
 import { InputControlsExample, DateControlsExample } from "../../../cases/controls-input";
 import { CommandExample, InteractionControlsExample, MediaControlsExample, SvgExample } from "../../../cases/controls-interaction";
-import { VideoExample } from "../../../cases/video";
+import { VideoStudio } from "../../../cases/video-studio";
 import { EditingExample, ExperimentalExample, PlatformExample, PlotExample } from "../../../cases/adapter-views";
 import { DataSurfacesCase } from "../../../cases/data-surfaces";
 import { OverlayWindowCase } from "../../../cases/overlay-window";
@@ -26,6 +27,7 @@ import type { ShowcaseGroup } from "./showcaseCatalog";
 type ExampleProps = { openOrders?: () => void; onGuard?: (guard?: () => Promise<boolean>) => void };
 
 const examples = {
+  desktopStudio: DesktopStudio,
   dialogDemo: DialogGallery,
   editorStudio: (props: ExampleProps) => {
     cleanup(() => props.onGuard?.());
@@ -56,7 +58,7 @@ const examples = {
   overlays: () => <View style={{ height: 380 }}><OverlayWindowCase /></View>,
   media: MediaControlsExample,
   svg: SvgExample,
-  video: VideoExample,
+  video: VideoStudio,
   layout: () => <View style={{ height: 548 }}><DataSurfacesCase initialMode="framework" /></View>,
   orders: (props: { openOrders?: () => void }) => {
     const copy = exampleCopy();

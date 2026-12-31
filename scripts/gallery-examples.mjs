@@ -6,6 +6,7 @@ const adapters = "cases/adapter-views.tsx";
 const interaction = "cases/controls-interaction.tsx";
 export const examples = {
   basics: [pages + "BasicsExample.tsx", "BasicsExample"],
+  desktopStudio: ["cases/desktop-studio.tsx", "DesktopStudio"],
   dialogDemo: ["cases/dialog-gallery.tsx", "DialogGallery"],
   editorStudio: ["cases/editor-studio.tsx", "EditorStudio", 590],
   plotStudio: ["cases/plot-studio.tsx", "PlotStudio"],
@@ -20,7 +21,7 @@ export const examples = {
   interaction: [interaction, "InteractionControlsExample"], commands: [interaction, "CommandExample"],
   media: [interaction, "MediaControlsExample"], svg: [interaction, "SvgExample"],
   overlays: ["cases/overlay-window.tsx", "OverlayWindowCase", 380],
-  video: ["cases/video.tsx", "VideoExample"], layout: ["cases/data-surfaces.tsx", "DataSurfacesCase", 548],
+  video: ["cases/video-studio.tsx", "VideoStudio"], layout: ["cases/data-surfaces.tsx", "DataSurfacesCase", 548],
   orders: [pages + "Orders.tsx", "OrdersPage", 680],
   editing: [adapters, "EditingExample"], plot: [adapters, "PlotExample"],
   platform: [adapters, "PlatformExample"], experimental: [adapters, "ExperimentalExample"],

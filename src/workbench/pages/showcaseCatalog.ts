@@ -28,6 +28,10 @@ export const showcaseGroups = [
     hint: ["此处可试用日志、搜索和分屏。真实会话请用独立入口。", "Try logs, search and split panes. Use the isolated launcher for a real shell."],
   },
   {
+    id: "desktopStudio", title: ["桌面交互与传输", "Desktop & transfers"], names: ["TransferItem", "AsyncActionButton", "DesktopGauge"],
+    hint: ["拖入文件或添加样本，试用暂停、重试和撤销。", "Drop files or try the samples. Pause, retry or undo."],
+  },
+  {
     id: "buttons", title: ["按钮颜色与变体", "Button colors & variants"],
     names: ["Button"],
     hint: ["点击按钮查看对应代码，切换末行颜色对比其他配色。", "Press a button to see its code. Change the last row to compare more colors."],
@@ -128,8 +132,8 @@ export const showcaseGroups = [
   {
     id: "video", title: ["视频播放", "Video playback"],
     names: ["Video"],
-    keywords: ["视频播放", "播放器", "mp4"],
-    hint: ["播放或跳到中点，切换无效片源后重新加载原片。", "Play or seek to the middle, then try an invalid source and reload the clip."],
+    keywords: ["视频播放", "播放器", "mp4", "mkv", "m3u", "音轨", "字幕", "rtsp"],
+    hint: ["打开本地文件或输入播放地址。MKV、RTSP 请使用 node examples/video/launch.mjs 启动。", "Open a file or URL. For MKV or RTSP launch node examples/video/launch.mjs."],
   },
   {
     id: "layout", title: ["树与分栏", "Tree & panels"],
@@ -224,6 +228,7 @@ export function findComponents(query: string) {
 }
 
 const paths: Partial<Record<ShowcaseGroup["id"], string>> = {
+  desktopStudio: "maomi-ui-designs/desktop",
   experimental: "maomi-ui/experimental", platform: "maomi-ui/platform",
   kits: "maomi-ui-designs/desktop", widgets: "maomi-ui-designs", motion: "maomi-ui-designs",
   glass: "maomi-ui-designs/glass", glassStudio: "maomi-ui-designs/glass",

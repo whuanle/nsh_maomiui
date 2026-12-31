@@ -10,12 +10,13 @@
         files = @('actions.tsx','behavior.ts','design.tsx','indicators.tsx',
                   'transitions/index.ts','transitions/shared.ts','transitions/transitions.tsx','transitions/view.tsx',
                   'collections/glass/surface.tsx','collections/glass/dock.tsx','collections/glass/kit.tsx',
+                  'collections/desktop/transfer.ts','collections/desktop/actions.tsx',
                   'collections/glass/material.tsx','collections/glass/panels.tsx')
     }
     'editor'      = @{ files = @('document.ts'); features = @('editor');       link = '\b(Editor|DiffView)\b'; check = @('id:editor','id:diff') }
     'plot'        = @{ files = @('marks.tsx','charts.tsx','series.ts'); features = @('plot');         link = 'nsh/base/plot';         check = @('id:chart') }
     # Match the native element factory. File type labels also contain the word Video.
-    'video'       = @{ features = @('media');        link = '\(\s*["`'']video["`'']\s*\)'; check = @('Clip loaded'); headless = @('id:clip') }
+    'video'       = @{ files = @('media.ts'); features = @('media');        link = '\(\s*["`'']video["`'']\s*\)'; check = @('Clip loaded'); headless = @('id:clip') }
     'shader'      = @{ features = @('shader');       link = '\b(Shader|shader|shadersAvailable)\b'; check = @('label:Blue to green gradient'); web = @('id:gradient-canvas'); headless = @('id:shader') }
     'webview'     = @{ features = @('webview');      link = '\b(WebView|webview)\b'; check = @('Preview loaded'); headless = @('id:page') }
     'terminal'    = @{ files = @('session.ts'); features = @('term');         link = '\bTerminal\b';          check = @('id:log') }
