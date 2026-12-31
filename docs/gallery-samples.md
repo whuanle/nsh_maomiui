@@ -31,3 +31,25 @@ nsh test --target macos --headless tests/gallery-samples.test.tsx
 ```
 
 无头引擎和 macOS 隐藏窗口测试均覆盖换色、表情、轮播、窄窗口、书签、导航、滚动条及页面卸载。支持独立窗口时还验证关闭后回嵌、离开页面销毁窗口和再次使用相同窗口 ID。系统取色面板需要人工操作。模拟 Windows 的无头引擎不能证明 Windows 原生菜单的行为。
+
+## 山色实验室
+
+安装 `maomi-ui` 和 `maomi-ui-shader`，复制 `cases/shader-gallery-case.tsx` 和 `cases/shader-gallery.tsx`。WGSL 和画布绘制函数均在示例中，无图片或网络依赖。
+
+```sh
+nsh run cases/shader-gallery-case.tsx
+nsh test tests/shader-gallery.test.tsx
+nsh test --target macos --headless tests/shader-gallery.test.tsx
+```
+
+| 公开组件 | 操作 | 检查位置 |
+| --- | --- | --- |
+| Shader | 调整日轮位置，开启或关闭每秒 24 帧的山脊移动 | shader-fill、shader-altitude、shader-motion |
+| ShaderEffect | 切换画面灰度，观察场景之外的颜色 | shader-effect、shader-gray |
+| ShaderTransition | 切换晚霞、海风、暮紫，查看斜向过渡 | shader-transition、shader-scene-0 到 2 |
+| ScreenEffect | 开启整窗效果，整个窗口适度降低饱和度 | shader-screen、shader-note |
+| ScreenTransition | 开启整窗效果后再切换场景，窗口一起过渡 | shader-screen、shader-scene-1 |
+
+整窗效果默认关闭，仅在勾选且渲染器可用时挂载，退出页面自动释放。点击 Canvas 可以切换到静态预览。浏览器、着色器不可用、编译错误或等待三秒仍无首帧时自动使用同一组颜色和山脊曲线绘制画布。静态模式仍可调整日轮位置与切换场景，无法使用的开关会禁用。重置可重新尝试 GPU 渲染。
+
+macOS AppKit 隐藏窗口已检查首帧、灰度、整窗、场景变化和静态预览。无头模拟引擎未回调首帧，在三秒后自动降级。Windows 真实 GPU 渲染待实测。
