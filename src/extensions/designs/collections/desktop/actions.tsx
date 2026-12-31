@@ -1,5 +1,5 @@
-import { Canvas, createAnimatedValue, lifecycle, effect, signal, Text, token, View, type JSX } from "nsh";
-import { Button, defineStyledComponent, Progress, type ButtonProps, type TailwindProps, typography, useI18n, usePageActive, useTheme } from "maomi-ui";
+import { Canvas, computed, createAnimatedValue, lifecycle, effect, signal, Text, token, View, type JSX } from "nsh";
+import { Button, defineStyledComponent, Progress, type ButtonProps, type TailwindProps, typography, useI18n, usePageActive, useTheme, useWindowInfo } from "maomi-ui";
 import type { TransferStatus } from "./transfer";
 
 export type AsyncActionStatus = "idle" | "running" | "completed" | "failed" | "cancelled";
@@ -113,7 +113,23 @@ export const TransferItem = /* @__PURE__ */ defineStyledComponent<TransferItemPr
     );
   });
 
+/** Gate decorative work at the owning page and window, independently of data acquisition. */
+export function useDesktopMotionActive() {
+  const page = usePageActive();
+  const info = useWindowInfo();
+  const theme = useTheme();
+  return computed(() => {
+    const win = info.state;
+    // Native window state is more precise than the application-wide
+    // inactive flag, especially with multiple windows.
+    return page() && lifecycle() !== "background" && theme.motion !== "reduced"
+      && (win ? win.visible && !win.minimized && win.focused : lifecycle() === "active");
+  });
+}
+
 export interface DesktopGaugeProps extends TailwindProps {
+  /** Set false for a clipped or inactive item. It still displays the current reading. */
+  active?: boolean;
   variant: "battery" | "signal" | "meter" | "pulse" | "clock" | "scan";
   /** 0..1, or null when the source is unavailable. Clock values are fractions of one revolution. */
   value: number | null;
@@ -129,20 +145,23 @@ export interface DesktopGaugeProps extends TailwindProps {
 /** Only animate toward actual supplied readings. There is no sampling timer or implicit sensor access. */
 export const DesktopGauge = /* @__PURE__ */ defineStyledComponent<DesktopGaugeProps>("designs.desktop.Gauge", [], props => {
   const theme = useTheme();
-  const active = usePageActive();
+  const active = useDesktopMotionActive();
   const i18n = useI18n();
   const value = () => props.value == null || !Number.isFinite(props.value) ? null : Math.max(0, Math.min(1, props.value));
   const dim = () => props.size && Number.isFinite(props.size) ? Math.max(16, props.size) : 52;
-  const level = createAnimatedValue(value() ?? 0);
+  let previous = value();
+  const level = createAnimatedValue(previous ?? 0);
   const text = () => value() === null ? props.offlineLabel ?? (i18n.locale().startsWith("zh") ? "无数据" : "No data")
     : props.format?.(value()!) ?? Math.round(value()! * 100) + "%";
   effect(() => {
     const next = value();
     const duration = props.duration ?? 280;
-    if (next === null || !active() || !Number.isFinite(duration) || duration <= 0 ||
-        theme.motion === "reduced" || lifecycle() === "background") {
+    if (next === null || !active() || props.active === false || !Number.isFinite(duration) || duration <= 0) {
       level.set(next ?? 0);
-    } else void level.timing(next, { duration, easing: "easeOut" });
+    } else if (next !== previous) {
+      void level.timing(next, { duration, easing: "easeOut" });
+    }
+    previous = next;
   });
   return (
     <View class={props.class} classList={props.classList} testID={props.testID}

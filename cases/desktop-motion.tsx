@@ -1,19 +1,19 @@
-import { cleanup, computed, lifecycle, signal, Text, token, View } from "nsh";
+import { cleanup, computed, effect, List, signal, Text, token, untracked, View } from "nsh";
 import {
   Accordion, AvatarGroup, Badge, Button, OtpInput, Progress, Select, Skeleton, Slider, Switch, Tabs,
-  TextField, Toggle, ToggleGroup, typography, useI18n, usePageActive, useTheme,
+  TextField, Toggle, ToggleGroup, typography, useI18n, useLayoutWidth, useTheme,
 } from "maomi-ui";
 import {
   CopyButton, FavoriteButton, LikeButton, Loader, MotionGroup, MotionSwitch, ProgressRing, TypingIndicator,
   type LoaderVariant,
 } from "maomi-ui-designs";
-import { DesktopGauge, type DesktopGaugeProps } from "maomi-ui-designs/desktop";
+import { DesktopGauge, useDesktopMotionActive, type DesktopGaugeProps } from "maomi-ui-designs/desktop";
 
 const groups = [
   ["加载", "Loading"], ["反馈", "Actions"], ["输入", "Input"], ["导航", "Navigation"],
   ["协作", "Messages"], ["文件", "Files"], ["设备", "Devices"],
 ];
-const catalog = [
+export const desktopEffects = [
   ["orbit", "轨道圆点", 0], ["morph", "形状变换", 0], ["hourglass", "沙漏", 0], ["arcs", "双弧旋转", 0],
   ["cube", "立方旋转", 0], ["infinity", "无限轨迹", 0], ["skeleton", "骨架加载", 0],
   ["like", "爱心迸发", 1], ["favorite", "星标闪耀", 1], ["cart", "加入购物车", 1], ["copy", "复制完成", 1], ["day", "日夜切换", 1],
@@ -25,7 +25,7 @@ const catalog = [
   ["battery", "电池充电", 6], ["signal", "信号扫描", 6], ["meter", "均衡器", 6], ["clock", "时钟扫动", 6], ["calendar", "翻页日历", 6],
 ] as const;
 
-type Example = typeof catalog[number];
+type Example = typeof desktopEffects[number];
 const gauge = (key: string) => ["scan", "pulse", "battery", "signal", "meter", "clock"].includes(key);
 const row = { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" } as const;
 function source(example: Example, value: number) {
@@ -62,39 +62,55 @@ function source(example: Example, value: number) {
 }
 const preset = (key: string) => key === "calendar" ? "flipX" : key === "flip" ? "flipY" : key === "cart" ? "fly" : "rise";
 
-function Tile(props: { example: Example; slow: boolean }) {
+export function DesktopMotionTile(props: { example: Example; slow: boolean; inView: boolean; playback: number }) {
   const i18n = useI18n();
   const theme = useTheme();
-  const page = usePageActive();
+  const page = useDesktopMotionActive();
   const [key, title, group] = props.example;
   const zh = () => i18n.locale().startsWith("zh");
   const label = () => zh() ? title : key[0].toUpperCase() + key.slice(1);
   const value = signal(36);
   const revision = signal(0);
   const playing = signal(false);
-  const active = () => playing() && page() && lifecycle() !== "background" && theme.motion === "normal";
+  const compact = () => theme.density === "compact";
+  const enabled = () => props.inView && page();
+  const active = () => playing() && enabled();
   const interval = () => props.slow ? 1400 : 540;
   let timer: number | undefined;
-  function reset() {
+  function stop() {
     if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
     playing.set(false);
+  }
+  function reset() {
+    stop();
     value.set(36);
     revision.update(n => n + 1);
   }
   function play() {
-    if (timer !== undefined) clearTimeout(timer);
-    playing.set(true);
+    stop();
+    if (enabled()) {
+      playing.set(true);
+      timer = setTimeout(stop, props.slow ? 4800 : 2400);
+    }
     value.set(value() < 50 ? 88 : 20);
-    timer = setTimeout(() => playing.set(false), props.slow ? 4800 : 2400);
   }
-  cleanup(() => { if (timer !== undefined) clearTimeout(timer); });
+  let sequence = props.playback;
+  effect(() => {
+    const next = props.playback;
+    if (sequence === next) return;
+    sequence = next;
+    if (props.inView) untracked(play);
+  });
+  effect(() => { if (playing() && !enabled()) stop(); });
+  cleanup(stop);
   const ink = () => ({ ...typography.subtitle, color: token("foreground") });
   function demo() {
     revision();
     const tab = signal("a");
     const open = signal(false);
     if (gauge(key)) return <DesktopGauge variant={key as DesktopGaugeProps["variant"]} label={label()}
-      value={value() / 100} duration={interval()} format={key === "clock" ? n => Math.round(n * 60) + " s" : undefined} />;
+      value={value() / 100} duration={interval()} active={props.inView} format={key === "clock" ? n => Math.round(n * 60) + " s" : undefined} />;
     if (group === 0 && key !== "skeleton") return <Loader variant={key as LoaderVariant} active={active()}
       label={label()} speed={props.slow ? 0.4 : 1} />;
     switch (key) {
@@ -138,12 +154,14 @@ function Tile(props: { example: Example; slow: boolean }) {
     }
   }
   return (
-    <View style={{ flexBasis: 232, flexGrow: 1, padding: 12, gap: 7, borderRadius: 10, borderWidth: 1,
+    <View style={{ margin: 5, padding: compact() ? 8 : 12, gap: 7, borderRadius: 10, borderWidth: 1,
       borderColor: playing() ? theme.tokens.accent : theme.tokens.border, backgroundColor: theme.tokens.base }}
       testID={"effect-" + key}>
       <View style={row}>
         <Text style={{ ...ink(), flexGrow: 1, fontWeight: "600" }}>{label()}</Text>
-        <Text style={{ ...typography.caption, color: theme.tokens.textSecondary }}>{groups[group][zh() ? 0 : 1]}</Text>
+        <Text testID={active() ? "playing-" + key : undefined} style={{ ...typography.caption, color: theme.tokens.textSecondary }}>
+          {active() ? zh() ? "演示中" : "Playing" : groups[group][zh() ? 0 : 1]}
+        </Text>
       </View>
       <View style={{ minHeight: 86, flexGrow: 1, alignItems: "center", justifyContent: "center" }}>
         {demo}
@@ -155,8 +173,31 @@ function Tile(props: { example: Example; slow: boolean }) {
           play(); }} />
         <Button testID={"reset-" + key} label={zh() ? "重置" : "Reset"} size="small" variant="text" onPress={reset} />
         <CopyButton testID={"copy-" + key} size="small" value={source(props.example, value())}
-          labels={{ idle: zh() ? "复制 TSX" : "TSX" }} />
+          labels={{ idle: zh() && !compact() ? "复制 TSX" : "TSX" }} />
       </View>
+    </View>
+  );
+}
+
+export interface MotionEntry { id: string; example: Example }
+
+/** Recycle native list cells while following the surrounding Gallery scroll view. */
+export function DesktopMotionGrid(props: { entries: MotionEntry[]; slow: boolean; playback: number }) {
+  const layout = useLayoutWidth();
+  const shown = signal<ReadonlySet<string>>(new Set());
+  const theme = useTheme();
+  const columns = computed(() => Math.max(1, Math.floor(layout.width() / (theme.density === "compact" ? 209 : 242))));
+  return (
+    <View onLayout={layout.onLayout}>
+      <List each={props.entries} viewport="parent" numColumns={columns()} estimatedItemSize={192}
+        keyExtractor={entry => entry.id} onViewableItemsChange={({ viewableItems }) =>
+          shown.set(new Set(viewableItems.map(token => token.item.id)))}>
+        {entry => () => {
+          // A recycled cell must not reuse a prior example's input or timer.
+          const item = entry();
+          return <DesktopMotionTile example={item.example} slow={props.slow} playback={props.playback} inView={shown().has(item.id)} />;
+        }}
+      </List>
     </View>
   );
 }
@@ -167,7 +208,9 @@ export function DesktopMotion() {
   const search = signal("");
   const group = signal("all");
   const slow = signal(false);
-  const results = computed(() => catalog.filter(([key, name, index]) =>
+  const playback = signal(0);
+  const entries = desktopEffects.map(example => ({ id: example[0], example }));
+  const results = computed(() => entries.filter(({ example: [key, name, index] }) =>
     (group() === "all" || index === Number(group())) && (key + " " + name).includes(search().trim().toLowerCase())));
   return (
     <View testID="desktop-motion" style={{ gap: 12 }}>
@@ -180,6 +223,8 @@ export function DesktopMotion() {
           items={[{ value: "all", title: zh() ? "全部场景" : "All" }, ...groups.map((labels, i) =>
             ({ value: String(i), title: labels[zh() ? 0 : 1] }))]} />
         <Toggle label={zh() ? "慢放" : "Slow"} pressed={slow()} onPressedChange={slow.set} />
+        <Button testID="effect-play" appearance="secondary" label={zh() ? "重播可见项" : "Play visible"}
+          disabled={!results().length} onPress={() => playback.update(n => n + 1)} />
         <Button testID="effect-all" appearance="secondary" label={zh() ? "清除筛选" : "Clear"} onPress={() => {
           search.set(""); group.set("all");
         }} />
@@ -188,11 +233,7 @@ export function DesktopMotion() {
         {results().length + (zh() ? " 项 · 使用演示读数。点击控件体验，循环预览会自动停止。" :
           " effects · Sample readings. Try the controls. Playback stops after a few seconds.")}
       </Text>
-      <View style={{ ...row, alignItems: "stretch", gap: 10 }}>
-        <Each of={results()} key={(item: Example) => item[0]}>{item => (
-          <Tile example={item()} slow={slow()} />
-        )}</Each>
-      </View>
+      <DesktopMotionGrid entries={results()} slow={slow()} playback={playback()} />
     </View>
   );
 }

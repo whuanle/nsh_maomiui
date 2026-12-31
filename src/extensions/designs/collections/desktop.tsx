@@ -71,5 +71,5 @@ const LauncherPanel = /* @__PURE__ */ defineStyledComponent<TailwindProps & { ch
 
 export { createTransferQueue, useTransferQueue, type TransferEntry, type TransferStatus,
   type TransferWork, type TransferRequest, type TransferQueueOptions } from "./desktop/transfer";
-export { AsyncActionButton, TransferItem, DesktopGauge, type DesktopGaugeProps, type AsyncActionButtonProps, type AsyncActionStatus,
+export { AsyncActionButton, TransferItem, DesktopGauge, useDesktopMotionActive, type DesktopGaugeProps, type AsyncActionButtonProps, type AsyncActionStatus,
   type TransferItemProps } from "./desktop/actions";

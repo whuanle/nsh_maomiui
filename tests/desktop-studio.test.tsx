@@ -36,6 +36,7 @@ test("a failed autosave retains both drafts and recovers without triggering anot
   await app.type("id:desktop-draft-1", "memo B");
   await app.press("id:desktop-note-0");
   await app.waitFor("重试");
+  expect(app.shows("id:desktop-typing")).toBe(false);
   expect(app.value("id:desktop-draft-0")).toBe("草稿 A");
   await app.press("id:desktop-theme");
   await app.press("id:desktop-save-failure");
