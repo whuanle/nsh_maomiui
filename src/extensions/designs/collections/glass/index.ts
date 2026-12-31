@@ -1,3 +1,8 @@
 export { GlassSurface, type GlassTone, type GlassMaterial, type GlassSurfaceProps } from "./surface";
 export { GlassDock, type GlassDockItem, type GlassDockProps } from "./dock";
 export { liquidGlass } from "./kit";
+export {
+  GlassProvider, createGlassMaterial, useGlassMaterial, glassCapabilities, glassRanges,
+  type GlassPreset, type GlassSettings,
+} from "./material";
+export { GlassPanel, GlassFan, type GlassPanelProps, type GlassFanProps } from "./panels";

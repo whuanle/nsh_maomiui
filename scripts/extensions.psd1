@@ -9,7 +9,8 @@
         check = @('id:like','id:loader','id:glass-demo','id:motion-demo','id:tools-search')
         files = @('actions.tsx','behavior.ts','design.tsx','indicators.tsx',
                   'transitions/index.ts','transitions/shared.ts','transitions/transitions.tsx','transitions/view.tsx',
-                  'collections/glass/surface.tsx','collections/glass/dock.tsx','collections/glass/kit.tsx')
+                  'collections/glass/surface.tsx','collections/glass/dock.tsx','collections/glass/kit.tsx',
+                  'collections/glass/material.tsx','collections/glass/panels.tsx')
     }
     'editor'      = @{ features = @('editor');       link = '\b(Editor|DiffView)\b'; check = @('id:editor','id:diff') }
     'plot'        = @{ features = @('plot');         link = 'nsh/base/plot';         check = @('id:chart') }

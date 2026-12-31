@@ -12,7 +12,7 @@ export interface GlassDockItem<T extends string = string> {
 }
 
 export interface GlassDockProps<T extends string = string> extends Pick<GlassSurfaceProps,
-  "tone" | "material" | "blur" | "fillOpacity" | "class" | "classList" | "style" | "accessibilityLabel" | "testID"> {
+  "tone" | "settings" | "material" | "blur" | "fillOpacity" | "class" | "classList" | "style" | "accessibilityLabel" | "testID"> {
   items: readonly GlassDockItem<T>[];
   value: T;
   onValueChange: (key: T) => void;
@@ -25,9 +25,10 @@ export function GlassDock<T extends string>(props: GlassDockProps<T>) {
   const layout = useLayoutMotion();
   return (
     <GlassSurface class={props.class} classList={props.classList} material={props.material}
-      tone={props.tone} fillOpacity={props.fillOpacity} blur={props.blur}
+      interactive settings={props.settings} tone={props.tone} fillOpacity={props.fillOpacity} blur={props.blur}
       style={[{ padding: 5, borderRadius: 32 }, props.style]}>
       <Tabs testID={props.testID} orientation="horizontal" accessibilityLabel={props.accessibilityLabel}
+        indicatorStyle={{ top: 0, bottom: 0, borderRadius: 24, backgroundColor: glass().ink }}
         style={{ flexDirection: "row", gap: 4 }}>
         <Each of={props.items} key={(item: GlassDockItem<T>) => item.key}>{item => {
           const selected = () => item().key === props.value;
@@ -41,7 +42,7 @@ export function GlassDock<T extends string>(props: GlassDockProps<T>) {
               }}
               style={{ flex: showLabel() && props.labelVisibility !== "always" ? 2 : 1, minWidth: 0,
                 height: 44, borderRadius: 24, flexDirection: "row", gap: 6, justifyContent: "center",
-                alignItems: "center", backgroundColor: selected() ? glass().ink : "transparent" }}>
+                alignItems: "center", backgroundColor: "transparent" }}>
               <View accessibilityElementsHidden>{item().icon(color(), selected())}</View>
               <If when={showLabel()}>
                 <Text style={{ color: color(), fontWeight: "600", fontSize: 13, flexShrink: 1, numberOfLines: 1 }}>

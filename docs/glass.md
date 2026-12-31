@@ -56,3 +56,38 @@ export function Navigation() {
 ```
 
 `GlassDock` 使用受控的 `value`，点击后由应用更新选中键。图标函数接收前景色和选中状态。`labelVisibility` 默认只展示选中项的文字，可设置为 `always` 或 `never`。选中项的展开使用核心布局动画，遵守减少动态效果设置。
+
+## 动态作用域与控制中心
+
+运行 `nsh run cases/glass-studio-case.tsx`，或在工作台搜索 GlassFan。拖动标题移动面板，点击扇形图集更换风景，底部胶囊切换图集、时钟和用户选择的本地音频。更多菜单可回到中央。面板收起时保留内容，音频页卸载后释放播放器。四张示例壁纸由本仓库 glass.html 中的 paintScene 绘制，随示例离线提供。
+
+```tsx
+import { ThemeProvider, Button } from "maomi-ui";
+import { GlassProvider, GlassSurface, liquidGlass } from "maomi-ui-designs/glass";
+import { softFade } from "maomi-ui-designs/fade";
+
+export function Preview() {
+  return <GlassProvider preset="mist" value={{ blur: 18 }}>
+    <ThemeProvider kits={[softFade, liquidGlass]}>
+      <GlassSurface interactive settings={{ radius: 16 }} style={{ padding: 12 }}>
+        <Button label="预览" />
+        <ThemeProvider excludeKits={["liquid-glass"]}>
+          <Button label="保留淡入" />
+        </ThemeProvider>
+      </GlassSurface>
+    </ThemeProvider>
+  </GlassProvider>;
+}
+```
+
+- `createGlassMaterial("prism", { tint: "#bbabff" })` 返回可 JSON 序列化的完整参数。预设为 liquid 液态、mist 冰雾、smoke 烟晶、amber 琥珀、prism 幻彩。传已有材质作为第一项可派生独立副本。默认值见 [material.tsx](../src/extensions/designs/collections/glass/material.tsx)。
+- `GlassProvider` 仅传递材质。指定 preset 重设基准，仅传 value 时逐字段继承。组件 settings 继续覆盖，原有 material、blur、fillOpacity 单项优先。useGlassMaterial() 返回读取当前上下文的函数，未启用时为 undefined。普通按钮、输入、导航和消息只使用轻量样式。整条 Dock 共用一个背景，使用原生选中指示器。高对比度跳过套件视觉层、使用实色。减少动态效果关闭指针追光与布局动效。
+- tint 采用 #RRGGBB，fillOpacity、shadow、highlight 为 0–1，saturation 为 0–3，blur、radius、refraction、dispersion 上限分别是 64、96、80、18 点，duration 上限 2000 毫秒。下限均为 0。数值越界会截断，非有限值和无效色调沿用上一层。glassRanges 提供上限。使用深色背景时按前景对比度选择 tone。
+- `GlassPanel` 接收受控 expanded、onExpandedChange、position、onMove 和 actions。仅标题区响应拖动，位置以初始布局为原点，应用按容器限制坐标。GlassFan 受控选项提供 key、label、深色 color 及可选 artwork，支持方向键和 Home、End。完整接线见 [示例](../cases/glass-studio.tsx)。
+- `liquidGlass` 控制套件，窗口级用法见 [窗口策略](20-overlay-window.md)。控制中心可对比单面板、局部、独立窗口和整个示例应用，开启全局后再按同一按钮恢复。窗口标题栏与桌面穿透由平台负责。
+
+| 路径 | 实际能力和验证边界 |
+| --- | --- |
+| macOS 27 AppKit | 已操作面板、图集、拖动、独立窗与弹窗。请求原生材质，截屏中部分材质接近实色。截图不能证明系统背后的有效采样半径 |
+| Windows、Web | 由宿主提供背景滤镜，若不可用保留染色和边框，需分别核对实际显示 |
+| 普通 GlassSurface | glassCapabilities 标示没有可直接控制的折射和色散采样。保存这两个参数供支持的渲染器使用。HTML 原型可调 WebGL 2 光学效果 |

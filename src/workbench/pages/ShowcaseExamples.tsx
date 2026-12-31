@@ -1,3 +1,4 @@
+import { GlassStudio } from "../../../cases/glass-studio";
 import { signal, Text, token, View, type JSX } from "nsh";
 import { macStyles } from "../../../examples/consumer/mac.styles";
 import {
@@ -292,6 +293,7 @@ const examples = {
   router: RouterExample,
   motion: MotionExample,
   glass: GlassExample,
+  glassStudio: GlassStudio,
   widgets: WidgetsExample,
   kits: KitsExample,
   interaction: InteractionControlsExample,

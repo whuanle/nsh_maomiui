@@ -51,6 +51,12 @@ export const showcaseGroups = [
     hint: ["先点赞和收藏，再切换风格。拖动滑块调整进度。", "Like and save, then change the style. Drag the slider to adjust progress."],
   },
   {
+    id: "glassStudio", title: ["玻璃控制中心", "Glass control center"],
+    names: ["GlassProvider", "GlassPanel", "GlassFan"],
+    keywords: ["幻彩", "图集", "悬浮面板", "玻璃控制中心", "glass studio", "prism"],
+    hint: ["拖动标题，切换图集，比较局部、独立窗口与全局套件。", "Drag the title, change scenes and compare kit scopes."],
+  },
+  {
     id: "glass", title: ["玻璃拟态", "Glass surfaces"],
     names: ["GlassSurface", "GlassDock"],
     keywords: ["玻璃", "毛玻璃", "磨砂", "胶囊导航", "液态", "glass", "blur", "frosted"],

@@ -57,7 +57,7 @@ test("each family mounts on demand and the previous example leaves the tree", as
   const app = await playground();
   const cases = [
     ["LikeButton", "widgets-example"], ["ToolLauncher", "kits-example"],
-    ["GlassDock", "glass-example"],
+    ["GlassDock", "glass-example"], ["GlassFan", "glass-studio"],
     ["GridItem", "adaptive-example"], ["DataGrid", "grid-example"], ["CommandScope", "actions-example"],
     ["Draggable", "touch-example"], ["TaskCenterView", "tasks-example"],
     ["Button", "button-variants"],

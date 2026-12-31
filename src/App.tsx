@@ -1,3 +1,4 @@
+import { GlassWorkspace } from "../cases/glass-studio";
 import { dataTableReport } from "../bench/data-table/windows-results";
 import { signal } from "nsh";
 import manifest from "../nsh.json";
@@ -117,9 +118,11 @@ export function App(props: {
   return (
     <ApplicationProvider app={app}>
       <PlatformProvider value={createPlatformEnvironment()}>
-        <WindowManagerProvider>
-          <AppShell standalone={props.standalone} store={appStore} pages={app.pages} />
-        </WindowManagerProvider>
+        <GlassWorkspace>
+          <WindowManagerProvider>
+            <AppShell standalone={props.standalone} store={appStore} pages={app.pages} />
+          </WindowManagerProvider>
+        </GlassWorkspace>
       </PlatformProvider>
     </ApplicationProvider>
   );
