@@ -90,3 +90,5 @@ export function DiffView(source: DiffViewProps) {
       onLineSelectionChange={({ range }) => options.onSelectionChange?.(range)} />
   );
 }
+
+export { createEditorDocument, EditorFileError, type EditorFiles, type EditorDocument } from "./document";
