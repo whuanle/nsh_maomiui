@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createPlotRefresh, createSampleBuffer, groupSummary, movingAverage, plotViewport,
-  quantile, relativeChange, summarize, windowSummary } from "../src/extensions/plot/series.ts";
+  nearestPlotSample, quantile, relativeChange, splitPlotRuns, summarize, windowSummary } from "../src/extensions/plot/series.ts";
 
 test("raw statistics skip missing measurements, align half-open windows and preserve zero", () => {
   assert.deepEqual(summarize([2, 0, -4, null, NaN, undefined, Infinity]),
@@ -78,4 +78,24 @@ test("refresh merges pending work, and a late frame after disposal is harmless",
   frame();
   pump.request();
   assert.equal(renders, 1);
+});
+
+test("sampling never bridges missing intervals, even when both outage edges are dropped", () => {
+  const series = createSampleBuffer({ capacity: 1000, maxInterval: 5 });
+  for (let i = 0; i < 800; i++) series.push(i < 400 ? i : i + 200, i);
+  const reduced = series.sample(4);
+  assert.deepEqual(reduced.map(p => p.time), [0, 1, 998, 999]);
+  assert.deepEqual(splitPlotRuns(reduced).map(run => run.length), [2, 2]);
+  const measured = series.sample(10, { from: 397, to: 602 });
+  assert.deepEqual(splitPlotRuns(measured).map(run => run.length), [3, 3]);
+  assert.equal(nearestPlotSample(measured, 500), undefined);
+  assert.equal(nearestPlotSample(measured, 600).value, 400);
+  assert.equal(nearestPlotSample(measured, 601.7).value, 402);
+  assert.equal(nearestPlotSample(measured, 605), undefined);
+  assert.equal(series.summary().count, 800);
+  assert.equal(series.append([{ time: 1000, value: 8, breakBefore: true }]), 1);
+  assert.equal(splitPlotRuns(series.sample(20)).length, 3);
+  for (let i = 1001; i <= 2001; i++) series.push(i, 2);
+  assert.equal(splitPlotRuns(series.sample(20)).length, 1);
+  assert.throws(() => createSampleBuffer({ capacity: 4, maxInterval: -1 }), RangeError);
 });

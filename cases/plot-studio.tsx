@@ -133,10 +133,10 @@ function Monitor() {
   const capacity = 120000;
   const rx = createSampleBuffer({ capacity, lower: 12, upper: 85, onAlarm: alarm.set });
   const tx = createSampleBuffer({ capacity });
-  const acquisition = (time: number, spike = false) => {
+  const acquisition = (time: number, spike = false, breakBefore = false) => {
     const t = time / 1000;
-    rx.push(time, spike ? 112 : 46 + 16 * Math.sin(t * 4) + 12 * Math.cos(t * 7) + 4 * Math.sin(t * 80));
-    tx.push(time, -30 + 9 * Math.sin(t * 3) + 6 * Math.cos(t * 8));
+    rx.push(time, spike ? 112 : 46 + 16 * Math.sin(t * 4) + 12 * Math.cos(t * 7) + 4 * Math.sin(t * 80), breakBefore);
+    tx.push(time, -30 + 9 * Math.sin(t * 3) + 6 * Math.cos(t * 8), breakBefore);
   };
   const started = Date.now();
   for (let n = started - 30000; n <= started; n += 5) acquisition(n);
@@ -147,6 +147,7 @@ function Monitor() {
   const primary = signal<PlotSample[]>([]);
   const secondary = signal<PlotSample[]>([]);
   const peak = signal(0);
+  const gaps = computed(() => primary().filter(point => point.breakBefore).length);
   const draw = (view: PlotRange) => {
     const budget = Math.max(64, Math.min(700, Math.round(layout.width())));
     batch(() => {
@@ -185,7 +186,7 @@ function Monitor() {
       const step = 1000 / rate();
       const pending = Math.floor((now - previous) / step);
       if (pending > 500) { dropped += pending - 500; previous += (pending - 500) * step; }
-      for (let i = 0; i < Math.min(500, pending); i++) acquisition(previous += step);
+      for (let i = 0; i < Math.min(500, pending); i++) acquisition(previous += step, false, i === 0 && pending > 500);
       if (pending > 0 && now - lastDraw >= 100) refresh.request();
     }
     stale.set(rx.stale(now, 1000));
@@ -201,8 +202,8 @@ function Monitor() {
     if (online()) online.set(false);
     else {
       // Never fabricate samples over an outage.
-      previous = Date.now();
-      if (previous > rx.range!.to) acquisition(previous);
+      previous = Math.max(Date.now(), rx.range!.to + 1);
+      acquisition(previous, false, true);
       online.set(true);
       refresh.request();
     }
@@ -248,6 +249,11 @@ function Monitor() {
           <Text style={{ ...note(), color: token("chart-2") }}>{copy("━ 发送 ↓", "━ Outbound ↓")}</Text>
           <Text testID="plot-state" style={title()}>{mode() === "live" ? copy("跟踪中", "Live") :
             mode() === "paused" ? copy("已暂停", "Paused") : copy("回放 2×", "Replay 2×")}</Text>
+          <If when={gaps() > 0}>
+            <Text testID="plot-gaps" style={{ ...note(), color: theme.tokens.danger }}>
+              {copy("数据缺口 ", "Gaps ") + gaps()}
+            </Text>
+          </If>
           <Text testID="plot-range" style={note()}>{clock(viewport().from) + " – " + clock(viewport().to) + " UTC"}</Text>
         </View>
         <SignalPlot testID="plot-signals" data={primary()} secondary={secondary()} range={viewport()} height={188}

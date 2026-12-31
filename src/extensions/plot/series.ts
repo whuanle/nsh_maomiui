@@ -77,12 +77,46 @@ export function quantile(values: readonly Measurement[], fraction: number): numb
   return sorted[left] + (pos - left) * (sorted[Math.ceil(pos)] - sorted[left]);
 }
 
-export interface PlotSample { time: number; value: number }
+export interface PlotSample {
+  time: number;
+  value: number;
+  /** First real sample after an outage. Never draw a segment to its predecessor. */
+  breakBefore?: boolean;
+}
+
+/** Split at explicit acquisition boundaries, never at decimation-induced time differences. */
+export function splitPlotRuns(points: PlotSample[]): PlotSample[][] {
+  const runs: PlotSample[][] = [];
+  let start = 0;
+  for (let i = 1; i < points.length; i++) {
+    if (!points[i].breakBefore) continue;
+    runs.push(points.slice(start, i));
+    start = i;
+  }
+  if (points.length) runs.push(start ? points.slice(start) : points);
+  return runs;
+}
+
+/** The closest retained sample, without extrapolating or crossing a missing interval. */
+export function nearestPlotSample(points: readonly PlotSample[], time: number) {
+  let lo = 0, hi = points.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (points[mid].time < time) lo = mid + 1;
+    else hi = mid;
+  }
+  const right = points[lo], left = points[lo - 1];
+  if (right?.time === time) return right;
+  if (!left || !right || right.breakBefore) return undefined;
+  return time - left.time <= right.time - time ? left : right;
+}
 export interface PlotRange { from: number; to: number }
 export interface SampleBufferOptions {
   capacity: number;
   lower?: number;
   upper?: number;
+  /** A raw inter-sample interval above this threshold starts a new run. */
+  maxInterval?: number;
   onAlarm?: (sample: PlotSample) => void;
 }
 
@@ -91,24 +125,33 @@ export interface SampleBufferOptions {
  * One buffer per channel lets independent devices keep separate sampling clocks.
  */
 export function createSampleBuffer(options: SampleBufferOptions) {
-  const { capacity, lower = -Infinity, upper = Infinity, onAlarm } = options;
-  if (!Number.isSafeInteger(capacity) || capacity < 1 || !(lower <= upper)) throw new RangeError("Invalid buffer");
+  const { capacity, lower = -Infinity, upper = Infinity, maxInterval = Infinity, onAlarm } = options;
+  if (!Number.isSafeInteger(capacity) || capacity < 1 || !(maxInterval > 0) || !(lower <= upper)) throw new RangeError("Invalid buffer");
   const times = new Float64Array(capacity);
   const values = new Float64Array(capacity);
+  // Allocate run ids only after the first break. Storing the id at every
+  // retained sample preserves a gap even if decimation drops both its edges.
+  let runs: Uint32Array | undefined;
+  let run = 0;
   let head = 0, size = 0;
   const stats = { accepted: 0, invalid: 0, late: 0, duplicate: 0, evicted: 0, alarms: 0 };
   const index = (i: number) => (head + i) % capacity;
   const read = (i: number): PlotSample => ({ time: times[index(i)], value: values[index(i)] });
-  function push(time: number, value: number) {
+  function push(time: number, value: number, breakBefore = false) {
     if (!Number.isFinite(time) || !Number.isFinite(value)) { stats.invalid++; return false; }
     if (size) {
       const last = times[index(size - 1)];
       if (last === time) { stats.duplicate++; return false; }
       if (last > time) { stats.late++; return false; }
+      if (breakBefore || time - last > maxInterval) {
+        runs ??= new Uint32Array(capacity);
+        run++;
+      }
     }
     const slot = index(size);
     times[slot] = time;
     values[slot] = value;
+    if (runs) runs[slot] = run;
     if (size < capacity) size++;
     else { head = index(1); stats.evicted++; }
     stats.accepted++;
@@ -139,8 +182,15 @@ export function createSampleBuffer(options: SampleBufferOptions) {
     if (!Number.isSafeInteger(limit) || limit < 4) throw new RangeError("At least four display points required");
     const [start, end] = bounds(range);
     const count = end - start;
-    if (count <= limit) return Array.from({ length: count }, (_, i) => read(start + i));
-    const points = [read(start)];
+    let previous = start;
+    function retain(i: number) {
+      const point = read(i);
+      if (runs && runs[index(i)] !== runs[index(previous)]) point.breakBefore = true;
+      previous = i;
+      return point;
+    }
+    if (count <= limit) return Array.from({ length: count }, (_, i) => retain(start + i));
+    const points = [retain(start)];
     const buckets = Math.floor((limit - 2) / 2);
     let i = start + 1;
     for (let b = 1; b <= buckets; b++) {
@@ -151,10 +201,10 @@ export function createSampleBuffer(options: SampleBufferOptions) {
         if (n < values[index(min)]) min = i;
         if (n > values[index(max)]) max = i;
       }
-      points.push(read(Math.min(min, max)));
-      if (min !== max) points.push(read(Math.max(min, max)));
+      points.push(retain(Math.min(min, max)));
+      if (min !== max) points.push(retain(Math.max(min, max)));
     }
-    points.push(read(end - 1));
+    points.push(retain(end - 1));
     return points;
   }
   return {
@@ -165,7 +215,7 @@ export function createSampleBuffer(options: SampleBufferOptions) {
     get stats() { return { ...stats }; },
     append(batch: Iterable<PlotSample>) {
       let accepted = 0;
-      for (const point of batch) if (push(point.time, point.value)) accepted++;
+      for (const point of batch) if (push(point.time, point.value, point.breakBefore)) accepted++;
       return accepted;
     },
     summary(range?: PlotRange) {
