@@ -36,6 +36,14 @@ export const showcaseGroups = [
     hint: ["本地示例可审批和撤销图表修改。Apple 本机模型请用 node examples/ai-assistant/run-foundation.mjs。", "Approve or undo a chart edit offline. For Apple models run node examples/ai-assistant/run-foundation.mjs."],
   },
   {
+    id: "lab", title: ["实验 · 调色与轮播", "Experimental · color & carousel"], names: ["Carousel", "CarouselContent", "CarouselItem", "CarouselNext", "CarouselPagination", "CarouselPaginationItem", "CarouselPrevious", "ColorArea", "ColorEyeDropper", "ColorField", "ColorSlider", "DockArea", "EmojiPicker"],
+    hint: ["实验组件。选颜色、表情，切换轮播与停靠布局，系统取色依赖宿主。", "Try the picker, emoji, carousel and dock. The eyedropper needs host support."],
+  },
+  {
+    id: "native", title: ["原生导航与窗口", "Native navigation"], names: ["NavStack", "NavPage", "TitleBar", "MenuBar", "WindowHost", "WindowManagerProvider", "Scrollbar"],
+    hint: ["在桌面客户端试用导航、独立窗口和菜单栏。macOS 使用系统菜单。", "Try desktop navigation and popout windows. macOS uses the system menu."],
+  },
+  {
     id: "buttons", title: ["按钮颜色与变体", "Button colors & variants"],
     names: ["Button"],
     hint: ["点击按钮查看对应代码，切换末行颜色对比其他配色。", "Press a button to see its code. Change the last row to compare more colors."],
@@ -234,6 +242,8 @@ export function findComponents(query: string) {
 const paths: Partial<Record<ShowcaseGroup["id"], string>> = {
   desktopStudio: "maomi-ui-designs/desktop",
   chatStudio: "maomi-ui-chat",
+  lab: "maomi-ui/experimental",
+  native: "maomi-ui/platform",
   experimental: "maomi-ui/experimental", platform: "maomi-ui/platform",
   kits: "maomi-ui-designs/desktop", widgets: "maomi-ui-designs", motion: "maomi-ui-designs",
   glass: "maomi-ui-designs/glass", glassStudio: "maomi-ui-designs/glass",
@@ -242,6 +252,7 @@ const paths: Partial<Record<ShowcaseGroup["id"], string>> = {
   terminalStudio: "maomi-ui-terminal", video: "maomi-ui-video",
 };
 export function galleryPath(group: ShowcaseGroup, name?: string) {
+  if (name === "EmojiPicker") return "maomi-ui/emoji";
   if (name === "TextView") return "maomi-ui-editor/view";
   if (name === "WindowAdapter") return "maomi-ui/platform";
   return paths[group.id] ?? "maomi-ui";

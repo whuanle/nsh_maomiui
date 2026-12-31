@@ -8,6 +8,8 @@ export const examples = {
   basics: [pages + "BasicsExample.tsx", "BasicsExample"],
   desktopStudio: ["cases/desktop-studio.tsx", "DesktopStudio"],
   chatStudio: ["cases/chat-studio.tsx", "ChatStudio", 650],
+  lab: ["cases/experimental-gallery.tsx", "ExperimentalGallery"],
+  native: ["cases/native-gallery.tsx", "NativeGallery"],
   dialogDemo: ["cases/dialog-gallery.tsx", "DialogGallery"],
   editorStudio: ["cases/editor-studio.tsx", "EditorStudio", 590],
   plotStudio: ["cases/plot-studio.tsx", "PlotStudio"],
