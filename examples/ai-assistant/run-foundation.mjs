@@ -37,7 +37,7 @@ import { Studio } from "./Studio";
 import { foundationProfile } from "./foundation";
 mount(() => (
   <Window id="main" title="Maomi AI Studio" defaultSize={{ width: 1160, height: 820 }}>
-    <Studio serviceName="Apple 本机" live={foundationProfile(${JSON.stringify(executable)})} />
+    <Studio floating serviceName="Apple 本机" live={foundationProfile(${JSON.stringify(executable)})} />
   </Window>
 ));
 `);
