@@ -11,10 +11,15 @@ const ink: DesignKit = {
   transitions: { control: 72 },
   templates: { Button: (props, content) => <View testID={"ink-" + props.testID}>{content()}</View> },
 };
-const overlay = defineWindow({
+interface Operations { leave: () => void; toggle: () => void }
+const overlay = defineWindow<Operations, void>({
   name: "assistant",
   kitScope: { inheritKits: false, kits: [softFade] },
-  render: () => <Probe name="assistant" />,
+  render: ({ params }) => <View>
+    <Probe name="assistant" />
+    <Button label="Leave source" testID="destination-leave" onPress={params.leave} />
+    <Button label="Toggle kit" testID="destination-toggle" onPress={params.toggle} />
+  </View>,
 });
 function Probe(props: { name: string }) {
   const options = useTheme().transitions;
@@ -23,12 +28,12 @@ function Probe(props: { name: string }) {
     <Button testID={props.name} label={props.name} />
   </View>;
 }
-function Source() {
+function Source(props: Operations) {
   const manager = useWindowManager();
   const dialog = useDialog();
   return <View>
-    <Button label="Open" onPress={() => manager.open(overlay, undefined)} />
-    <Button label="Inherit" onPress={() => manager.open(overlay, undefined, { kitScope: {} })} />
+    <Button label="Open" onPress={() => manager.open(overlay, props)} />
+    <Button label="Inherit" onPress={() => manager.open(overlay, props, { kitScope: {} })} />
     <Button label="Confirm" onPress={() => { void dialog.confirm({ title: "Overlay", testID: "scope-modal" }); }} />
   </View>;
 }
@@ -61,7 +66,7 @@ function Sample() {
                 <TextField testID="explicit" />
                 <ThemeProvider kits={[ink]}><Probe name="again" /></ThemeProvider>
               </ThemeProvider>
-              <If when={visible()}><Source /></If>
+              <If when={visible()}><Source leave={() => visible.set(false)} toggle={() => on.set(!on())} /></If>
             </ThemeProvider>
           </ThemeProvider>
         </View>

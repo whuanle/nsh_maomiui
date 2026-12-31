@@ -40,12 +40,15 @@ test("a destination isolates kits by default and a per-open override can inherit
   await app.press("Open");
   await app.waitFor("assistant/150/fade");
   expect(app.shows("id:ink-assistant")).toBe(false);
-  await app.window("assistant").pressClose();
+  const desktop = app.windowIds().includes("assistant");
+  if (desktop) await app.window("assistant").pressClose();
+  else await app.keyboard.press("escape");
   await app.waitFor("id:assistant", { state: "gone" });
   await app.press("Inherit");
   await app.waitFor("assistant/72/fade");
-  await app.press("Leave");
+  await app.press(desktop ? "Leave" : "id:destination-leave");
+  expect(app.shows("Inherit")).toBe(false);
   expect(app.shows("id:ink-assistant")).toBe(true);
-  await app.press("Toggle");
+  await app.press(desktop ? "Toggle" : "id:destination-toggle");
   await app.waitFor("assistant/150/fade");
 });
