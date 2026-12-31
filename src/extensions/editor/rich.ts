@@ -1,5 +1,5 @@
 import { withComponentStyles } from "maomi-ui";
-import { RichEditor as NativeRichEditor, createRichEditor, StarterKit, TableKit, type RichEditorSession, type RichNodeJSON } from "nsh/base";
+import { RichEditor as NativeRichEditor, createRichEditor, search, StarterKit, TableKit, type RichEditorSession, type RichNodeJSON } from "nsh/base";
 
 export { createRichEditor, RichEditorPlugin, RichEditorSession, RichExtension, RichSchema, StarterKit, TableKit } from "nsh/base";
 
@@ -10,15 +10,36 @@ export type {
 } from "nsh/base";
 
 export {
-  insertTable, setLink, toggleList, toggleMark, toggleNode, unsetLink, type RichCommand,
+  addColumnAfter, addRowAfter, deleteColumn, deleteRow, insertTable, toggleHeaderRow,
+  findNext, findPrev, replaceAll, replaceNext, setSearchState,
+  setLink, toggleList, toggleMark, toggleNode, unsetLink, type RichCommand,
 } from "nsh/base";
 
-const inlineImage = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]+=*$/i;
+const maxImageBytes = 2 * 1024 * 1024;
+const inlineImage = /^data:image\/(?:png|jpeg|gif|webp);base64,([a-z0-9+/]+={0,2})$/i;
+
+function validImage(value: unknown) {
+  if (typeof value !== "string") return false;
+  const payload = inlineImage.exec(value)?.[1];
+  if (!payload || payload.length % 4) return false;
+  const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
+  return payload.length / 4 * 3 - padding <= maxImageBytes;
+}
+
+/** Apply one policy at link entry, file load and save. A link never carries credentials. */
+export function validNoteLink(value: unknown): value is string {
+  if (typeof value !== "string" || !/^https?:\/\/[^\s/\\]/i.test(value) || /[\s\\\u0000-\u001f]/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return !!url.hostname && !/^https?:\/\/[^/?#]*@/i.test(value);
+  } catch { return false; }
+}
+
 function validate(node: RichNodeJSON, depth = 0) {
   if (depth > 64 || typeof node.type !== "string") throw new Error("Invalid note structure");
-  if (node.type === "image" && !inlineImage.test(String(node.attrs?.src))) throw new Error("Invalid note image");
+  if (node.type === "image" && !validImage(node.attrs?.src)) throw new Error("Invalid note image");
   for (const mark of node.marks ?? []) {
-    if (mark.type === "link" && !/^https?:\/\//i.test(String(mark.attrs?.href))) throw new Error("Invalid note link");
+    if (mark.type === "link" && !validNoteLink(mark.attrs?.href)) throw new Error("Invalid note link");
   }
   for (const child of node.content ?? []) validate(child, depth + 1);
 }
@@ -32,7 +53,10 @@ export function createNoteSession(source?: string) {
     validate(note.doc);
     doc = note.doc;
   }
-  return createRichEditor({ doc, extensions: [StarterKit.configure({ link: { openOnClick: false } }), TableKit] });
+  return createRichEditor({
+    doc, extensions: [StarterKit.configure({ link: { openOnClick: false } }), TableKit],
+    plugins: [search({ matchClass: "bg-amber-400/30", activeMatchClass: "bg-amber-400/70" })],
+  });
 }
 
 export function serializeNote(editor: RichEditorSession) {
@@ -44,7 +68,7 @@ export function serializeNote(editor: RichEditorSession) {
 export function insertNoteImage(editor: RichEditorSession, image: {
   name: string; data: Uint8Array; mime: string; width?: number; height?: number;
 }) {
-  if (!/^image\/(png|jpeg|gif|webp)$/i.test(image.mime) || !image.data.length || image.data.length > 2 * 1024 * 1024) {
+  if (!/^image\/(png|jpeg|gif|webp)$/i.test(image.mime) || !image.data.length || image.data.length > maxImageBytes) {
     return false;
   }
   const scale = Math.min(1, 380 / (image.width || 380), 220 / (image.height || 220));

@@ -2,13 +2,14 @@ import { readFile, writeFile } from "fs/promises";
 import { cleanup, keymap, Picker, Scroll, signal, token, View } from "nsh";
 import { AlertDialog } from "nsh/base";
 import { FileDialog } from "nsh/desktop";
-import { Button, Text, TextField, Toggle, typography, useI18n } from "maomi-ui";
+import { Button, FocusScope, Text, TextField, Toggle, typography, useI18n, type FocusManager } from "maomi-ui";
 import {
   createEditorDocument, DiffView, Editor, EditorFileError, type EditorFiles, type EditorRef,
 } from "maomi-ui-editor";
 import {
-  createNoteSession, insertNoteImage, insertTable, RichEditor, serializeNote, setLink, toggleList, toggleMark,
-  toggleNode, unsetLink, type RichCommand, type RichEditorSession,
+  addColumnAfter, addRowAfter, createNoteSession, deleteColumn, deleteRow, findNext, findPrev,
+  insertNoteImage, insertTable, replaceAll, replaceNext, RichEditor, serializeNote, setLink, setSearchState,
+  toggleHeaderRow, toggleList, toggleMark, toggleNode, unsetLink, validNoteLink, type RichCommand, type RichEditorSession,
 } from "maomi-ui-editor/rich";
 import { TextView } from "maomi-ui-editor/view";
 
@@ -45,7 +46,7 @@ function loadDocument(name: string, source?: { path: string; bytes: Uint8Array }
   const flush = () => {
     if (rich) { doc.text.set(serializeNote(rich)); changed.set(false); }
   };
-  return { doc, rich, changed, flush, writable: false, name: () => nameOf(doc.path() ?? name) };
+  return { doc, rich, changed, flush, composing: signal(false), writable: false, name: () => nameOf(doc.path() ?? name) };
 }
 type DocumentState = ReturnType<typeof loadDocument>;
 
@@ -54,6 +55,59 @@ interface ToolbarProps {
   busy: boolean;
   t: Translate;
   error: (message: string) => void;
+  onFind: (find: () => void) => void;
+}
+
+function findState(props: ToolbarProps, update?: (query: string, replacement: string) => void) {
+  const open = signal(false);
+  const query = signal("");
+  const replacement = signal("");
+  const matches = signal(0);
+  function sync() { update?.(open() ? query() : "", replacement()); }
+  let scope: FocusManager | undefined;
+  function toggle(value: boolean) {
+    if (value && open()) { scope?.first(); return; }
+    if (!value) scope = undefined;
+    open.set(value);
+    sync();
+  }
+  props.onFind(() => toggle(true));
+  return {
+    open, query, replacement, matches, toggle,
+    mount(manager: FocusManager) { scope = manager; },
+    changeQuery(value: string) { query.set(value); sync(); },
+    changeReplacement(value: string) { replacement.set(value); sync(); },
+  };
+}
+
+function FindBar(props: {
+  find: ReturnType<typeof findState>; t: Translate; busy: boolean;
+  next: () => void; previous: () => void; replace: () => void; replaceAll: () => void;
+}) {
+  const { find, t } = props;
+  return (
+    <View style={row}>
+      <View style={{ minWidth: 112, flex: 1 }}>
+        <FocusScope managerRef={find.mount}>
+          <TextField value={find.query()} onChange={find.changeQuery} testID="studio-query" autoFocus selectTextOnFocus
+            accessibilityLabel={t("查找", "Find")} placeholder={t("查找", "Find")} onSubmit={props.next} />
+        </FocusScope>
+      </View>
+      <Text testID="studio-matches" style={muted()}>{t("匹配 ", "Matches ") + find.matches()}</Text>
+      <Button testID="studio-previous" label={t("上一处", "Previous")} appearance="secondary"
+        disabled={props.busy || !find.matches()} onPress={props.previous} />
+      <Button testID="studio-next" label={t("下一处", "Next")} appearance="secondary"
+        disabled={props.busy || !find.matches()} onPress={props.next} />
+      <View style={{ minWidth: 112, flex: 1 }}>
+        <TextField value={find.replacement()} onChange={find.changeReplacement} testID="studio-replacement"
+          accessibilityLabel={t("替换为", "Replace with")} placeholder={t("替换为", "Replace with")} />
+      </View>
+      <Button testID="studio-replace" label={t("替换", "Replace")} appearance="secondary"
+        disabled={props.busy || !find.matches()} onPress={props.replace} />
+      <Button testID="studio-replace-all" label={t("全部替换", "Replace all")}
+        disabled={props.busy || !find.matches()} onPress={props.replaceAll} />
+    </View>
+  );
 }
 
 function Note(props: ToolbarProps) {
@@ -63,13 +117,20 @@ function Note(props: ToolbarProps) {
   const url = signal("");
   const linking = signal(false);
   cleanup(editor.on("revision", () => revision.set(editor.revision)));
-  cleanup(editor.on("update", () => state.changed.set(true)));
+  const find = findState(props, (search, replace) => {
+    editor.run(setSearchState({ search, replace, literal: true }));
+    find.matches.set(search ? editor.getMatchHighlights().length : 0);
+  });
+  cleanup(editor.on("update", () => {
+    state.changed.set(true);
+    if (find.open() && find.query()) find.matches.set(editor.getMatchHighlights().length);
+  }));
   function active(name: string) {
     revision();
     return editor.isActive(name);
   }
   function run(command: RichCommand) {
-    if (props.busy) return;
+    if (props.busy || editor.composing) return;
     const success = editor.run(command);
     props.error(success ? "" : t("当前选区不支持此操作", "Not available for this selection"));
     editor.focus();
@@ -77,7 +138,7 @@ function Note(props: ToolbarProps) {
   }
   function link() {
     const href = url().trim();
-    if (!/^https?:\/\/[^\s]+$/i.test(href)) {
+    if (!validNoteLink(href)) {
       props.error(t("请输入 http 或 https 链接", "Enter an http or https link"));
       return;
     }
@@ -124,7 +185,27 @@ function Note(props: ToolbarProps) {
           disabled={props.busy || (revision(), editor.undoDepth === 0)} onPress={() => run({ command: "undo" })} />
         <Button label={t("重做", "Redo")} testID="studio-redo" appearance="secondary"
           disabled={props.busy || (revision(), editor.redoDepth === 0)} onPress={() => run({ command: "redo" })} />
+        <Toggle label={t("查找替换", "Find & replace")} testID="studio-find" pressed={find.open()}
+          disabled={props.busy || state.composing()} onPressedChange={value => { find.toggle(value); if (!value) editor.focus(); }} />
       </View>
+      <If when={active("table")}>
+        <View style={row}>
+          <Button label={t("插入行", "Add row")} testID="studio-add-row" appearance="secondary" size="small"
+            disabled={props.busy} onPress={() => run(addRowAfter())} />
+          <Button label={t("插入列", "Add column")} testID="studio-add-column" appearance="secondary" size="small"
+            disabled={props.busy} onPress={() => run(addColumnAfter())} />
+          <Button label={t("切换表头", "Toggle header")} testID="studio-header" appearance="secondary" size="small"
+            disabled={props.busy} onPress={() => run(toggleHeaderRow())} />
+          <Button label={t("删除行", "Delete row")} testID="studio-delete-row" appearance="secondary" size="small"
+            disabled={props.busy} onPress={() => run(deleteRow())} />
+          <Button label={t("删除列", "Delete column")} testID="studio-delete-column" appearance="secondary" size="small"
+            disabled={props.busy} onPress={() => run(deleteColumn())} />
+        </View>
+      </If>
+      <If when={find.open()}>
+        <FindBar t={t} find={find} busy={props.busy} previous={() => run(findPrev())} next={() => run(findNext())}
+          replace={() => run(replaceNext())} replaceAll={() => run(replaceAll())} />
+      </If>
       <If when={linking()}>
         <View style={row}>
           <View style={{ flex: 1, minWidth: 160 }}>
@@ -136,6 +217,7 @@ function Note(props: ToolbarProps) {
       </If>
       <RichEditor testID="studio-note" editor={editor} editable={!props.busy}
         accessibilityLabel={t("图文正文", "Note content")} placeholder={t("写下第一段内容…", "Start writing…")}
+        onCompositionChange={({ composing }) => state.composing.set(composing)}
         pasteMaxSize={2 * 1024 * 1024}
         onPasteFiles={({ paste }) => {
           if (props.busy) return;
@@ -152,21 +234,18 @@ function Note(props: ToolbarProps) {
   );
 }
 
-function Source(props: ToolbarProps & { onFind: (find: () => void) => void }) {
+function Source(props: ToolbarProps) {
   const { t, state } = props;
-  const search = signal(false);
-  const query = signal("");
-  const replacement = signal("");
-  const matches = signal(0);
+  const find = findState(props);
   const position = signal("1 : 1");
   const wrap = signal(markdown(state.name()));
   let editor: EditorRef;
-  props.onFind(() => { search.set(true); });
-  function next() { editor.run("findNext"); editor.focus(); }
+  function step(command: "findNext" | "findPrevious") { editor.run(command); editor.focus(); }
   return (
     <View style={{ flex: 1, gap: 10 }}>
       <View style={row}>
-        <Toggle label={t("查找替换", "Find & replace")} testID="studio-find" pressed={search()} onPressedChange={search.set} />
+        <Toggle label={t("查找替换", "Find & replace")} testID="studio-find" pressed={find.open()}
+          disabled={props.busy || state.composing()} onPressedChange={value => { find.toggle(value); if (!value) editor.focus(); }} />
         <Toggle label={t("自动换行", "Wrap")} testID="studio-wrap" pressed={wrap()} onPressedChange={wrap.set} />
         <Button label={t("撤销", "Undo")} testID="studio-undo" appearance="secondary" disabled={props.busy}
           onPress={() => { editor.run("undo"); editor.focus(); }} />
@@ -174,28 +253,21 @@ function Source(props: ToolbarProps & { onFind: (find: () => void) => void }) {
           onPress={() => { editor.run("redo"); editor.focus(); }} />
         <Text style={muted()}>{t("行列  ", "Ln, Col  ") + position()}</Text>
       </View>
-      <If when={search()}>
-        <View style={row}>
-          <View style={{ minWidth: 112, flex: 1 }}>
-            <TextField value={query()} onChange={query.set} testID="studio-query" autoFocus
-              accessibilityLabel={t("查找", "Find")} placeholder={t("查找", "Find")} onSubmit={next} />
-          </View>
-          <Text style={muted()}>{t("匹配 ", "Matches ") + matches()}</Text>
-          <Button label={t("下一处", "Next")} appearance="secondary" disabled={!matches()} onPress={next} />
-          <View style={{ minWidth: 112, flex: 1 }}>
-            <TextField value={replacement()} onChange={replacement.set} testID="studio-replacement"
-              accessibilityLabel={t("替换为", "Replace with")} placeholder={t("替换为", "Replace with")} />
-          </View>
-          <Button label={t("替换", "Replace")} appearance="secondary" disabled={props.busy || !matches()}
-            onPress={() => { editor.replace(replacement()); editor.focus(); }} />
-          <Button label={t("全部替换", "Replace all")} testID="studio-replace-all" disabled={props.busy || !matches()}
-            onPress={() => { void editor.replaceAll(replacement()).catch(() => props.error(t("替换失败", "Replace failed"))); editor.focus(); }} />
-        </View>
+      <If when={find.open()}>
+        <FindBar t={t} find={find} busy={props.busy}
+          previous={() => step("findPrevious")} next={() => step("findNext")}
+          replace={() => { editor.replace(find.replacement()); editor.focus(); }}
+          replaceAll={() => {
+            void editor.replaceAll(find.replacement()).catch(() => props.error(t("替换失败", "Replace failed")));
+            editor.focus();
+          }} />
       </If>
       <Editor testID="studio-code" ref={ref => { editor = ref; }} variant="outlined" value={state.doc.text()}
         onChange={state.doc.text.set} language={state.name()} style={{ flex: 1 }} fontSize={15} lineHeight={23}
         readOnly={props.busy} accessibilityLabel={t("源码", "Source code")} softWrap={wrap()} indentGuides
-        search={search() ? { query: query() } : null} onSearchChange={({ result }) => matches.set(result.count)}
+        onCompositionChange={({ composing }) => state.composing.set(composing)}
+        onFindWithSelection={({ query }) => { find.changeQuery(query); find.toggle(true); }}
+        search={find.open() ? { query: find.query() } : null} onSearchChange={({ result }) => find.matches.set(result.count)}
         onSelectionChange={selections => {
           const p = selections.at(-1)?.head;
           if (p) position.set((p.line + 1) + " : " + (p.column + 1));
@@ -219,6 +291,8 @@ export function EditorStudio(props: EditorStudioProps = {}) {
   const feedback = signal("");
   const error = signal("");
   const busy = signal(false);
+  // Marked IME text is external to the document until the input method commits.
+  const blocked = () => busy() || !!current()?.composing();
   const diff = signal("");
   const dirty = () => current()?.changed() || current()?.doc.dirty();
   let mounted = true;
@@ -241,7 +315,7 @@ export function EditorStudio(props: EditorStudioProps = {}) {
   }
 
   async function perform(action: () => Promise<boolean>) {
-    if (busy() || !mounted) return false;
+    if (blocked() || !mounted) return false;
     busy.set(true);
     error.set("");
     feedback.set("");
@@ -309,30 +383,32 @@ export function EditorStudio(props: EditorStudioProps = {}) {
     "mod+s": () => void perform(save),
     "mod+shift+s": () => void perform(() => save(true)),
     "mod+o": () => void replace("open"),
-    "mod+f": () => { if (mode() === "edit" && !busy()) find?.(); },
+    "mod+f": () => { if (mode() === "edit" && !blocked()) find?.(); },
   }));
 
   function switchTo(next: Mode) {
+    if (blocked()) return;
     try { current()?.flush(); mode.set(next); diff.set(""); }
     catch (e) { error.set(explain(e)); }
   }
   return (
     <View style={{ gap: 12, flex: 1, minHeight: 460, padding: 16, backgroundColor: token("background") }} testID="editor-studio">
       <View style={row}>
-        <Button testID="studio-open" label={t("打开文件", "Open file")} disabled={busy()} onPress={() => replace("open")} />
-        <Button testID="studio-new" label={t("新建代码", "New code")} disabled={busy()} onPress={() => replace("ts")} appearance="secondary" />
-        <Button testID="studio-markdown" label="Markdown" disabled={busy()} onPress={() => replace("md")} appearance="secondary" />
-        <Button testID="studio-rich" label={t("新建图文", "New note")} disabled={busy()} onPress={() => replace("maomi")} appearance="secondary" />
+        <Button testID="studio-open" label={t("打开文件", "Open file")} disabled={blocked()} onPress={() => replace("open")} />
+        <Button testID="studio-new" label={t("新建代码", "New code")} disabled={blocked()} onPress={() => replace("ts")} appearance="secondary" />
+        <Button testID="studio-markdown" label="Markdown" disabled={blocked()} onPress={() => replace("md")} appearance="secondary" />
+        <Button testID="studio-rich" label={t("新建图文", "New note")} disabled={blocked()} onPress={() => replace("maomi")} appearance="secondary" />
         <View style={{ flex: 1 }} />
-        <Button testID="studio-save" label={t("保存", "Save")} disabled={busy() || !current()} onPress={() => perform(save)} />
-        <Button testID="studio-save-as" label={t("另存为", "Save as")} disabled={busy() || !current()}
+        <Button testID="studio-save" label={t("保存", "Save")} disabled={blocked() || !current()} onPress={() => perform(save)} />
+        <Button testID="studio-save-as" label={t("另存为", "Save as")} disabled={blocked() || !current()}
           onPress={() => perform(() => save(true))} appearance="secondary" />
-        <Button testID="studio-close" label={t("关闭", "Close")} disabled={busy() || !current()}
+        <Button testID="studio-close" label={t("关闭", "Close")} disabled={blocked() || !current()}
           onPress={() => replace("close")} appearance="secondary" />
       </View>
       <Each of={current() ? [current()!] : []}>{item => {
         const state = item();
         const { doc, rich } = state;
+        let previewY = 0;
         cleanup(() => rich?.dispose());
         return (
           <View style={{ flex: 1, gap: 12 }}>
@@ -340,21 +416,22 @@ export function EditorStudio(props: EditorStudioProps = {}) {
               <Text style={{ ...typography.subtitle, color: token("foreground"), flex: 1, minWidth: 100, numberOfLines: 1 }}>
                 {state.name() + (dirty() ? t("  •  未保存", "  •  Unsaved") : "")}
               </Text>
-              <Button testID="studio-edit" label={t("编辑", "Edit")} size="small" selected={mode() === "edit"}
+              <Button testID="studio-edit" label={t("编辑", "Edit")} size="small" disabled={blocked()} selected={mode() === "edit"}
                 variant={mode() === "edit" ? "solid" : "filled"} onPress={() => switchTo("edit")} />
               <If when={markdown(state.name())}>
-                <Button testID="studio-read" label={t("阅读", "Read")} size="small" selected={mode() === "read"}
+                <Button testID="studio-read" label={t("阅读", "Read")} size="small" disabled={blocked()} selected={mode() === "read"}
                   variant={mode() === "read" ? "solid" : "filled"} onPress={() => switchTo("read")} />
               </If>
-              <Button testID="studio-diff" label={t("审阅", "Review")} size="small" selected={mode() === "diff"}
+              <Button testID="studio-diff" label={t("审阅", "Review")} size="small" disabled={blocked()} selected={mode() === "diff"}
                 variant={mode() === "diff" ? "solid" : "filled"} onPress={() => switchTo("diff")} />
             </View>
             <View style={{ flex: 1, display: mode() === "edit" ? "flex" : "none" }}>
-              {rich ? <Note state={state} busy={busy()} t={t} error={error.set} /> :
+              {rich ? <Note state={state} busy={busy()} t={t} error={error.set} onFind={action => { find = action; }} /> :
                 <Source state={state} busy={busy()} t={t} error={error.set} onFind={action => { find = action; }} />}
             </View>
             <If when={mode() === "read"}>
-              <Scroll style={{ flex: 1, backgroundColor: token("card") }} contentStyle={{ padding: 20 }}>
+              <Scroll testID="studio-scroll" contentOffset={{ y: previewY }} onScroll={({ offset }) => { previewY = offset.y; }}
+                style={{ flex: 1, backgroundColor: token("card") }} contentStyle={{ padding: 20 }}>
                 <TextView testID="studio-preview" markdown={doc.text()} onLinkPress={({ url }) => feedback.set(url)} />
               </Scroll>
             </If>
@@ -364,7 +441,7 @@ export function EditorStudio(props: EditorStudioProps = {}) {
             </If>
             <Text style={{ ...muted(), numberOfLines: 1, textOverflow: "ellipsis-middle" }}>
               {"UTF-8" + (doc.bom ? " BOM" : "") + "   ·   " + doc.lineEnding + "   ·   "
-                + (mode() === "diff" ? diff() : keymap.label("mod+s") + "  " + t("保存", "Save"))
+                + (state.composing() ? t("正在选字", "Composing") : mode() === "diff" ? diff() : keymap.label("mod+s") + "  " + t("保存", "Save"))
                 + (doc.path() ? "   ·   " + doc.path() : "")}
             </Text>
           </View>
