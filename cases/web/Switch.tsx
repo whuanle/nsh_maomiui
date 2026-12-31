@@ -1,5 +1,5 @@
 import { signal, Text, token, View } from "nsh";
-import { Checkbox, Switch } from "../../src/framework";
+import { Checkbox, Switch } from "maomi-ui";
 
 export function SwitchDemo() {
   const enabled = signal(true);

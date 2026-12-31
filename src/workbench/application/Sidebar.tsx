@@ -1,8 +1,7 @@
 import { Scroll, Text, token } from "nsh";
 import { Tab, Tabs } from "nsh/base";
 import { applicationRoutes, type ApplicationRoute } from "../domain/Shell";
-import { useI18n } from "../../framework/ui/design/i18n";
-import { typography, useTheme } from "../../framework/ui/design/theme";
+import { useI18n, typography, useTheme } from "maomi-ui";
 
 export function Sidebar(props: { route: ApplicationRoute; onNavigate: (route: ApplicationRoute) => void }) {
   const theme = useTheme();

@@ -2,7 +2,7 @@ import { mount, signal, Text, View } from "nsh";
 import { Sidebar } from "../src/workbench/application/Sidebar";
 import type { ApplicationRoute } from "../src/workbench/domain/Shell";
 import { Window } from "nsh/desktop";
-import { useI18n } from "../src/framework/ui/design/i18n";
+import { useI18n } from "maomi-ui";
 import { ApplicationI18nProvider } from "../src/workbench/application/ApplicationI18n";
 
 export type ShellRoute = ApplicationRoute;

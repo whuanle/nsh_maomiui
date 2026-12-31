@@ -70,7 +70,7 @@ export {
   ThemeContext, ThemeProvider, createThemeEnvironment, dataTableStyles, typography, useTheme,
 } from "./ui/design/theme";
 export type {
-  DensityMetrics, ThemeAppearance, ThemeDensity, ThemeEnvironment, ThemeMotion, ThemeSettings, ThemeTokens,
+  DesignKit, TransitionDefaults, DensityMetrics, ThemeAppearance, ThemeDensity, ThemeEnvironment, ThemeMotion, ThemeSettings, ThemeTokens,
 } from "./ui/design/theme";
 export {
   ContextBridge, EnvironmentProvider, PlatformContext, PlatformProvider, createPlatformEnvironment, usePlatform,

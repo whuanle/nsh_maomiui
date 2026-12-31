@@ -1,6 +1,6 @@
 import { platform, signal, Text, View } from "nsh";
-import { Button, ContextMenu, createToastStore, Dialog, Menu, Popover, Sheet, ToastStack, useFeedback, useI18n } from "../src/framework";
-import { canMount, usePlatformServices, WindowAdapter, type PlatformResult } from "../src/framework/platform";
+import { Button, ContextMenu, createToastStore, Dialog, Menu, Popover, Sheet, ToastStack, useFeedback, useI18n } from "maomi-ui";
+import { canMount, usePlatformServices, WindowAdapter, type PlatformResult } from "maomi-ui/platform";
 
 export function OverlayWindowCase() {
   const i18n = useI18n();

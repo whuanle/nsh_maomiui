@@ -1,8 +1,6 @@
 import { computed } from "nsh";
-import { Bar, Line, Plot, PlotAxis } from "../../extensions/plot";
-import { useLayoutWidth } from "../../framework/ui/layout/layout";
-import { useI18n } from "../../framework/ui/design/i18n";
-import { typography, useTheme } from "../../framework/ui/design/theme";
+import { Bar, Line, Plot, PlotAxis } from "maomi-ui-plot";
+import { useLayoutWidth, useI18n, typography, useTheme } from "maomi-ui";
 
 interface RevenueChartProps {
   testID: string;

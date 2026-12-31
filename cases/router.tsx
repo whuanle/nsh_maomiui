@@ -1,5 +1,5 @@
 import { Text, token, View } from "nsh";
-import { Button, createRouter, RouterView, useI18n, useRouter } from "../src/framework";
+import { Button, createRouter, RouterView, useI18n, useRouter } from "maomi-ui";
 
 const orderRoutes = { orders: "/orders", detail: "/orders/:id" };
 

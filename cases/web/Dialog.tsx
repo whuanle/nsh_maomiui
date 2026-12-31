@@ -1,5 +1,5 @@
 import { signal, Text, token, View } from "nsh";
-import { Button, Dialog } from "../../src/framework";
+import { Button, Dialog } from "maomi-ui";
 
 export function DialogDemo() {
   const open = signal(false);

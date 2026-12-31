@@ -1,10 +1,13 @@
 import { expect, open, test, type App } from "nsh/test";
 import * as framework from "../src/framework";
-import * as editor from "../src/extensions/editor";
-import * as textView from "../src/extensions/text-view";
-import { Video } from "../src/extensions/video";
+import * as glass from "maomi-ui-designs/glass";
+import { ToolLauncher } from "maomi-ui-designs/desktop";
+import * as designs from "maomi-ui-designs";
+import * as editor from "maomi-ui-editor";
+import * as textView from "maomi-ui-editor/view";
+import { Video } from "maomi-ui-video";
 import { Canvas, CustomWindow, PlatformGate, WindowAdapter, WindowTitleBar } from "../src/framework/platform";
-import { Bar, Plot, PlotAxis } from "../src/extensions/plot";
+import { Bar, Plot, PlotAxis } from "maomi-ui-plot";
 import { ColorPicker, ColorSwatch } from "../src/framework/experimental";
 import { findComponents, showcaseGroups, showcaseIndex } from "../src/workbench/pages/showcaseCatalog";
 
@@ -30,6 +33,7 @@ test("each public component and editing adapter resolves to one group by name", 
   expect(new Set(names).size).toBe(names.length);
   expect(new Set(showcaseGroups.map(group => group.id)).size).toBe(showcaseGroups.length);
   const exports = {
+    ...glass, ...designs, ToolLauncher,
     ...framework, ...editor, ...textView, Video, Canvas, PlatformGate, WindowAdapter, CustomWindow, WindowTitleBar, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
   };
   const components = Object.keys(exports).filter(name =>
@@ -52,6 +56,8 @@ test("each public component and editing adapter resolves to one group by name", 
 test("each family mounts on demand and the previous example leaves the tree", async () => {
   const app = await playground();
   const cases = [
+    ["LikeButton", "widgets-example"], ["ToolLauncher", "kits-example"],
+    ["GlassDock", "glass-example"],
     ["GridItem", "adaptive-example"], ["DataGrid", "grid-example"], ["CommandScope", "actions-example"],
     ["Draggable", "touch-example"], ["TaskCenterView", "tasks-example"],
     ["Button", "button-variants"],

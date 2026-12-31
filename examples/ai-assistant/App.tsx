@@ -2,8 +2,8 @@ import { cleanup, mount, signal, token } from "nsh";
 import { Badge, Button, Scroll, Text, View, useLayoutWidth } from "maomi-ui";
 import { Area, Line, Plot, PlotAxis } from "maomi-ui-plot";
 import { createServiceScope, createTaskCenter } from "maomi-ui/runtime";
-import { objectSchema } from "maomi-ai";
-import { moaiBi } from "maomi-ai/protocols";
+import { objectSchema } from "maomi-ui-chat/ai";
+import { moaiBi } from "maomi-ui-chat/protocols";
 import { ChatPanel, ApprovalCard } from "maomi-ui-chat";
 import {
   agentService,

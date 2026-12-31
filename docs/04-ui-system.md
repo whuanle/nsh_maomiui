@@ -107,6 +107,28 @@ mount(() => (
 
 最外层 `ThemeProvider value={theme}` 控制 NSH 引擎共享的原生配色、深浅模式和高对比度。内层 `components` 只作用于对应的组件树。局部配色可用明确颜色或语义工具类，`dark:` 仍跟随引擎配色。工作台的「组件演练 → 环境与上下文」可以切换 macOS 风格并保留输入内容。
 
+## 把应用自己的配置封装为套件
+
+```tsx
+import { Button, ThemeProvider, type DesignKit } from "maomi-ui";
+
+const workspace: DesignKit = {
+  name: "workspace",
+  components: { Button: { class: "rounded-md shadow-none" } },
+  transitions: { page: "fade", dialog: "fade", enter: 200, exit: 140 },
+};
+
+export function Toolbar() {
+  return (
+    <ThemeProvider kits={[workspace]}>
+      <Button label="刷新" />
+    </ThemeProvider>
+  );
+}
+```
+
+只依赖主包就能定义套件。传入多个套件时，按数组顺序装配，作用范围为 Provider 的子树。详见[套件组合、覆盖顺序与默认动效](adr/008-design-extensions.md#套件怎样影响核心-ui)。
+
 ## 跨模块与桌面窗口传递上下文
 
 在共享模块中创建一次上下文，页面和窗口导入同一份对象。下面的 `Account` 存储读取函数，切换账号时所有引用它的页面都会更新。

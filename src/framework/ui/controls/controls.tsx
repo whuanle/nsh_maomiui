@@ -116,7 +116,7 @@ export function Button(source: ButtonProps | CommandButtonProps) {
   });
   const style = (): ViewStyle => ({
     transitionProperty: "opacity, transform, background-color, border-color",
-    transitionDuration: theme.motion === "normal" ? motionTokens.control : 0,
+    transitionDuration: theme.motion === "normal" ? (theme.transitions.control ?? motionTokens.control) : 0,
     transitionTimingFunction: "ease-out",
     maxWidth: "100%",
     height: theme.metrics.control[props.size ?? "medium"],
@@ -317,7 +317,7 @@ export function Switch(source: SwitchProps) {
       style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
       trackClass={tw(props.trackClass)} trackStyle={{
         transitionProperty: "colors",
-        transitionDuration: theme.motion === "normal" ? motionTokens.control : 0,
+        transitionDuration: theme.motion === "normal" ? (theme.transitions.control ?? motionTokens.control) : 0,
         width: diameter() + 8 + travel(),
         height: diameter() + 8,
         borderRadius: diameter() / 2 + 4,
@@ -327,7 +327,7 @@ export function Switch(source: SwitchProps) {
       }}
       thumbClass={tw(props.thumbClass)} thumbStyle={{
         transitionProperty: "transform, background-color",
-        transitionDuration: theme.motion === "normal" ? motionTokens.control : 0,
+        transitionDuration: theme.motion === "normal" ? (theme.transitions.control ?? motionTokens.control) : 0,
         transitionTimingFunction: "ease-out",
         position: "absolute",
         left: 3,

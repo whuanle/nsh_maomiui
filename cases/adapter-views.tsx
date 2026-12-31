@@ -1,10 +1,10 @@
 import { signal, Text, token, View, type Size } from "nsh";
-import { Button, Slider, Toggle, typography, useI18n, useTheme, useWindowInfo } from "../src/framework";
-import { DiffView, Editor, type DiffStats } from "../src/extensions/editor";
-import { TextView } from "../src/extensions/text-view";
-import { ColorPicker, ColorSwatch } from "../src/framework/experimental";
-import { canMount, Canvas, CustomWindow, PlatformGate } from "../src/framework/platform";
-import { Bar, Plot, PlotAxis } from "../src/extensions/plot";
+import { Button, Slider, Toggle, typography, useI18n, useTheme, useWindowInfo } from "maomi-ui";
+import { DiffView, Editor, type DiffStats } from "maomi-ui-editor";
+import { TextView } from "maomi-ui-editor/view";
+import { ColorPicker, ColorSwatch } from "maomi-ui/experimental";
+import { canMount, Canvas, CustomWindow, PlatformGate } from "maomi-ui/platform";
+import { Bar, Plot, PlotAxis } from "maomi-ui-plot";
 
 function exampleStyles() {
   const theme = useTheme();

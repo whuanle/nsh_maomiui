@@ -2,7 +2,7 @@ import { signal, Text, token, View } from "nsh";
 import {
   Button, Calendar, DatePicker, OtpInput, Progress, Slider, TextArea, TimeField, Toggle, ToggleGroup,
   useI18n, useTheme, typography, type CalendarValue,
-} from "../src/framework";
+} from "maomi-ui";
 
 function exampleState() {
   const theme = useTheme();

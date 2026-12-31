@@ -1,7 +1,7 @@
 import { cleanup, mount, signal, Text, View } from "nsh";
-import { EmojiPicker } from "../src/extensions/emoji";
-import { createRichEditor, RichEditor } from "../src/extensions/rich-editor";
-import { canMountTerminal, Terminal, type TerminalRef } from "../src/extensions/terminal";
+import { EmojiPicker } from "maomi-ui/emoji";
+import { createRichEditor, RichEditor } from "maomi-ui-editor/rich";
+import { canMountTerminal, Terminal, type TerminalRef } from "maomi-ui-terminal";
 import { Button } from "../src/framework";
 import {
   Carousel, CarouselContent, CarouselItem, CarouselNext, DockArea,

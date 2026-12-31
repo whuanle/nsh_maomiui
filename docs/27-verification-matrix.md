@@ -1,5 +1,20 @@
 # 组件验收证据
 
+## 九包本地合并版 · 2026-12-31
+
+在 Windows 上使用 NSH 0.11.1 验证本地工作树。版本与入口见[包架构](16-package-api-policy.md)。以下结果覆盖本地源码和解压后的 ZIP，线上发布另行处理。
+
+| 验证对象 | 本轮结果 | 覆盖范围 |
+| --- | --- | --- |
+| [依赖边界](../scripts/check-layers.mjs)和工作台 | 九个包、25 个公开入口。类型检查、Release 构建和 329 项 Headless 测试通过 | 核心分层、扩展依赖、设计系列隔离、AI 引擎隔离、消费端导入 |
+| [设计套件](../tests/kits.test.tsx)、复合组件、玻璃、动效 | Windows、Web 各 16/16 | 作用域、覆盖优先级、减少动态效果、状态保留和交互 |
+| [独立消费与兼容](../scripts/verify-package.ps1) | Headless、Windows、Web 各 24/24，无跳过 | 每端含主包 7 项、扩展单装 8 项、兼容 1 项、按需入口 7 项、合集 1 项 |
+| [合集](../scripts/verify-suite.ps1) | 单独声明主包和设计集、声明九个包，两次 Release 的 `bundle.js` 均约 44.6 KB，SHA-256 相同 | 同一个工具页只改变依赖声明。检查共享核心与 JS 裁剪，未测原生安装体积 |
+| [聊天包](../scripts/verify-ai.ps1) | Node 源码与解压版各 58/58，Rust 互操作 1/1，三个目标各 13/13 | 本地测试模型、工具与审批流程，未访问生产模型 |
+| 模板及交付 | minimal、workbench 两种脚手架均通过检查和构建，479 个文档示例在本地完成 Web 打包，九个包通过 Cargo 发布预检 | 未逐页做视觉验收，未向注册表上传包 |
+
+复测执行 `./scripts/verify-package.ps1 -Targets headless,windows,web -Extensions`。在输出目录对照 `summary.json`、`extensions.json` 和 `suite.json` 检查归档校验值。兼容版只出现在扩展验证报告中，不进入合集。
+
 ## 表格语义与外部定位 · NSH 0.11.1
 
 基于 2026-12-29 本地工作树。使用中文工作台、独立消费项目和 1280 × 800 窗口。接入方法和重放命令见[表格语义](./grid-semantics.md)。
@@ -34,7 +49,10 @@
 | Tree、List、Table · `850600d`、`7049c66` | [数据表面与布局](../tests/layout-flow.test.tsx) | 键盘展开、选中与激活，实例编号复用，标题、单元格与合计 | Web 的列表复用按位置，树拖放和读屏待补 |
 | SplitView、ResizablePanelGroup、ResizablePanel · `5b24167` | [布局](../tests/layout-flow.test.tsx) | 拖动限制、折叠、窄窗和存储快照恢复，三栏完整回写 | 要求固定子项顺序；真实进程重启和缩放变化 |
 | EmptyState、Skeleton · `9f0893a` | [国际化与重试](../tests/i18n.test.ts) | 加载时阻止重复操作，占位数量和高度更新 | Skeleton 可用 animated 开启脉冲，减少动态效果时静态显示 |
-| MotionView、RouterView | [动效与边缘返回](../tests/motion.test.tsx) | 反向播放保留子树、减少动态效果、换序、短滑和返回守卫 | 真机高刷新率帧时间待测 |
+| MotionView、MotionSwitch、MotionGroup、RouterView | [动效与边缘返回](../tests/motion.test.tsx) | 折返保留子树、交叠与顺序切换、错峰退场和重新插入、减少动态效果、换序、短滑和返回守卫 | 真机高刷新率帧时间待测 |
+| GlassSurface、GlassDock | [玻璃拟态与组合](../tests/glass.test.tsx) | 深浅材质、文字透明度、选中和禁用、高对比度、与切换动画共享主题 | 移动端原生液态玻璃与 GPU 帧时间待测 |
+| ThemeProvider kits、ToolLauncher | [套件集成](../tests/kits.test.tsx) | 工具搜索、共享草稿、弹窗模板、作用域、覆盖顺序、减少动态效果 | 套件在挂载时装配 |
+| DesignProvider、复合按钮和指示器 | [交互与风格](../tests/widgets.test.tsx)、[独立消费](../scripts/verify-extensions.ps1) | 切换风格保留状态、局部样式、高对比度、失败重试、重复提交、复制过期回调、单独引入 Loader | 剪贴板使用注入服务，移动端动画帧时间待测 |
 | Link、Collapsible、HoverCard、Command、Overlay · `e65536f` | [交互](../tests/interaction-controls.test.tsx) | 应用内链接、拒绝展开、取消悬浮、浮层定位、查询和高亮回退 | [高亮和聚焦限制](controls-interaction.md)，外链由调用方决定 |
 | AvatarGroup、Image、Scroll · `e65536f` | 交互测试 | 溢出计数、图片解码失败与替换、滚动并回顶 | Headless 不执行图片解码；长时资源占用待测 |
 | Sidebar、PageHeader、CommandBar、KpiCard、StatusBadge、Inspector · `0d80595`、`990c0ba` | [工作台](../tests/workbench-flow.test.tsx) | 概览刷新后查订单，7/30/90 天切换，性能报告和空状态 | 使用本地示例数据，未接入外部系统 |

@@ -1,9 +1,17 @@
 # The keys are the only extension directories included in a release.
 @{
+    'chat'        = @{
+        features = @(); legacy = $false; link = 'chat-send|chat-timeline'; check = 'id:chat-send'
+        files = @('composer-view.tsx','composer.ts','ai/ag-ui.ts','ai/core.ts','ai/moai.ts','ai/models.ts','ai/transport.ts','ai/wire.ts')
+    }
+    'designs'     = @{
+        features = @(); legacy = $false; link = 'designs\.(LikeButton|FavoriteButton|CopyButton|Loader|ProgressRing|TypingIndicator|MotionView|GlassSurface)'
+        check = @('id:like','id:loader','id:glass-demo','id:motion-demo','id:tools-search')
+        files = @('actions.tsx','behavior.ts','design.tsx','indicators.tsx',
+                  'transitions/index.ts','transitions/shared.ts','transitions/transitions.tsx','transitions/view.tsx',
+                  'collections/glass/surface.tsx','collections/glass/dock.tsx','collections/glass/kit.tsx')
+    }
     'editor'      = @{ features = @('editor');       link = '\b(Editor|DiffView)\b'; check = @('id:editor','id:diff') }
-    'text-view'   = @{ features = @();               link = '\bTextView\b';          check = @('Extension document') }
-    'rich-editor' = @{ features = @('rich-editor');  link = '\bRichEditor\b';        check = @('Extension note') }
-    'emoji'       = @{ features = @('emoji-picker'); link = '\bEmojiPicker\b';       check = @('Recent 🐱') }
     'plot'        = @{ features = @('plot');         link = 'nsh/base/plot';         check = @('id:chart') }
     # Match the native element factory. File type labels also contain the word Video.
     'video'       = @{ features = @('media');        link = '\(\s*["`'']video["`'']\s*\)'; check = @('Clip loaded'); headless = @('id:clip') }

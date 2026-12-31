@@ -15,7 +15,7 @@ import {
   type Profile,
   type Target,
   type Task,
-} from "maomi-ai";
+} from "./ai/index.ts";
 
 export const agentService = createServiceToken<AgentRuntime>("maomi.ai");
 export function createNshRuntime(options: Options = {}) {

@@ -1,9 +1,6 @@
 import { Text, View } from "nsh";
-import { Button } from "../../framework/ui/controls/controls";
-import { typography, useTheme } from "../../framework/ui/design/theme";
-import { useI18n } from "../../framework/ui/design/i18n";
+import { Button, typography, useTheme, useI18n, useLayoutWidth } from "maomi-ui";
 import { CommandBar, Inspector, KpiCard, PageHeader, StatusBadge, WorkbenchPage } from "../application/Workbench";
-import { useLayoutWidth } from "../../framework/ui/layout/layout";
 import { RevenueChart } from "../application/RevenueChart";
 import { createOverviewStore } from "../stores/overviewStore";
 

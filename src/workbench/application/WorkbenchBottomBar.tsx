@@ -1,10 +1,7 @@
 import { safeAreaInsets, signal, View } from "nsh";
 import { isAvailable as hasSystemBar } from "nsh/mobile";
 import type { ApplicationRoute } from "../domain/Shell";
-import { BottomNavigation, type BottomNavigationItem } from "../../framework/ui/layout/bottom-navigation";
-import { Sheet } from "../../framework/ui/composites/composites";
-import { Button } from "../../framework/ui/controls/controls";
-import { useI18n } from "../../framework/ui/design/i18n";
+import { BottomNavigation, type BottomNavigationItem, Sheet, Button, useI18n } from "maomi-ui";
 
 type Destination = "overview" | "orders" | "analytics" | "settings" | "more";
 const extraRoutes = ["performance", "showcase"] as const;

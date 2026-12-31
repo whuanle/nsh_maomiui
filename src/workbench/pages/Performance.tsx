@@ -1,9 +1,7 @@
 import { computed, Text, View } from "nsh";
 import type { DataTableColumn } from "nsh/base";
 import { KpiCard, PageHeader, StatusBadge, TablePanel, WorkbenchPage } from "../application/Workbench";
-import { DataTable, EmptyState } from "../../framework/ui/composites/composites";
-import { useI18n } from "../../framework/ui/design/i18n";
-import { typography, useTheme } from "../../framework/ui/design/theme";
+import { DataTable, EmptyState, useI18n, typography, useTheme } from "maomi-ui";
 
 export interface PerformanceReport {
   environment: {

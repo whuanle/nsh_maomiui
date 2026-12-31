@@ -1,6 +1,6 @@
 import { cleanup, mount, signal } from "nsh";
 import { Button, Text, View } from "maomi-ui";
-import { createAgentRuntime, objectSchema } from "maomi-ai";
+import { createAgentRuntime, objectSchema } from "maomi-ui-chat/ai";
 import { CsvJob } from "app/csv";
 
 // Both an application command and a model call can use this binding.

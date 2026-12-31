@@ -1,7 +1,7 @@
 import { mount, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { Button } from "../src/framework";
-import { Video } from "../src/extensions/video";
+import { Video } from "maomi-ui-video";
 import { SvgExample } from "../cases/controls-interaction";
 import clip from "../cases/media/dawn.mp4";
 import still from "../cases/media/dawn.png";

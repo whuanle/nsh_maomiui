@@ -1,23 +1,16 @@
-import { useTheme, typography } from "../../framework/ui/design/theme";
+import {
+  useTheme, typography, availableHeight, windowSize, useLayoutWidth, useLayoutMotion, Button, Dialog, Menu,
+  Command, CommandScope, defineCommand, OverlayProvider, RouterView, type RoutePages, useI18n,
+  FeedbackProvider,
+} from "maomi-ui";
 import { platform, signal, Text, token, View } from "nsh";
-import { availableHeight, windowSize } from "../../framework/platform/window-info";
-import { useLayoutWidth } from "../../framework/ui/layout/layout";
-import { useLayoutMotion } from "../../framework/ui/design/motion";
 import { applicationPaths, applicationRoutes } from "../domain/Shell";
-import { Button } from "../../framework/ui/controls/controls";
-import { Dialog, Menu } from "../../framework/ui/composites/composites";
-import { Command } from "../../framework/ui/controls/command";
-import { CommandScope, defineCommand } from "../../framework/commands";
-import { OverlayProvider } from "../../framework/ui/composites/overlay-manager";
-import { RouterView, type RoutePages } from "../../framework/router";
-import { canMount, CustomWindow, WindowTitleBar } from "../../framework/platform";
+import { canMount, CustomWindow, WindowTitleBar } from "maomi-ui/platform";
 import { Sidebar } from "./Sidebar";
 import { WorkbenchBottomBar } from "./WorkbenchBottomBar";
 import { StatusBadge } from "./Workbench";
 import type { createAppStore } from "../stores/appStore";
 import type { ApplicationRoute } from "../stores/appStore";
-import { useI18n } from "../../framework/ui/design/i18n";
-import { FeedbackProvider } from "../../framework/ui/composites/feedback";
 
 export interface AppShellProps {
   standalone?: boolean;

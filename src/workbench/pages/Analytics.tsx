@@ -2,10 +2,7 @@ import { computed, signal, Text, View } from "nsh";
 import type { DataTableColumn, DataTableSelection } from "nsh/base";
 import { CommandBar, KpiCard, PageHeader, StatusBadge, TablePanel, WorkbenchPage } from "../application/Workbench";
 import { RevenueChart } from "../application/RevenueChart";
-import { typography, useTheme } from "../../framework/ui/design/theme";
-import { useI18n } from "../../framework/ui/design/i18n";
-import { Select } from "../../framework/ui/controls/controls";
-import { DataTable } from "../../framework/ui/composites/composites";
+import { typography, useTheme, useI18n, Select, DataTable } from "maomi-ui";
 import { createAnalyticsStore, type AnalyticsPeriod } from "../stores/analyticsStore";
 
 export interface AnalyticsPageProps {

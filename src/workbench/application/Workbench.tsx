@@ -1,9 +1,7 @@
 import { Scroll, Text, View, type JSX } from "nsh";
-import { useLayoutWidth } from "../../framework/ui/layout/layout";
-import { Badge, type BadgeTone } from "../../framework/ui/controls/primitives";
-import { typography, useTheme } from "../../framework/ui/design/theme";
+import { useLayoutWidth, Badge, type BadgeTone, typography, useTheme } from "maomi-ui";
 
-export { Inspector } from "../../framework/ui/composites/filters";
+export { Inspector } from "maomi-ui";
 
 export function WorkbenchPage(props: { testID: string; children?: JSX.Element }) {
   const theme = useTheme();

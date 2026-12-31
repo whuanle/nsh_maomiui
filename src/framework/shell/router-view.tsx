@@ -69,6 +69,7 @@ function BackGesture(props: { enabled: boolean; children?: JSX.Element }) {
 
 export function RouterView<Name extends string>(source: RouterViewProps<Name>) {
   const props = useProviderStyles("RouterView", source);
+  const defaults = useTheme().transitions;
   const platform = usePlatform();
   const active = usePageActive();
   const caching = computed(() => !!props.keepAlive);
@@ -83,7 +84,7 @@ export function RouterView<Name extends string>(source: RouterViewProps<Name>) {
   let previousPath: string | undefined;
   const page = (route: RouteLocation<Name>) => {
     const render = props.pages[route.name];
-    const transition = untracked(() => props.transition ?? "none");
+    const transition = untracked(() => props.transition ?? defaults.page ?? "none");
     const gesture = "gestureEnabled" in props && (caching() || props.router.canGoBack());
     const appear = previousPath !== undefined && previousPath !== route.path;
     previousPath = route.path;

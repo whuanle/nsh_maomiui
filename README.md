@@ -9,7 +9,7 @@
 使用 NSH 0.11.1 或更高版本。进入应用的  `nsh.json` 所在目录，从 [crates.io](https://crates.io/crates/maomi-ui) 安装主包。新项目可先运行 `nsh init Counter --template ts`，再进入 `Counter` 目录。
 
 ```sh
-nsh add maomi-ui@=0.1.0-preview.5
+nsh add maomi-ui@=0.1.0-preview.6
 ```
 
 将包内的 `theme.json` 复制或合并到应用目录，在 `nsh.json` 顶层设置 `"theme": "theme.json"`。以下入口都由主包提供。
@@ -19,24 +19,51 @@ import { Button, Text, ThemeProvider } from "maomi-ui";
 import { Window } from "maomi-ui/platform";
 ```
 
-[完整配置与可运行的计数器](docs/packaging.md#从-cratesio-安装) · [扩展包安装命令](docs/packaging.md#按需添加扩展)
+[完整配置与可运行的计数器](docs/packaging.md#从-cratesio-安装) · [扩展包与迁移](docs/packaging.md#按需添加扩展)
 
-### AI 对话与前端执行引擎
+### 按需安装扩展
 
-使用主包主题后，按需安装[执行引擎](https://crates.io/crates/maomi-ai)和[对话面板](https://crates.io/crates/maomi-ui-chat)。两个 AI 包独立版本管理。只运行工具或本地计划时，执行第一条命令即可。
+当前源码使用[一个主包和八个扩展包](docs/16-package-api-policy.md)。安装主包后，按需选择以下命令。已有应用请同步更新清单中的精确版本。
 
 ```sh
-nsh add maomi-ai@=0.1.0-preview.1
-nsh add maomi-ui-chat@=0.1.0-preview.1
+nsh add maomi-ui-designs@=0.1.0-preview.1
+nsh add maomi-ui-editor@=0.1.0-preview.3
+nsh add maomi-ui-chat@=0.1.0-preview.2
 ```
 
-[接入指南](docs/ai-runtime.md) · [仪表盘与审批示例](examples/ai-assistant) · [协议与工具测试](tests/ai/runtime.test.mjs)
+在 TSX 中按公开入口导入。
+
+```tsx
+import { EmojiPicker } from "maomi-ui/emoji";
+import { Editor, DiffView } from "maomi-ui-editor";
+import { RichEditor } from "maomi-ui-editor/rich";
+import { TextView } from "maomi-ui-editor/view";
+import { createAgentRuntime } from "maomi-ui-chat/ai";
+import { ChatPanel } from "maomi-ui-chat";
+```
+
+表情随主包提供。代码编辑、富文本与文档展示只需一个编辑器包。聊天包提供默认界面和独立引擎入口，自定义界面可以只导入引擎、协议与存储。
+
+[包清单与迁移对照](docs/packaging.md#按需添加扩展) · [AI 接入指南](docs/ai-runtime.md) · [仪表盘与审批示例](examples/ai-assistant)
 
 ### 本地源码包
 
-用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.5.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。
+用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.6.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。
 
-在打包命令后附加 `-Extensions` 可验证九个扩展的独立工程和旧版兼容工程。
+在打包命令后附加 `-Extensions` 可验证 8 个独立扩展、旧版兼容工程和七个单独使用部分能力的工程。还会生成[九包离线合集](docs/packaging.md#九包离线合集)，解压后可直接进入 `tools` 目录运行 `nsh run`。
+
+### Maomi 设计集
+
+核心包自带默认 UI、基础动效与布局过渡。安装 `maomi-ui-designs` 即可按需组合下列组件和系列，无需启用 Shader。通用组件从包根导入。套件可以提供专用控件，也能通过主包的 `ThemeProvider kits` 影响已有控件。
+
+| 演示 | 主要组件 | 运行示例 |
+| --- | --- | --- |
+| [个人桌面工具箱](cases/kits.tsx) | ToolLauncher、玻璃弹窗与淡入淡出，组合三个套件 | `nsh run cases/kits-case.tsx` |
+| [极光与纸墨](docs/widgets.md) | 点赞、收藏、复制、六种加载动画、进度环、输入指示器，支持局部换肤 | `nsh run cases/widgets-case.tsx` |
+| [进退场与切换](docs/motion.md) | MotionView、MotionSwitch、MotionGroup | `nsh run cases/motion-case.tsx` |
+| [玻璃系列](docs/glass.md) | GlassSurface、GlassDock | `nsh run cases/glass-case.tsx` |
+
+[本地安装与组合](docs/packaging.md#视觉扩展本地预览) · [扩展边界与验证](docs/adr/008-design-extensions.md)
 
 [安装和迁移](docs/packaging.md) · [示例源码](examples/consumer/App.tsx) · [变更记录](CHANGELOG.md)
 
@@ -61,7 +88,7 @@ nsh run
 在主窗口标题栏的**视图**菜单切换纯色、Mica、背景模糊或边框。双击标题栏空白处可最大化或还原。要试透明窗体，在**组件演练**中搜索 `CustomWindow`，点**打开透明窗体**，拖动滑块并切换边框和圆角。[自定义窗体接入示例](docs/adapters.md#自定义窗体)
 
 - 点标题栏的**跳转**，输入“订单”或 `/orders` 后按 Enter。用 ←、→ 后退或前进。窄窗口从 **☰ → 跳转** 打开。搜索组件 `RouterView` 可试用带订单号的详情页。[页面路由与模块注册](docs/router.md)
-- 搜索 `MotionView`，连续收起和显示订单摘要，切换弹簧后交换订单顺序。[组件动效、布局动画与页面过渡](https://docs.whuanle.cn/zh/nsh__maomiui/motion)
+- 搜索 `MotionView`、`MotionSwitch` 或 `MotionGroup`，也可以运行 `nsh run cases/motion-case.tsx`。切换卡片、放大缩小，再让列表依次退场。查看[动效预设与组合示例](docs/motion.md)。
 - 在**组件演练**中搜索 `Slider`、`Command` 或 `DiffView`。编辑时切换语言、主题和密度，检查输入是否保留。
 - 搜索 `FileUpload` 或“上传”，选择 PDF 或图片，移除一项后生成本地表单。[文件选择与上传](docs/controls-input.md#fileupload-文件选择与上传)
 - 搜索 `Image` 切换整图与裁剪，搜索 `Svg` 对比文件和内联源码，搜索 `Video` 试用播放、跳转和失败恢复。[图片与 SVG](docs/controls-interaction.md#图片与-svg) · [视频扩展](docs/local-video.md)

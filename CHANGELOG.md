@@ -1,5 +1,15 @@
 # Maomi UI 变更记录
 
+## maomi-ui 0.1.0-preview.6 · 2026-12-31
+
+- 此次按使用场景整合为九个包。设计集为 `0.1.0-preview.1`，图表、视频、着色器、WebView 和终端同步更新至 `0.1.0-preview.3`。
+
+- 主包的 `ThemeProvider` 支持组合 `DesignKit`，按作用域设置已有控件样式、模板与过渡。设计集提供桌面工具、液态玻璃和淡入淡出三个套件。详见[九包架构与套件机制](docs/16-package-api-policy.md)。
+- `maomi-ui 0.1.0-preview.6` 内置 `/emoji`，应用、运行时与平台模块仍随主包提供。
+- `maomi-ui-editor 0.1.0-preview.3` 包含代码编辑、差异对比、`/rich` 富文本和 `/view` 文档展示。
+- `maomi-ui-chat 0.1.0-preview.2` 合并 AI 引擎、协议、存储与默认聊天 UI。旧的独立包导入需要按[迁移表](docs/packaging.md#从独立包迁移到合并版)更新。
+- 将复合组件、玻璃和高级动效统一到 `maomi-ui-designs`，极光、纸墨和玻璃具有独立入口。所有扩展精确依赖 `maomi-ui 0.1.0-preview.6`。
+
 ## v0.1.0-preview.6 · 2026-12-29
 
 - 仓库标签标记首个 AI 版本。新增 `maomi-ai 0.1.0-preview.1` 和 `maomi-ui-chat 0.1.0-preview.1`，最低 NSH 0.11.1。主包仍为 `0.1.0-preview.5`，TextView 和 Plot 仍为 `0.1.0-preview.2`。

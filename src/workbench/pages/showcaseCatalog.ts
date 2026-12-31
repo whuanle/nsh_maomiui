@@ -39,10 +39,28 @@ export const showcaseGroups = [
     hint: ["切换结果状态，使用工具栏展开或收起说明。", "Switch result states and use the toolbar to expand or collapse the details."],
   },
   {
+    id: "kits", title: ["桌面工具与设计套件", "Desktop tools & design kits"],
+    names: ["ToolLauncher"],
+    keywords: ["套件", "工具箱", "启动器", "个人工具", "desktop", "kits", "launcher"],
+    hint: ["搜索并切换工具，打开结果弹窗查看玻璃材质。", "Search and switch tools, then open the result in a glass dialog."],
+  },
+  {
+    id: "widgets", title: ["设计集 · 极光与纸墨", "Designs · Aurora & Paper"],
+    names: ["DesignProvider", "LikeButton", "FavoriteButton", "CopyButton", "Loader", "ProgressRing", "TypingIndicator"],
+    keywords: ["创意", "复合组件", "风格", "加载动画", "设计集", "极光", "纸墨", "aurora", "paper", "widgets", "reactions"],
+    hint: ["先点赞和收藏，再切换风格。拖动滑块调整进度。", "Like and save, then change the style. Drag the slider to adjust progress."],
+  },
+  {
+    id: "glass", title: ["玻璃拟态", "Glass surfaces"],
+    names: ["GlassSurface", "GlassDock"],
+    keywords: ["玻璃", "毛玻璃", "磨砂", "胶囊导航", "液态", "glass", "blur", "frosted"],
+    hint: ["切换时段和深浅色，调节背景模糊与填充不透明度。", "Change the time of day, then adjust the tone, blur and tint opacity."],
+  },
+  {
     id: "motion", title: ["组件动效与布局", "Motion & layout"],
-    names: ["MotionView"],
-    keywords: ["动画", "过渡", "弹簧", "布局动画", "animation", "transition", "spring"],
-    hint: ["连续收起和显示摘要，关闭弹簧后再交换两笔订单。", "Toggle the summary quickly. Turn off the spring and swap the orders again."],
+    names: ["MotionView", "MotionSwitch", "MotionGroup"],
+    keywords: ["动画", "过渡", "弹簧", "布局动画", "缩放", "淡入", "淡出", "入场", "退场", "切换", "animation", "transition", "spring", "stagger", "scale", "fade"],
+    hint: ["选择动效切换卡片，试试缩放、连续进退场和列表依次出场。", "Choose an effect, switch cards, zoom, then hide and reveal the list."],
   },
   {
     id: "router", title: ["页面路由", "Page routing"],
@@ -154,6 +172,8 @@ export const showcaseIndex = showcaseGroups.flatMap(group =>
   group.names.map(name => ({ name, group }))).sort((a, b) => a.name.localeCompare(b.name));
 
 const componentKeywords: Record<string, string[]> = {
+  LikeButton: ["点赞", "爱心"], FavoriteButton: ["收藏", "星标"], CopyButton: ["复制"],
+  TypingIndicator: ["正在输入"], ProgressRing: ["进度环"], Loader: ["加载器", "沙漏", "轨道"],
   systemDialog: ["系统弹窗", "系统错误", "系统提醒", "alertdialog"],
   Image: ["图片", "图像", "照片", "缩略图"],
 };

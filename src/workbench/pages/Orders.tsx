@@ -1,13 +1,14 @@
 import { Inspector, PageHeader, StatusBadge, WorkbenchPage } from "../application/Workbench";
-import { useLayoutWidth } from "../../framework/ui/layout/layout";
+import {
+  useLayoutWidth, Button, DataTable, FilterBar, Pagination, SearchBox, Select, typography, useI18n, useTheme,
+} from "maomi-ui";
 import { computed, effect, signal, Text, token, untracked, View } from "nsh";
 import { Window } from "nsh/desktop";
 import type { DataTableColumn, DataTableRef } from "nsh/base";
 import type { createOrdersStore } from "../stores/ordersStore";
 import { OrderEditorWindow } from "../application/OrderEditorWindow";
-import { Button, DataTable, FilterBar, Pagination, SearchBox, Select, typography, useI18n, useTheme } from "../../framework";
 import type { OrderFilter, OrderRow } from "../domain/Order";
-import type { DesktopNotifications } from "../../framework/platform";
+import type { DesktopNotifications } from "maomi-ui/platform";
 
 export interface OrdersPageProps {
   store: ReturnType<typeof createOrdersStore>;

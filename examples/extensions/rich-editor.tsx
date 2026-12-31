@@ -1,6 +1,6 @@
 import { cleanup, mount } from "nsh";
 import { Window } from "maomi-ui/platform";
-import { createRichEditor, RichEditor } from "maomi-ui-rich-editor";
+import { createRichEditor, RichEditor } from "maomi-ui-editor/rich";
 
 mount(() => {
   const editor = createRichEditor({ content: "Extension note" });

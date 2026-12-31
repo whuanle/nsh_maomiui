@@ -4,15 +4,25 @@ param(
     [ValidateNotNullOrEmpty()]
     [ValidateSet('headless', 'windows', 'web', 'macos', 'linux')]
     [string[]]$Targets = @('headless'),
-    [switch]$Extensions
+    [switch]$Extensions,
+    [string]$OutputDirectory
 )
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $catalog = Import-PowerShellDataFile "$PSScriptRoot/extensions.psd1"
-$output = Join-Path $repo 'output/verification/package'
-New-Item -Path $output -ItemType Directory -Force | Out-Null
-$reportKinds = (@($catalog.Keys) + "legacy") -join "|"
+if ($OutputDirectory) {
+    # A custom run is isolated from previous reports, even if the destination was mistyped.
+    $output = (New-Item -Path $OutputDirectory -ItemType Directory).FullName
+} else {
+    $output = Join-Path $repo 'output/verification/package'
+    New-Item -Path $output -ItemType Directory -Force | Out-Null
+}
+$directories = @(Get-ChildItem -LiteralPath "$repo/src/extensions" -Directory | ForEach-Object Name)
+if (Compare-Object @($catalog.Keys) $directories -CaseSensitive) { throw 'Extension directories and extensions.psd1 differ' }
+node "$PSScriptRoot/check-layers.mjs"
+if ($LASTEXITCODE) { throw 'Package boundary check failed' }
+$reportKinds = (@($catalog.Keys) + "suite" + "legacy" + "aurora" + "glass" + "motion" + "chat-ai" + "emoji" + "rich-editor" + "text-view") -join "|"
 # Clear reports even if reading the manifest fails. Preserve other versions.
 Get-ChildItem -LiteralPath $output -File | Where-Object {
     $_.Name -match '^(summary\.json|nsh\.lock|(?:check|build)\.log|(?:headless|windows|web|macos|linux)\.(?:xml|log))$' -or
@@ -24,7 +34,7 @@ $zip = Join-Path $output "maomi-ui-$($manifest.version).zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
 if ($Extensions) {
     $legacy = $manifest.version.Replace('-preview.', '-legacy.')
-    $archives = @("maomi-ui-$legacy.zip")
+    $archives = @("maomi-ui-$legacy.zip", "maomi-ui-suite-$($manifest.version).zip", "suite.json")
     foreach ($kind in $catalog.Keys) {
         $version = (Get-Content -Raw "$repo/src/extensions/$kind/nsh.json" | ConvertFrom-Json).version
         if ($version -notmatch '^\d+\.\d+\.\d+-preview\.\d+$') { throw "Invalid $kind preview version" }
@@ -71,7 +81,7 @@ try {
         nsh build --release 2>&1 | Tee-Object -FilePath "$output/build.log"
         if ($LASTEXITCODE) { throw 'Standalone consumer Release build failed' }
         $bundle = Get-Content -Raw -LiteralPath '.nsh/out/bundle.js'
-        if ($catalog.Keys.Where({ $bundle -cmatch $catalog[$_].link }).Count) {
+        if ($bundle -cmatch '\b(EmojiPicker|TextView|RichEditor)\b' -or $catalog.Keys.Where({ $bundle -cmatch $catalog[$_].link }).Count) {
             throw 'Default consumer unexpectedly links an optional extension'
         }
 
@@ -111,6 +121,9 @@ try {
             nsh = nsh --version
             results = @($reports)
         } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "$output/summary.json"
+        if ($Extensions) {
+            & "$PSScriptRoot/verify-suite.ps1" -Work $work.FullName -OutputDirectory $output -Targets $Targets
+        }
         Write-Host "Verified $zip"
     } finally {
         Pop-Location

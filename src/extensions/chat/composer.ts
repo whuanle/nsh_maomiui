@@ -1,6 +1,6 @@
 import { batch, Picker, signal } from "nsh";
 import { compressImage, getFileKind } from "maomi-ui";
-import type { FileReference, InputReference, MessageExtras, Maybe } from "maomi-ai";
+import type { FileReference, InputReference, MessageExtras, Maybe } from "./ai/index.ts";
 
 export type Trigger = "/" | "@" | "$";
 export interface Query {

@@ -1,5 +1,7 @@
 # 架构决策
 
+应用从 [包架构与套件机制](16-package-api-policy.md) 选择主包和可选扩展。核心自带一套默认 UI，额外设计可在页面或窗口内通过 `ThemeProvider kits` 组合。参见 [ADR-008](adr/008-design-extensions.md) 和 [ADR-009](adr/009-package-boundaries.md)。
+
 ## 框架内部依赖
 
 框架源码位于 [src/framework](../src/framework)。`foundation` 提供上下文和共享契约，`runtime` 负责状态与策略，`platform` 对接 NSH 系统 API，`ui` 实现视觉和交互，`shell` 负责装配。布局和反馈可以直接读取所在窗口的可用尺寸，面板也可以通过存储适配器保存布局。每次运行 `node scripts/check-layers.mjs` 都会检查源码边界、引用环和包文件清单。[ADR-006](adr/006-application-framework-layers.md) 说明各层的依赖和释放顺序。

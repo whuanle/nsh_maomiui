@@ -1,7 +1,7 @@
 import { mount, platform, signal, Text, token, View } from "nsh";
-import { Button, Toggle, typography } from "../src/framework";
-import { Canvas, PlatformGate, Window } from "../src/framework/platform";
-import { canMountShader, Shader } from "../src/extensions/shader";
+import { Button, Toggle, typography } from "maomi-ui";
+import { Canvas, PlatformGate, Window } from "maomi-ui/platform";
+import { canMountShader, Shader } from "maomi-ui-shader";
 
 const colors = ["#101f46", "#225bb0", "#17bfb6", "#ffda68", "#eb5139"];
 // Both renderers use a normalized 2:1 field, independent of the physical window.

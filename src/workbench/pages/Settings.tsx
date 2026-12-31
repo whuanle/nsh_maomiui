@@ -1,12 +1,10 @@
 import { CommandBar, PageHeader } from "../application/Workbench";
 import { cleanup, platform, signal, Text, token, View } from "nsh";
 import { Dialog } from "nsh/base";
-import { typography, useTheme } from "../../framework/ui/design/theme";
-import { useI18n } from "../../framework/ui/design/i18n";
-import { Button, RadioGroup, Select, Switch } from "../../framework/ui/controls/controls";
-import { Form, FormField } from "../../framework/ui/forms/forms";
-import { Scroll } from "../../framework/ui/controls/media";
-import { canMount, type DesktopNotifications } from "../../framework/platform";
+import {
+  typography, useTheme, useI18n, Button, RadioGroup, Select, Switch, Form, FormField, Scroll,
+} from "maomi-ui";
+import { canMount, type DesktopNotifications } from "maomi-ui/platform";
 import { notificationDurations, type createSettingsStore } from "../stores/settingsStore";
 
 export interface SettingsPageProps {

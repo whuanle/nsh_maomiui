@@ -1,7 +1,7 @@
 import { cleanup, Image, signal, Text, token, View } from "nsh";
-import { Button, typography, useI18n } from "../src/framework";
-import { PlatformGate } from "../src/framework/platform";
-import { canMountVideo, Video, type VideoRef } from "../src/extensions/video";
+import { Button, typography, useI18n } from "maomi-ui";
+import { PlatformGate } from "maomi-ui/platform";
+import { canMountVideo, Video, type VideoRef } from "maomi-ui-video";
 import clip from "./media/dawn.mp4";
 import still from "./media/dawn.png";
 

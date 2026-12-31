@@ -1,7 +1,7 @@
 import { cleanup, mount, platform, signal, Text, token, View } from "nsh";
 import { Application } from "nsh/desktop";
-import { Button, typography } from "../src/framework";
-import { canMount, currentWindow, useTray, Window } from "../src/framework/platform";
+import { Button, typography } from "maomi-ui";
+import { canMount, currentWindow, useTray, Window } from "maomi-ui/platform";
 import icon from "./media/tray-timer.svg";
 
 const digits = (n: number) => String(n).padStart(2, "0");

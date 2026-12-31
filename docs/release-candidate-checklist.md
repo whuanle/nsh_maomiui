@@ -2,9 +2,13 @@
 
 组件库在 crates.io 提供预览版。应用清单中的 `1.0.0` 是工作台版本，早期候选说明中的 `1.0.0-rc.1` 是拟定版本。
 
-组件库版本为 `maomi-ui 0.1.0-preview.5`。导入路径、主题及迁移步骤见[接入文档](packaging.md)，行为变化见[变更记录](../CHANGELOG.md)。
+当前预览版包含 `maomi-ui 0.1.0-preview.6` 及八个扩展。验收时按[包架构](16-package-api-policy.md)核对版本和子入口。导入路径、主题及迁移步骤见[接入文档](packaging.md)，行为变化见[变更记录](../CHANGELOG.md)。
 
-### preview.5 验收
+### 合并版验收
+
+[本地验证矩阵](27-verification-matrix.md)记录各端测试数量与验证边界。发布前核对 `suite.json` 的九个正式包名、版本、校验值与 25 个入口。确认兼容归档单独交付，应用仅安装所需的包，扩展共享同一份核心。执行 `scripts/prepare-crates.ps1` 时指定全新目录作为 `-Destination`，该脚本只做发布预检。
+
+### 历史验收 · preview.5
 
 使用 NSH 0.11.1，Headless 全量通过 317/317。独立消费项目在 Headless 和 Web 各通过 7/7，九个扩展的单装工程与旧版兼容工程在两端各通过 10/10。主包和九个扩展均通过 Cargo 发布预检。本轮未重跑 Windows 原生测试。
 
@@ -35,7 +39,7 @@ Windows 和 Web 的[视频画面检查](local-video.md)分别耗时 3194 毫秒�
 
 ### 组件包验证
 
-preview.4 默认消费项目从 ZIP 解压后通过类型检查、Release 构建，Headless、Windows、Web 各通过 5/5，均无跳过。用下列命令重建并验证当前版本。成功后在 `output/verification/package/` 中核对 `maomi-ui-0.1.0-preview.5.zip` 和 `summary.json` 中的 SHA-256。该目录还保存独立项目的依赖锁文件与各端 JUnit 报告。
+preview.4 默认消费项目从 ZIP 解压后通过类型检查、Release 构建，Headless、Windows、Web 各通过 5/5，均无跳过。用下列命令重建并验证当前版本。成功后在 `output/verification/package/` 中核对 `maomi-ui-0.1.0-preview.6.zip` 和 `summary.json` 中的 SHA-256。该目录还保存独立项目的依赖锁文件与各端 JUnit 报告。
 
 ```powershell
 ./scripts/verify-package.ps1 -Targets headless,windows,web -Extensions

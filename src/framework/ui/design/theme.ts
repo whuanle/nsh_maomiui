@@ -2,6 +2,7 @@ import { styledChildren, type TailwindProps } from "./tailwind";
 import type { DataTableStyles } from "nsh/base";
 import type { JSX, Theme } from "nsh";
 import { cleanup, colorScheme, computed, effect, reduceMotion, setColorScheme, setTheme, token } from "nsh";
+import type { MotionPreset } from "./motion";
 import { TemplateContext, type ComponentTemplates } from "./templates";
 import { createContext } from "../../foundation/scope";
 import { StyleContext, useProviderStyles, type ComponentStyles } from "./component-styles";
@@ -148,7 +149,29 @@ function bindNativeAppearance(theme: ThemeEnvironment) {
   });
 }
 
+export interface TransitionDefaults {
+  page?: MotionPreset | "auto";
+  dialog?: "slide" | "fade" | "none";
+  preset?: MotionPreset;
+  /** Default times in milliseconds. Zero disables the corresponding transition. */
+  enter?: number;
+  exit?: number;
+  control?: number;
+}
+
+/** Reusable contributions to the native UI. A kit may supply just one of these. */
+export interface DesignKit {
+  readonly name: string;
+  readonly components?: ComponentStyles;
+  readonly templates?: ComponentTemplates;
+  readonly transitions?: TransitionDefaults;
+}
+
+const Transitions = createContext<Readonly<TransitionDefaults>>({});
+
 export function ThemeProvider(source: TailwindProps & {
+  /** Ordered, scoped layers installed at mount time. Local component rules take precedence. */
+  kits?: readonly DesignKit[];
   value?: ThemeEnvironment;
   components?: ComponentStyles;
   templates?: ComponentTemplates;
@@ -159,13 +182,32 @@ export function ThemeProvider(source: TailwindProps & {
   const parent = ThemeContext();
   const inherited = StyleContext();
   const theme = props.value ?? parent;
-  const templates = { ...TemplateContext(), ...props.value?.templates, ...props.templates };
+  const templates = { ...TemplateContext(), ...props.value?.templates };
   // setTheme and setColorScheme affect every NSH window in this engine.
   if (props.value && !inherited && parent === defaultTheme) bindNativeAppearance(theme);
   const sheets = [...(inherited ?? [])];
   if (props.value && "components" in theme) {
     sheets.push(Object.assign(computed(() => theme.components), { layer: props.name }));
   }
+  let transitions: TransitionDefaults | undefined;
+  for (const kit of props.kits ?? []) {
+    if (kit.components) {
+      sheets.push(Object.assign(() => theme.appearance === "highContrast" ? undefined : kit.components, { layer: kit.name }));
+    }
+    if (kit.templates) Object.assign(templates, kit.templates);
+    if (kit.transitions) {
+      transitions ??= { ...Transitions() };
+      const { page, dialog, preset } = kit.transitions;
+      if (page !== undefined) transitions.page = page;
+      if (dialog !== undefined) transitions.dialog = dialog;
+      if (preset !== undefined) transitions.preset = preset;
+      for (const key of ["enter", "exit", "control"] as const) {
+        const value = kit.transitions[key];
+        if (value !== undefined && Number.isFinite(value) && value >= 0) transitions[key] = value;
+      }
+    }
+  }
+  Object.assign(templates, props.templates);
   if ("components" in props) sheets.push(Object.assign(() => props.components, { layer: props.name }));
   return ThemeContext.Provider({
     value: theme,
@@ -173,7 +215,8 @@ export function ThemeProvider(source: TailwindProps & {
       return TemplateContext.Provider({
         value: templates,
         get children() {
-          return StyleContext.Provider({ value: sheets, get children() { return styledChildren(props); } });
+          const content = () => StyleContext.Provider({ value: sheets, get children() { return styledChildren(props); } });
+          return transitions ? Transitions.Provider({ value: transitions, get children() { return content(); } }) : content();
         },
       });
     },
@@ -183,6 +226,7 @@ export function ThemeProvider(source: TailwindProps & {
 export function useTheme() {
   const theme = ThemeContext();
   return {
+    transitions: Transitions(),
     get metrics() { return metrics[theme.density]; },
     get appearance() { return theme.appearance; },
     get density() { return theme.density; },

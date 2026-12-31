@@ -1,5 +1,5 @@
 import { signal, Text, token, View } from "nsh";
-import { Calendar, type CalendarValue } from "../../src/framework";
+import { Calendar, type CalendarValue } from "maomi-ui";
 
 export function CalendarDemo() {
   const dates = signal<CalendarValue>(["2026-12-07", "2026-12-10"]);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createAgentRuntime, objectSchema, memoryStore, createHistory } from "../../src/ai/index.ts";
+import { createAgentRuntime, objectSchema, memoryStore, createHistory } from "../../src/extensions/chat/ai/index.ts";
 import {
   moai,
   moaiBi,
@@ -11,7 +11,7 @@ import {
   gemini,
   parseSse,
   applyStatePatch,
-} from "../../src/ai/protocols.ts";
+} from "../../src/extensions/chat/ai/protocols.ts";
 import { createServer } from "node:http";
 
 const fields = objectSchema({ expectedRevision: { type: "integer", minimum: 0 } });
@@ -425,7 +425,7 @@ test("an external edit invalidates previous successful evidence", async () => {
   assert.equal(JSON.parse(m.sent[2].body.messages.at(-1).content).error, "missing_current_task_evidence");
 });
 test("MoAI access-point discovery, session creation, history and bound thread", async () => {
-  const { openMoaiSession } = await import("../../src/ai/protocols.ts");
+  const { openMoaiSession } = await import("../../src/extensions/chat/ai/protocols.ts");
   const paths = [];
   const { profile, threadId, history } = await openMoaiSession({
     server: "https://example.test",
@@ -456,7 +456,7 @@ test("MoAI access-point discovery, session creation, history and bound thread", 
   assert.deepEqual(paths.slice(-3), ["/start", "/chat", "/history/s1"]);
 });
 test("MoAI separates server approval from local execution", async () => {
-  const { openMoaiSession } = await import("../../src/ai/protocols.ts");
+  const { openMoaiSession } = await import("../../src/extensions/chat/ai/protocols.ts");
   const requests = [];
   const session = await openMoaiSession({
     server: "https://example.test",

@@ -61,6 +61,8 @@ test("specialized exports are available only from their subpaths", () => {
   for (const name of [
     "WebView", "Terminal", "Video", "Shader", "ScreenEffect", "shadersAvailable",
     "RichEditor", "createRichEditor", "EmojiPicker", "Editor", "DiffView", "TextView", "Plot",
+    "GlassSurface", "GlassDock", "MotionGroup", "MotionSwitch",
+    "DesignProvider", "ToolLauncher", "LikeButton", "FavoriteButton", "CopyButton", "Loader", "ProgressRing", "TypingIndicator",
     "canMountWebView", "canMountTerminal", "canMountVideo", "canMountShader",
   ]) {
     expect(name in ui).toBe(false);

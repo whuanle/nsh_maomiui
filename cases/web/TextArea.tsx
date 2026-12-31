@@ -1,5 +1,5 @@
 import { signal, Text, token, View } from "nsh";
-import { Button, TextArea } from "../../src/framework";
+import { Button, TextArea } from "maomi-ui";
 
 export function TextAreaDemo() {
   const draft = signal("");

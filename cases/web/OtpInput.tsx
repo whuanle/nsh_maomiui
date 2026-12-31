@@ -1,5 +1,5 @@
 import { signal, Text, token, View } from "nsh";
-import { Button, OtpInput } from "../../src/framework";
+import { Button, OtpInput } from "maomi-ui";
 
 export function OtpInputDemo() {
   const code = signal("");

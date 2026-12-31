@@ -2,7 +2,7 @@ import { signal, Text, token, View, type ViewRef } from "nsh";
 import {
   AvatarGroup, Button, Collapsible, Command, HoverCard, Image, Link, Overlay, Scroll, Svg, Toggle,
   typography, useI18n, useTheme, type ImageProps, type ImageStatus, type ScrollRef,
-} from "../src/framework";
+} from "maomi-ui";
 import picture from "./media/dawn.png";
 import timer from "./media/tray-timer.svg";
 

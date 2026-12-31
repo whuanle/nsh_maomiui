@@ -1,8 +1,8 @@
 import { ComposerEditor, type EditorProps } from "./composer-view";
 import { cleanup, Clipboard, effect, token, computed, List, signal, untracked, type JSX, type ListRef } from "nsh";
-import { Button, Svg, useAccessibility, Text, Image, View } from "maomi-ui";
-import { TextView } from "maomi-ui-text-view";
-import { isObject, type MessageExtras, type Part, type Permission, type Task } from "maomi-ai";
+import { Button, Svg, useAccessibility, Text, Image, View, withComponentStyles } from "maomi-ui";
+import { TextView as NativeTextView } from "nsh/base";
+import { isObject, type MessageExtras, type Part, type Permission, type Task } from "./ai/index.ts";
 import { canRetry, canRevise, type ChatRow, type ChatView } from "./runtime";
 
 export interface ChatLabels {
@@ -106,11 +106,13 @@ type Display = {
   toolLabel?: (name: string) => string;
   onLink?: (url: string) => void;
 };
+const TextView = /* @__PURE__ */ withComponentStyles("TextView", NativeTextView, "classes");
 export function MarkdownPart(props: { text: string; streaming?: boolean; onLink?: (url: string) => void }) {
   return (
     <TextView
       class="text-foreground"
       markdown={props.text}
+      links="report"
       selectable
       options={{ streaming: props.streaming, html: false, mdx: false, images: false }}
       onLinkPress={(e) => props.onLink?.(e.url)}

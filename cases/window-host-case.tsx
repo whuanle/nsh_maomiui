@@ -1,7 +1,7 @@
 import { cleanup, mount, Scroll, signal, Text, token, View } from "nsh";
-import { Button } from "../src/framework";
-import { defineWindow, WindowHost, WindowManagerProvider } from "../src/framework/app";
-import { WindowAdapter } from "../src/framework/platform";
+import { Button } from "maomi-ui";
+import { defineWindow, WindowHost, WindowManagerProvider } from "maomi-ui/app";
+import { WindowAdapter } from "maomi-ui/platform";
 
 function sensor(id: number) {
   return {

@@ -6,7 +6,7 @@ import {
 } from "../src/framework";
 import { canMount, useWindowOpener, WindowAdapter } from "../src/framework/platform";
 import { ColorSwatch } from "../src/framework/experimental";
-import { TextView } from "../src/extensions/text-view";
+import { TextView } from "maomi-ui-editor/view";
 
 const Tenant = createContext<() => string>(() => "guest");
 const base: ComponentStyles = {

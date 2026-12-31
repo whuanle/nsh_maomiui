@@ -1,9 +1,6 @@
 import { cleanup, signal, View } from "nsh";
-import { Dialog } from "../../framework/ui/composites/composites";
-import { CustomWindow, type WindowCloseCause } from "../../framework/platform";
-import { useTheme } from "../../framework/ui/design/theme";
-import { useI18n } from "../../framework/ui/design/i18n";
-import { Button, TextField } from "../../framework/ui/controls/controls";
+import { Dialog, useTheme, useI18n, Button, TextField } from "maomi-ui";
+import { CustomWindow, type WindowCloseCause } from "maomi-ui/platform";
 import type { OrderRow } from "../domain/Order";
 
 export interface OrderEditorResult {

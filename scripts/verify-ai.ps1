@@ -21,12 +21,17 @@ try {
     Invoke-AiCheck 'check' 'nsh' @('check')
     Invoke-AiCheck 'build' 'nsh' @('build','--release')
     Invoke-AiCheck 'stage' 'node' @('scripts/copy-framework.mjs',"$stage/src/framework")
-    foreach ($path in 'src/ai','src/ai-ui','src/extensions/text-view','src/extensions/plot','examples/ai-assistant') {
-        $destination = Join-Path $stage $path
-        New-Item -Path $destination -ItemType Directory -Force | Out-Null
-        Get-ChildItem -LiteralPath "$repo/$path" -File | Where-Object Extension -In '.ts','.tsx','.json','.mjs','.lock' |
-            Copy-Item -Destination $destination
+    . "$repo/scripts/extension-package.ps1"
+    $core = Get-Content -Raw "$repo/src/framework/nsh.json" | ConvertFrom-Json
+    $catalog = Import-PowerShellDataFile "$repo/scripts/extensions.psd1"
+    foreach ($kind in 'chat','plot') {
+        $path = "src/extensions/$kind"
+        $files = @(Get-MaomiExtensionFiles "$repo/$path" $kind $catalog[$kind] $core.version)
+        Copy-MaomiExtension "$repo/$path" "$stage/$path" $files
     }
+    $example = New-Item -ItemType Directory "$stage/examples/ai-assistant" -Force
+    Get-ChildItem -LiteralPath "$repo/examples/ai-assistant" -File |
+        Where-Object Extension -In '.ts','.tsx','.json','.mjs','.lock' | Copy-Item -Destination $example
     Copy-Item -LiteralPath 'examples/ai-assistant/.tests' -Destination "$stage/examples/ai-assistant" -Recurse
     Copy-Item -LiteralPath 'theme.json' -Destination $stage
     New-Item -Path "$stage/docs","$stage/tests/ai" -ItemType Directory -Force | Out-Null
@@ -52,8 +57,8 @@ try {
         if ($target -ne 'headless') { $arguments += @('--target',$target) }
         Invoke-AiCheck "consumer-$target" 'nsh' $arguments
     }
-    Copy-Item -LiteralPath "$stage.zip" -Destination "$output/maomi-ai-preview.zip" -Force
-    Write-Output "$output/maomi-ai-preview.zip"
+    Copy-Item -LiteralPath "$stage.zip" -Destination "$output/maomi-ui-chat-preview.zip" -Force
+    Write-Output "$output/maomi-ui-chat-preview.zip"
 } finally {
     Pop-Location
     $temporary = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\','/')

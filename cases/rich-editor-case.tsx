@@ -1,7 +1,7 @@
 import { cleanup, mount, signal, Text, token, View } from "nsh";
-import { Button, Toggle, typography } from "../src/framework";
-import { createRichEditor, RichEditor, StarterKit, type RichNodeJSON } from "../src/extensions/rich-editor";
-import { Window } from "../src/framework/platform";
+import { Button, Toggle, typography } from "maomi-ui";
+import { createRichEditor, RichEditor, StarterKit, type RichNodeJSON } from "maomi-ui-editor/rich";
+import { Window } from "maomi-ui/platform";
 
 function Note() {
   const editor = createRichEditor({ extensions: [StarterKit] });

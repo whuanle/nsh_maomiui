@@ -1,9 +1,8 @@
 import { computed, Scroll, signal, token } from "nsh";
-import { Avatar, Badge, Icon, Separator, Spacer, Text, View } from "../../framework/ui/controls/primitives";
-import { Dialog, Tooltip } from "../../framework/ui/composites/composites";
-import { useTheme, typography } from "../../framework/ui/design/theme";
-import { formatCalendarDate, useI18n } from "../../framework/ui/design/i18n";
-import { Button, Checkbox, Radio, Select, Switch, TextField } from "../../framework/ui/controls/controls";
+import {
+  Avatar, Badge, Icon, Separator, Spacer, Text, View, Dialog, Tooltip, useTheme, typography,
+  formatCalendarDate, useI18n, Button, Checkbox, Radio, Select, Switch, TextField,
+} from "maomi-ui";
 import type { createAppStore } from "../stores/appStore";
 import { findComponents, showcaseGroups, showcaseIndex, type ShowcaseGroup } from "./showcaseCatalog";
 import { ShowcaseExamples } from "./ShowcaseExamples";

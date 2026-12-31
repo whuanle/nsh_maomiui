@@ -55,3 +55,43 @@ test("only an edge drag can request back and a guard veto allows another attempt
   await swipe();
   await app.waitFor("Open detail");
 });
+
+test("switch reversal preserves the keyed panel and drops superseded exits", async () => {
+  const app = await open("./motion-layers.fixture.tsx", { reducedMotion: false });
+  const panel = app.texts().find(text => text.startsWith("A-"))!;
+  await app.press("Reverse");
+  await app.waitFor("Disposed-B");
+  expect(app.shows(panel)).toBe(true);
+  await app.press("Supersede");
+  await app.waitFor("Disposed-BAB");
+  expect(app.texts().filter(text => text.startsWith("C-")).length).toBe(1);
+});
+
+test("group retains reinserted rows and finishes staggered exits in reverse order", async () => {
+  const app = await open("./motion-layers.fixture.tsx", { reducedMotion: false });
+  const row = app.texts().find(text => text.startsWith("b-"))!;
+  await app.press("Reinsert");
+  await app.wait(650);
+  expect(app.shows(row)).toBe(true);
+  expect(app.shows("Disposed-")).toBe(true);
+  await app.press("Hide");
+  await app.waitFor("Disposed-abc");
+});
+
+test("out-in waits for exit and mounts only the latest requested key", async () => {
+  const app = await open("./motion-layers.fixture.tsx", { reducedMotion: false });
+  await app.press("Sequential");
+  await app.waitUntil(() => app.texts().some(text => text.startsWith("C-")));
+  expect(app.shows("Disposed-A")).toBe(true);
+});
+
+test("reduced motion skips delays for both groups and switches", async () => {
+  const app = await open("../cases/motion-case.tsx", { reducedMotion: true });
+  await app.press("id:motion-next");
+  expect(app.shows("id:trip-1042")).toBe(false);
+  expect(app.shows("id:trip-1044")).toBe(true);
+  await app.press("id:motion-group-toggle");
+  expect(app.shows("id:order-1042")).toBe(false);
+  await app.press("id:motion-group-toggle");
+  expect(app.shows("id:order-1043")).toBe(true);
+});

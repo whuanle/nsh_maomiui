@@ -84,6 +84,7 @@
   "ui/controls/command.tsx",
   "ui/controls/controls.tsx",
   "ui/controls/dates.tsx",
+  "ui/controls/emoji.ts",
   "ui/controls/field-feedback.tsx",
   "ui/controls/focus.tsx",
   "ui/controls/inputs.tsx",

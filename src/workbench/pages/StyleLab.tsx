@@ -4,7 +4,7 @@ import {
   FileUpload, OtpInput, Pagination, Progress, Radio, RadioGroup, SearchBox, Tree,
   Select, Slider, Switch, Table, Tabs, Text, TextArea, TextField, TimeField, Toggle, ToggleGroup, Toolbar,
   View, useI18n, type ComponentColor, type ControlSize,
-} from "../../framework";
+} from "maomi-ui";
 
 type Settings<V extends string> = {
   color: ComponentColor;

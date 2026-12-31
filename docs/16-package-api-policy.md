@@ -1,26 +1,82 @@
-# 包结构、导出与 API兼容策略
+# 包架构、设计套件与 API 兼容策略
 
-## 当前预览包
+当前预览版面向 NSH 0.11.1，包含一个核心包和八个可选扩展。应用按场景选择安装包，再按需要导入模块。默认控件、主题、基础动效和应用框架随核心交付。在线版与本地版的接入方式见[安装和迁移](packaging.md)。
 
-普通桌面应用依赖 `maomi-ui`。代码编辑、文档阅读、富文本、表情、视频、着色器、WebView 和终端各自只依赖 NSH。图表通过公开入口使用核心主题和语言上下文。核心包及其子入口不得反向引用扩展。平台扩展提供探测函数，由 `PlatformGate` 负责等待、降级和释放。旧导入由兼容构建保留，详见[接入说明](packaging.md#按需添加扩展)。
+## 怎样选包
 
-## 源码目录和消费入口
+| 安装包 | 预览版本（0.1.0-） | 公开入口和使用场景 |
+| --- | --- | --- |
+| `maomi-ui` | preview.6 | 根入口提供默认 UI 和主题。`/app` 负责装配，`/runtime` 提供无界面运行时，`/platform` 对接宿主，`/emoji` 提供表情选择器，`/experimental` 收纳实验 API |
+| `maomi-ui-designs` | preview.1 | 根入口提供通用复合组件、交互和过渡。`/desktop`、`/glass`、`/fade`、`/aurora`、`/paper` 按系列选用 |
+| `maomi-ui-editor` | preview.3 | 根入口负责代码编辑与差异对比，`/rich` 编辑富文本，`/view` 阅读文档 |
+| `maomi-ui-chat` | preview.2 | 根入口提供默认聊天界面，`/runtime` 绑定 NSH 会话，`/ai`、`/protocols`、`/storage` 供自定义界面使用 |
+| `maomi-ui-plot` | preview.3 | 图表，共享应用的主题和语言 |
+| `maomi-ui-video` | preview.3 | 视频播放 |
+| `maomi-ui-shader` | preview.3 | 着色器与能力探测 |
+| `maomi-ui-webview` | preview.3 | 内嵌网页 |
+| `maomi-ui-terminal` | preview.3 | 终端 |
 
-[包清单](../src/framework/nsh.json) 定义了五个公开入口。使用已有项目的本地源码包时，先替换整个包目录和清单，再导入新增的子入口。
+子入口随所属包安装。例如只读文档应用声明主包与编辑器包，代码只导入 `maomi-ui-editor/view`。自绘聊天界面也可以只导入 `maomi-ui-chat/ai`。安装清单决定有哪些源文件，实际导入影响 Release 中的 JS，原生宿主功能还取决于目标平台与构建配置。三者要分别验证。
 
-| 导入路径 | 用途 |
+## 依赖与职责
+
+```text
+消费应用 ────→ maomi-ui
+    └──────→ 按需选择的扩展 ────→ 同一份 maomi-ui
+```
+
+每个官方扩展精确依赖同一版本的核心，扩展之间由应用组合。主包不导入任何扩展。开发工作台覆盖全部包，普通项目只声明实际需要的包。源码位置与导入名由各自的 `nsh.json` 关联，消费端通过公开入口共享上下文和服务标识，避免从相对路径再次加载实现。
+
+[核心分层](adr/006-application-framework-layers.md)在一个包内完成。共享契约放在 `foundation`，可独立测试的状态与策略放在 `runtime`，宿主访问放在 `platform`，交互和绘制放在 `ui`，最后由 `shell` 按生命周期装配和释放。业务规则留在应用。平台控件按需探测能力，使用 `PlatformGate` 等机制处理等待与降级。
+
+## 从单个组件到整套设计
+
+套件由复用场景命名。一个套件可以只提供专用组件、只给已有控件配置效果，或同时提供两者。内置系列集中维护在设计集，第三方只依赖主包即可实现 [DesignKit](../src/framework/ui/design/theme.ts)。引用模块不会全局改写默认控件。
+
+下面的工具页只在局部启用桌面样式、玻璃弹窗和淡入淡出。页面外的按钮继续使用原有配置。若只需要启动器，直接使用 `ToolLauncher` 即可。
+
+```tsx
+import { Button, Dialog, ThemeProvider, type DesignKit } from "maomi-ui";
+import { ToolLauncher, desktopTools } from "maomi-ui-designs/desktop";
+import { liquidGlass } from "maomi-ui-designs/glass";
+import { softFade } from "maomi-ui-designs/fade";
+
+const quickControls: DesignKit = {
+  name: "quick-controls",
+  transitions: { control: 90 },
+};
+
+export function Tools(props: { open: boolean; show: () => void; close: () => void }) {
+  return (
+    <ThemeProvider kits={[desktopTools, liquidGlass, softFade, quickControls]}>
+      <ToolLauncher items={[{ key: "preview", label: "预览" }]} onLaunch={props.show} />
+      <Button label="打开" onPress={props.show} />
+      <Dialog open={props.open} title="预览" onCancel={props.close} />
+    </ThemeProvider>
+  );
+}
+```
+
+在仓库运行 `nsh run cases/kits-case.tsx` 体验[完整工具箱](../cases/kits.tsx)。上例额外加了一个应用自定义套件，只把控件过渡改为 90 毫秒，页面和弹窗沿用 `softFade`。
+
+| 机制 | 合并规则 |
 | --- | --- |
-| `maomi-ui` | 控件、主题和既有应用 API，单页可直接使用 |
-| `maomi-ui/app` | 模块、应用装配、页面和窗口作用域、生命周期、路由视图 |
-| `maomi-ui/runtime` | 无界面的模块运行时、路由、命令、服务、任务、数据源、持久化策略、撤销和诊断 |
-| `maomi-ui/platform` | 窗口、托盘、通知、能力探测及平台适配器 |
-| `maomi-ui/experimental` | 仍在验证契约的组件 |
+| `components` | 从外层到内层，在同一层依次应用主题、按数组顺序排列的套件、显式组件样式，最后应用实例上的类。高对比度下跳过套件样式 |
+| `templates` | Button、Switch、Dialog 可替换内部内容。同名模板以后者为准，本层显式模板优先。原控件保留事件、焦点与无障碍语义，模板自行处理材质降级 |
+| `transitions` | 逐字段覆盖页面、弹窗、进退场和控件过渡。实例传入的预设和时长优先，减少动态效果设置优先级最高 |
 
-## 依赖方向
+`kits` 在挂载时装配。运行中切换配色、形状和图标时，使用响应式 `components` 或设计集的 `DesignProvider design={...}`。单个组件切换、分组出入场等场景见[动效指南](motion.md)。
 
-框架内部按 [ADR-006](adr/006-application-framework-layers.md) 组织。新增系统功能时，将宿主访问放在 `platform`，将可独立测试的状态与策略放在 `runtime`，由 `shell` 在组件的生命周期内绑定并释放。业务规则留在 `src/workbench` 或消费应用。公开入口从实现模块转导出，多个入口共用同一份上下文和服务标识。
+## 新能力怎么落地
 
-新增源码还需同步 [归档清单](../scripts/framework-files.json)。执行 `node scripts/check-layers.mjs` 检查边界和文件路径，执行 `./scripts/verify-package.ps1 -Extensions` 检查独立消费、九个扩展与兼容包。归档和脚手架均按相对路径复制文件。
+1. 同一操作的不同反馈先考虑已有组件的变体。可复用的一组样式与交互在 `src/extensions/designs/collections` 增加系列入口。独立结构和专用参数留在系列内部，通用行为下沉到共享模块。系列之间互不导入。
+2. 一组能力需要单独选装、独立发版或引入大型资源时，再评估独立扩展。不同渲染方式、技术名称和模块目录本身无需增加包。详见[设计集决策](adr/008-design-extensions.md)和[分包决策](adr/009-package-boundaries.md)。
+3. 在所属包的 `nsh.json` 声明公开入口。同步[核心文件清单](../scripts/framework-files.json)或[扩展清单](../scripts/extensions.psd1)，补上工作台示例、交互测试和解压后的独立消费测试。
+4. 运行 `node scripts/check-layers.mjs` 和 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`。检查依赖锁、单装、共存和产物裁剪。默认界面与无界面引擎还可用 `./scripts/verify-ai.ps1 -Targets headless,windows,web -Rust` 验证。
+
+## 从旧预览版迁移
+
+本轮预览包调整涉及导入路径变更。把表情改到 `maomi-ui/emoji`，富文本和文档改到编辑器的 `/rich`、`/view`，独立 AI 改到聊天包的 `/ai` 等入口。早期本地 widgets、motion、glass 的公共能力移至设计集根入口，玻璃控件从 `maomi-ui-designs/glass` 导入。按[迁移表](packaging.md#从独立包迁移到合并版)同时更新依赖与源码，运行 `nsh check` 核对锁文件。兼容归档用于旧主包入口，不能解析已移除的独立包名。
 
 ## 导出策略
 

@@ -1,5 +1,5 @@
 import { mount, token, View } from "nsh";
-import { Window } from "../src/framework/platform";
+import { Window } from "maomi-ui/platform";
 import { EditingExample, ExperimentalExample, PlatformExample, PlotExample } from "./adapter-views";
 
 mount(() => (

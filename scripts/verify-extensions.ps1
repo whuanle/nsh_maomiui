@@ -10,36 +10,57 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $core = Get-Content -Raw "$Work/stage/maomi-ui/nsh.json" | ConvertFrom-Json
 $catalog = Import-PowerShellDataFile "$PSScriptRoot/extensions.psd1"
+. "$PSScriptRoot/extension-package.ps1"
 $kinds = @($catalog.Keys | Sort-Object)
 $entries = @{}
 foreach ($kind in $kinds) {
-    $name = "maomi-ui-$kind"
-    $info = Get-Content -Raw "$repo/src/extensions/$kind/nsh.json" | ConvertFrom-Json
-    $entry = $info.exports.$name
-    if ($info.name -ne $name -or $entry -cnotmatch '^index\.tsx?$' -or
-        @($info.exports.PSObject.Properties).Count -ne 1) { throw "Unexpected entry for $kind" }
-    if (@($info.dependencies.PSObject.Properties).Count -ne 1 -or
-        $info.dependencies.'maomi-ui' -ne "=$($core.version)") { throw "$kind must use the matching UI context" }
-    $entries[$kind] = $entry
+    $entries[$kind] = @(Get-MaomiExtensionFiles "$repo/src/extensions/$kind" $kind $catalog[$kind] $core.version)
 }
 
-$reports = foreach ($kind in $kinds + 'legacy') {
+# Each subpath gets its own consumer, reusing the archive of its owning package.
+$probes = @{
+    'aurora' = @{ package = 'designs'; features = @(); link = '95fcd1'; exclude = 'aa3d24|designs\.(MotionView|GlassSurface)'; check = @('id:like','id:loader','id:progress') }
+    'glass' = @{ package = 'designs'; features = @(); link = 'designs\.GlassSurface'; exclude = '95fcd1|aa3d24|designs\.(MotionView|LikeButton|Loader)'; check = @('id:glass-demo','Boarding') }
+    'motion' = @{ package = 'designs'; features = @(); link = 'designs\.MotionView'; exclude = '95fcd1|aa3d24|designs\.(GlassSurface|LikeButton|Loader)'; check = @('id:motion-demo','Flight') }
+    'emoji' = @{ features = @('emoji-picker'); link = 'EmojiPicker'; exclude = 'RichEditor|chat-send'; check = 'Recent 🐱' }
+    'rich-editor' = @{ package = 'editor'; features = @('rich-editor'); link = 'RichEditor'; exclude = '\b(Editor|DiffView|TextView)\b'; check = 'Extension note' }
+    'text-view' = @{ package = 'editor'; features = @(); link = 'TextView'; exclude = '\b(Editor|DiffView|RichEditor)\b'; check = 'Extension document' }
+    'chat-ai' = @{ package = 'chat'; features = @(); link = 'tool_conflict'; exclude = 'chat-send|chat-timeline|chat-thumbnail|TextView|maomi\.ai'; check = 'id:engine' }
+}
+$reports = foreach ($kind in $kinds + 'legacy' + @($probes.Keys)) {
+    $probe = $probes[$kind]
     $root = "$Work/$kind"
     $stage = New-Item -ItemType Directory "$root/stage" -Force
     $app = New-Item -ItemType Directory "$root/project/app" -Force
     $manifest = Get-Content -Raw "$repo/examples/consumer/nsh.json" | ConvertFrom-Json -AsHashtable
     $dependencies = $manifest.dependencies
-    if ($kind -eq 'legacy') {
-        $included = $kinds
+    if ($probe) {
+        Copy-Item -Recurse -LiteralPath "$Work/stage/maomi-ui" -Destination "$root/project/maomi-ui"
+        if ($probe.package) {
+            $name = "maomi-ui-$($probe.package)"
+            $zip = (Get-ChildItem -LiteralPath "$Work/$($probe.package)" -Filter '*.zip' -File).FullName
+            [IO.Compression.ZipFile]::ExtractToDirectory($zip, "$root/project")
+            $info = Get-Content -Raw "$root/project/$name/nsh.json" | ConvertFrom-Json
+            $dependencies[$name] = @{ version = "=$($info.version)"; path = "../$name" }
+        }
+    } elseif ($kind -eq 'legacy') {
+        $included = @($kinds | Where-Object { $catalog[$_].legacy -ne $false })
         $package = "$stage/maomi-ui"
         Copy-Item -Recurse -LiteralPath "$Work/stage/maomi-ui" -Destination $package
         Copy-Item -LiteralPath "$repo/scripts/legacy-platform.tsx" -Destination $package
-        foreach ($adapter in $kinds) {
-            $extension = [IO.Path]::GetExtension($entries[$adapter])
-            Copy-Item -LiteralPath "$repo/src/extensions/$adapter/$($entries[$adapter])" -Destination "$package/$adapter$extension"
+        foreach ($adapter in $included) {
+            if ($adapter -eq 'editor') {
+                Copy-Item -LiteralPath "$repo/src/extensions/editor/index.tsx" -Destination "$package/editor.tsx"
+                Copy-Item -LiteralPath "$repo/src/extensions/editor/view.tsx" -Destination "$package/text-view.tsx"
+                Copy-Item -LiteralPath "$repo/src/extensions/editor/rich.ts" -Destination "$package/rich-editor.ts"
+                continue
+            }
+            $entry = $entries[$adapter][0]
+            $extension = [IO.Path]::GetExtension($entry)
+            Copy-Item -LiteralPath "$repo/src/extensions/$adapter/$entry" -Destination "$package/$adapter$extension"
         }
         'export * from "./editor";', 'export * from "./text-view";' | Set-Content "$package/editing.ts"
-        'export * from "./rich-editor";', 'export * from "./emoji";' | Add-Content "$package/experimental.ts"
+        'export * from "./rich-editor";', 'export * from "./ui/controls/emoji";' | Add-Content "$package/experimental.ts"
         $info = Get-Content -Raw "$package/nsh.json" | ConvertFrom-Json -AsHashtable
         $info.version = $core.version.Replace('-preview.', '-legacy.')
         $info.exports.'maomi-ui/platform' = 'legacy-platform.tsx'
@@ -51,17 +72,20 @@ $reports = foreach ($kind in $kinds + 'legacy') {
         $included = @($kind)
         $name = "maomi-ui-$kind"
         $package = New-Item -ItemType Directory "$stage/$name"
-        foreach ($file in 'nsh.json',$entries[$kind]) {
-            Copy-Item -LiteralPath "$repo/src/extensions/$kind/$file" -Destination $package
-        }
+        Copy-MaomiExtension "$repo/src/extensions/$kind" $package.FullName $entries[$kind]
         $info = Get-Content -Raw "$package/nsh.json" | ConvertFrom-Json
         $dependencies[$name] = @{ version = "=$($info.version)"; path = "../$name" }
         Copy-Item -Recurse -LiteralPath "$Work/stage/maomi-ui" -Destination "$root/project/maomi-ui"
     }
-    $manifest.features = @($included | ForEach-Object { $catalog[$_].features })
-    $zip = "$root/$($info.name)-$($info.version).zip"
-    [IO.Compression.ZipFile]::CreateFromDirectory($stage.FullName, $zip)
-    [IO.Compression.ZipFile]::ExtractToDirectory($zip, "$root/project")
+    if ($probe) {
+        $manifest.features = $probe.features
+    } else {
+        $manifest.features = @($included | ForEach-Object { $catalog[$_].features })
+        if ($kind -eq 'legacy') { $manifest.features += @('rich-editor','emoji-picker') }
+        $zip = "$root/$($info.name)-$($info.version).zip"
+        [IO.Compression.ZipFile]::CreateFromDirectory($stage.FullName, $zip)
+        [IO.Compression.ZipFile]::ExtractToDirectory($zip, "$root/project")
+    }
     $manifest | ConvertTo-Json -Depth 5 | Set-Content "$app/nsh.json"
     Copy-Item -LiteralPath "$repo/examples/extensions/$kind.tsx" -Destination "$app/App.tsx"
     if ($kind -eq 'video') { Copy-Item -LiteralPath "$repo/cases/media/dawn.mp4" -Destination $app }
@@ -75,16 +99,29 @@ $reports = foreach ($kind in $kinds + 'legacy') {
         nsh build --release | Out-Host
         if ($LASTEXITCODE) { throw "$kind consumer build failed" }
         $bundle = Get-Content -Raw '.nsh/out/bundle.js'
-        foreach ($adapter in $kinds) {
-            if (($bundle -cmatch $catalog[$adapter].link) -ne ($adapter -in $included)) {
-                throw "Unexpected linkage for $adapter in $kind"
+        if ($probe) {
+            if ($bundle -cnotmatch $probe.link -or $bundle -cmatch $probe.exclude) {
+                throw "Unexpected linkage for $kind"
+            }
+        } else {
+            foreach ($adapter in $kinds) {
+                if (($bundle -cmatch $catalog[$adapter].link) -ne ($adapter -in $included)) {
+                    throw "Unexpected linkage for $adapter in $kind"
+                }
+            }
+            if ($kind -ne 'legacy' -and $bundle -cmatch 'EmojiPicker|RichEditor') {
+                throw "Unexpected optional control in $kind"
             }
         }
         foreach ($target in $Targets) {
-            $checks = if ($kind -eq 'legacy') { 'webview','terminal' } else { $kind }
-            $selectors = foreach ($key in $checks) {
-                $spec = $catalog[$key]
-                if ($spec[$target]) { $spec[$target] } else { $spec.check }
+            $selectors = if ($probe) {
+                $probe.check
+            } else {
+                $checks = if ($kind -eq 'legacy') { 'webview','terminal' } else { $kind }
+                foreach ($key in $checks) {
+                    $spec = $catalog[$key]
+                    if ($spec[$target]) { $spec[$target] } else { $spec.check }
+                }
             }
             $expected = ConvertTo-Json -InputObject @($selectors) -Compress
             @"
@@ -104,7 +141,24 @@ test("$kind mounts the requested adapters on $target", async () => {
                 throw "$kind $target consumer test incomplete"
             }
         }
+        if ($kind -eq 'designs') {
+            if ($bundle -cnotmatch 'aa3d24' -or $bundle -cmatch '95fcd1') { throw 'Paper must load without Aurora' }
+            @'
+import { mount } from "nsh";
+import { Window } from "maomi-ui/platform";
+import { Loader } from "maomi-ui-designs";
+mount(() => <Window id="main"><Loader /></Window>);
+'@ | Set-Content 'LoaderOnly.tsx'
+            nsh build --release LoaderOnly.tsx -o .nsh/loader | Out-Host
+            if ($LASTEXITCODE) { throw "Loader-only build failed" }
+            $loader = Get-Content -Raw '.nsh/loader/bundle.js'
+            if ($loader -cnotmatch 'designs\.Loader' -or
+                $loader -cmatch 'designs\.(LikeButton|FavoriteButton|CopyButton|TypingIndicator|ProgressRing|MotionView|GlassSurface|desktop)|95fcd1|aa3d24|clipboard|soft-fade|liquid-glass') {
+                throw "Unexpected controls, presets or clipboard adapter in Loader-only build"
+            }
+        }
         Copy-Item -LiteralPath nsh.lock -Destination "$OutputDirectory/$kind.lock" -Force
+        if ($probe) { continue }
         [ordered]@{ archive = Split-Path -Leaf $zip; sha256 = (Get-FileHash $zip).Hash; packages = @($lock.packages.name); tested = $Targets }
     } finally {
         Pop-Location

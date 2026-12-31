@@ -2,22 +2,13 @@
   "version": 2,
   "packages": [
     {
-      "name": "maomi-ai",
-      "version": "0.1.0-preview.1",
-      "path": "../../src/ai",
-      "exports": {
-        "maomi-ai": "index.ts",
-        "maomi-ai/protocols": "protocols.ts",
-        "maomi-ai/storage": "storage.ts"
-      }
-    },
-    {
       "name": "maomi-ui",
-      "version": "0.1.0-preview.5",
+      "version": "0.1.0-preview.6",
       "path": "../../src/framework",
       "exports": {
         "maomi-ui": "index.ts",
         "maomi-ui/app": "app.ts",
+        "maomi-ui/emoji": "ui/controls/emoji.ts",
         "maomi-ui/experimental": "experimental.ts",
         "maomi-ui/platform": "platform.tsx",
         "maomi-ui/runtime": "runtime.ts"
@@ -25,35 +16,25 @@
     },
     {
       "name": "maomi-ui-chat",
-      "version": "0.1.0-preview.1",
-      "path": "../../src/ai-ui",
+      "version": "0.1.0-preview.2",
+      "path": "../../src/extensions/chat",
       "exports": {
         "maomi-ui-chat": "index.tsx",
-        "maomi-ui-chat/runtime": "runtime.ts"
-      },
-      "dependencies": [
-        "maomi-ai",
-        "maomi-ui",
-        "maomi-ui-text-view"
-      ]
-    },
-    {
-      "name": "maomi-ui-plot",
-      "version": "0.1.0-preview.2",
-      "path": "../../src/extensions/plot",
-      "exports": {
-        "maomi-ui-plot": "index.tsx"
+        "maomi-ui-chat/ai": "ai/index.ts",
+        "maomi-ui-chat/protocols": "ai/protocols.ts",
+        "maomi-ui-chat/runtime": "runtime.ts",
+        "maomi-ui-chat/storage": "ai/storage.ts"
       },
       "dependencies": [
         "maomi-ui"
       ]
     },
     {
-      "name": "maomi-ui-text-view",
-      "version": "0.1.0-preview.2",
-      "path": "../../src/extensions/text-view",
+      "name": "maomi-ui-plot",
+      "version": "0.1.0-preview.3",
+      "path": "../../src/extensions/plot",
       "exports": {
-        "maomi-ui-text-view": "index.tsx"
+        "maomi-ui-plot": "index.tsx"
       },
       "dependencies": [
         "maomi-ui"

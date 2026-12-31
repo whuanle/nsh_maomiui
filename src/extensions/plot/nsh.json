@@ -1,11 +1,11 @@
 {
   "name": "maomi-ui-plot",
-  "version": "0.1.0-preview.2",
+  "version": "0.1.0-preview.3",
   "nsh": ">=0.11.1",
   "exports": {
     "maomi-ui-plot": "index.tsx"
   },
   "dependencies": {
-    "maomi-ui": "=0.1.0-preview.5"
+    "maomi-ui": "=0.1.0-preview.6"
   }
 }

@@ -1,5 +1,5 @@
 import { signal, Text, token, View } from "nsh";
-import { Slider, Progress, Switch } from "../../src/framework";
+import { Slider, Progress, Switch } from "maomi-ui";
 
 export function SliderDemo() {
   const step = signal(4);

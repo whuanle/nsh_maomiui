@@ -1,9 +1,9 @@
 import { mount, signal } from "nsh";
 import { Button, ResizablePanel, ResizablePanelGroup, SplitView, Text, View } from "../src/framework";
 import { Window, WindowTitleBar } from "../src/framework/platform";
-import { Editor, DiffView } from "../src/extensions/editor";
-import { TextView } from "../src/extensions/text-view";
-import { Plot, Bar } from "../src/extensions/plot";
+import { Editor, DiffView } from "maomi-ui-editor";
+import { TextView } from "maomi-ui-editor/view";
+import { Plot, Bar } from "maomi-ui-plot";
 
 function SurfaceExample() {
   const custom = signal(false);

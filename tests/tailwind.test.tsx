@@ -70,10 +70,10 @@ type PlatformClasses = RequireNone<MissingUtilities<Pick<typeof import("../src/f
   "CustomWindow" | "WindowTitleBar" | "WindowAdapter" | "PlatformGate" | "Canvas">>>;
 
 type ExtensionClasses = RequireNone<MissingUtilities<
-  typeof import("../src/extensions/editor") & typeof import("../src/extensions/text-view") &
-  typeof import("../src/extensions/emoji") & typeof import("../src/extensions/video") &
-  typeof import("../src/extensions/webview") & typeof import("../src/extensions/terminal") &
-  Pick<typeof import("../src/extensions/plot"), "Plot" | "Bar" | "PlotAxis"> &
-  Pick<typeof import("../src/extensions/rich-editor"), "RichEditor"> &
-  Pick<typeof import("../src/extensions/shader"), "Shader">
+  typeof import("maomi-ui-editor") & typeof import("maomi-ui-editor/view") &
+  typeof import("maomi-ui/emoji") & typeof import("maomi-ui-video") &
+  typeof import("maomi-ui-webview") & typeof import("maomi-ui-terminal") &
+  Pick<typeof import("maomi-ui-plot"), "Plot" | "Bar" | "PlotAxis"> &
+  Pick<typeof import("maomi-ui-editor/rich"), "RichEditor"> &
+  Pick<typeof import("maomi-ui-shader"), "Shader">
 >>;

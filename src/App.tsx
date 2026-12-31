@@ -1,14 +1,12 @@
 import { dataTableReport } from "../bench/data-table/windows-results";
 import { signal } from "nsh";
 import manifest from "../nsh.json";
-import { useRouterHost } from "./framework/router-host";
-import { Window, WindowManagerProvider, useDesktopNotifications, usePlatformServices } from "./framework/platform";
-import { createPlatformEnvironment, PlatformProvider } from "./framework/ui/design/context";
-import { createThemeEnvironment } from "./framework/ui/design/theme";
+import { useRouterHost, createPlatformEnvironment, PlatformProvider, createThemeEnvironment } from "maomi-ui";
+import { Window, WindowManagerProvider, useDesktopNotifications, usePlatformServices } from "maomi-ui/platform";
 import { applicationMessages } from "./workbench/application/ApplicationI18n";
 import {
   ApplicationProvider, createApplication, createServiceToken, defineModule, useService, type ApplicationRuntime,
-} from "./framework/shell/application-modules";
+} from "maomi-ui/app";
 import { applicationPaths } from "./workbench/domain/Shell";
 import { AppShell } from "./workbench/application/AppShell";
 import { createAppStore } from "./workbench/stores/appStore";

@@ -1,5 +1,5 @@
 import type { JSX } from "nsh";
-import { createI18n, I18nProvider, type I18n } from "../../framework/ui/design/i18n";
+import { createI18n, I18nProvider, type I18n } from "maomi-ui";
 
 export type ApplicationLocale = "zh-CN" | "en-US";
 

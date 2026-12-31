@@ -5,7 +5,7 @@
   "theme": "../../theme.json",
   "rust": "native",
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.5", "path": "../../src/framework" },
-    "maomi-ai": { "version": "=0.1.0-preview.1", "path": "../../src/ai" }
+    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../../src/framework" },
+    "maomi-ui-chat": { "version": "=0.1.0-preview.2", "path": "../../src/extensions/chat" }
   }
 }

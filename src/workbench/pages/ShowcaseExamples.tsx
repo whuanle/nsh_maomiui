@@ -4,7 +4,7 @@ import {
   captureContext, ContextBridge, TextField, ThemeProvider,
   Accordion, BottomNavigation, Button, Combobox, createForm, EmptyState, FileUpload, Form, FormField, NumberInput, RadioGroup,
   Select, Skeleton, Switch, Tabs, Toolbar, typography, useI18n, usePlatform, useTheme, type ButtonColor, type ButtonVariant,
-} from "../../framework";
+} from "maomi-ui";
 import { InputControlsExample, DateControlsExample } from "../../../cases/controls-input";
 import { CommandExample, InteractionControlsExample, MediaControlsExample, SvgExample } from "../../../cases/controls-interaction";
 import { VideoExample } from "../../../cases/video";
@@ -13,6 +13,9 @@ import { DataSurfacesCase } from "../../../cases/data-surfaces";
 import { OverlayWindowCase } from "../../../cases/overlay-window";
 import { RouterExample } from "../../../cases/router";
 import { MotionExample } from "../../../cases/motion";
+import { GlassExample } from "../../../cases/glass";
+import { KitsExample } from "../../../cases/kits";
+import { WidgetsExample } from "../../../cases/widgets";
 import { AdaptiveExample, GridExample, ActionsExample, TouchExample, TasksExample } from "./FrameworkExamples";
 import type { ShowcaseGroup } from "./showcaseCatalog";
 
@@ -288,6 +291,9 @@ const examples = {
   bottom: BottomNavigationExample,
   router: RouterExample,
   motion: MotionExample,
+  glass: GlassExample,
+  widgets: WidgetsExample,
+  kits: KitsExample,
   interaction: InteractionControlsExample,
   commands: CommandExample,
   overlays: () => <View style={{ height: 380 }}><OverlayWindowCase /></View>,

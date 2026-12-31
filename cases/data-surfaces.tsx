@@ -4,10 +4,11 @@ import {
   SplitView as NativeSplit, Table as NativeTable, TableBody, TableCaption, TableCell, TableFooter,
   TableHead, TableHeader, TableRow, Tree as NativeTree, type ColumnVisibility, type DataTableColumn, type TreeItem,
 } from "nsh/base";
-import { dataTableStyles } from "../src/framework/ui/design/theme";
+import {
+  dataTableStyles, Button, List, ResizablePanel, ResizablePanelGroup, SplitView, Table, Tree, useI18n,
+} from "maomi-ui";
 import { ordersFixture } from "./data/orders.fixture";
 import type { OrderRow } from "../src/workbench/domain/Order";
-import { Button, List, ResizablePanel, ResizablePanelGroup, SplitView, Table, Tree, useI18n } from "../src/framework";
 
 function OrderLine(props: { order: OrderRow; index: number; mountNumber: () => number }) {
   // A serial assigned on construction, independent of both record ID and position.

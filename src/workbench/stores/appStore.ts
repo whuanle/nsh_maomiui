@@ -1,7 +1,6 @@
-import type { ThemeMotion } from "../../framework/ui/design/theme";
+import { type ThemeMotion, createRouter, type Router, type RouterOptions } from "maomi-ui";
 import { batch, computed, signal } from "nsh";
-import type { Runtime } from "../../framework/runtime/application";
-import { createRouter, type Router, type RouterOptions } from "../../framework/router";
+import type { Runtime } from "maomi-ui/runtime";
 import { applicationPaths, type ApplicationRoute, type ShellNavigationState } from "../domain/Shell";
 
 export type { ApplicationRoute, ShellNavigationState } from "../domain/Shell";

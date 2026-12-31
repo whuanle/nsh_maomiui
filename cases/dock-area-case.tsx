@@ -1,7 +1,7 @@
 import { mount, signal, Text, token, View } from "nsh";
-import { Button, TextField, typography } from "../src/framework";
-import { DockArea, type DockAreaLayout, type DockAreaRef, type DockNode } from "../src/framework/experimental";
-import { Window } from "../src/framework/platform";
+import { Button, TextField, typography } from "maomi-ui";
+import { DockArea, type DockAreaLayout, type DockAreaRef, type DockNode } from "maomi-ui/experimental";
+import { Window } from "maomi-ui/platform";
 
 function preset(sideBySide = false): DockAreaLayout {
   return { center: { type: "split", axis: "horizontal", children: sideBySide

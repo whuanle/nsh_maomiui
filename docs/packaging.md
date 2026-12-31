@@ -2,13 +2,13 @@
 
 ## 从 crates.io 安装
 
-使用 NSH 0.11.1 或更高版本。已有应用时，进入 `nsh.json` 所在目录。新项目先运行 `nsh init Counter --template ts`，再进入 `Counter` 目录。执行以下命令安装[主包预览版](https://crates.io/crates/maomi-ui/0.1.0-preview.5)。
+使用 NSH 0.11.1 或更高版本。已有应用时，进入 `nsh.json` 所在目录。新项目先运行 `nsh init Counter --template ts`，再进入 `Counter` 目录。执行以下命令安装[主包预览版](https://crates.io/crates/maomi-ui/0.1.0-preview.6)。
 
 ```sh
-nsh add maomi-ui@=0.1.0-preview.5
+nsh add maomi-ui@=0.1.0-preview.6
 ```
 
-`nsh add` 将版本写入 `nsh.json`，并在 `nsh.lock` 中记录来源和校验值。若之前使用本地包，请确认 `dependencies` 中的主包已改为 `"maomi-ui": "=0.1.0-preview.5"`，没有旧的 `path`。运行 `nsh check` 后，在 `nsh.lock` 中确认 `maomi-ui` 的 `source` 为 `crates.io`。
+`nsh add` 将版本写入 `nsh.json`，并在 `nsh.lock` 中记录来源和校验值。若之前使用本地包，请确认 `dependencies` 中的主包已改为 `"maomi-ui": "=0.1.0-preview.6"`，没有旧的 `path`。运行 `nsh check` 后，在 `nsh.lock` 中确认 `maomi-ui` 的 `source` 为 `crates.io`。
 
 ### 配置应用主题
 
@@ -19,14 +19,14 @@ nsh add maomi-ui@=0.1.0-preview.5
 ```powershell
 $nshHome = if ($env:NSH_HOME) { $env:NSH_HOME } else { Join-Path $HOME '.nsh' }
 if (!(Test-Path ./theme.json)) {
-  Copy-Item "$nshHome/nshms/maomi-ui/0.1.0-preview.5/theme.json" ./theme.json
+  Copy-Item "$nshHome/nshms/maomi-ui/0.1.0-preview.6/theme.json" ./theme.json
 }
 ```
 
 **macOS / Linux**
 
 ```sh
-test -e theme.json || cp "${NSH_HOME:-$HOME/.nsh}/nshms/maomi-ui/0.1.0-preview.5/theme.json" ./theme.json
+test -e theme.json || cp "${NSH_HOME:-$HOME/.nsh}/nshms/maomi-ui/0.1.0-preview.6/theme.json" ./theme.json
 ```
 
 在 `nsh.json` 顶层添加 `"theme": "theme.json"`。下面是新建的 `Counter` 应用配置。已有项目只需合并 `theme` 和 `dependencies`，保留原有应用标识、入口和其他依赖。
@@ -38,7 +38,7 @@ test -e theme.json || cp "${NSH_HOME:-$HOME/.nsh}/nshms/maomi-ui/0.1.0-preview.5
   "version": "1.0.0",
   "build": 1,
   "dependencies": {
-    "maomi-ui": "=0.1.0-preview.5"
+    "maomi-ui": "=0.1.0-preview.6"
   },
   "theme": "theme.json"
 }
@@ -86,7 +86,7 @@ Maomi UI 的自有代码采用 MIT 许可。主包的 JPEG 编码器还包含 BS
 ```powershell
 ./scripts/verify-package.ps1 -Targets headless,windows,web
 $starter = Join-Path ([IO.Path]::GetTempPath()) ("maomi-starter-" + [guid]::NewGuid())
-Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.5.zip -DestinationPath $starter
+Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.6.zip -DestinationPath $starter
 Set-Location "$starter/consumer"
 nsh check
 nsh build --release
@@ -95,6 +95,21 @@ nsh run
 ```
 
 省略 `-Targets` 时只跑 Headless。Web 后端需要本机 Chrome、Edge 或 Chromium。脚本用白名单打包，在临时目录解压，用消费者自己的 `nsh.json`、`tsconfig.json` 和 `theme.json` 重新检查类型、读取生成的 `nsh.lock`、构建并测试。仓库内的 `examples/consumer/consumer.spec.tsx` 在包内命名为 `consumer.test.tsx`。只有全部指定目标通过才写出 ZIP 和含 SHA-256 的 `summary.json`。每轮开始会清理 `output/verification/package` 中本脚本的旧产物，失败时可查当轮日志和 JUnit。
+
+## 九包离线合集
+
+使用 PowerShell 7 在仓库根目录执行以下命令。可选参数 `-OutputDirectory` 指定一个尚未创建的目录，便于保留其他轮次的报告。
+
+```powershell
+./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web
+$dest = Join-Path ([IO.Path]::GetTempPath()) ("maomi-suite-" + [guid]::NewGuid())
+Expand-Archive output/verification/package/maomi-ui-suite-0.1.0-preview.6.zip -DestinationPath $dest
+Set-Location "$dest/tools"
+nsh check
+nsh run
+```
+
+合集只用于分发，应用依赖仍按包声明。`consumer` 只使用主包，`tools` 使用主包和设计集，演示桌面工具、液态玻璃与淡入淡出。已有应用按需要复制同级的包目录并合并主题。单包版本和 ZIP 校验值见 `packages.json`，合集自身的校验值见归档旁的 `suite.json`。兼容版单独提供。
 
 ## 选择入口
 
@@ -106,6 +121,7 @@ nsh run
 | `maomi-ui/runtime` | 在无窗口环境创建路由、服务作用域、任务和运行时，调用方负责释放 |
 | `maomi-ui/platform` | 创建平台服务，访问通知、窗口、托盘等宿主能力 |
 | `maomi-ui/experimental` | 试用 DockArea 等实验组件 |
+| `maomi-ui/emoji` | 使用随主包提供的表情选择器 |
 
 例如在测试中注入内存存储，页面可以直接使用 `usePersistentState`。省略 `storage` 时使用 NSH Storage。
 
@@ -156,7 +172,7 @@ mount(() => {
 {
   "theme": "theme.json",
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.5", "path": "../maomi-ui" }
+    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../maomi-ui" }
   }
 }
 ```
@@ -267,29 +283,101 @@ function WindowTools() {
 
 ## 按需添加扩展
 
-窗口、表单、列表和表格只需 `maomi-ui`。例如需要编辑器时，运行下面的命令，再将 `editor` 加入应用 `nsh.json` 的 `features` 数组。NSH 会自动解析扩展依赖的主包。
+本轮预览版共 9 个包。主包为 `maomi-ui 0.1.0-preview.6`，8 个扩展分别精确依赖这一个主包。在线安装和本地 ZIP 使用相同的公开入口。使用 crates.io 时，先按本文开头的步骤安装主包，再按需选择以下命令。
 
 ```sh
-nsh add maomi-ui-editor@=0.1.0-preview.2
+nsh add maomi-ui-chat@=0.1.0-preview.2
+nsh add maomi-ui-designs@=0.1.0-preview.1
+nsh add maomi-ui-editor@=0.1.0-preview.3
+nsh add maomi-ui-plot@=0.1.0-preview.3
+nsh add maomi-ui-shader@=0.1.0-preview.3
+nsh add maomi-ui-terminal@=0.1.0-preview.3
+nsh add maomi-ui-video@=0.1.0-preview.3
+nsh add maomi-ui-webview@=0.1.0-preview.3
 ```
 
-九个扩展的版本均为 `0.1.0-preview.2`，精确依赖主包 `0.1.0-preview.5`。从扩展导入控件时只写包名，例如 `import { Editor, DiffView } from "maomi-ui-editor"`。
-
-| 场景 | 在应用目录执行 | 可导入的 API | 宿主特性 |
+| 本地包 | 版本后缀 | 入口与组件 | 宿主特性 |
 | --- | --- | --- | --- |
-| [编辑与比较代码](https://crates.io/crates/maomi-ui-editor/0.1.0-preview.2) | `nsh add maomi-ui-editor@=0.1.0-preview.2` | `Editor`, `DiffView` | `editor` |
-| [阅读 Markdown 和 HTML](https://crates.io/crates/maomi-ui-text-view/0.1.0-preview.2) | `nsh add maomi-ui-text-view@=0.1.0-preview.2` | `TextView` | 按需启用 `highlight`、`math` |
-| [富文本编辑](https://crates.io/crates/maomi-ui-rich-editor/0.1.0-preview.2) | `nsh add maomi-ui-rich-editor@=0.1.0-preview.2` | `RichEditor`, `createRichEditor` | `rich-editor` |
-| [表情选择](https://crates.io/crates/maomi-ui-emoji/0.1.0-preview.2) | `nsh add maomi-ui-emoji@=0.1.0-preview.2` | `EmojiPicker` | `emoji-picker` |
-| [统计图表](https://crates.io/crates/maomi-ui-plot/0.1.0-preview.2) | `nsh add maomi-ui-plot@=0.1.0-preview.2` | `Plot`, `Bar`, `Line` | `plot` |
-| [视频播放](https://crates.io/crates/maomi-ui-video/0.1.0-preview.2) | `nsh add maomi-ui-video@=0.1.0-preview.2` | `Video`, `canMountVideo` | `media` |
-| [着色器与特效](https://crates.io/crates/maomi-ui-shader/0.1.0-preview.2) | `nsh add maomi-ui-shader@=0.1.0-preview.2` | `Shader`, `canMountShader` | `shader` |
-| [嵌入网页](https://crates.io/crates/maomi-ui-webview/0.1.0-preview.2) | `nsh add maomi-ui-webview@=0.1.0-preview.2` | `WebView`, `canMountWebView` | `webview` |
-| [终端](https://crates.io/crates/maomi-ui-terminal/0.1.0-preview.2) | `nsh add maomi-ui-terminal@=0.1.0-preview.2` | `Terminal`, `canMountTerminal` | `term` |
+| `maomi-ui` | preview.6 | 根入口提供默认 UI，`/app`、`/runtime`、`/platform`、`/experimental`、`/emoji` 随包提供 | 使用 EmojiPicker 时启用 `emoji-picker` |
+| `maomi-ui-editor` | preview.3 | 根入口 Editor、DiffView，`/rich` 富文本编辑，`/view` Markdown 和 HTML | 分别使用 `editor`、`rich-editor`，只读无需这两项，可选 `highlight`、`math` |
+| `maomi-ui-chat` | preview.2 | 根入口 ChatPanel，`/ai` 引擎，`/protocols` 协议，`/storage` 存储，`/runtime` NSH 集成 | 无额外编辑器特性 |
+| `maomi-ui-plot` | preview.3 | Plot、Bar、Line | `plot` |
+| `maomi-ui-video` | preview.3 | Video、canMountVideo | `media` |
+| `maomi-ui-shader` | preview.3 | Shader、canMountShader | `shader` |
+| `maomi-ui-webview` | preview.3 | WebView、canMountWebView | `webview` |
+| `maomi-ui-terminal` | preview.3 | Terminal、canMountTerminal | `term` |
+| `maomi-ui-designs` | preview.1 | 通用交互组件与过渡，`/desktop` 工具套件、`/glass` 玻璃、`/fade` 淡入淡出、`/aurora` 极光、`/paper` 纸墨 | 无额外特性 |
+
+### 从独立包迁移到合并版
+
+从应用清单删除下表中的旧包，添加相应的新包。只在 `dependencies` 中声明包名，子入口只出现在导入语句中。用 `nsh check` 重新生成锁文件。旧包名未提供转发入口。
+
+| 原导入 | 新导入 | 所需包 |
+| --- | --- | --- |
+| `maomi-ui-emoji` | `maomi-ui/emoji` | 仅主包 |
+| `maomi-ui-rich-editor` | `maomi-ui-editor/rich` | 编辑器包 |
+| `maomi-ui-text-view` | `maomi-ui-editor/view` | 编辑器包 |
+| `maomi-ai` | `maomi-ui-chat/ai` | 聊天包 |
+| `maomi-ai/protocols`、`maomi-ai/storage` | `maomi-ui-chat/protocols`、`maomi-ui-chat/storage` | 聊天包 |
+
+代码编辑、默认聊天界面和 NSH 会话绑定仍从 `maomi-ui-editor`、`maomi-ui-chat` 和 `maomi-ui-chat/runtime` 导入。应用自行绘制对话界面时，可只使用引擎和协议入口。包管理器仍解析主包依赖。聊天面板直接使用宿主的 Markdown 视图，应用无需再为它安装编辑器。
+
+### 视觉扩展本地预览
+
+按下节的方法生成并解压 ZIP。基础的淡入、上浮、侧滑、缩放和布局换序只需主包。下例从同一个设计集中组合玻璃面板、过渡和收藏按钮。只要主包和设计集，无需添加宿主特性。
+
+```json
+{
+  "dependencies": {
+    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../maomi-ui" },
+    "maomi-ui-designs": { "version": "=0.1.0-preview.1", "path": "../maomi-ui-designs" }
+  }
+}
+```
+
+```tsx
+import { Text } from "nsh";
+import { GlassSurface } from "maomi-ui-designs/glass";
+import { MotionSwitch, FavoriteButton } from "maomi-ui-designs";
+
+export function Forecast(props: { city: string }) {
+  return (
+    <GlassSurface tone="dark" blur={22} style={{ padding: 20 }}>
+      <MotionSwitch value={props.city} preset="push"
+        render={city => <Text style={{ color: "#ffffff" }}>{city}</Text>} />
+      <FavoriteButton label="收藏此面板" />
+    </GlassSurface>
+  );
+}
+```
+
+切换城市时只有文字移动，面板和收藏状态保留。若要整张卡片进退场，可以把 `GlassSurface` 放到 `render` 里面。极光与纸墨分别从 `maomi-ui-designs/aurora` 和 `maomi-ui-designs/paper` 导入。
+
+之前使用本地预览包的项目，删除 `maomi-ui-widgets`、`maomi-ui-motion`、`maomi-ui-glass` 三个依赖并安装设计集。通用组件、行为和过渡均从包根导入，玻璃组件从 `/glass` 导入，`WidgetProvider`、`WidgetDesign`、`useWidgetDesign` 分别更名为 `DesignProvider`、`DesignPreset`、`useDesign`。旧样式键改为 `designs.<组件名>`，建议使用组件的 `.styles()` 接口。
+
+### 让套件影响已有页面
+
+```tsx
+import { ThemeProvider, Button, Dialog } from "maomi-ui";
+import { desktopTools } from "maomi-ui-designs/desktop";
+import { liquidGlass } from "maomi-ui-designs/glass";
+import { softFade } from "maomi-ui-designs/fade";
+
+export function Example() {
+  return (
+    <ThemeProvider kits={[desktopTools, liquidGlass, softFade]}>
+      <Button label="收藏" />
+      <Dialog title="预览" defaultOpen />
+    </ThemeProvider>
+  );
+}
+```
+
+只安装或导入套件不会改变现有页面。挂载时按数组顺序应用样式、内容模板和过渡默认值，后面的同名设置优先。组件显式参数优先于套件默认值。缩小 `ThemeProvider` 的范围可以让同一窗口内的其他区域继续沿用原配置。运行 `nsh run cases/kits-case.tsx` 查看三个套件组合的个人工具箱。
 
 ### 使用离线扩展包
 
-在仓库根目录运行 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`，从 `output/verification/package` 选择需要的 ZIP。例如编辑器的文件名是 `maomi-ui-editor-0.1.0-preview.2.zip`。解压后各包与核心目录并列。
+在仓库根目录运行 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`，从 `output/verification/package` 选择需要的 ZIP。例如编辑器的文件名是 `maomi-ui-editor-0.1.0-preview.3.zip`。解压后各包与核心目录并列。
 
 例如通过本地 ZIP 使用终端时，在应用的 `nsh.json` 中合并以下内容。保留已有特性和依赖。
 
@@ -297,8 +385,8 @@ nsh add maomi-ui-editor@=0.1.0-preview.2
 {
   "features": ["term"],
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.5", "path": "../maomi-ui" },
-    "maomi-ui-terminal": { "version": "=0.1.0-preview.2", "path": "../maomi-ui-terminal" }
+    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../maomi-ui" },
+    "maomi-ui-terminal": { "version": "=0.1.0-preview.3", "path": "../maomi-ui-terminal" }
   }
 }
 ```
@@ -321,18 +409,18 @@ NSH 的预编译宿主可能包含全部特性，拆分源码不保证可执行�
 
 ### 从 preview.2 或 preview.3 迁移
 
-按上表把控件与对应类型一同导入新包。同时使用草稿编辑、差异对比与文档阅读时可这样导入。只读文档项目保留最后一条导入即可。
+把控件与对应类型一同导入新入口。同时使用草稿编辑、差异对比与文档阅读时可这样导入。只读文档项目保留最后一条导入即可。
 
 ```tsx
 import { Editor, DiffView, type DiffStats } from "maomi-ui-editor";
-import { TextView } from "maomi-ui-text-view";
+import { TextView } from "maomi-ui-editor/view";
 ```
 
-原 `maomi-ui/plot` 改为 `maomi-ui-plot`。原 `maomi-ui/experimental` 保留 DockArea、Carousel 和 ColorPicker 系列。RichEditor 和 EmojiPicker 移到各自的包。平台入口保留窗口、托盘、菜单、导航、滚动条与 Canvas。
+原 `maomi-ui/plot` 改为 `maomi-ui-plot`。原 `maomi-ui/experimental` 保留 DockArea、Carousel 和 ColorPicker 系列。RichEditor 和 EmojiPicker 分别从 `maomi-ui-editor/rich` 和 `maomi-ui/emoji` 导入。平台入口保留窗口、托盘、菜单、导航、滚动条与 Canvas。
 
 原 `feature="Video"` 迁移为 `feature={canMountVideo}`。Shader、WebView、Terminal 也按上表传入探测函数，禁用时可跳过探测。单独判断时调用 `canMountShader()` 或 `await canMountWebView()`。预检通过仍需要处理视频和网页的运行时错误。
 
-旧代码可改用 `maomi-ui-0.1.0-legacy.5.zip`。在新目录解压，依赖指向其中的 `maomi-ui` 并锁定 `=0.1.0-legacy.5`。兼容版包含九个扩展，并恢复原四个子入口与字符串预检。兼容版和普通版二选一，避免同名包覆盖。兼容入口计划保留到 0.2.x 结束。仅普通版随附消费模板。
+旧代码可改用 `maomi-ui-0.1.0-legacy.6.zip`。在新目录解压，依赖指向其中的 `maomi-ui` 并锁定 `=0.1.0-legacy.6`。兼容版保留原九组控件，并恢复原四个子入口与字符串预检。兼容版和普通版二选一，避免同名包覆盖。兼容入口计划保留到 0.2.x 结束。仅普通版随附消费模板。
 
 ## 用模板验证两页流程
 
@@ -358,7 +446,7 @@ import { TextView } from "maomi-ui-text-view";
 | --- | --- | --- |
 | `../src/framework` 下的表单、表格、导航、反馈、主题和语言 | `maomi-ui` | 显式列出的组件、类型和辅助函数，完整清单在包内 `index.ts` |
 | 原根入口的 `WindowAdapter`、`WindowAdapterProps`、`WindowCloseReason`，以及 `../src/framework/platform` | `maomi-ui/platform` | Window、Tray、Canvas 等宿主能力需按平台检查，预检成功仍可能缺少编解码器或系统服务 |
-| `../src/framework/editing` | `maomi-ui-editor`、`maomi-ui-text-view` | 按编辑、阅读分别安装 |
+| `../src/framework/editing` | `maomi-ui-editor`、`maomi-ui-editor/view` | 同一包内按需导入 |
 | `../src/framework/plot` | `maomi-ui-plot` | Plot 需提供文字摘要，其余图元按宿主能力使用 |
 | `../src/framework/experimental` | `maomi-ui/experimental` | DockArea、Carousel、ColorPicker 系列，契约可能变化 |
 

@@ -3,5 +3,8 @@
   "id": "cn.whuanle.maomi.webdocs",
   "entry": "App.tsx",
   "theme": "../../theme.json",
+  "dependencies": {
+    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../../src/framework" }
+  },
   "web": { "host": "./theme.js" }
 }

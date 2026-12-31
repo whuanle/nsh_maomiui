@@ -37,15 +37,18 @@ export function MotionView(source: MotionViewProps) {
   const theme = useTheme();
   const i18n = useI18n();
   const visible = computed(() => options.visible !== false);
-  const immediate = computed(() => theme.motion === "reduced" || options.preset === "none"
-    || (options.duration !== undefined && (!Number.isFinite(options.duration) || options.duration <= 0)));
+  const preset = () => options.preset ?? theme.transitions.preset;
+  const duration = () => options.duration ?? (visible()
+    ? theme.transitions.enter ?? motionTokens.enter : theme.transitions.exit ?? motionTokens.exit);
+  const immediate = computed(() => theme.motion === "reduced" || preset() === "none"
+    || !Number.isFinite(duration()) || duration() <= 0);
   const mounted = signal(untracked(visible));
   const progress = createAnimatedValue(untracked(() => visible() && (immediate() || options.appear === false) ? 1 : 0));
   const from = (start: number, end = 0) => progress.interpolate({
     inputRange: [0, 1], outputRange: [start, end], extrapolate: "extend",
   });
   const transform = computed<ViewStyle["transform"]>(() => {
-    switch (options.preset) {
+    switch (preset()) {
       case "slide": {
         const forward = i18n.direction() === "rtl" ? -24 : 24;
         return [{ translateX: from(options.reverse ? -forward : forward) }];
@@ -72,7 +75,7 @@ export function MotionView(source: MotionViewProps) {
     const animation = options.spring
       ? progress.spring(target, options.spring === true ? motionTokens.spring : options.spring)
       : progress.timing(target, {
-          duration: options.duration ?? (show ? motionTokens.enter : motionTokens.exit),
+          duration: duration(),
           easing: show ? "easeOut" : "easeIn",
         });
     // A reversal reuses the native value. Only the current exit can remove the subtree.

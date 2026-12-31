@@ -451,7 +451,7 @@ export function Dialog(source: DialogProps) {
       class={tw(props)}
       open={open()}
       role={props.role ?? "dialog"}
-      animation={theme.motion === "reduced" ? "none" : props.animation}
+      animation={theme.motion === "reduced" ? "none" : (props.animation ?? theme.transitions.dialog)}
       testID={props.testID}
       accessibilityLabel={props.title}
       accessibilityDescription={props.description}

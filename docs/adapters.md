@@ -9,7 +9,7 @@
 ```tsx
 import { signal, View } from "nsh";
 import { Editor, DiffView } from "maomi-ui-editor";
-import { TextView } from "maomi-ui-text-view";
+import { TextView } from "maomi-ui-editor/view";
 
 export function Review() {
   const draft = signal("待发货");
@@ -43,7 +43,7 @@ Windows 0.8.1 连续输入时，原样回传每个旧的 `onChange` 值可能覆
 
 ## 实验入口
 
-DockArea、Carousel、ColorPicker 由 [experimental](../src/framework/experimental.ts) 导出。富文本从 `maomi-ui-rich-editor` 导入，表情从 `maomi-ui-emoji` 导入。没有统一的弹出、持久化和自动播放策略。
+DockArea、Carousel、ColorPicker 由 [experimental](../src/framework/experimental.ts) 导出。富文本从 `maomi-ui-editor/rich` 导入，表情从 `maomi-ui/emoji` 导入。没有统一的弹出、持久化和自动播放策略。
 
 | 入口 | 行为、降级和生命周期 | 进一步验证 |
 | --- | --- | --- |

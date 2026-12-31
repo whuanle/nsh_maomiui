@@ -1,5 +1,5 @@
-import type { Dict } from "maomi-ai";
-import type { Transport } from "maomi-ai/protocols";
+import type { Dict } from "maomi-ui-chat/ai";
+import type { Transport } from "maomi-ui-chat/protocols";
 
 // Local test agent. Only the network endpoint is replaced. The runner performs the real page edits.
 export const simulate: Transport = async (body, _, signal) => {

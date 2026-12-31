@@ -229,4 +229,5 @@ export function createPlatformServices(adapters: PlatformAdapters = {}) {
 }
 
 export type PlatformServices = ReturnType<typeof createPlatformServices>;
-export const platformServices = createPlatformServices();
+// Construction only creates adapters. Importing other controls needs no default service instance.
+export const platformServices = /* @__PURE__ */ createPlatformServices();

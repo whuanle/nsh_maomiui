@@ -1,23 +1,36 @@
 # Maomi AI 预览版接入指南
 
-两个 AI 包的版本均为 `0.1.0-preview.1`，以 NSH 0.11.1 和 Maomi UI 0.1.0-preview.5 验证。在已有 Maomi UI 工程中执行以下命令。发布包通过 crates.io 分发，示例工程使用仓库相对路径。
+当前预览版为 `maomi-ui-chat 0.1.0-preview.2`，精确依赖 `maomi-ui 0.1.0-preview.6`。从 crates.io 安装时，在应用目录执行以下命令。
 
 ```sh
-nsh add maomi-ai@=0.1.0-preview.1
-nsh add maomi-ui-chat@=0.1.0-preview.1
+nsh add maomi-ui@=0.1.0-preview.6
+nsh add maomi-ui-chat@=0.1.0-preview.2
 ```
+
+使用本地 ZIP 时，解压两个本地包后在应用的 `nsh.json` 中声明依赖，两个包和应用目录并列。
+
+```json
+{
+  "dependencies": {
+    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../maomi-ui" },
+    "maomi-ui-chat": { "version": "=0.1.0-preview.2", "path": "../maomi-ui-chat" }
+  }
+}
+```
+
+自定义界面或只接入工具时，从 `maomi-ui-chat/ai` 导入引擎。包管理器仍解析核心依赖，纯引擎模块仅使用包内 TypeScript 实现。需要 NSH 服务时再使用 `/runtime`，需要默认对话面板时从包根导入。
 
 | 入口 | 适用场景 |
 | --- | --- |
-| [maomi-ai](../src/ai/index.ts) | 无界面引擎、工具、流程、会话和回执。无 NSH 或 DOM 导入 |
-| [maomi-ai/protocols](../src/ai/protocols.ts) | 通用 AG-UI、MoAI、BI，OpenAI Responses 和 Chat Completions、Claude Messages、Gemini GenerateContent |
-| [maomi-ai/storage](../src/ai/storage.ts) | 内存、键值适配器、按工作区和资源隔离的记录分页与草稿 |
-| [maomi-ui-chat/runtime](../src/ai-ui/runtime.ts) | 服务注册、NSH Storage、后台任务、审批、窗口 Signal 与会话绑定 |
-| [maomi-ui-chat](../src/ai-ui/index.tsx) | 时间线、输入框、审批、工具、Markdown、会话列表、版本切换、来源和附件展示 |
+| [maomi-ui-chat/ai](../src/extensions/chat/ai/index.ts) | 无界面引擎、工具、流程、会话和回执。无 NSH 或 DOM 导入 |
+| [maomi-ui-chat/protocols](../src/extensions/chat/ai/protocols.ts) | 通用 AG-UI、MoAI、BI，OpenAI Responses 和 Chat Completions、Claude Messages、Gemini GenerateContent |
+| [maomi-ui-chat/storage](../src/extensions/chat/ai/storage.ts) | 内存、键值适配器、按工作区和资源隔离的记录分页与草稿 |
+| [maomi-ui-chat/runtime](../src/extensions/chat/runtime.ts) | 服务注册、NSH Storage、后台任务、审批、窗口 Signal 与会话绑定 |
+| [maomi-ui-chat](../src/extensions/chat/index.tsx) | 时间线、输入框、审批、工具、Markdown、会话列表、版本切换、来源和附件展示 |
 
 ## 运行示例
 
-从仓库或预览包根目录执行。示例本身的依赖路径见 [nsh.json](../examples/ai-assistant/nsh.json)。只用执行引擎时，仅保留 maomi-ai 依赖即可。
+从仓库或预览包根目录执行。示例本身的依赖路径见 [nsh.json](../examples/ai-assistant/nsh.json)。
 
 ```powershell
 Set-Location examples/ai-assistant
@@ -33,7 +46,7 @@ nsh run
 给每个账号和工作区创建共享运行时，在业务页面注册操作。工具实现闭包引用该页面的业务方法。下面的代码可在无界面测试中运行。
 
 ```ts
-import { createAgentRuntime, objectSchema } from "maomi-ai"
+import { createAgentRuntime, objectSchema } from "maomi-ui-chat/ai"
 
 const engine = createAgentRuntime()
 let revision = 1
@@ -74,7 +87,7 @@ console.log(result.status, result.receipts[0]?.after)
 ### MoAI BI
 
 ```ts
-import { moaiBi } from "maomi-ai/protocols"
+import { moaiBi } from "maomi-ui-chat/protocols"
 
 const profile = moaiBi({
   endpoint: gateway + "/api/ai/agent/ops-search",
@@ -90,7 +103,7 @@ const job = engine.start({ target: page.id, profile, threadId, prompt: "检查�
 ### MoAI 应用和通用 AG-UI
 
 ```ts
-import { openMoaiSession } from "maomi-ai/protocols"
+import { openMoaiSession } from "maomi-ui-chat/protocols"
 
 const session = await openMoaiSession({
   server: gateway, appId, entry: "access-point", token: currentSessionToken,
@@ -107,7 +120,7 @@ const task = engine.start({
 `openaiResponses`、`openaiChat`、`claude`、`gemini` 接收 model、system、endpoint、headers 和可选 transport。endpoint 传完整请求地址。模型直连使用客户端工具循环。OpenAI 两种接口的工具回传、Claude 的 content block、Gemini 的签名分别编码。客户端对话用自己的网关或临时凭据。共享厂商密钥只留在服务端。
 
 ```ts
-import { openaiResponses } from "maomi-ai/protocols"
+import { openaiResponses } from "maomi-ui-chat/protocols"
 
 const profile = openaiResponses({
   endpoint: gateway + "/v1/responses", model: selectedModel,
@@ -182,131 +195,7 @@ const panel = <ChatPanel view={view}
 
 ### 触发与选择
 
-`/` 查命令和技能，`# Maomi AI 预览版接入指南
-
-当前源码版本为 `0.1.0-preview.1`，以 NSH 0.11.1 和 Maomi UI 0.1.0-preview.5 验证。两个本地源码包可以独立于工作台使用。下面的例子对应实际导出。
-
-| 入口 | 适用场景 |
-| --- | --- |
-| [maomi-ai](../src/ai/index.ts) | 无界面引擎、工具、流程、会话和回执。无 NSH 或 DOM 导入 |
-| [maomi-ai/protocols](../src/ai/protocols.ts) | 通用 AG-UI、MoAI、BI，OpenAI Responses 和 Chat Completions、Claude Messages、Gemini GenerateContent |
-| [maomi-ai/storage](../src/ai/storage.ts) | 内存、键值适配器、按工作区和资源隔离的记录分页与草稿 |
-| [maomi-ui-chat/runtime](../src/ai-ui/runtime.ts) | 服务注册、NSH Storage、后台任务、审批、窗口 Signal 与会话绑定 |
-| [maomi-ui-chat](../src/ai-ui/index.tsx) | 时间线、输入框、审批、工具、Markdown、会话列表、版本切换、来源和附件展示 |
-
-## 运行示例
-
-从仓库或预览包根目录执行。示例本身的依赖路径见 [nsh.json](../examples/ai-assistant/nsh.json)。只用执行引擎时，仅保留 maomi-ai 依赖即可。
-
-```powershell
-Set-Location examples/ai-assistant
-nsh check
-nsh test .tests/App.test.tsx
-nsh run
-```
-
-[仪表盘](../examples/ai-assistant/App.tsx)的左侧使用真实 Store 和 Plot。右侧的提示词由[本地事件源](../examples/ai-assistant/fixture.ts)按固定规则生成 SSE，支持添加趋势、撤销、验证。它没有语言模型。点击「添加趋势」后，执行器等待用户同意，修改草稿，再由任务中心计算 12 小时样本，最后用当前版本的验证回执结案。草稿修改仅在该示例的内存工作区生效。
-
-## 把页面作为工具提供给 Agent
-
-给每个账号和工作区创建共享运行时，在业务页面注册操作。工具实现闭包引用该页面的业务方法。下面的代码可在无界面测试中运行。
-
-```ts
-import { createAgentRuntime, objectSchema } from "maomi-ai"
-
-const engine = createAgentRuntime()
-let revision = 1
-let query = ""
-const page = engine.bindSurface({
-  scope: "user42/team7", resource: "logs-5", surface: "ops-search",
-  revision: () => revision,
-  readContext: () => ({ revision, query }),
-  tools: [{
-    name: "fe_set_search_query",
-    description: "修改当前页的检索草稿",
-    effect: "draft",
-    parameters: objectSchema({
-      query: { type: "string", maxLength: 512 },
-      expectedRevision: { type: "integer", minimum: 0 },
-    }),
-    execute(args, ctx) {
-      if (ctx.revision !== revision) return { ok: false, revision }
-      query = String(args.query)
-      revision++
-      return { ok: true, revision }
-    },
-  }],
-})
-
-const job = engine.invoke(page.id, "fe_set_search_query", { query: "timeout", expectedRevision: 1 })
-const result = await job.done()
-console.log(result.status, result.receipts[0]?.after)
-```
-
-- 支持 `read`、`draft` 和 `write`。write 强制调用 approve，草稿可加 confirm。业务服务仍须校验权限，提交时按版本原子比较，并以 ctx.operationId 做业务幂等。跨进程、不同浏览器标签页不能仅依赖进程内互斥。
-- 参数和输出均为 JSON 对象，返回值必须有布尔 ok。schema 支持嵌套对象、数组、必填字段、枚举、数值边界及长度限制。只在 additionalProperties 显式为 true 时接受未知字段。仅把允许传给模型并存档的参数和结果交给运行时。
-- `registerPlan` 注册应用定义的步骤，`runPlan` 顺序执行。步骤可有 next 分支，受 maxSteps 限制。完成策略通过 Surface.evidence 决定何种回执有效。示例见[无界面测试](../tests/ai/runtime.test.mjs)。
-- handle.subscribe 订阅只读快照，返回释放函数。handle.cancel 停止等待和可取消的执行。组件卸载调用 view.dispose()，页面离开调用 page.dispose()，账号退出调用 engine.dispose()。作用域变化必须重新绑定，不能把原页面闭包转给其他账号。
-
-## 接入现有服务
-
-### MoAI BI
-
-```ts
-import { moaiBi } from "maomi-ai/protocols"
-
-const profile = moaiBi({
-  endpoint: gateway + "/api/ai/agent/ops-search",
-  surface: "ops-search",
-  teamId: 7,
-  headers: async () => ({ Authorization: "Bearer " + await currentSessionToken() }),
-})
-const job = engine.start({ target: page.id, profile, threadId, prompt: "检查最近的超时" })
-```
-
-上面的配置展示请求入口。要完成检索，页面还要注册实际的 fe_run_search 并在 evidence 回调中允许该结果，或者允许合适的服务端聚合回执。只修改条件不能结案。BI 的场景名必须匹配绑定。每轮刷新 X-Bi-Ai-Page-Context，按 ASCII 转义后的 8 KiB 限制检查。完整上下文按配对轮次恢复，不能用展示文本重新拼出原生工具调用。若多个端点共享同一个本地分区，请为各端点分配不同的 archiveKey。
-
-### MoAI 应用和通用 AG-UI
-
-```ts
-import { openMoaiSession } from "maomi-ai/protocols"
-
-const session = await openMoaiSession({
-  server: gateway, appId, entry: "access-point", token: currentSessionToken,
-})
-const task = engine.start({
-  target: page.id, profile: session.profile, threadId: session.threadId, prompt: question,
-})
-```
-
-内部站点使用 entry 为 internal，传入 decide 处理服务端 call_tool 审批。外部匿名访问点可传 externalUserId，凭据模式必须提供 token。访问点地址限定同源。session.history() 读取远端记录。MoAI 续轮仅发送新增工具结果，ui_show_* 不会调用页面执行器。已有端点可直接从 protocols 引用 moai 或 agUi。普通 AG-UI 用 onEvent 订阅消息快照、步骤和自定义事件，使用 state 提供初始状态，接收状态补丁。应用通过运行时 interrupt 回调回答中断，每项返回含 interruptId 的决定。
-
-### 直连模型与网关
-
-`openaiResponses`、`openaiChat`、`claude`、`gemini` 接收 model、system、endpoint、headers 和可选 transport。endpoint 传完整请求地址。模型直连使用客户端工具循环。OpenAI 两种接口的工具回传、Claude 的 content block、Gemini 的签名分别编码。客户端对话用自己的网关或临时凭据。共享厂商密钥只留在服务端。
-
-```ts
-import { openaiResponses } from "maomi-ai/protocols"
-
-const profile = openaiResponses({
-  endpoint: gateway + "/v1/responses", model: selectedModel,
-  headers: async () => ({ Authorization: "Bearer " + await currentSessionToken() }),
-})
-const task = engine.start({ target: page.id, profile, threadId, prompt: question })
-```
-
-在 NSH 工程中为实际请求的域名配置网络能力。内置 transport 使用 HTTP POST 与 SSE。也可自行注入 `transport(body, headers, signal)` 返回 Response。示例的模拟 transport 不需要网络权限。
-
-## 存储和恢复
-
-`createAgentRuntime()` 默认使用内存。NSH 的 `createNshRuntime()` 使用宿主键值存储，适合小规模记录。生产场景应注入有明确容量、加密和保留策略的存储。另有 [Node SQLite](../examples/ai-assistant/sqlite-store.mjs) 和[浏览器 IndexedDB](../examples/ai-assistant/indexeddb-store.mjs) 的参考实现。两者均实现 Store，NSH 的 JS 环境不直接导入 node:sqlite。
-
-- `history.threads(target)`、`history.page(target, threadId, before, limit)`、`history.draft(target, threadId, editor)` 的 target 是含 scope、surface 和 resource 的对象。多窗共享同一实例，草稿独立时提供不同 editor。
-- `engine.observe(page.id, threadId, listener)` 可在重新挂载时接回仍在运行的任务。引擎默认缓存最近 24 条线程，每条最多 20 轮。客户端线程可用 `engine.fork(page.id, profile, threadId, taskId)` 从当前缓存中选定问题之前分叉。返回新 threadId。MoAI 服务端线程需要服务端分叉能力。
-- 读取历史不会执行工具。写操作结果未知时，先用 `engine.history.unresolved(target)` 查看待核实记录，再用 `engine.reconcile(page.id, lookup)` 按原操作号向业务服务查询。lookup 返回 undefined 表示依然未知。只有明确的业务结果才能解除占用。已执行而未确认回传的记录保留 unconfirmed，应用核对服务端状态后再继续。
-- 原生模型续轮依赖的私有块只保存在内存。当前不自动跨重启重放模型、恢复被打断的 HTTP 字节流或恢复任意本地流程。恢复档案不会自动恢复业务页面数据，业务工作区自行保存草稿。
-
- 只查技能，`@` 查引用。查询包含触发符、搜索词、UTF-16 起止位置。静态 items 和异步 search 合并去重，过期请求会取消。输入法组词期间暂停匹配。上下键移动，回车选择，Esc 关闭。onTrigger 关闭时接收 undefined。onSelect 返回 false 可由应用直接处理并移除触发片段，否则插入 token，默认形如 `$diagnose`。建议 token 使用无空格的稳定标识。文字中的标识只表达用户选择，不授予执行权限。直连模型收到标识文本，业务应用自行绑定技能实现与授权。示例的诊断技能在本地事件源中按所选引用生成额外说明。
+`/` 查命令和技能，`$` 只查技能，`@` 查引用。查询包含触发符、搜索词、UTF-16 起止位置。静态 items 和异步 search 合并去重，过期请求会取消。输入法组词期间暂停匹配。上下键移动，回车选择，Esc 关闭。onTrigger 关闭时接收 undefined。onSelect 返回 false 可由应用直接处理并移除触发片段，否则插入 token，默认形如 `$diagnose`。建议 token 使用无空格的稳定标识。文字中的标识只表达用户选择，不授予执行权限。直连模型收到标识文本，业务应用自行绑定技能实现与授权。示例的诊断技能在本地事件源中按所选引用生成额外说明。
 
 ## 过程、压缩与消息操作
 

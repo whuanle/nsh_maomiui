@@ -1,9 +1,12 @@
-import { mount, View } from "nsh";
+import { mount, Scroll, token } from "nsh";
 import { Window } from "nsh/desktop";
 import { MotionExample } from "./motion";
 
 mount(() => (
   <Window id="main" title="组件动效">
-    <View style={{ flex: 1, padding: 16, justifyContent: "center" }}><MotionExample /></View>
+    <Scroll style={{ flex: 1, backgroundColor: token("background") }}
+      contentStyle={{ flexGrow: 1, padding: 16, justifyContent: "center" }}>
+      <MotionExample />
+    </Scroll>
   </Window>
 ));

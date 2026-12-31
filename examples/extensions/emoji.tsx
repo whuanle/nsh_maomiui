@@ -1,6 +1,6 @@
 import { mount, Text } from "nsh";
 import { Window } from "maomi-ui/platform";
-import { EmojiPicker } from "maomi-ui-emoji";
+import { EmojiPicker } from "maomi-ui/emoji";
 
 mount(() => (
   <Window id="main">

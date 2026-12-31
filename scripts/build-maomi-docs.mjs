@@ -69,10 +69,10 @@ const config = JSON.parse(read(join(root, 'cases/web/nsh.json')));
 config.name = moduleId;
 config.capabilities = { host: ['increment'], picker: true };
 config.theme = localPath('theme.json');
+const workspace = JSON.parse(read(join(root, 'nsh.json')));
 config.dependencies = {};
-for (const dir of ['src/framework', 'src/extensions/editor', 'src/extensions/text-view', 'src/extensions/plot', 'src/extensions/video']) {
-  const { name, version } = JSON.parse(read(join(root, dir, 'nsh.json')));
-  config.dependencies[name] = { version: '=' + version, path: localPath(dir) };
+for (const [name, dependency] of Object.entries(workspace.dependencies)) {
+  config.dependencies[name] = { version: dependency.version, path: localPath(dependency.path) };
 }
 writeFileSync(join(app, 'nsh.json'), JSON.stringify(config, null, 2));
 writeFileSync(join(app, 'tsconfig.json'), JSON.stringify({
@@ -88,7 +88,17 @@ export function previewText(key: string): string { return messages[key] ?? key; 
 for (const asset of ['dawn.png', 'dawn.mp4', 'tray-timer.svg']) {
   copyFileSync(join(root, 'cases/media', asset), join(app, asset));
 }
-for (const [id, source] of examples) writeFileSync(join(app, id + '.tsx'), source + '\n');
+// Online tutorials can still target the previous published packages. Adapt only the local preview.
+const previousEntries = new Map([
+  ['maomi-ui-text-view', 'maomi-ui-editor/view'], ['maomi-ui-rich-editor', 'maomi-ui-editor/rich'],
+  ['maomi-ui-emoji', 'maomi-ui/emoji'], ['maomi-ai', 'maomi-ui-chat/ai'],
+  ['maomi-ai/protocols', 'maomi-ui-chat/protocols'], ['maomi-ai/storage', 'maomi-ui-chat/storage'],
+]);
+for (const [id, source] of examples) {
+  const preview = source.replace(/(\bfrom\s+)(["'])(maomi-[\w/-]+)\2/g,
+    (all, prefix, quote, name) => previousEntries.has(name) ? prefix + quote + previousEntries.get(name) + quote : all);
+  writeFileSync(join(app, id + '.tsx'), preview + '\n');
+}
 
 const names = [...examples.keys()];
 writeFileSync(join(app, 'App.tsx'), `import { host, mount, token, View } from "nsh";

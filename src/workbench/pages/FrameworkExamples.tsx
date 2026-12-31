@@ -6,7 +6,7 @@ import {
   Scaffold, ServiceProvider, Stack, TaskCenterView, Text, TextField, UndoProvider, UniformGrid, VStack, View, Wrap,
   createApplication, createDiagnostics, createLocalDataSource, createServiceToken, defineCommand, moveItem,
   useDiagnostics, useDialog, useI18n, useService, useTaskCenter, useUndoManager, type DataGridRef,
-} from "../../framework";
+} from "maomi-ui";
 
 function useCopy() {
   const i18n = useI18n();

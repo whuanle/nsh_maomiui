@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { posix as path } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { files } from './copy-framework.mjs';
@@ -113,6 +113,110 @@ function visit(file) {
 }
 for (const file of graph.keys()) visit(file);
 
+// Include type-only edges. Workbench imports may pass locally yet break the ZIP consumer.
+const extensions = fileURLToPath(new URL('../src/extensions/', import.meta.url));
+const repo = fileURLToPath(new URL('../', import.meta.url));
+const readManifest = directory => JSON.parse(readFileSync(path.join(directory, 'nsh.json'), 'utf8'));
+const workspace = readManifest(repo).dependencies;
+const core = readManifest(root);
+const coreEntries = new Set(Object.keys(core.exports));
+const publicEntries = new Set();
+const packages = new Set();
+
+function checkPackage(info, name, dir) {
+  const dep = workspace[name];
+  if (info.name !== name || dep?.path !== './' + dir || dep.version !== '=' + info.version) {
+    errors.push('Workspace version, name or path mismatch: ' + name);
+  }
+  packages.add(name);
+  if (!(name in info.exports)) errors.push('Missing root entry: ' + name);
+  for (const [key, file] of Object.entries(info.exports)) {
+    if ((key !== name && !key.startsWith(name + '/')) || publicEntries.has(key) ||
+        !/^([\w-]+\/)*[\w-]+\.tsx?$/.test(file) || !existsSync(path.join(repo, dir, file))) {
+      errors.push('Invalid entry: ' + key + ' -> ' + file);
+    }
+    publicEntries.add(key);
+  }
+}
+checkPackage(core, 'maomi-ui', 'src/framework');
+if (Object.keys(core.dependencies ?? {}).length) errors.push('Core must be standalone');
+for (const entry of readdirSync(extensions, { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  const directory = path.join(extensions, entry.name);
+  const info = readManifest(directory);
+  checkPackage(info, 'maomi-ui-' + entry.name, 'src/extensions/' + entry.name);
+  if (Object.keys(info.dependencies ?? {}).length !== 1 || info.dependencies['maomi-ui'] !== '=' + core.version) {
+    errors.push(info.name + ' must depend only on maomi-ui ' + core.version);
+  }
+  const pending = [...Object.values(info.exports)];
+  const checked = new Set();
+  while (pending.length) {
+    const file = pending.pop();
+    if (checked.has(file)) continue;
+    checked.add(file);
+    const absolute = path.join(directory, file);
+    if (!absolute.startsWith(directory + '/')) {
+      errors.push(info.name + ' exports a file outside the package: ' + file);
+      continue;
+    }
+    for (const { name } of imports(readFileSync(absolute, 'utf8'))) {
+      // Reusable primitives must not pull visual collections into a consumer's bundle.
+      if (entry.name === 'designs' && name.startsWith('.')) {
+        const collection = p => p.match(/^collections\/([^/.]+)/)?.[1];
+        const target = collection(path.join(path.dirname(file), name));
+        if (target && target !== collection(file)) {
+          errors.push(info.name + '/' + file + ' imports another design: ' + name);
+          continue;
+        }
+      }
+      if (entry.name === 'chat' && file.startsWith('ai/') &&
+          (!name.startsWith('.') || !path.join(path.dirname(file), name).startsWith('ai/'))) {
+        errors.push(info.name + '/' + file + ' imports outside the headless engine: ' + name);
+        continue;
+      }
+      if (/^nsh(?:\/|$)/.test(name) || coreEntries.has(name)) continue;
+      if (name.startsWith('.')) {
+        const base = path.join(path.dirname(file), name);
+        const local = [base, base + '.ts', base + '.tsx', base + '/index.ts', base + '/index.tsx']
+          .find(candidate => !candidate.startsWith('../') && /\.tsx?$/.test(candidate)
+            && existsSync(path.join(directory, candidate)));
+        if (local) {
+          pending.push(local);
+          continue;
+        }
+      }
+      errors.push(info.name + '/' + file + ' has an external or unresolved reference: ' + name);
+    }
+  }
+}
+
+for (const name of Object.keys(workspace)) {
+  if (/^maomi-(ui|ai)\b/.test(name) && !packages.has(name)) errors.push('Unknown workspace package: ' + name);
+}
+
+// Check application code and public examples. Framework unit tests can also exercise private modules.
+function checkConsumer(file) {
+  for (const { name } of imports(readFileSync(path.join(repo, file), 'utf8'))) {
+    if (file === 'examples/extensions/legacy.tsx' && ['maomi-ui/editing', 'maomi-ui/plot'].includes(name)) continue;
+    if ((/^maomi-(ui|ai)\b/.test(name) && !publicEntries.has(name)) ||
+        (name.startsWith('.') && /^src\/(framework|extensions)(\/|$)/.test(path.join(path.dirname(file), name)))) {
+      errors.push(file + ' must use a public package entry: ' + name);
+    }
+  }
+}
+function checkDirectory(dir) {
+  for (const item of readdirSync(path.join(repo, dir), { withFileTypes: true })) {
+    if (item.name.startsWith('.')) continue;
+    const file = path.join(dir, item.name);
+    if (item.isDirectory()) checkDirectory(file);
+    else if (/\.tsx?$/.test(file)) checkConsumer(file);
+  }
+}
+for (const file of ['App.tsx', 'src/App.tsx']) checkConsumer(file);
+for (const dir of ['src/workbench', 'cases', 'examples/consumer', 'examples/extensions', 'examples/ai-assistant']) {
+  checkDirectory(dir);
+}
+console.log(packages.size + ' workspace packages, ' + publicEntries.size + ' public entries');
 console.log(graph.size + ' source modules, ' + typeEdges + ' type-only references, ' + sources.size + ' package files');
 if (errors.length) {
   console.error(errors.join('\n'));
