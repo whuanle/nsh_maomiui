@@ -1,6 +1,6 @@
-import { cleanup, computed, Scroll, signal, Text, View } from "nsh";
-import { Menu } from "nsh/desktop";
-import { Button, Dialog, TextField, typography, useI18n, useTheme } from "maomi-ui";
+import { cleanup, Clipboard, computed, platform, Scroll, signal, Text, View } from "nsh";
+import { Input } from "nsh/base";
+import { Button, ContextMenu, Dialog, TextField, typography, useI18n, useTheme } from "maomi-ui";
 import { PlatformGate } from "maomi-ui/platform";
 import {
   canMountTerminal, createTerminalSession, isTerminalPaste, Terminal,
@@ -24,6 +24,9 @@ function Desk(props: StudioProps) {
   const t = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
   const split = signal(false);
   const font = signal(14);
+  const customFont = signal(false);
+  const family = platform.os === "macos" ? "Menlo" : platform.os === "windows" ? "Consolas" : "DejaVu Sans Mono";
+  const roomy = signal(false);
   const night = signal(true);
   const current = signal(0);
   const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 } as const;
@@ -40,13 +43,16 @@ function Desk(props: StudioProps) {
     const snapshot = signal<string | null>(null);
     const query = signal("");
     const unread = signal(false);
-    const approve = signal<null | { action: "close" } | { action: "paste"; data: string }>(null);
+    const approve = signal<null | { action: "close" } | { action: "paste"; data: string; command: boolean }>(null);
     const grid = signal({ cols: 80, rows: 24 });
     let ref: TerminalRef | undefined;
     let session: TerminalSession | undefined;
     let generation = 0;
     let logs = 0;
     let initialized = false;
+    let composing = false;
+    const editing = signal(false);
+    const menuOpen = signal(false);
     const write = (data: string) => {
       if (!selected() || snapshot() !== null) unread.set(true);
       ref?.write(data);
@@ -102,11 +108,21 @@ function Desk(props: StudioProps) {
         status.set(t("启动失败 · ", "Launch failed · ") + String(error));
       }
     }
-    function submit(data: string, enter = false) {
+    function submit(data: string, command = false) {
       if (!session?.active || approve()) return;
-      const payload = enter ? data + "\r" : data;
-      if (isTerminalPaste(data)) approve.set({ action: "paste", data: payload });
-      else session.input(payload);
+      // Preserve the terminal's bracketed-paste protocol. Only the editable command field
+      // converts pasted line endings to Return, once the user explicitly approves.
+      let payload = data;
+      if (command) {
+        payload = data.replace(/\r\n?|\n/g, "\r");
+        if (!payload.endsWith("\r")) payload += "\r";
+      }
+      if (isTerminalPaste(data) || (command && /[\r\n\x1b]/.test(data))) {
+        approve.set({ action: "paste", data: payload, command });
+        return;
+      }
+      session.input(payload);
+      if (command) draft.set("");
     }
     async function inspect() {
       const request = ++generation;
@@ -123,6 +139,15 @@ function Desk(props: StudioProps) {
       const term = query().trim().toLowerCase();
       return (snapshot() || "").split("\n").filter(line => line.toLowerCase().includes(term));
     });
+    const shown = () => matches().slice(-100).join("\n");
+    const copy = async () => {
+      const stamp = generation;
+      try {
+        const result = await Clipboard.writeText(shown());
+        if (stamp === generation) status.set(result === "written" ? t("已复制", "Copied")
+          : result === "requested" ? t("已请求复制", "Copy requested") : t("复制失败", "Copy failed"));
+      } catch { if (stamp === generation) status.set(t("复制失败", "Copy failed")); }
+    };
     const activate = () => {
       current.set(index);
       if (snapshot() === null) unread.set(false);
@@ -134,10 +159,9 @@ function Desk(props: StudioProps) {
       resume();
     };
     const send = () => {
-      if (!draft() || !session?.active) return;
+      if (composing || !draft() || !session?.active) return;
       submit(draft(), true);
-      draft.set("");
-      ref?.focus();
+      if (!approve()) ref?.focus();
     };
     return {
       tab: () => <Button testID={"terminal-tab-" + id} label={t("会话 ", "Session ") + id + (unread() ? " •" : "")}
@@ -148,10 +172,15 @@ function Desk(props: StudioProps) {
           borderRadius: 12, backgroundColor: theme.tokens.base, borderWidth: 1,
           borderColor: selected() ? theme.tokens.accent : theme.tokens.border }} onFocusIn={activate}>
           <View style={row}>
-            <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>
-              {id + "   " + (running() ? "Shell" : t("只读终端", "Read only"))}
-            </Text>
-            <Text style={caption()}>{grid().cols + " × " + grid().rows}</Text>
+            <ContextMenu testID={"terminal-menu-" + id} open={menuOpen()} onOpenChange={menuOpen.set}
+              items={[
+                { id: "search", label: t("查找与复制", "Find and copy"), testID: "terminal-search-action-" + id },
+                { id: "clear", label: t("清空缓冲区", "Clear buffer"), testID: "terminal-clear-action-" + id },
+              ]} onSelect={key => key === "search" ? void inspect() : clear()}
+              trigger={<Button testID={"terminal-menu-trigger-" + id} appearance="subtle" size="small"
+                label={id + "   " + (running() ? "Shell" : t("只读终端", "Read only")) + "   ⋯"}
+                onPress={() => menuOpen.set(true)} />} />
+            <Text testID={"terminal-size-" + id} style={caption()}>{grid().cols + " × " + grid().rows}</Text>
             <View style={{ flex: 1 }} />
             {running() ? <>
               <Button testID={"terminal-break-" + id} label="Ctrl+C" size="small" appearance="secondary"
@@ -165,12 +194,13 @@ function Desk(props: StudioProps) {
                 onPress={start} /> : null}
             </>}
           </View>
-          <View style={{ backgroundColor: paper(), padding: 10, borderRadius: 8, height: 318, overflow: "hidden" }}>
+          <View style={{ backgroundColor: paper(), padding: 10, borderRadius: 8, height: 318, overflow: "hidden" }}
+            onContextMenu={() => menuOpen.set(true)}>
             <Terminal testID={"terminal-screen-" + id} style={{ flex: 1 }}
               accessibilityLabel={t("终端会话 ", "Terminal session ") + id}
               palette={{ background: paper(), foreground: ink() }}
               cursorBlink={theme.motion !== "reduced"} cursorStyle={{ backgroundColor: ink() }}
-              scrollback={2048} fontSize={font()} lineHeight={font() + 6}
+              scrollback={2048} fontFamily={customFont() ? family : null} fontSize={font()} lineHeight={font() + (roomy() ? 11 : 6)}
               readOnly={!running() || snapshot() !== null || !visible()}
               ref={value => { ref = value; }}
               onData={({ data }) => { if (visible()) submit(data); }}
@@ -186,26 +216,34 @@ function Desk(props: StudioProps) {
                   }
                 }
                 session?.resize(size);
-              }}
-              onContextMenu={event => { void Menu.popup([
-                { label: t("查找与复制", "Find and copy"), onSelect: () => void inspect() },
-                { label: t("清空缓冲区", "Clear buffer"), onSelect: clear },
-              ], event.pagePosition); }} />
+              }} />
             {snapshot() !== null ? <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0,
               backgroundColor: theme.tokens.base, gap: 8 }}>
               <TextField testID={"terminal-query-" + id} type="search" value={query()} onChange={query.set}
                 placeholder={t("搜索缓冲区，显示最后 100 条匹配", "Search buffer · last 100 matches")}
                 accessibilityLabel={t("搜索历史", "Find in history")} />
-              <Scroll style={{ flex: 1 }}>
+              <View style={row}>
+                <Text testID={"terminal-count-" + id} style={caption()}>
+                  {matches().length + t(" 条匹配", " matches") + (matches().length > 100 ? t("，显示最后 100 条", ", last 100 shown") : "")}
+                </Text>
+              </View>
+              <Scroll testID={"terminal-history-" + id} style={{ flex: 1 }}>
                 <View selectable><Text testID={"terminal-results-" + id} style={{ ...typography.body, color: theme.tokens.text }}>
-                  {matches().slice(-100).join("\n") || t("未找到内容", "No results")}
+                  {shown() || t("未找到内容", "No results")}
                 </Text></View>
               </Scroll>
             </View> : null}
           </View>
           {running() && snapshot() === null ? <View style={row}>
             <View style={{ flex: 1, minWidth: 120 }}>
-              <TextField testID={"terminal-command-" + id} value={draft()} onChange={draft.set}
+              <Input testID={"terminal-command-" + id} value={draft()} onChange={({ value }) => draft.set(value)}
+                autoCapitalize="none" autoCorrect={false} autoComplete="off" multiline
+                onCompositionChange={event => { composing = event.composing; }}
+                onFocus={() => editing.set(true)} onBlur={() => { composing = false; editing.set(false); }}
+                style={{ ...typography.body, color: theme.tokens.text, placeholderColor: theme.tokens.textSecondary,
+                  borderWidth: 1, borderColor: editing() ? theme.tokens.accent : theme.tokens.border,
+                  borderRadius: theme.tokens.radiusControl, paddingHorizontal: 8, paddingVertical: 6,
+                  height: 14 + typography.body.lineHeight * Math.min(3, draft().split(/\r\n?|\n/).length) }}
                 placeholder={t("输入命令，按 Enter 执行", "Command · Enter to run")}
                 accessibilityLabel={t("命令 ", "Command ") + id} submitBehavior="submit" onSubmit={send} />
             </View>
@@ -214,6 +252,8 @@ function Desk(props: StudioProps) {
           <View style={row}>
             <Button testID={"terminal-find-" + id} label={t("查找与复制", "Find and copy")} size="small"
               appearance="secondary" onPress={() => void inspect()} />
+            {snapshot() !== null ? <Button testID={"terminal-copy-" + id} label={t("复制结果", "Copy results")} size="small"
+              appearance="secondary" disabled={!shown()} onPress={() => void copy()} /> : null}
             {snapshot() !== null ? <Button testID={"terminal-resume-" + id} label={t("返回实时", "Back to live")}
               size="small" onPress={resume} /> : <Button testID={"terminal-clear-" + id} label={t("清屏", "Clear")}
               size="small" appearance="subtle" onPress={clear} />}
@@ -230,7 +270,11 @@ function Desk(props: StudioProps) {
               const request = approve();
               approve.set(null);
               if (request?.action === "close") close();
-              if (request?.action === "paste") session?.input(request.data);
+              if (request?.action === "paste" && session?.active) {
+                session.input(request.data);
+                if (request.command) draft.set("");
+                ref?.focus();
+              }
             }} />
         </View>
       ),
@@ -243,6 +287,10 @@ function Desk(props: StudioProps) {
       <Button testID="terminal-split" label={split() ? t("单栏", "Single") : t("并排", "Split")}
         appearance="secondary" onPress={() => split.set(!split())} />
       <View style={{ flex: 1 }} />
+      <Button label={customFont() ? family : t("默认等宽", "Default mono")} testID="terminal-font" size="small"
+        appearance="secondary" selected={customFont()} onPress={() => customFont.set(!customFont())} />
+      <Button label={roomy() ? t("标准行距", "Normal spacing") : t("宽行距", "Wide spacing")} testID="terminal-leading"
+        size="small" appearance="secondary" selected={roomy()} onPress={() => roomy.set(!roomy())} />
       <Button label="A−" size="small" disabled={font() <= 11} appearance="secondary"
         accessibilityLabel={t("减小字号", "Smaller font")} onPress={() => font.set(font() - 1)} />
       <Button label="A+" size="small" disabled={font() >= 22} appearance="secondary"

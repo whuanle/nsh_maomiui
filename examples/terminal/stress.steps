@@ -1,0 +1,53 @@
+// Two real PTYs. The source prints 112,000 rows, with time for the user to inspect history.
+await app.setViewport(1300, 770)
+await app.wait(300)
+await app.press("id:terminal-split")
+for (const i of [1, 2]) {
+  await app.press("id:terminal-start-" + i)
+  await app.waitUntil(() => app.texts("id:terminal-screen-" + i).join("").includes("maomi >"))
+}
+await app.type("id:terminal-command-1", "echo OLD_MARKER; for n in {1..140}; do seq 1 800; sleep 0.04; done; printf 'END=%s;\\n' 112000")
+const start = Date.now()
+await app.press("id:terminal-run-1")
+await app.wait(420)
+await app.press("id:terminal-find-1")
+const history = () => app.texts("id:terminal-results-1").join("")
+const frozen = history()
+if (!frozen) throw Error("no history")
+const beforeScroll = app.layout("id:terminal-results-1").y
+await app.scroll("id:terminal-history-1", 210)
+await app.wait(450)
+const reading = app.layout("id:terminal-results-1").y
+console.log("SCROLL", beforeScroll, reading)
+if (reading >= beforeScroll) throw Error("history did not scroll")
+const samples = []
+for (let i = 0; i < 5; i++) {
+  const value = 100 + i
+  await app.type("id:terminal-command-2", "printf 'LIVE=%s;\\n' " + value)
+  const before = Date.now()
+  await app.press("id:terminal-run-2")
+  await app.waitUntil(() => app.texts("id:terminal-screen-2").join("").includes("LIVE=" + value + ";"))
+  samples.push(Date.now() - before)
+  await app.wait(160)
+}
+const after = app.layout("id:terminal-results-1").y
+console.log("AFTER", after)
+if (Math.abs(after - reading) > 1) throw Error("output moved the reader")
+if (frozen !== history()) throw Error("frozen history changed")
+if (!app.shows("有新输出")) throw Error("missing output notice")
+await app.press("id:terminal-resume-1")
+await app.waitUntil(() => app.texts("id:terminal-screen-1").join("").includes("END=112000;"), {timeout: 15000})
+console.log("STREAM_MS", Date.now() - start, "LATENCY_MS", samples)
+await app.press("id:terminal-find-1")
+await app.waitFor("id:terminal-results-1")
+const count = parseInt(app.texts("id:terminal-count-1")[0])
+const rows = Number(app.texts("id:terminal-size-1")[0].split(" × ")[1])
+console.log("HISTORY", count, rows)
+if (count < 2048 || count > 2048 + rows) throw Error("history limit changed")
+await app.type("id:terminal-query-1","OLD_MARKER")
+await app.waitFor("未找到内容")
+await app.press("id:terminal-resume-1")
+await app.type("id:terminal-command-1", "echo usable")
+await app.press("id:terminal-run-1")
+await app.waitFor("usable")
+await app.wait(600)

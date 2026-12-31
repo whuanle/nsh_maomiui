@@ -62,7 +62,8 @@ test("studio uses local logs without a shell and keeps pane buffers separate", a
   }
   expect(app.shows("id:terminal-start-1")).toBe(false);
   await app.press("id:terminal-log-1");
-  await app.press("id:terminal-find-1");
+  await app.rightClick("id:terminal-menu-trigger-1");
+  await app.press("id:terminal-search-action-1");
   await app.type("id:terminal-query-1", "00038");
   await app.waitFor("text:/00038/");
   await app.press("id:terminal-resume-1");
@@ -74,4 +75,48 @@ test("studio uses local logs without a shell and keeps pane buffers separate", a
   await app.press("id:terminal-split");
   expect(app.shows("id:terminal-screen-1")).toBe(true);
   expect(app.shows("id:terminal-screen-2")).toBe(true);
+});
+
+test("typed shell syntax stays literal and cancelling a multiline paste preserves the unsent draft", async () => {
+  const app = await open("./terminal-session.fixture.tsx", { platform: "windows", width: 980, height: 730 });
+  if (!app.shows("id:terminal-studio")) return;
+  await app.press("id:terminal-start-1");
+  const input = "id:terminal-command-1";
+  const command = "printf '%s' 中文🐱\necho test";
+  await app.paste(input, { text: command });
+  expect(app.value(input)).toBe(command);
+  await app.press("id:terminal-run-1");
+  await app.waitFor("确认粘贴？");
+  await app.press("取消");
+  expect(app.texts("id:received")[0]).toBe("Wire ");
+  expect(app.value(input)).toBe(command);
+  await app.press("id:terminal-run-1");
+  await app.press("继续");
+  expect(app.texts("id:received")[0]).toBe("Wire " + JSON.stringify("printf '%s' 中文🐱\recho test\r"));
+  expect(app.value(input)).toBe("");
+  await app.type(input, "echo 'hello'");
+  expect(app.value(input)).toBe("echo 'hello'");
+});
+
+test("a synchronous exit detaches once and subscription errors release owned transports", () => {
+  let closed = 0;
+  let detached = 0;
+  const earlier: TerminalTransport = {
+    write() {}, close() { closed++; }, resize() {},
+    subscribe(events) { events.exit({ code: 7 }); return () => { detached++; }; },
+  };
+  const result: number[] = [];
+  const listeners: TerminalEvents = { exit({ code }) { result.push(code ?? -1); }, output() {}, error() {} };
+  const size = { cols: 80, rows: 24 };
+  const session = createTerminalSession({ transport: earlier }, size, listeners);
+  session.dispose();
+  expect(result).toEqual([7]);
+  expect(detached).toBe(1);
+  expect(closed).toBe(0);
+  try {
+    createTerminalSession({ create: () => ({ ...earlier, subscribe() { throw Error("offline"); } }) }, size, listeners);
+  } catch (error) {
+    expect(String(error)).toContain("offline");
+  }
+  expect(closed).toBe(1);
 });
