@@ -146,10 +146,10 @@ export function MediaDesk(props: StudioProps) {
     }
     started = Date.now();
     const rtsp = next.kind === "rtsp";
-    const mkv = next.src.startsWith("file:") && /\.mkv$/i.test(next.src);
+    const localConversion = next.src.startsWith("file:") && /\.(mkv|webm|avi)$/i.test(next.src);
     if (rtsp && !props.decoder) {
       problem(t("RTSP 需要独立播放器，请运行 node examples/video/launch.mjs", "RTSP needs node examples/video/launch.mjs"));
-    } else if ((rtsp || mkv) && props.decoder) {
+    } else if ((rtsp || localConversion) && props.decoder) {
       release = props.decoder.open(next, voice, {
         ready(url, streams, selected) {
           if (stamp !== generation) return;
@@ -262,7 +262,7 @@ export function MediaDesk(props: StudioProps) {
       onError={event => {
         if (stamp !== generation) return;
         problem(event.code === "ERR_ACCESS_DENIED" ? t("访问受限，请用打开文件授权。", "Grant access with Open file.")
-          : t("解码失败。检查文件或网络。MKV 多轨请运行 node examples/video/launch.mjs", "Cannot decode. For MKV run node examples/video/launch.mjs"));
+          : t("解码失败。检查文件或网络。本地 MKV、WebM、AVI 请运行 node examples/video/launch.mjs", "Cannot decode. For local MKV, WebM or AVI run node examples/video/launch.mjs"));
       }} />;
   }
   return <View testID="media-studio" style={{ width: "100%", gap: 12, maxWidth: full() ? 1500 : 920, alignSelf: "center" }}

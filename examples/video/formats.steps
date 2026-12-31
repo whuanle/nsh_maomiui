@@ -1,0 +1,13 @@
+await app.setViewport(920, 800)
+for (let sample = 0; sample < 7; sample++) {
+  await app.press("id:media-sample-" + sample)
+  await app.waitUntil(() => app.shows("text:/已暂停|Paused/") || app.shows("id:media-retry"))
+  if (!app.shows("id:media-retry")) {
+    await app.press("id:media-play")
+    await app.waitUntil(() => app.texts("id:media-time")[0].startsWith("0:01") || app.shows("id:media-retry"))
+  }
+  console.log("FORMAT", app.texts("id:media-title"), app.texts("id:media-phase"), app.texts("id:media-time"))
+  if (sample >= 5 && app.shows("id:media-retry")) throw Error("conversion failed")
+  await app.press("id:media-stop")
+  if (app.shows("id:media-video")) throw Error("source not released")
+}
