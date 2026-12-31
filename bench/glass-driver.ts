@@ -7,7 +7,8 @@ export async function measure(entry: string, finish: Finish, scenario: Scenario,
     console.log("GLASS_SKIP");
     return;
   }
-  const actual = finish === "lens" && app.shows("id:main-frosted") ? "frosted" : finish;
+  const optical = finish === "lens" || finish === "adaptive";
+  const actual = optical && app.shows("id:main-frosted") ? "frosted" : finish;
   await app.waitFor("id:main-" + actual);
   if (scenario === "windows") {
     await app.waitFor("id:aux-" + actual);
@@ -19,7 +20,10 @@ export async function measure(entry: string, finish: Finish, scenario: Scenario,
     await app.waitFor("id:layer-2");
   }
   await app.wait(1350);
-  if (actual === "lens") expect(app.shows("id:glass-lens")).toBe(true);
+  if (actual === "lens" || actual === "adaptive") {
+    expect(app.shows("id:glass-lens")).toBe(true);
+    expect(app.shows("id:glass-lens-fill")).toBe(actual === "adaptive" && ["windows", "cards", "list"].includes(scenario));
+  }
   if (screenshot && scenario === "dialogs") await app.screenshot(screenshot);
   if (scenario === "dialogs") {
     await app.press("id:back-2");

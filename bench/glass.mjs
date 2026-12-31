@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 const target = process.env.NSH_TARGET ?? ({ darwin: "macos", linux: "linux", win32: "windows" })[process.platform];
 const jobs = ["drag", "cards", "dialogs", "list", "windows"].flatMap(scenario =>
-  ["plain", "frosted", "lens"].map(finish => ({ scenario, finish, id: scenario + "-" + finish })));
+  ["plain", "frosted", "lens", "adaptive"].map(finish => ({ scenario, finish, id: scenario + "-" + finish })));
 const selected = process.argv.slice(2);
 if (selected.some(id => !jobs.some(job => job.id === id))) throw Error("Expected one or more of " + jobs.map(j => j.id).join(", "));
 function median(values) {
@@ -40,7 +40,7 @@ mkdirSync(".nsh", { recursive: true });
 const dir = mkdtempSync(".nsh/glass-run-");
 try {
   for (const { id, scenario, finish } of jobs) {
-    if (selected.length && !selected.includes(id)) continue;
+    if (selected.length ? !selected.includes(id) : finish === "adaptive") continue;
     const screenshot = process.env.GLASS_CAPTURE && resolve(process.env.GLASS_CAPTURE, "glass-" + target + "-" + id + ".png");
     if (screenshot) mkdirSync(resolve(process.env.GLASS_CAPTURE), { recursive: true });
     const test = dir + "/profile.test.tsx";
