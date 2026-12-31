@@ -1,5 +1,6 @@
 import { cleanup, signal, token } from "nsh";
 import { Badge, Button, Scroll, Text, View, useLayoutWidth } from "maomi-ui";
+import { canMount, FloatingHandle, FloatingWindow } from "maomi-ui/platform";
 import { Area, Line, Plot, PlotAxis } from "maomi-ui-plot";
 import { createServiceScope, createTaskCenter } from "maomi-ui/runtime";
 import { memoryStore, objectSchema, type Profile } from "maomi-ui-chat/ai";
@@ -98,7 +99,7 @@ function Chart(p: { values: number[]; name: string; unit: string }) {
     </View>
   );
 }
-export function Studio(props: { live?: Profile; serviceName?: string } = {}) {
+export function Studio(props: { live?: Profile; serviceName?: string; floating?: boolean } = {}) {
   const useLive = signal(false);
   const help = signal(false);
   const dashboard = signal(false);
@@ -277,6 +278,121 @@ export function Studio(props: { live?: Profile; serviceName?: string } = {}) {
     services.dispose();
     center.dispose();
   });
+  // Keep the runtime, draft and approval queue in this owner. Only the panel
+  // moves between windows, with exactly one composer mounted for its thread.
+  const canFloat = !!props.floating && canMount("Window");
+  const detached = signal(false);
+  const expanded = signal(false);
+  function dock() {
+    expanded.set(false);
+    detached.set(false);
+    dashboard.set(false);
+  }
+  function summary() {
+    if (approvals.pending().length) return "等待确认";
+    if (view().busy()) return "正在生成";
+    const status = view().rows().at(-1)?.task().status;
+    if (status === "completed") return "回答就绪";
+    if (status === "cancelled") return "已停止";
+    if (status) return "查看结果";
+    return view().draft() ? "草稿已保留" : "可以提问";
+  }
+  function Conversation(panel: { detached?: boolean }) {
+    return (
+      <View class="flex-1 gap-2">
+        <View class="flex-row items-center gap-2">
+          <Text color="default" variant="title" class="font-semibold">
+            {useLive() ? "设备端助手" : "分析助手"}
+          </Text>
+          <View class="flex-1" />
+          <Text variant="caption" class="text-muted-foreground">
+            {view().busy() ? "正在处理" : "草稿 v" + version()}
+          </Text>
+          <If when={canFloat}>
+            <Button testID={panel.detached ? "chat-fold" : "chat-float"} size="small" appearance="secondary"
+              label={panel.detached ? "收起" : "悬浮"}
+              onPress={() => panel.detached ? expanded.set(false) : detached.set(true)} />
+          </If>
+          <If when={panel.detached}>
+            <Button testID="chat-dock" size="small" appearance="subtle" label="移回主窗" onPress={dock} />
+          </If>
+        </View>
+        <If when={useLive() && metrics()?.outcome === "ok" && metrics()?.firstTextMs !== undefined && !view().busy()}>
+          <Text testID="chat-timing" variant="caption" class="text-muted-foreground">
+            {"选工具 " + planMs() + " ms · 核验 " + (toolMs() || "<1") + " ms · 回答首字 " +
+              Math.round(metrics()?.firstTextMs ?? 0) + " ms · " + metrics()?.chunks + " 段"}
+          </Text>
+        </If>
+        <ChatPanel
+          labels={labels}
+          view={view()}
+          placeholder={useLive() ? "输入监控问题，仅使用测试数据" : "输入问题，/ 命令，@ 引用"}
+          footerEnd={
+            !useLive() && !panel.detached && layout.width() >= 420 ? <Button
+              testID="open-skills"
+              appearance="subtle"
+              size="small"
+              label="Skills"
+              disabled={view().busy() || view().composer().blocked() || view().editing()}
+              onPress={() => {
+                const text = (view().draft().trimEnd() ? view().draft().trimEnd() + " " : "") + "$";
+                view().edit(text);
+                void view().composer().suggest(text, text.length);
+              }}
+            /> : null
+          }
+          toolLabel={(n) => toolNames[n] ?? n}
+          empty={
+            <View class="gap-3 py-6">
+              <Text color="default" variant="heading" class="font-semibold">
+                检查当前仪表盘
+              </Text>
+              <Text variant="body" class="text-muted-foreground">
+                {useLive() ? "仅在本机推理。可以问“哪些指标异常？”，再追问“最近七天呢？”。修改草稿前需授权。" : "选择一个操作。所有修改只作用于本地草稿，提交前会请你确认。"}
+              </Text>
+            </View>
+          }
+          footerStart={
+            <View class="flex-row gap-1">
+              <Button
+                label={useLive() ? "异常指标" : "检查数据"}
+                testID="validate"
+                size="small"
+                appearance="subtle"
+                disabled={view().busy() || view().composer().blocked() || view().editing()}
+                onPress={() => view().send(useLive() ? "哪些指标异常？" : "检查数据")}
+              />
+              <If when={useLive()}>
+                <Button testID="week" label="七天" size="small" appearance="subtle"
+                  disabled={view().busy() || view().editing()} onPress={() => view().send("最近七天呢？")} />
+              </If>
+              <Button
+                testID="edit"
+                label={trend() ? "撤销" : "添加趋势"}
+                size="small"
+                appearance="subtle"
+                disabled={view().busy() || view().composer().blocked() || view().editing()}
+                onPress={() => view().send(trend() ? "撤销上次修改" : useLive() ? "在当前仪表盘添加最近七天的错误率趋势图" : "添加错误率趋势图")}
+              />
+            </View>
+          }
+          approval={
+            approvals.pending().length ? (
+              <ApprovalCard
+                request={approvals.pending()[0]}
+                title={toolNames[approvals.pending()[0].call.name] + "？"}
+                onDecision={approvals.decide}
+              >
+                <Text color="default" variant="body">
+                  {(approvals.pending()[0]?.call.args.window === "7d" ? "范围为最近七天。" : "") + "仅修改当前草稿，不发布到线上。"}
+                </Text>
+              </ApprovalCard>
+            ) : null
+          }
+        />
+      </View>
+    );
+  }
   return (
     <View onLayout={layout.onLayout} class="flex-1 bg-background">
       <View class="flex-row items-center border-b border-border bg-card px-4 py-3 gap-2">
@@ -360,89 +476,38 @@ export function Studio(props: { live?: Profile; serviceName?: string } = {}) {
         ) : null}
         <View class="gap-2 bg-card border-l border-border p-4"
           style={compact() ? dashboard() ? { display: "none" } : { flex: 1 } : { width: 458 }}>
-          <View class="flex-row items-center justify-between">
-            <Text color="default" variant="title" class="font-semibold">
-              {useLive() ? "设备端助手" : "分析助手"}
-            </Text>
-            <Text variant="caption" class="text-muted-foreground">
-              {view().busy() ? "正在处理" : "草稿 v" + version()}
-            </Text>
-          </View>
-          <If when={useLive() && metrics()?.outcome === "ok" && metrics()?.firstTextMs !== undefined && !view().busy()}>
-            <Text testID="chat-timing" variant="caption" class="text-muted-foreground">
-              {"选工具 " + planMs() + " ms · 核验 " + (toolMs() || "<1") + " ms · 回答首字 " +
-                Math.round(metrics()?.firstTextMs ?? 0) + " ms · " + metrics()?.chunks + " 段"}
-            </Text>
-          </If>
-          <ChatPanel
-            labels={labels}
-            view={view()}
-            placeholder={useLive() ? "输入监控问题，仅使用测试数据" : "输入问题，/ 命令，@ 引用"}
-            footerEnd={
-              !useLive() && layout.width() >= 420 ? <Button
-                testID="open-skills"
-                appearance="subtle"
-                size="small"
-                label="Skills"
-                disabled={view().busy() || view().composer().blocked() || view().editing()}
-                onPress={() => {
-                  const text = (view().draft().trimEnd() ? view().draft().trimEnd() + " " : "") + "$";
-                  view().edit(text);
-                  void view().composer().suggest(text, text.length);
-                }}
-              /> : null
-            }
-            toolLabel={(n) => toolNames[n] ?? n}
-            empty={
-              <View class="gap-3 py-6">
-                <Text color="default" variant="heading" class="font-semibold">
-                  检查当前仪表盘
-                </Text>
-                <Text variant="body" class="text-muted-foreground">
-                  {useLive() ? "仅在本机推理。可以问“哪些指标异常？”，再追问“最近七天呢？”。修改草稿前需授权。" : "选择一个操作。所有修改只作用于本地草稿，提交前会请你确认。"}
-                </Text>
+          {detached() ? (
+            <View class="flex-1 items-start justify-center gap-3 px-4">
+              <Badge label={expanded() ? "悬浮窗已展开" : "悬浮窗已收起"} variant="outlined" />
+              <Text variant="heading" color="default" testID="chat-float-state">{summary()}</Text>
+              <Text class="text-muted-foreground" variant="body">
+                收起后会继续生成。请展开对话确认修改，或移回这里继续。
+              </Text>
+              <View class="flex-row gap-2">
+                <Button testID="chat-toggle-float" label={expanded() ? "收起对话" : "展开对话"}
+                  onPress={() => expanded.set(!expanded())} />
+                <Button testID="chat-restore" appearance="secondary" label="移回主窗" onPress={dock} />
               </View>
-            }
-            footerStart={
-              <View class="flex-row gap-1">
-                <Button
-                  label={useLive() ? "异常指标" : "检查数据"}
-                  testID="validate"
-                  size="small"
-                  appearance="subtle"
-                  disabled={view().busy() || view().composer().blocked() || view().editing()}
-                  onPress={() => view().send(useLive() ? "哪些指标异常？" : "检查数据")}
-                />
-                <If when={useLive()}>
-                  <Button testID="week" label="七天" size="small" appearance="subtle"
-                    disabled={view().busy() || view().editing()} onPress={() => view().send("最近七天呢？")} />
-                </If>
-                <Button
-                  testID="edit"
-                  label={trend() ? "撤销" : "添加趋势"}
-                  size="small"
-                  appearance="subtle"
-                  disabled={view().busy() || view().composer().blocked() || view().editing()}
-                  onPress={() => view().send(trend() ? "撤销上次修改" : useLive() ? "在当前仪表盘添加最近七天的错误率趋势图" : "添加错误率趋势图")}
-                />
-              </View>
-            }
-            approval={
-              approvals.pending().length ? (
-                <ApprovalCard
-                  request={approvals.pending()[0]}
-                  title={toolNames[approvals.pending()[0].call.name] + "？"}
-                  onDecision={approvals.decide}
-                >
-                  <Text color="default" variant="body">
-                    {(approvals.pending()[0]?.call.args.window === "7d" ? "范围为最近七天。" : "") + "仅修改当前草稿，不发布到线上。"}
-                  </Text>
-                </ApprovalCard>
-              ) : null
-            }
-          />
+            </View>
+          ) : <Conversation />}
         </View>
       </View>
+      <If when={canFloat}>
+        <FloatingWindow id="maomi-chat" title="Maomi 助手" open={detached()} expanded={expanded()}
+          snap defaultSize={{ width: 92, height: 68 }} panelSize={{ width: 450, height: 660 }}
+          onOpenChange={event => { if (!event.open) dock(); }}
+          panel={
+            <View class="flex-1 p-4 rounded-xl border border-border bg-card">
+              <Conversation detached />
+            </View>
+          }>
+          <FloatingHandle label="打开 Maomi 对话" testID="chat-bubble" onPress={() => expanded.set(true)}
+            style={{ flex: 1, backgroundColor: token("primary"), borderRadius: 22, alignItems: "center", justifyContent: "center" }}>
+            <Text variant="subtitle" class="font-semibold text-primary-foreground">Maomi</Text>
+            <Text variant="caption" class="text-primary-foreground">{summary()}</Text>
+          </FloatingHandle>
+        </FloatingWindow>
+      </If>
     </View>
   );
 }
