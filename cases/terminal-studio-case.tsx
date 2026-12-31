@@ -1,0 +1,9 @@
+import { mount, Scroll, token } from "nsh";
+import { Window } from "maomi-ui/platform";
+import { TerminalStudio } from "./terminal-studio";
+
+mount(() => <Window id="main" title="Maomi Terminal">
+  <Scroll style={{ flex: 1, backgroundColor: token("background") }} contentStyle={{ padding: 18 }}>
+    <TerminalStudio />
+  </Scroll>
+</Window>);
