@@ -95,8 +95,9 @@ test("Canvas fallback retains the accessible summary and ColorPicker controls it
 test("PlatformGate probes without opening a page and disposes failed and disabled resources once", async () => {
   const app = await open(fixture, desktop);
   const web = app.shows("web/web");
-  expect(web || app.shows("windows/windows")).toBe(true);
-  expect(app.shows(web ? "desktop false/false/false" : "desktop true/true/true")).toBe(true);
+  const mac = app.shows("macos/macos");
+  expect(web || mac || app.shows("windows/windows") || app.shows("linux/linux")).toBe(true);
+  expect(app.shows(web ? "desktop false/false/false" : mac ? "desktop true/false/true" : "desktop true/true/true")).toBe(true);
   await app.waitFor("text:/WebView (allowed|denied)/");
   expect(app.shows("Static summary")).toBe(true);
   await app.press("Enable");
