@@ -33,3 +33,5 @@ export function Video(source: VideoProps) {
 export function canMountVideo(): boolean {
   return platform.idiom !== "terminal" && platform.name === platform.os;
 }
+
+export * from "./media";

@@ -1,0 +1,108 @@
+import process from "process";
+import { fileURLToPath } from "url";
+import type { MediaDecoder, MediaItem, MediaTrack, MediaTracks } from "maomi-ui-video";
+
+const folder = process.env.MAOMI_VIDEO_TEMP;
+const base = process.env.MAOMI_VIDEO_URL;
+let serial = 0;
+type Stream = { index: number; codec_type: string; codec_name: string;
+  disposition?: { default?: number }; tags?: { language?: string; title?: string } };
+
+function localPath(item: MediaItem) {
+  const path = fileURLToPath(item.src);
+  if (!/\.mkv$/i.test(path)) throw new TypeError("Expected a local MKV");
+  return path;
+}
+
+async function scan(path: string) {
+  const result = await process.run("ffprobe", ["-v", "error", "-protocol_whitelist", "file",
+    "-show_entries", "stream=index,codec_name,codec_type:stream_tags=language,title:stream_disposition=default",
+    "-of", "json", path], { timeoutMs: 10000 });
+  if (result.code) throw new Error("Unsupported container");
+  const streams: Stream[] = JSON.parse(result.stdout).streams;
+  const pick = (type: string): MediaTrack[] => streams.filter(s => s.codec_type === type).map(s => ({
+    index: s.index, language: (s.tags?.language || "und").slice(0, 16),
+    title: (s.tags?.title || s.codec_name).slice(0, 45), preferred: s.disposition?.default === 1,
+  }));
+  return { audio: pick("audio"), subtitles: pick("subtitle"),
+    copy: streams.find(s => s.codec_type === "video")?.codec_name === "h264" };
+}
+
+/** Explicitly enabled by the local demo launcher. No credentials are included in errors. */
+export const decoder: MediaDecoder | undefined = folder && base ? {
+  open(item, audioIndex, events) {
+    let closed = false;
+    let child: ReturnType<typeof process.spawn> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const name = "media-" + Date.now() + "-" + (++serial);
+    const live = item.kind === "rtsp";
+    const output = name + (live ? ".m3u8" : ".mp4");
+    function close() {
+      if (closed) return;
+      closed = true;
+      if (timer !== undefined) clearTimeout(timer);
+      child?.kill();
+    }
+    function fail() {
+      if (closed) return;
+      close();
+      events.failed();
+    }
+    async function prepare() {
+      let tracks: MediaTracks = { audio: [], subtitles: [] };
+      const args = ["-nostdin", "-v", "error", "-n"];
+      if (live) {
+        args.push("-rtsp_transport", "tcp", "-timeout", "6000000", "-i", item.src,
+          "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast",
+          "-tune", "zerolatency", "-force_key_frames", "expr:gte(t,n_forced*1)", "-pix_fmt", "yuv420p",
+          "-c:a", "aac", "-f", "hls", "-hls_time", "1", "-hls_list_size", "6",
+          "-hls_flags", "delete_segments+temp_file+omit_endlist", "-hls_segment_filename", folder + "/" + name + "-%06d.ts");
+      } else {
+        const path = localPath(item);
+        const info = await scan(path);
+        if (closed) return;
+        tracks = info;
+        const selected = info.audio.find(track => track.index === audioIndex)
+          ?? info.audio.find(track => track.preferred) ?? info.audio[0];
+        audioIndex = selected?.index;
+        args.push("-protocol_whitelist", "file", "-i", path, "-map", "0:v:0",
+          "-c:v", ...(info.copy ? ["copy"] : ["libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"]));
+        if (selected) args.push("-map", "0:" + selected.index, "-c:a", "aac");
+        args.push("-movflags", "+faststart");
+      }
+      const proc = process.spawn("ffmpeg", [...args, folder + "/" + output]);
+      child = proc;
+      proc.on("exit", result => {
+        child = undefined;
+        proc.dispose();
+        if (closed) return;
+        if (result.code !== 0 || live) fail();
+        else events.ready(base + output, tracks, audioIndex);
+      });
+      if (!live) return;
+      const deadline = Date.now() + 18000;
+      async function poll() {
+        if (closed) return;
+        if (Date.now() > deadline) return fail();
+        try {
+          const response = await fetch(base + output);
+          if (response.ok && (await response.text()).split("#EXTINF:").length >= 4) {
+            if (!closed) events.ready(base + output, tracks);
+            return;
+          }
+        } catch { /* Encoder has not published a complete manifest yet. */ }
+        if (!closed) timer = setTimeout(() => void poll(), 300);
+      }
+      await poll();
+    }
+    void prepare().catch(fail);
+    return close;
+  },
+  async captions(item, index) {
+    if (!Number.isSafeInteger(index) || index < 0) throw new RangeError("Invalid track");
+    const result = await process.run("ffmpeg", ["-nostdin", "-v", "error", "-protocol_whitelist", "file",
+      "-i", localPath(item), "-map", "0:" + index, "-f", "srt", "pipe:1"], { timeoutMs: 15000 });
+    if (result.code) throw new Error("No text subtitle");
+    return result.stdout;
+  },
+} : undefined;

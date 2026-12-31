@@ -1,0 +1,19 @@
+{
+  "name":"Maomi Media Desk",
+  "id":"cn.whuanle.maomi.video.preview",
+  "version":"0.1.0",
+  "build":1,
+  "entry":"App.tsx",
+  "theme":"../../theme.json",
+  "capabilities": {
+    "windows": true,
+    "audio": true,
+    "picker": true,
+    "network": { "hosts": ["*"] },
+    "process": { "execute": ["ffmpeg", "ffprobe"], "env": ["MAOMI_VIDEO_TEMP", "MAOMI_VIDEO_URL", "MAOMI_VIDEO_FIXTURES"] }
+  },
+  "dependencies": {
+    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../../src/framework" },
+    "maomi-ui-video": { "version": "=0.1.0-preview.6", "path": "../../src/extensions/video" }
+  }
+}
