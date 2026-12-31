@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "kind": "full",
+  "values": {
+    "theme": {
+      "name": "macos",
+      "cssVars": {
+        "theme": {
+          "radius": "8px"
+        },
+        "light": {
+          "background": "#f4f7fb",
+          "foreground": "#172033",
+          "card": "#ffffff",
+          "card-foreground": "var(--foreground)",
+          "popover": "#f8f8fb",
+          "popover-foreground": "var(--foreground)",
+          "primary": "#7845c9",
+          "primary-foreground": "#ffffff",
+          "secondary": "#eef3fa",
+          "secondary-foreground": "var(--foreground)",
+          "muted": "#edf2f7",
+          "muted-foreground": "#566174",
+          "accent": "#edf4fd",
+          "accent-foreground": "var(--foreground)",
+          "destructive": "#be3040",
+          "destructive-foreground": "#ffffff",
+          "border": "#dde6f1",
+          "input": "#d6dfeb",
+          "ring": "#0066cc",
+          "chart-1": "#1d6fd8",
+          "chart-2": "#14734f",
+          "chart-3": "#7c5cff",
+          "chart-4": "#8a5200",
+          "chart-5": "#d95c76"
+        },
+        "dark": {
+          "background": "#16191f",
+          "foreground": "#eeeff1",
+          "card": "#1f2228",
+          "card-foreground": "var(--foreground)",
+          "popover": "#1f2228",
+          "popover-foreground": "var(--foreground)",
+          "primary": "#57745e",
+          "primary-foreground": "#101623",
+          "secondary": "#303339",
+          "secondary-foreground": "var(--foreground)",
+          "muted": "#2a2d33",
+          "muted-foreground": "#a0a4ab",
+          "accent": "#303339",
+          "accent-foreground": "var(--foreground)",
+          "destructive": "#ff8590",
+          "destructive-foreground": "#111111",
+          "border": "#444953",
+          "input": "#737a88",
+          "ring": "#72baff",
+          "chart-1": "#8dbbff",
+          "chart-2": "#57db9f",
+          "chart-3": "#b6a2ff",
+          "chart-4": "#ffd185",
+          "chart-5": "#ff8899"
+        }
+      }
+    },
+    "design": {
+      "density": "standard",
+      "gap": 12,
+      "border": 1,
+      "fontSize": 14,
+      "lineHeight": 22,
+      "weight": "500",
+      "glass": {
+        "material": "frosted",
+        "tint": "#d9f4ff",
+        "fillOpacity": 0.74,
+        "blur": 38,
+        "refraction": 9,
+        "dispersion": 0,
+        "highlight": 0.49,
+        "saturation": 1.05,
+        "radius": 32,
+        "duration": 520,
+        "shadow": 0.22
+      },
+      "glassDialog": true,
+      "optics": false,
+      "gradient": "linear",
+      "angle": 125,
+      "stops": [
+        {
+          "color": "#172558",
+          "offset": 0,
+          "opacity": 1
+        },
+        {
+          "color": "#c87812",
+          "offset": 54,
+          "opacity": 0.92
+        },
+        {
+          "color": "#139c96",
+          "offset": 100,
+          "opacity": 1
+        }
+      ],
+      "enter": 260,
+      "exit": 160,
+      "speed": 1.25,
+      "transition": "fade",
+      "easing": "easeOut",
+      "overrides": {
+        "Button": {},
+        "TextField": {},
+        "Dialog": {
+          "radius": 9
+        }
+      }
+    }
+  }
+}

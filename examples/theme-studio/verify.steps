@@ -1,0 +1,17 @@
+await app.waitFor("id:summary")
+if (!app.texts("id:summary")[0].includes("#204060")) throw Error("Merge lost the company token")
+for (const id of ["patch", "full"]) {
+  for (const color of ["#7845c9ff","#57745eff"]) {
+    const style = app.viewStyle("id:preview")
+    console.log(id, app.texts("id:summary"), style.backgroundColor)
+    if (style.backgroundColor !== color || style.cornerRadii[0] !== 8) throw Error("Invalid Button defaults")
+    await app.press("id:preview")
+    await app.waitFor("id:project-glass")
+    if (app.viewStyle("id:project-glass").cornerRadii[0] !== 9) throw Error("Invalid Dialog override")
+    await app.keyboard.press("escape")
+    await app.wait(350)
+    await app.press("id:mode")
+  }
+  await app.press("id:source")
+  if (id === "patch" && !app.texts("id:summary")[0].includes("未定义")) throw Error("Full replacement retained a local token")
+}
