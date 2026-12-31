@@ -2,6 +2,8 @@ import { DesktopStudio } from "../../../cases/desktop-studio";
 import { ChatStudio } from "../../../cases/chat-studio";
 import { ExperimentalGallery } from "../../../cases/experimental-gallery";
 import { NativeGallery } from "../../../cases/native-gallery";
+import { FloatingStudio } from "../../../cases/floating-studio";
+import { ShaderGallery } from "../../../cases/shader-gallery";
 import { GlassStudio } from "../../../cases/glass-studio";
 import { cleanup, View, type JSX } from "nsh";
 import { Button } from "maomi-ui";
@@ -34,6 +36,8 @@ const examples = {
   chatStudio: () => <View style={{ height: 650 }}><ChatStudio /></View>,
   lab: ExperimentalGallery,
   native: NativeGallery,
+  floating: () => <FloatingStudio />,
+  shader: ShaderGallery,
   dialogDemo: DialogGallery,
   editorStudio: (props: ExampleProps) => {
     cleanup(() => props.onGuard?.());

@@ -10,6 +10,8 @@ export const examples = {
   chatStudio: ["cases/chat-studio.tsx", "ChatStudio", 650],
   lab: ["cases/experimental-gallery.tsx", "ExperimentalGallery"],
   native: ["cases/native-gallery.tsx", "NativeGallery"],
+  floating: ["cases/floating-studio.tsx", "FloatingStudio"],
+  shader: ["cases/shader-gallery.tsx", "ShaderGallery"],
   dialogDemo: ["cases/dialog-gallery.tsx", "DialogGallery"],
   editorStudio: ["cases/editor-studio.tsx", "EditorStudio", 590],
   plotStudio: ["cases/plot-studio.tsx", "PlotStudio"],

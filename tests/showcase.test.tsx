@@ -3,6 +3,8 @@ import { ChatPanel, ChatMessage, ChatTimeline, ChatComposer, MarkdownPart, ToolC
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPagination, CarouselPaginationItem, CarouselPrevious, ColorArea, ColorEyeDropper, ColorField, ColorSlider, DockArea } from "maomi-ui/experimental";
 import { EmojiPicker } from "maomi-ui/emoji";
 import { NavStack, NavPage, TitleBar, MenuBar, WindowHost, WindowManagerProvider, Scrollbar } from "maomi-ui/platform";
+import { FloatingWindow, FloatingHandle } from "maomi-ui/platform";
+import { Shader, ShaderEffect, ShaderTransition, ScreenEffect, ScreenTransition } from "maomi-ui-shader";
 import { expect, open, test, type App } from "nsh/test";
 import * as framework from "../src/framework";
 import * as glass from "maomi-ui-designs/glass";
@@ -44,6 +46,8 @@ test("each public component and editing adapter resolves to one group by name", 
     ChatPanel, ChatMessage, ChatTimeline, ChatComposer, MarkdownPart, ToolCallCard, ApprovalCard, ThinkingDots, ContextNotice, ConversationList, VersionPicker, AttachmentTray, SourceList,
     Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPagination, CarouselPaginationItem, CarouselPrevious, ColorArea, ColorEyeDropper, ColorField, ColorSlider, DockArea, EmojiPicker,
     NavStack, NavPage, TitleBar, MenuBar, WindowHost, WindowManagerProvider, Scrollbar,
+    FloatingWindow, FloatingHandle,
+    Shader, ShaderEffect, ShaderTransition, ScreenEffect, ScreenTransition,
     ...glass, ...designs, ToolLauncher,
     ...framework, ...editor, ...textView, RichEditor, Terminal, PlotMetric, TrendPlot, SignalPlot, PlotNavigator, Video, Canvas, PlatformGate, WindowAdapter, CustomWindow, WindowTitleBar, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
   };
@@ -71,6 +75,8 @@ test("each family mounts on demand and the previous example leaves the tree", as
     ["ChatPanel", "chat-send"],
     ["Carousel", "experimental-gallery"],
     ["NavStack", "native-gallery"],
+    ["FloatingWindow", "floating-agent"],
+    ["Shader", "shader-gallery"],
     ["Dialog", "dialog-gallery"], ["RichEditor", "studio-open"], ["PlotMetric", "plot-studio"], ["Terminal", "terminal-studio"],
     ["LikeButton", "widgets-example"], ["ToolLauncher", "kits-example"],
     ["GlassDock", "glass-example"], ["GlassFan", "glass-studio"],

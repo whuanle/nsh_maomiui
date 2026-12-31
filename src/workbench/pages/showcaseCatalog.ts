@@ -44,6 +44,14 @@ export const showcaseGroups = [
     hint: ["在桌面客户端试用导航、独立窗口和菜单栏。macOS 使用系统菜单。", "Try desktop navigation and popout windows. macOS uses the system menu."],
   },
   {
+    id: "floating", title: ["悬浮窗与桌面助手", "Floating panels"], names: ["FloatingWindow", "FloatingHandle"],
+    hint: ["试用悬浮球、猫咪与工具栏。托盘及鼠标穿透使用 examples/floating。", "Try a desktop pet or assistant. Use examples/floating for the tray and click-through."],
+  },
+  {
+    id: "shader", title: ["着色器与屏幕转场", "Shader effects"], names: ["Shader", "ShaderEffect", "ShaderTransition", "ScreenEffect", "ScreenTransition"],
+    hint: ["切换山色与整窗灰度。若宿主不支持 WGSL，回退 Canvas。", "Change scenes or apply grayscale. Hosts without WGSL fall back to Canvas."],
+  },
+  {
     id: "buttons", title: ["按钮颜色与变体", "Button colors & variants"],
     names: ["Button"],
     hint: ["点击按钮查看对应代码，切换末行颜色对比其他配色。", "Press a button to see its code. Change the last row to compare more colors."],
@@ -244,6 +252,8 @@ const paths: Partial<Record<ShowcaseGroup["id"], string>> = {
   chatStudio: "maomi-ui-chat",
   lab: "maomi-ui/experimental",
   native: "maomi-ui/platform",
+  floating: "maomi-ui/platform",
+  shader: "maomi-ui-shader",
   experimental: "maomi-ui/experimental", platform: "maomi-ui/platform",
   kits: "maomi-ui-designs/desktop", widgets: "maomi-ui-designs", motion: "maomi-ui-designs",
   glass: "maomi-ui-designs/glass", glassStudio: "maomi-ui-designs/glass",
