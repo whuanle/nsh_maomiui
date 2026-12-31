@@ -1,6 +1,7 @@
 import { expect, open, test } from "nsh/test";
 
-const note = () => open("../cases/rich-editor-case.tsx", { platform: "windows", width: 780, height: 550 });
+// Use the host modifier. Forcing Windows on AppKit maps Mod+A to Control+A (line start).
+const note = () => open("../cases/rich-editor-case.tsx", { width: 780, height: 550 });
 
 test("note preserves bold content across undo, redo and a JSON snapshot restore", async () => {
   const app = await note();
