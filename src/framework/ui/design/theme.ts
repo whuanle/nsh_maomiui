@@ -1,6 +1,6 @@
 import { styledChildren, type TailwindProps } from "./tailwind";
 import type { DataTableStyles } from "nsh/base";
-import type { JSX, Theme } from "nsh";
+import type { Easing, JSX, Theme } from "nsh";
 import { cleanup, colorScheme, computed, effect, reduceMotion, setColorScheme, setTheme, token } from "nsh";
 import type { MotionPreset } from "./motion";
 import { TemplateContext, type ComponentTemplates } from "./templates";
@@ -153,6 +153,7 @@ export interface TransitionDefaults {
   page?: MotionPreset | "auto";
   dialog?: "slide" | "fade" | "none";
   preset?: MotionPreset;
+  easing?: Easing;
   /** Default times in milliseconds. Zero disables the corresponding transition. */
   enter?: number;
   exit?: number;
@@ -189,6 +190,7 @@ function resolveTransitions(layers: readonly ThemeLayer[]) {
   for (const { transitions } of layers) {
     if (!transitions) continue;
     const { page, dialog, preset } = transitions;
+    if (transitions.easing !== undefined) result.easing = transitions.easing;
     if (page !== undefined) result.page = page;
     if (dialog !== undefined) result.dialog = dialog;
     if (preset !== undefined) result.preset = preset;
@@ -251,6 +253,7 @@ export function ThemeProvider(source: TailwindProps & KitScope & {
     get page() { return motion().page; },
     get dialog() { return motion().dialog; },
     get preset() { return motion().preset; },
+    get easing() { return motion().easing; },
     get enter() { return motion().enter; },
     get exit() { return motion().exit; },
     get control() { return motion().control; },

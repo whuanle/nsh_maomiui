@@ -76,7 +76,7 @@ export function MotionView(source: MotionViewProps) {
       ? progress.spring(target, options.spring === true ? motionTokens.spring : options.spring)
       : progress.timing(target, {
           duration: duration(),
-          easing: show ? "easeOut" : "easeIn",
+          easing: theme.transitions.easing ?? (show ? "easeOut" : "easeIn"),
         });
     // A reversal reuses the native value. Only the current exit can remove the subtree.
     let active = true;
