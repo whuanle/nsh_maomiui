@@ -3,7 +3,7 @@ import { currentWindow, FileDialog } from "nsh/desktop";
 import { readFile } from "fs/promises";
 import { fileURLToPath } from "url";
 import { Button, Select, Slider, TextField, typography, useI18n } from "maomi-ui";
-import { PlatformGate } from "maomi-ui/platform";
+import { canMount, PlatformGate } from "maomi-ui/platform";
 import {
   canMountVideo, mediaItem, mediaPath, parseMediaPlaylist, parseSubtitles, subtitleAt, Video,
   type MediaDecoder, type MediaItem, type MediaTrack, type MediaTracks, type SubtitleCue, type VideoRef,
@@ -36,7 +36,8 @@ export function MediaDesk(props: StudioProps) {
   const t = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
   const dawn = props.dawn;
   const initial = { title: t("山间日出", "Mountain sunrise"), src: dawn, kind: "video" } as const;
-  const window = currentWindow();
+  const window = canMount("Window") ? currentWindow() : undefined;
+  let priorMode: "normal" | "maximized" | undefined;
   const input = signal("");
   const queue = signal<MediaItem[]>([initial]);
   const index = signal(0);
@@ -59,7 +60,7 @@ export function MediaDesk(props: StudioProps) {
   const offset = signal(0);
   const large = signal(false);
   const chain = signal(true);
-  const full = signal(false);
+  const full = signal(window?.state()?.mode === "fullScreen");
   const caption = computed(() => subtitleAt(captions(), playhead(), offset()));
   const live = () => item().kind === "rtsp" || (item().kind === "hls" && !duration());
   const ready = () => phase() === "ready" || phase() === "ended";
@@ -97,7 +98,7 @@ export function MediaDesk(props: StudioProps) {
   cleanup(() => {
     disposed = true;
     stop();
-    if (full()) window.setMode("normal");
+    if (priorMode && full()) window?.setMode(priorMode);
   });
 
   function problem(text: string) {
@@ -118,10 +119,17 @@ export function MediaDesk(props: StudioProps) {
     paused.set(!paused());
   }
   function fullscreen() {
-    full.set(window.state()?.mode !== "fullScreen");
-    window.setMode(full() ? "fullScreen" : "normal");
+    if (!window) return;
+    const mode = window.state()?.mode ?? "normal";
+    if (mode !== "fullScreen") priorMode = mode;
+    full.set(mode !== "fullScreen");
+    window.setMode(full() ? "fullScreen" : priorMode ?? "normal");
   }
-  window.on("modeChange", state => full.set(state.mode === "fullScreen"));
+  const unsubscribe = window?.on("modeChange", state => {
+    full.set(state.mode === "fullScreen");
+    if (!full()) priorMode = undefined;
+  });
+  if (unsubscribe) cleanup(unsubscribe);
   keymap.bind({ space: toggle, "alt+left": () => seek(playhead() - 5),
     "alt+right": () => seek(playhead() + 5), "alt+enter": fullscreen,
     "alt+m": () => muted.set(!muted()) }, { when: "notEditing", overFocused: "pointer" });
@@ -318,7 +326,7 @@ export function MediaDesk(props: StudioProps) {
           items={[0.5, 1, 1.25, 1.5, 2].map(value => ({ value: String(value), title: value + "×" }))}
           onChange={value => { if (value) rate.set(Number(value)); }} />
       </> : null}
-      <Button testID="media-fullscreen" label={t("切换全屏", "Fullscreen")} appearance="subtle" onPress={fullscreen} />
+      <Button disabled={!window} testID="media-fullscreen" label={t("切换全屏", "Fullscreen")} appearance="subtle" onPress={fullscreen} />
       <Button testID="media-sidecar" label={t("外挂字幕", "Load subtitles")} appearance="secondary" onPress={() => void pick(true)} />
     </View>
     {queue().length > 1 ? <View style={row}>

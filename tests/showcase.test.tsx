@@ -140,12 +140,13 @@ test("form submissions, result tabs, toolbar and accordion use live controls", a
   await app.press("id:delivery-submit");
   await app.waitFor("提交结果 · ship · Shanghai · 1");
   await app.type("id:delivery-count", "");
-  await app.keyboard.press("mod+a");
+  await app.keyboard.press("backspace");
   await app.type("id:delivery-count", "0");
   await app.press("id:delivery-submit");
   expect(app.shows("数量应为 1 到 99 的整数")).toBe(true);
   expect(app.shows("提交结果 · ship · Shanghai · 1")).toBe(true);
-  await app.keyboard.press("mod+a");
+  await app.type("id:delivery-count", "");
+  await app.keyboard.press("backspace");
   await app.type("id:delivery-count", "21");
   await app.press("id:delivery-submit");
   expect(app.shows("超过 20 件可能分批配送")).toBe(true);
