@@ -4,7 +4,7 @@ import { Button, useI18n, useTheme } from "maomi-ui";
 import { GlassSurface, useGlass, type GlassSurfaceProps } from "./surface";
 
 export interface GlassPanelProps extends Pick<GlassSurfaceProps, "tone" | "settings" | "material" | "fillOpacity" |
-  "blur" | "class" | "classList" | "testID" | "style" | "children"> {
+  "blur" | "renderBackdrop" | "class" | "classList" | "testID" | "style" | "children"> {
   title: string;
   expanded: boolean;
   onExpandedChange(next: boolean): void;
@@ -24,7 +24,7 @@ export function GlassPanel(props: GlassPanelProps) {
     props.onMove?.({ x: (props.position?.x ?? 0) + dx, y: (props.position?.y ?? 0) + dy });
   };
   return (
-    <GlassSurface interactive tone={props.tone} settings={props.settings} material={props.material}
+    <GlassSurface renderBackdrop={props.renderBackdrop} interactive tone={props.tone} settings={props.settings} material={props.material}
       fillOpacity={props.fillOpacity} blur={props.blur} class={props.class} classList={props.classList}
       testID={props.testID} style={[{ padding: 16, gap: 12 }, props.style, {
         transform: [{ translateX: props.position?.x ?? 0 }, { translateY: props.position?.y ?? 0 },

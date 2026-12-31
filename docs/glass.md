@@ -91,3 +91,9 @@ export function Preview() {
 | macOS 27 AppKit | 已操作面板、图集、拖动、独立窗与弹窗。请求原生材质，截屏中部分材质接近实色。截图不能证明系统背后的有效采样半径 |
 | Windows、Web | 由宿主提供背景滤镜，若不可用保留染色和边框，需分别核对实际显示 |
 | 普通 GlassSurface | glassCapabilities 标示没有可直接控制的折射和色散采样。保存这两个参数供支持的渲染器使用。HTML 原型可调 WebGL 2 光学效果 |
+
+### 需要光学采样时
+
+控制中心的「光学采样」由应用组合 `maomi-ui-shader`，仅在 `canMountShader()` 为真且非高对比度时使用。把 `renderBackdrop={value => <GlassLens value={value} />}` 传给 GlassPanel 或 GlassSurface 即可复用[示例实现](../cases/glass-lens.tsx)。该渲染器在 ShaderEffect 的独立背景层用 sample_backdrop 读取窗口内后景，按圆角边缘距离偏移 RGB 三个通道，使用有限个样本近似模糊。对比原型时看拖动后穿过面板的山脊，不要用文字清晰度判断折射。
+
+macOS 27 AppKit 上已切换至幻彩并拖动面板，画面能看到随位置变化的背景和边缘采样。首次加载壁纸时部分帧可能显示纯色。采样不包括其他应用窗口或系统桌面，不替代原生标题栏。每个片元最多 15 次采样，建议一个面板共用一个背景，密集区域关闭该选项。使用普通玻璃组件的项目无需安装着色器包。

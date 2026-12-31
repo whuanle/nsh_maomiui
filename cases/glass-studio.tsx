@@ -4,6 +4,8 @@ import {
   Button, Dialog, Image, Menu, Slider, TextField, ThemeProvider, createContext, useI18n, usePageActive, useTheme,
 } from "maomi-ui";
 import { defineWindow, useWindowManager } from "maomi-ui/platform";
+import { canMountShader } from "maomi-ui-shader";
+import { GlassLens } from "./glass-lens";
 import { softFade } from "maomi-ui-designs/fade";
 import { paper } from "maomi-ui-designs/paper";
 import {
@@ -125,6 +127,8 @@ export function GlassStudio() {
   const position = signal({ x: 0, y: 0 });
   const section = signal("album");
   const expanded = signal(true);
+  const optics = signal(true);
+  const advanced = () => canMountShader() && optics() && theme.appearance !== "highContrast";
   const local = signal(true);
   const show = signal(false);
   const titles = [["液态", "Liquid"], ["冰雾", "Mist"], ["烟晶", "Smoke"], ["琥珀", "Amber"], ["幻彩", "Prism"]];
@@ -151,6 +155,7 @@ export function GlassStudio() {
         <Image src={scene().image} alt="" fadeDuration={0} objectFit="cover" style={{ position: "absolute", width: "100%", height: "100%" }} />
         <View style={{ width: "100%", maxWidth: 490, padding: 20, flex: 1, justifyContent: "space-between" }}>
           <GlassPanel testID="studio-panel" title={t("山海之间  ·  拖动标题", "Vista  ·  Drag the title")} tone={tone()}
+            renderBackdrop={advanced() ? value => <GlassLens value={value} /> : undefined}
             position={position()} expanded={expanded()} onExpandedChange={expanded.set}
             style={{ padding: 24 }}
             onMove={p => position.set({ x: Math.min(75, Math.max(-75, p.x)), y: Math.min(72, Math.max(-16, p.y)) })}>
@@ -171,7 +176,13 @@ export function GlassStudio() {
       <Text style={{ color: theme.tokens.text }}>{t("填充不透明度", "Tint opacity") + "   " + opacity() + "%"}</Text>
       <Slider testID="studio-opacity" value={opacity()} min={0} max={100} step={1} accessibilityLabel={t("不透明度", "Opacity")}
         onChange={value => { if (typeof value === "number") opacity.set(value); }} />
-      <Text style={{ color: theme.tokens.textSecondary }}>{t("原生玻璃按宿主能力回退为磨砂。自定义折射与色散仅在 WebGL 原型中可调。", "Falls back to frost. Custom refraction and dispersion require the WebGL prototype.")}</Text>
+      <View style={{ flexDirection: "row", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <Button testID="studio-optics" label={t("光学采样", "Optical effects")} disabled={!canMountShader()}
+          variant={advanced() ? "solid" : "outlined"} onPress={() => optics.set(!optics())} />
+        <Text style={{ color: theme.tokens.textSecondary }}>{advanced()
+          ? t("面板使用 Shader 折射与色散，导航共用原生材质。", "Panel uses shader refraction. Dock shares a native material.")
+          : t("光学采样未启用，回退为宿主材质、磨砂或实色。", "Optical effects off. Native, frost or solid fallback.")}</Text>
+      </View>
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
         <Button testID="studio-single" variant="outlined" label={t("仅面板", "Panel only")} onPress={() => { local.set(false); global?.set(false); }} />
         <Button testID="studio-scope" variant={local() ? "solid" : "outlined"} label={t("局部套件", "Local kit")} onPress={() => { local.set(!local()); global?.set(false); }} />
