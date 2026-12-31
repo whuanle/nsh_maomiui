@@ -1,3 +1,10 @@
+# Preserve preview.N -> legacy.N for existing users. Other channels need their
+# own compatibility archive so they cannot overwrite the regular core ZIP.
+function Get-MaomiLegacyVersion([string]$CoreVersion) {
+    if ($CoreVersion -cmatch '^([^-]+)-preview\.([0-9]+)$') { return "$($Matches[1])-legacy.$($Matches[2])" }
+    return $CoreVersion -replace '^([^-]+)-', '$1-legacy.channel.'
+}
+
 # Shared by local ZIP verification and crate staging. Copy only reviewed TS/TSX files.
 function Get-MaomiExtensionFiles {
     param([string]$Source, [string]$Kind, [hashtable]$Spec, [string]$CoreVersion)

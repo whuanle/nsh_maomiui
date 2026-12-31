@@ -1,6 +1,12 @@
 # Maomi UI 变更记录
 
+## 八个扩展 0.1.0-preview.6 · 2026-12-31
+
+- [版本规则](docs/16-package-api-policy.md#版本策略)要求核心第三位固定为 0，子包的完整版本号不得低于核心。八个扩展统一升级至 `0.1.0-preview.6`，继续精确依赖同版本的核心包。已有项目可按[安装说明](docs/packaging.md#按需添加扩展)更新扩展版本，公开入口保持不变。
+
 ## maomi-ui 0.1.0-preview.6 · 2026-12-31
+
+- 合并后已撤回 `maomi-ai`、`maomi-ui-emoji`、`maomi-ui-rich-editor` 和 `maomi-ui-text-view` 共七个版本。请按[迁移表](docs/packaging.md#从独立包迁移到合并版)更新依赖和导入。
 
 - 此次按使用场景整合为九个包。设计集为 `0.1.0-preview.1`，图表、视频、着色器、WebView 和终端同步更新至 `0.1.0-preview.3`。
 

@@ -3,6 +3,8 @@
 param([Parameter(Mandatory)][string]$Destination, [switch]$AiOnly)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
+node "$PSScriptRoot/check-layers.mjs"
+if ($LASTEXITCODE) { throw 'Package version or boundary check failed' }
 $root = (New-Item -ItemType Directory -Path $Destination).FullName
 $catalog = Import-PowerShellDataFile "$PSScriptRoot/extensions.psd1"
 . "$PSScriptRoot/extension-package.ps1"
@@ -72,7 +74,8 @@ Import the headless engine from `maomi-ui-chat/ai`, protocol profiles from `maom
         $usage += "`n`n" + '```tsx' + "`n" + ($imports -join "`n") + "`n" + '```'
     }
     $pkg = Get-Content -Raw "$stage/nsh.json" | ConvertFrom-Json
-    if ($pkg.name -cne $name -or $pkg.version -notmatch '^\d+\.\d+\.\d+(-preview\.\d+)?$') { throw "Invalid package $name" }
+    $expected = if ($main) { $core } else { Get-Content -Raw "$source/nsh.json" | ConvertFrom-Json }
+    if ($pkg.name -cne $name -or $pkg.version -cne $expected.version) { throw "Invalid package $name" }
     foreach ($export in $pkg.exports.PSObject.Properties.Value) {
         if (!(Test-Path -LiteralPath "$stage/$export" -PathType Leaf)) { throw "Missing export $export" }
     }

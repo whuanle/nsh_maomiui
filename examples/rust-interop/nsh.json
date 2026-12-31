@@ -6,6 +6,6 @@
   "rust": "native",
   "dependencies": {
     "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../../src/framework" },
-    "maomi-ui-chat": { "version": "=0.1.0-preview.2", "path": "../../src/extensions/chat" }
+    "maomi-ui-chat": { "version": "=0.1.0-preview.6", "path": "../../src/extensions/chat" }
   }
 }

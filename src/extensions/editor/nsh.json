@@ -1,6 +1,6 @@
 {
   "name": "maomi-ui-editor",
-  "version": "0.1.0-preview.3",
+  "version": "0.1.0-preview.6",
   "nsh": ">=0.11.1",
   "exports": {
     "maomi-ui-editor": "index.tsx",

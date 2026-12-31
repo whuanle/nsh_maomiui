@@ -283,30 +283,30 @@ function WindowTools() {
 
 ## 按需添加扩展
 
-本轮预览版共 9 个包。主包为 `maomi-ui 0.1.0-preview.6`，8 个扩展分别精确依赖这一个主包。在线安装和本地 ZIP 使用相同的公开入口。使用 crates.io 时，先按本文开头的步骤安装主包，再按需选择以下命令。
+本轮预览版的九个包均为 `0.1.0-preview.6`。八个扩展按[版本规则](16-package-api-policy.md#版本策略)精确依赖同一个主包。在线安装和本地 ZIP 使用相同的公开入口。使用 crates.io 时，先按本文开头的步骤安装主包，再按需选择以下命令。
 
 ```sh
-nsh add maomi-ui-chat@=0.1.0-preview.2
-nsh add maomi-ui-designs@=0.1.0-preview.1
-nsh add maomi-ui-editor@=0.1.0-preview.3
-nsh add maomi-ui-plot@=0.1.0-preview.3
-nsh add maomi-ui-shader@=0.1.0-preview.3
-nsh add maomi-ui-terminal@=0.1.0-preview.3
-nsh add maomi-ui-video@=0.1.0-preview.3
-nsh add maomi-ui-webview@=0.1.0-preview.3
+nsh add maomi-ui-chat@=0.1.0-preview.6
+nsh add maomi-ui-designs@=0.1.0-preview.6
+nsh add maomi-ui-editor@=0.1.0-preview.6
+nsh add maomi-ui-plot@=0.1.0-preview.6
+nsh add maomi-ui-shader@=0.1.0-preview.6
+nsh add maomi-ui-terminal@=0.1.0-preview.6
+nsh add maomi-ui-video@=0.1.0-preview.6
+nsh add maomi-ui-webview@=0.1.0-preview.6
 ```
 
-| 本地包 | 版本后缀 | 入口与组件 | 宿主特性 |
+| 本地包 | 工作区版本 | 入口与组件 | 宿主特性 |
 | --- | --- | --- | --- |
-| `maomi-ui` | preview.6 | 根入口提供默认 UI，`/app`、`/runtime`、`/platform`、`/experimental`、`/emoji` 随包提供 | 使用 EmojiPicker 时启用 `emoji-picker` |
-| `maomi-ui-editor` | preview.3 | 根入口 Editor、DiffView，`/rich` 富文本编辑，`/view` Markdown 和 HTML | 分别使用 `editor`、`rich-editor`，只读无需这两项，可选 `highlight`、`math` |
-| `maomi-ui-chat` | preview.2 | 根入口 ChatPanel，`/ai` 引擎，`/protocols` 协议，`/storage` 存储，`/runtime` NSH 集成 | 无额外编辑器特性 |
-| `maomi-ui-plot` | preview.3 | Plot、Bar、Line | `plot` |
-| `maomi-ui-video` | preview.3 | Video、canMountVideo | `media` |
-| `maomi-ui-shader` | preview.3 | Shader、canMountShader | `shader` |
-| `maomi-ui-webview` | preview.3 | WebView、canMountWebView | `webview` |
-| `maomi-ui-terminal` | preview.3 | Terminal、canMountTerminal | `term` |
-| `maomi-ui-designs` | preview.1 | 通用交互组件与过渡，`/desktop` 工具套件、`/glass` 玻璃、`/fade` 淡入淡出、`/aurora` 极光、`/paper` 纸墨 | 无额外特性 |
+| `maomi-ui` | 0.1.0-preview.6 | 根入口提供默认 UI，`/app`、`/runtime`、`/platform`、`/experimental`、`/emoji` 随包提供 | 使用 EmojiPicker 时启用 `emoji-picker` |
+| `maomi-ui-editor` | 0.1.0-preview.6 | 根入口 Editor、DiffView，`/rich` 富文本编辑，`/view` Markdown 和 HTML | 分别使用 `editor`、`rich-editor`，只读无需这两项，可选 `highlight`、`math` |
+| `maomi-ui-chat` | 0.1.0-preview.6 | 根入口 ChatPanel，`/ai` 引擎，`/protocols` 协议，`/storage` 存储，`/runtime` NSH 集成 | 无额外编辑器特性 |
+| `maomi-ui-plot` | 0.1.0-preview.6 | Plot、Bar、Line | `plot` |
+| `maomi-ui-video` | 0.1.0-preview.6 | Video、canMountVideo | `media` |
+| `maomi-ui-shader` | 0.1.0-preview.6 | Shader、canMountShader | `shader` |
+| `maomi-ui-webview` | 0.1.0-preview.6 | WebView、canMountWebView | `webview` |
+| `maomi-ui-terminal` | 0.1.0-preview.6 | Terminal、canMountTerminal | `term` |
+| `maomi-ui-designs` | 0.1.0-preview.6 | 通用交互组件与过渡，`/desktop` 工具套件、`/glass` 玻璃、`/fade` 淡入淡出、`/aurora` 极光、`/paper` 纸墨 | 无额外特性 |
 
 ### 从独立包迁移到合并版
 
@@ -330,7 +330,7 @@ nsh add maomi-ui-webview@=0.1.0-preview.3
 {
   "dependencies": {
     "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../maomi-ui" },
-    "maomi-ui-designs": { "version": "=0.1.0-preview.1", "path": "../maomi-ui-designs" }
+    "maomi-ui-designs": { "version": "=0.1.0-preview.6", "path": "../maomi-ui-designs" }
   }
 }
 ```
@@ -377,7 +377,7 @@ export function Example() {
 
 ### 使用离线扩展包
 
-在仓库根目录运行 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`，从 `output/verification/package` 选择需要的 ZIP。例如编辑器的文件名是 `maomi-ui-editor-0.1.0-preview.3.zip`。解压后各包与核心目录并列。
+在仓库根目录运行 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`，从 `output/verification/package` 选择需要的 ZIP。例如编辑器的文件名是 `maomi-ui-editor-0.1.0-preview.6.zip`。解压后各包与核心目录并列。
 
 例如通过本地 ZIP 使用终端时，在应用的 `nsh.json` 中合并以下内容。保留已有特性和依赖。
 
@@ -386,7 +386,7 @@ export function Example() {
   "features": ["term"],
   "dependencies": {
     "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../maomi-ui" },
-    "maomi-ui-terminal": { "version": "=0.1.0-preview.3", "path": "../maomi-ui-terminal" }
+    "maomi-ui-terminal": { "version": "=0.1.0-preview.6", "path": "../maomi-ui-terminal" }
   }
 }
 ```

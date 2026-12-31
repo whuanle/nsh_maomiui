@@ -16,7 +16,7 @@
     },
     {
       "name": "maomi-ui-chat",
-      "version": "0.1.0-preview.2",
+      "version": "0.1.0-preview.6",
       "path": "../../src/extensions/chat",
       "exports": {
         "maomi-ui-chat": "index.tsx",
@@ -31,7 +31,7 @@
     },
     {
       "name": "maomi-ui-plot",
-      "version": "0.1.0-preview.3",
+      "version": "0.1.0-preview.6",
       "path": "../../src/extensions/plot",
       "exports": {
         "maomi-ui-plot": "index.tsx"

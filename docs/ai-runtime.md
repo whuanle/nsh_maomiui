@@ -1,10 +1,10 @@
 # Maomi AI 预览版接入指南
 
-当前预览版为 `maomi-ui-chat 0.1.0-preview.2`，精确依赖 `maomi-ui 0.1.0-preview.6`。从 crates.io 安装时，在应用目录执行以下命令。
+crates.io 上的预览版为 `maomi-ui-chat 0.1.0-preview.6`，精确依赖 `maomi-ui 0.1.0-preview.6`。从 crates.io 安装时，在应用目录执行以下命令。
 
 ```sh
 nsh add maomi-ui@=0.1.0-preview.6
-nsh add maomi-ui-chat@=0.1.0-preview.2
+nsh add maomi-ui-chat@=0.1.0-preview.6
 ```
 
 使用本地 ZIP 时，解压两个本地包后在应用的 `nsh.json` 中声明依赖，两个包和应用目录并列。
@@ -13,7 +13,7 @@ nsh add maomi-ui-chat@=0.1.0-preview.2
 {
   "dependencies": {
     "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../maomi-ui" },
-    "maomi-ui-chat": { "version": "=0.1.0-preview.2", "path": "../maomi-ui-chat" }
+    "maomi-ui-chat": { "version": "=0.1.0-preview.6", "path": "../maomi-ui-chat" }
   }
 }
 ```

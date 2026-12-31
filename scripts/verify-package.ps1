@@ -10,6 +10,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+. "$PSScriptRoot/extension-package.ps1"
 $catalog = Import-PowerShellDataFile "$PSScriptRoot/extensions.psd1"
 if ($OutputDirectory) {
     # A custom run is isolated from previous reports, even if the destination was mistyped.
@@ -29,15 +30,13 @@ Get-ChildItem -LiteralPath $output -File | Where-Object {
         ($Extensions -and $_.Name -match "^(extensions\.json|(?:$reportKinds)(?:\.lock|-(?:headless|windows|web|macos|linux)\.xml))$")
 } | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
 $manifest = Get-Content -LiteralPath "$repo/src/framework/nsh.json" -Raw | ConvertFrom-Json
-if ($manifest.version -notmatch '^\d+\.\d+\.\d+-preview\.\d+$') { throw 'Expected a local preview version' }
 $zip = Join-Path $output "maomi-ui-$($manifest.version).zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
 if ($Extensions) {
-    $legacy = $manifest.version.Replace('-preview.', '-legacy.')
+    $legacy = Get-MaomiLegacyVersion $manifest.version
     $archives = @("maomi-ui-$legacy.zip", "maomi-ui-suite-$($manifest.version).zip", "suite.json")
     foreach ($kind in $catalog.Keys) {
         $version = (Get-Content -Raw "$repo/src/extensions/$kind/nsh.json" | ConvertFrom-Json).version
-        if ($version -notmatch '^\d+\.\d+\.\d+-preview\.\d+$') { throw "Invalid $kind preview version" }
         $archives += "maomi-ui-$kind-$version.zip"
     }
     foreach ($name in $archives) {

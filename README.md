@@ -23,12 +23,12 @@ import { Window } from "maomi-ui/platform";
 
 ### 按需安装扩展
 
-当前源码使用[一个主包和八个扩展包](docs/16-package-api-policy.md)。安装主包后，按需选择以下命令。已有应用请同步更新清单中的精确版本。
+当前源码使用[一个主包和八个扩展包](docs/16-package-api-policy.md)。本次发布按[版本规则](docs/16-package-api-policy.md#版本策略)将九个包统一到 `0.1.0-preview.6`。安装主包后，按需选择以下命令。已有应用请同步更新清单中的精确版本。
 
 ```sh
-nsh add maomi-ui-designs@=0.1.0-preview.1
-nsh add maomi-ui-editor@=0.1.0-preview.3
-nsh add maomi-ui-chat@=0.1.0-preview.2
+nsh add maomi-ui-designs@=0.1.0-preview.6
+nsh add maomi-ui-editor@=0.1.0-preview.6
+nsh add maomi-ui-chat@=0.1.0-preview.6
 ```
 
 在 TSX 中按公开入口导入。

@@ -16,7 +16,7 @@
     },
     {
       "name": "maomi-ui-chat",
-      "version": "0.1.0-preview.2",
+      "version": "0.1.0-preview.6",
       "path": "./src/extensions/chat",
       "exports": {
         "maomi-ui-chat": "index.tsx",
@@ -31,7 +31,7 @@
     },
     {
       "name": "maomi-ui-designs",
-      "version": "0.1.0-preview.1",
+      "version": "0.1.0-preview.6",
       "path": "./src/extensions/designs",
       "exports": {
         "maomi-ui-designs": "index.ts",
@@ -47,7 +47,7 @@
     },
     {
       "name": "maomi-ui-editor",
-      "version": "0.1.0-preview.3",
+      "version": "0.1.0-preview.6",
       "path": "./src/extensions/editor",
       "exports": {
         "maomi-ui-editor": "index.tsx",
@@ -60,7 +60,7 @@
     },
     {
       "name": "maomi-ui-plot",
-      "version": "0.1.0-preview.3",
+      "version": "0.1.0-preview.6",
       "path": "./src/extensions/plot",
       "exports": {
         "maomi-ui-plot": "index.tsx"
@@ -71,7 +71,7 @@
     },
     {
       "name": "maomi-ui-shader",
-      "version": "0.1.0-preview.3",
+      "version": "0.1.0-preview.6",
       "path": "./src/extensions/shader",
       "exports": {
         "maomi-ui-shader": "index.ts"
@@ -82,7 +82,7 @@
     },
     {
       "name": "maomi-ui-terminal",
-      "version": "0.1.0-preview.3",
+      "version": "0.1.0-preview.6",
       "path": "./src/extensions/terminal",
       "exports": {
         "maomi-ui-terminal": "index.ts"
@@ -93,7 +93,7 @@
     },
     {
       "name": "maomi-ui-video",
-      "version": "0.1.0-preview.3",
+      "version": "0.1.0-preview.6",
       "path": "./src/extensions/video",
       "exports": {
         "maomi-ui-video": "index.tsx"
@@ -104,7 +104,7 @@
     },
     {
       "name": "maomi-ui-webview",
-      "version": "0.1.0-preview.3",
+      "version": "0.1.0-preview.6",
       "path": "./src/extensions/webview",
       "exports": {
         "maomi-ui-webview": "index.ts"

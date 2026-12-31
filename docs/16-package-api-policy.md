@@ -1,20 +1,20 @@
 # 包架构、设计套件与 API 兼容策略
 
-当前预览版面向 NSH 0.11.1，包含一个核心包和八个可选扩展。应用按场景选择安装包，再按需要导入模块。默认控件、主题、基础动效和应用框架随核心交付。在线版与本地版的接入方式见[安装和迁移](packaging.md)。
+当前预览版面向 NSH 0.11.1，包含一个核心包和八个可选扩展。应用按场景选择安装包，再按需要导入模块。默认控件、主题、基础动效和应用框架随核心交付。下表列出工作区版本，线上安装命令及已发布版本见[安装和迁移](packaging.md)。
 
 ## 怎样选包
 
-| 安装包 | 预览版本（0.1.0-） | 公开入口和使用场景 |
+| 安装包 | 工作区版本 | 公开入口和使用场景 |
 | --- | --- | --- |
-| `maomi-ui` | preview.6 | 根入口提供默认 UI 和主题。`/app` 负责装配，`/runtime` 提供无界面运行时，`/platform` 对接宿主，`/emoji` 提供表情选择器，`/experimental` 收纳实验 API |
-| `maomi-ui-designs` | preview.1 | 根入口提供通用复合组件、交互和过渡。`/desktop`、`/glass`、`/fade`、`/aurora`、`/paper` 按系列选用 |
-| `maomi-ui-editor` | preview.3 | 根入口负责代码编辑与差异对比，`/rich` 编辑富文本，`/view` 阅读文档 |
-| `maomi-ui-chat` | preview.2 | 根入口提供默认聊天界面，`/runtime` 绑定 NSH 会话，`/ai`、`/protocols`、`/storage` 供自定义界面使用 |
-| `maomi-ui-plot` | preview.3 | 图表，共享应用的主题和语言 |
-| `maomi-ui-video` | preview.3 | 视频播放 |
-| `maomi-ui-shader` | preview.3 | 着色器与能力探测 |
-| `maomi-ui-webview` | preview.3 | 内嵌网页 |
-| `maomi-ui-terminal` | preview.3 | 终端 |
+| `maomi-ui` | 0.1.0-preview.6 | 根入口提供默认 UI 和主题。`/app` 负责装配，`/runtime` 提供无界面运行时，`/platform` 对接宿主，`/emoji` 提供表情选择器，`/experimental` 收纳实验 API |
+| `maomi-ui-designs` | 0.1.0-preview.6 | 根入口提供通用复合组件、交互和过渡。`/desktop`、`/glass`、`/fade`、`/aurora`、`/paper` 按系列选用 |
+| `maomi-ui-editor` | 0.1.0-preview.6 | 根入口负责代码编辑与差异对比，`/rich` 编辑富文本，`/view` 阅读文档 |
+| `maomi-ui-chat` | 0.1.0-preview.6 | 根入口提供默认聊天界面，`/runtime` 绑定 NSH 会话，`/ai`、`/protocols`、`/storage` 供自定义界面使用 |
+| `maomi-ui-plot` | 0.1.0-preview.6 | 图表，共享应用的主题和语言 |
+| `maomi-ui-video` | 0.1.0-preview.6 | 视频播放 |
+| `maomi-ui-shader` | 0.1.0-preview.6 | 着色器与能力探测 |
+| `maomi-ui-webview` | 0.1.0-preview.6 | 内嵌网页 |
+| `maomi-ui-terminal` | 0.1.0-preview.6 | 终端 |
 
 子入口随所属包安装。例如只读文档应用声明主包与编辑器包，代码只导入 `maomi-ui-editor/view`。自绘聊天界面也可以只导入 `maomi-ui-chat/ai`。安装清单决定有哪些源文件，实际导入影响 Release 中的 JS，原生宿主功能还取决于目标平台与构建配置。三者要分别验证。
 
@@ -88,13 +88,27 @@ export function Tools(props: { open: boolean; show: () => void; close: () => voi
 
 ## 版本策略
 
-建议遵循语义化版本：
+以 [maomi-ui 的清单](../src/framework/nsh.json) 为基准。核心使用 `X.Y.0-预发布标识`，第三位固定为 0。核心在同一条版本线上修订时递增预发布序号，例如从 `0.1.0-preview.6` 到 `0.1.0-preview.7`。切换到下一条版本线时可以从 `0.2.0-preview.1` 开始。
 
-- Major：删除公开 API、改变受控语义、改变主题 token 名称或组件状态机。
-- Minor：新增组件、新增可选 Prop、新入口或不破坏旧行为的能力。
-- Patch：修复视觉、交互、无障碍、资源泄漏和性能回归。
+子包使用 `X.Y.Z-预发布标识`，第三位可独立递增。建议沿用核心的主、次版本，硬性下限是子包的完整版本号大于或等于核心。先比较三个数字，再按 SemVer 顺序比较预发布标识。两个包的版本号可以不同，子包的 `dependencies.maomi-ui` 仍须精确锁定所适配的核心版本。
 
-稳定度不是由版本号自动决定；组件可在 0.x 中已有稳定 API，但仍需稳定度标签和兼容承诺。
+以核心 `0.1.0-preview.6` 为例，以下子包都依赖 `"maomi-ui": "=0.1.0-preview.6"`。
+
+| 子包版本 | 检查结果 | 原因 |
+| --- | --- | --- |
+| `0.1.0-preview.6` | 通过 | 和核心同步 |
+| `0.1.0-preview.10` | 通过 | 预发布序号 10 大于 6 |
+| `0.1.1-preview.1` | 通过 | 子包独立修订，第三位已经更高 |
+| `0.1.0-preview.5` | 拒绝 | 预发布序号低于核心 |
+| `0.0.9-rc.1` | 拒绝 | 次版本低于核心 |
+
+核心升级后逐一核对子包。若子包的新版本仍低于核心，至少升到核心版本。若只更新部分子包，其他子包可以保持原版本。已经发布过的包修改依赖后，重新发布时应使用未占用的新版本号。
+
+1. 修改涉及的包清单，更新根工程和相关示例中的依赖版本。分别执行 `nsh check` 刷新对应的 `nsh.lock`。
+2. 执行 `node --test tests/package-versions.test.mjs` 和 `node scripts/check-layers.mjs`，检查格式、版本下限、精确依赖与消费方清单。
+3. ZIP 验证和 Cargo 发布预检共用这套检查。实际发版前核对线上可用版本，线上安装示例只填写已发布的版本。
+
+该规则仅用于核心和官方扩展。工作台、示例应用、NSH 宿主及历史兼容归档有各自的版本。公开 API 的兼容要求见下文。
 
 ## API兼容规则
 

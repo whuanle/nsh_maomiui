@@ -62,7 +62,7 @@ $reports = foreach ($kind in $kinds + 'legacy' + @($probes.Keys)) {
         'export * from "./editor";', 'export * from "./text-view";' | Set-Content "$package/editing.ts"
         'export * from "./rich-editor";', 'export * from "./ui/controls/emoji";' | Add-Content "$package/experimental.ts"
         $info = Get-Content -Raw "$package/nsh.json" | ConvertFrom-Json -AsHashtable
-        $info.version = $core.version.Replace('-preview.', '-legacy.')
+        $info.version = Get-MaomiLegacyVersion $core.version
         $info.exports.'maomi-ui/platform' = 'legacy-platform.tsx'
         $info.exports.'maomi-ui/editing' = 'editing.ts'
         $info.exports.'maomi-ui/plot' = 'plot.tsx'

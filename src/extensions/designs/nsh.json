@@ -1,6 +1,6 @@
 {
   "name": "maomi-ui-designs",
-  "version": "0.1.0-preview.1",
+  "version": "0.1.0-preview.6",
   "nsh": ">=0.11.1",
   "exports": {
     "maomi-ui-designs": "index.ts",

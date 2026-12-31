@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { posix as path } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { files } from './copy-framework.mjs';
+import { checkCoreVersion, checkExtensionVersion } from './package-versions.mjs';
 
 const root = fileURLToPath(new URL('../src/framework/', import.meta.url));
 const allowed = {
@@ -119,6 +120,7 @@ const repo = fileURLToPath(new URL('../', import.meta.url));
 const readManifest = directory => JSON.parse(readFileSync(path.join(directory, 'nsh.json'), 'utf8'));
 const workspace = readManifest(repo).dependencies;
 const core = readManifest(root);
+checkCoreVersion(core.version);
 const coreEntries = new Set(Object.keys(core.exports));
 const publicEntries = new Set();
 const packages = new Set();
@@ -144,6 +146,7 @@ for (const entry of readdirSync(extensions, { withFileTypes: true })) {
   if (!entry.isDirectory()) continue;
   const directory = path.join(extensions, entry.name);
   const info = readManifest(directory);
+  checkExtensionVersion(info.name, info.version, core.version);
   checkPackage(info, 'maomi-ui-' + entry.name, 'src/extensions/' + entry.name);
   if (Object.keys(info.dependencies ?? {}).length !== 1 || info.dependencies['maomi-ui'] !== '=' + core.version) {
     errors.push(info.name + ' must depend only on maomi-ui ' + core.version);
@@ -192,6 +195,14 @@ for (const entry of readdirSync(extensions, { withFileTypes: true })) {
 
 for (const name of Object.keys(workspace)) {
   if (/^maomi-(ui|ai)\b/.test(name) && !packages.has(name)) errors.push('Unknown workspace package: ' + name);
+}
+
+for (const dir of ['cases/web', 'examples/consumer', 'examples/ai-assistant', 'examples/rust-feedback', 'examples/rust-interop']) {
+  for (const [name, dep] of Object.entries(readManifest(path.join(repo, dir)).dependencies ?? {})) {
+    if (packages.has(name) && dep.version !== workspace[name]?.version) {
+      errors.push(dir + '/nsh.json must pin ' + name + ' to ' + workspace[name]?.version);
+    }
+  }
 }
 
 // Check application code and public examples. Framework unit tests can also exercise private modules.
