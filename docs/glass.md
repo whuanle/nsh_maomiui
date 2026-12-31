@@ -2,6 +2,8 @@
 
 从 `maomi-ui-designs/glass` 导入 `GlassSurface` 和 `GlassDock`。
 
+下载 [Maomi Glass 交互原型](./glass.html) 后，可在浏览器中离线打开。拖动面板观察背景变化，点击右上角“调节玻璃”切换五种材质，也可以在底部“图集”中切换壁纸。折射和色散需要 WebGL 2，浏览器不支持时会回退到磨砂效果。原型展示的设计目标由 [#11](https://github.com/whuanle/nsh_maomiui/issues/11) 跟踪，当前套件的用法见下文。
+
 运行 `nsh run cases/glass-case.tsx`，或在组件演练搜索 `GlassDock`。选择日出、午后、夜晚，调整填充不透明度和背景模糊。面板前的文字和图标应始终清晰。参见[完整演练](../cases/glass.tsx)和[本地安装](packaging.md#视觉扩展本地预览)。
 
 ## 把背景和内容分开
