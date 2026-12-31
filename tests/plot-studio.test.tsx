@@ -58,5 +58,8 @@ test("an outage disables new packets, marks stale samples and reconnects", async
   await app.waitFor("数据已过期");
   await app.press("id:plot-outage");
   await app.waitFor("在线");
+  await app.waitFor("id:plot-gaps");
+  await app.press("id:plot-pause");
+  expect(app.shows("id:plot-gaps")).toBe(true);
   expect(app.enabled("id:plot-spike")).toBe(true);
 }, 40000);

@@ -1,7 +1,7 @@
 import { computed, signal, Text, token, View } from "nsh";
 import { defineStyledComponent, Slider, type TailwindProps, typography, useI18n, useLayoutWidth, useTheme } from "maomi-ui";
 import { Area, Bar, Grid, Line, Plot, PlotAxis } from "./marks";
-import { plotViewport, type PlotRange, type PlotSample } from "./series";
+import { nearestPlotSample, plotViewport, splitPlotRuns, type PlotRange, type PlotSample } from "./series";
 
 interface PlotPanelProps extends TailwindProps { testID?: string }
 
@@ -124,9 +124,17 @@ export const SignalPlot = defineStyledComponent<SignalPlotProps>("plot.Signal", 
     const base = offset(), formatter = props.formatTime;
     return (n: number) => formatter?.(n + base) ?? String(n + base);
   });
+  const primary = computed(() => splitPlotRuns(props.data));
+  const secondary = computed(() => splitPlotRuns(props.secondary ?? []));
   const details = computed(() => {
     const row = props.data[active() ?? -1];
-    return row ? time(row.time) + " · " + (props.formatValue?.(row.value) ?? row.value.toFixed(1)) : "";
+    if (!row) return "";
+    const value = (point: PlotSample) => props.formatValue?.(point.value) ?? point.value.toFixed(1);
+    const main = time(row.time) + " · " + value(row);
+    if (!props.secondary) return main;
+    const other = nearestPlotSample(props.secondary, row.time);
+    const suffix = other && other.time !== row.time ? " (" + time(other.time) + ")" : "";
+    return main + " / " + (other ? value(other) + suffix : "—");
   });
   const axis = () => ({ ...typography.caption, color: theme.tokens.textSecondary, padding: 4 });
   return (
@@ -140,9 +148,17 @@ export const SignalPlot = defineStyledComponent<SignalPlotProps>("plot.Signal", 
       {props.limits ? <Grid y={props.limits} class="stroke-destructive" style={{ strokeDasharray: "4 4" }} /> : null}
       <PlotAxis placement="left" ticks={4} labelStyle={axis()} />
       <PlotAxis placement="bottom" ticks={Math.max(1, Math.floor(layout.width() / 135))} format={format()} labelStyle={axis()} />
-      <Area y1="value" y0={0} curve="linear" class="fill-chart-1/10" hoverDotClass="hidden" />
-      <Line y="value" curve="linear" class="stroke-chart-1 stroke-2" />
-      <If when={!!props.secondary}><Line data={props.secondary} x={x()} y="value" curve="linear" class="stroke-chart-2 stroke-2" /></If>
+      {Array.from({ length: primary().length }, (_, i) => (
+        <>
+          <Area data={primary()[i]} x={x()} y1="value" y0={0} curve="linear" class="fill-chart-1/10" hoverDotClass="hidden" />
+          <Line data={primary()[i]} x={x()} y="value" curve="linear" class="stroke-chart-1 stroke-2"
+            dot={primary()[i]?.length === 1} dotClass="size-1 bg-chart-1 rounded-full" />
+        </>
+      ))}
+      {Array.from({ length: secondary().length }, (_, i) => (
+        <Line data={secondary()[i]} x={x()} y="value" curve="linear" class="stroke-chart-2 stroke-2"
+          dot={secondary()[i]?.length === 1} dotClass="size-1 bg-chart-2 rounded-full" />
+      ))}
     </Plot>
   );
 });
