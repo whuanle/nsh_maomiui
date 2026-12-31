@@ -1,11 +1,11 @@
 import { readFile, stat } from "fs/promises";
-import { batch, cleanup, effect, signal, Storage, Text, token, View } from "nsh";
+import { batch, cleanup, effect, lifecycle, signal, Storage, Text, token, View } from "nsh";
 import {
   Button, Checkbox, DragDropProvider, Draggable, DropZone, FileUpload, Progress, TextField, Toggle,
-  typography, useI18n, useTheme,
+  typography, useI18n, usePageActive, useTheme, useWindowInfo,
 } from "maomi-ui";
 import { TypingIndicator } from "maomi-ui-designs";
-import { AsyncActionButton, TransferItem, useTransferQueue,
+import { AsyncActionButton, TransferItem, useDesktopMotionActive, useTransferQueue,
   type AsyncActionStatus, type TransferEntry, type TransferWork } from "maomi-ui-designs/desktop";
 import { DesktopMotion } from "./desktop-motion";
 
@@ -77,8 +77,10 @@ async function verify(file: File, work: TransferWork, online: () => boolean) {
   }
 }
 
-function Transfers() {
+function Transfers(props: { visible: boolean }) {
   const { t, card, title, note } = panel();
+  const page = usePageActive();
+  const windowInfo = useWindowInfo();
   const online = signal(true);
   const collapsed = signal(false);
   const selected = signal<number[]>([]);
@@ -89,7 +91,9 @@ function Transfers() {
     if (entry.status() === "completed") unread.update(n => n + 1);
   } });
   effect(() => {
-    if (!unread() || hover() || focused()) return;
+    if (!unread() || hover() || focused() || !props.visible || !page() || lifecycle() === "background") return;
+    const host = windowInfo.state;
+    if (host && (!host.visible || host.minimized || !host.focused)) return;
     const timer = setTimeout(() => unread.set(0), 7000);
     return () => clearTimeout(timer);
   });
@@ -204,6 +208,7 @@ function Transfers() {
 
 function Workspace(props: { visible: boolean }) {
   const { t, card, title, note } = panel();
+  const motion = useDesktopMotionActive();
   const current = signal(0);
   const offline = signal(false);
   const simulateFailure = signal(false);
@@ -272,7 +277,8 @@ function Workspace(props: { visible: boolean }) {
         <Text accessibilityLiveRegion="polite" style={note()}>{active().status() === "failed"
           ? t("保存失败，草稿保留。恢复连接或关闭故障模拟后重试。", "Save failed. Draft retained. Reconnect or disable the fault and retry.")
           : t("停止输入 800 ms 后自动保存", "Saves after 800 ms of inactivity")}</Text>
-        {active().draft() !== active().saved() && !offline() ? <TypingIndicator active={props.visible} /> : null}
+        {active().draft() !== active().saved() && active().status() === "idle" && !offline()
+          ? <TypingIndicator testID="desktop-typing" active={props.visible && motion()} /> : null}
       </View>
     </View>
   );
@@ -287,7 +293,7 @@ export function DesktopStudio() {
         {[t("文件传输", "Transfers"), t("编辑工作区", "Notes"), t("微交互", "Interactions")].map((label, i) =>
           <Toggle label={label} testID={"desktop-tab-" + i} pressed={page() === i} onPressedChange={() => page.set(i)} />)}
       </View>
-      <View style={{ display: page() === 0 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch" }}><Transfers /></View>
+      <View style={{ display: page() === 0 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch" }}><Transfers visible={page() === 0} /></View>
       <View style={{ display: page() === 1 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch" }}><Workspace visible={page() === 1} /></View>
       {page() === 2 ? <DesktopMotion /> : null}
     </View>
