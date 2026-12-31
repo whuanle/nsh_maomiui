@@ -34,6 +34,15 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
     query.set("");
     props.select(group);
   };
+  const imports = computed(() => {
+    const paths = new Map<string, string[]>();
+    for (const name of props.group.names) {
+      const path = galleryPath(props.group, name);
+      if (!paths.has(path)) paths.set(path, []);
+      paths.get(path)!.push(name === "PlotGrid" ? "Grid as PlotGrid" : name === "CoreMotionView" ? "MotionView as CoreMotionView" : name);
+    }
+    return [...paths].map(([path, names]) => path + "   /   " + names.join(" · ")).join("\n");
+  });
   const search = () => copy(["按组件名查找，如 Slider", "Find a component, e.g. Slider"]);
   return (
     <View testID="playground-index" style={{ gap: 8, padding: 12, backgroundColor: theme.tokens.base,
@@ -79,7 +88,7 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
         </View>
       ) : null}
       <Text testID="playground-components" style={{ ...typography.body, color: theme.tokens.accent }}>
-        {galleryPath(props.group) + "   /   " + props.group.names.join(" · ")}
+        {props.group.id === "themeStudio" ? "cases/theme-studio.tsx" : imports()}
       </Text>
       <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>{copy(props.group.hint)}</Text>
       {lab() ? <StyleLab initial={target()} /> : null}

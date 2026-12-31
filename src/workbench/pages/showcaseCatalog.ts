@@ -3,7 +3,7 @@ export const showcaseGroups = [
   {
     id: "basics", title: ["基础与状态", "Basics & states"],
     names: ["View", "Text", "Icon", "Spacer", "Separator", "Badge", "Avatar",
-      "Checkbox", "Switch", "Radio", "TextField", "Select", "Tooltip"],
+      "Checkbox", "Switch", "Radio", "TextField", "Select", "Tooltip", "CoreMotionView"],
     hint: ["悬停主要操作查看提示，或补全邮箱以清除错误。", "Hover over the primary action or finish the email address to clear its error."],
   },
   {
@@ -40,7 +40,7 @@ export const showcaseGroups = [
     hint: ["实验组件。选颜色、表情，切换轮播与停靠布局，系统取色依赖宿主。", "Try the picker, emoji, carousel and dock. The eyedropper needs host support."],
   },
   {
-    id: "native", title: ["原生导航与窗口", "Native navigation"], names: ["NavStack", "NavPage", "TitleBar", "MenuBar", "WindowHost", "WindowManagerProvider", "Scrollbar"],
+    id: "native", title: ["原生导航与窗口", "Native navigation"], names: ["NavStack", "NavPage", "TitleBar", "MenuBar", "WindowHost", "WindowManagerProvider", "Scrollbar", "Window", "PlatformServicesProvider"],
     hint: ["在桌面客户端试用导航、独立窗口和菜单栏。macOS 使用系统菜单。", "Try desktop navigation and popout windows. macOS uses the system menu."],
   },
   {

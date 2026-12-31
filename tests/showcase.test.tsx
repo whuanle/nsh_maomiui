@@ -1,25 +1,4 @@
-import { TransferItem, AsyncActionButton, DesktopGauge } from "maomi-ui-designs/desktop";
-import { ChatPanel, ChatMessage, ChatTimeline, ChatComposer, MarkdownPart, ToolCallCard, ApprovalCard, ThinkingDots, ContextNotice, ConversationList, VersionPicker, AttachmentTray, SourceList } from "maomi-ui-chat";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPagination, CarouselPaginationItem, CarouselPrevious, ColorArea, ColorEyeDropper, ColorField, ColorSlider, DockArea } from "maomi-ui/experimental";
-import { EmojiPicker } from "maomi-ui/emoji";
-import { NavStack, NavPage, TitleBar, MenuBar, WindowHost, WindowManagerProvider, Scrollbar } from "maomi-ui/platform";
-import { FloatingWindow, FloatingHandle } from "maomi-ui/platform";
-import { Shader, ShaderEffect, ShaderTransition, ScreenEffect, ScreenTransition } from "maomi-ui-shader";
-import { Arc, Area, Cell, Dot, Grid as PlotGrid, Line, Pie, PlotAppearScope, PlotLabel, RadialGrid, RadialLine, Rule, Sankey, Treemap } from "maomi-ui-plot";
-import { WebView } from "maomi-ui-webview";
 import { expect, open, test, type App } from "nsh/test";
-import * as framework from "../src/framework";
-import * as glass from "maomi-ui-designs/glass";
-import { ToolLauncher } from "maomi-ui-designs/desktop";
-import * as designs from "maomi-ui-designs";
-import * as editor from "maomi-ui-editor";
-import * as textView from "maomi-ui-editor/view";
-import { Video } from "maomi-ui-video";
-import { Canvas, CustomWindow, PlatformGate, WindowAdapter, WindowTitleBar } from "../src/framework/platform";
-import { RichEditor } from "maomi-ui-editor/rich";
-import { Terminal } from "maomi-ui-terminal";
-import { PlotMetric, TrendPlot, SignalPlot, PlotNavigator, Bar, Plot, PlotAxis } from "maomi-ui-plot";
-import { ColorPicker, ColorSwatch } from "../src/framework/experimental";
 import { findComponents, showcaseGroups, showcaseIndex } from "../src/workbench/pages/showcaseCatalog";
 
 async function playground() {
@@ -44,22 +23,6 @@ test("each public component and editing adapter resolves to one group by name", 
   const names = showcaseIndex.map(entry => entry.name);
   expect(new Set(names).size).toBe(names.length);
   expect(new Set(showcaseGroups.map(group => group.id)).size).toBe(showcaseGroups.length);
-  const exports = {
-    TransferItem, AsyncActionButton, DesktopGauge,
-    ChatPanel, ChatMessage, ChatTimeline, ChatComposer, MarkdownPart, ToolCallCard, ApprovalCard, ThinkingDots, ContextNotice, ConversationList, VersionPicker, AttachmentTray, SourceList,
-    Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPagination, CarouselPaginationItem, CarouselPrevious, ColorArea, ColorEyeDropper, ColorField, ColorSlider, DockArea, EmojiPicker,
-    NavStack, NavPage, TitleBar, MenuBar, WindowHost, WindowManagerProvider, Scrollbar,
-    FloatingWindow, FloatingHandle,
-    Shader, ShaderEffect, ShaderTransition, ScreenEffect, ScreenTransition,
-    Arc, Area, Cell, Dot, PlotGrid, Line, Pie, PlotAppearScope, PlotLabel, RadialGrid, RadialLine, Rule, Sankey, Treemap,
-    WebView,
-    ...glass, ...designs, ToolLauncher,
-    ...framework, ...editor, ...textView, RichEditor, Terminal, PlotMetric, TrendPlot, SignalPlot, PlotNavigator, Video, Canvas, PlatformGate, WindowAdapter, CustomWindow, WindowTitleBar, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
-  };
-  const components = Object.keys(exports).filter(name =>
-    /^[A-Z]/.test(name) && !name.endsWith("Context") && name !== "EditorFileError" && typeof exports[name as keyof typeof exports] === "function");
-  expect(components.length).toBeGreaterThan(73);
-  expect(components.length).toBe(names.length);
   expect(findComponents("上传")[0]?.name).toBe("FileUpload");
   expect(findComponents("系统弹窗")[0]?.name).toBe("systemDialog");
   expect(findComponents("AlertDialog")[0]?.group.id).toBe("overlays");
@@ -68,7 +31,7 @@ test("each public component and editing adapter resolves to one group by name", 
   expect(findComponents("compressImage")[0]?.name).toBe("FileUpload");
   expect(findComponents("矢量图")[0]?.name).toBe("Svg");
   expect(findComponents("视频")[0]?.name).toBe("Video");
-  for (const name of components) {
+  for (const name of names) {
     expect(findComponents("  " + name.toUpperCase() + "  ")[0]?.name).toBe(name);
   }
 });

@@ -2,7 +2,7 @@ import { Scroll, signal, Text, token, View, type ScrollRef } from "nsh";
 import { Button, typography, useI18n, useTheme } from "maomi-ui";
 import {
   canMount, createNavStack, defineWindow, Menu, MenuBar, NavPage, NavStack, Scrollbar, TitleBar,
-  WindowHost, WindowManagerProvider,
+  Window, WindowHost, WindowManagerProvider, PlatformServicesProvider, usePlatformServices,
 } from "maomi-ui/platform";
 
 const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 } as const;
@@ -75,6 +75,8 @@ const reader = defineWindow<ReturnType<typeof readingState>>({
 export function NativeGallery() {
   const theme = useTheme();
   const state = readingState();
+  const services = usePlatformServices();
+  const detached = signal(false);
   const { t, selected, title, marked, markLabel, mark, summary } = state;
   const stack = createNavStack(["index"]);
   const scroll = signal<ScrollRef | undefined>(undefined);
@@ -94,6 +96,8 @@ export function NativeGallery() {
       <View style={row}>
         <Text style={{ ...typography.heading, color: token("foreground"), flex: 1 }}>{t("桌面阅读器", "Desktop reader")}</Text>
         <If when={canMount("Window")}>
+          <Button testID="native-window" label={t("章节窗口", "Chapter window")} size="small"
+            disabled={detached()} onPress={() => detached.set(true)} />
           <Button testID="native-actions" size="small" appearance="secondary" label={t("操作菜单", "Actions")} onPress={actions} />
         </If>
         <Button testID="native-reset" size="small" appearance="secondary" label={t("重置", "Reset")} onPress={reset} />
@@ -160,10 +164,21 @@ export function NativeGallery() {
       <If when={!canMount("NavStack") || !canMount("Scrollbar")}>
         <Text style={muted()}>{t("此宿主不支持原生导航或滚动条，可在下方切换章节。", "Navigation or scrollbars unavailable. Use Next below.")}</Text>
       </If>
-      <WindowManagerProvider>
-        <WindowHost testID="native-host" window={reader} id="gallery-reader" params={state} mode="embedded"
-          style={{ ...border(), overflow: "hidden", height: 174 }} />
-      </WindowManagerProvider>
+      <If when={detached() && canMount("Window")}>
+        <Window id="gallery-chapter" title={title(selected())} defaultSize={{ width: 380, height: 180 }}
+          open={detached()} onOpenChange={e => detached.set(e.open)}>
+          <View style={panel()}>
+            <Text style={text()}>{title(selected())}</Text>
+            <Button testID="native-done" label={t("关闭", "Close")} onPress={() => detached.set(false)} />
+          </View>
+        </Window>
+      </If>
+      <PlatformServicesProvider services={services}>
+        <WindowManagerProvider>
+          <WindowHost testID="native-host" window={reader} id="gallery-reader" params={state} mode="embedded"
+            style={{ ...border(), overflow: "hidden", height: 174 }} />
+        </WindowManagerProvider>
+      </PlatformServicesProvider>
       <Text style={muted()}>{canMount("Window")
         ? t("独立打开后可拖动自定义标题栏。关闭窗口后，章节和书签会保留在本页。", "Pop out to drag the custom title bar. Closing the window keeps this chapter and its bookmarks.")
         : t("独立窗口和自定义标题栏需要桌面宿主。", "A desktop host is required for detached windows and custom title bars.")}</Text>

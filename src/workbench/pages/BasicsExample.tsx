@@ -1,6 +1,6 @@
 import { signal, token } from "nsh";
 import {
-  Avatar, Badge, Icon, Separator, Spacer, Text, View, Dialog, Tooltip, useTheme, typography,
+  Avatar, Badge, Icon, MotionView as CoreMotionView, Separator, Spacer, Text, View, Dialog, Tooltip, useTheme, typography,
   formatCalendarDate, useI18n, Button, Checkbox, Radio, Switch, TextField,
 } from "maomi-ui";
 
@@ -76,6 +76,9 @@ export function useBasicsExample() {
         <Button label={i18n.t("common.save")} loading testID="playground-loading" />
         <TextField label={i18n.t("playground.email")} type="email" value={email()} onChange={email.set}
           invalid={invalid()} errorMessage={invalid() ? i18n.t("playground.error") : undefined} testID="playground-error" />
+        <CoreMotionView preset="rise" visible={!invalid()} testID="playground-valid">
+          <Text style={{ ...typography.body, color: theme.tokens.accent }}>{zh() ? "邮箱格式有效" : "Valid address"}</Text>
+        </CoreMotionView>
         <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>{i18n.t("playground.long")}</Text>
         <Dialog open={dialogOpen()} role="dialog" title={i18n.t("playground.composites")}
           testID="playground-dialog" onOpenChange={(open) => dialogOpen.set(open)}>
