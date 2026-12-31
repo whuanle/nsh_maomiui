@@ -1,0 +1,30 @@
+await app.setViewport(1250, 860);
+await app.waitFor("id:playground-search");
+const pages = [
+  ["editorStudio", "studio-open"], ["plotStudio", "plot-studio"],
+  ["terminalStudio", "terminal-studio"], ["browser", "web-address"],
+  ["video", "media-studio"], ["desktopStudio", "desktop-studio"],
+  ["glassStudio", "glass-studio"], ["themeStudio", "theme-studio"],
+  ["dialogDemo", "dialog-gallery"]
+];
+let previous = null;
+for (let round = 1; round <= 3; round++) {
+  const times = [];
+  for (const [id, component] of pages) {
+    const start = Date.now();
+    await app.press("id:gallery-nav-" + id);
+    await app.waitFor("id:" + component);
+    if (previous && app.shows("id:" + previous)) throw Error("Stale page " + previous);
+    times.push(Date.now() - start);
+    previous = component;
+    await app.wait(280);
+  }
+  console.log("GALLERY", round, times);
+  await app.setViewport(740, 770);
+  await app.waitFor("id:demo-open");
+  if (app.shows("id:gallery-nav-editorStudio")) throw Error("Rail didn't collapse");
+  await app.setViewport(1250, 860);
+  await app.waitFor("id:gallery-nav-editorStudio");
+  if (!app.shows("id:demo-open")) throw Error("Lost Dialog group on resize");
+  await app.wait(950);
+}
