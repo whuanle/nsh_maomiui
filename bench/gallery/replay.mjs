@@ -17,6 +17,8 @@ const samples = [
     "src/workbench/pages/ControlExamples.tsx", "examples/consumer/mac.styles.ts", "src/workbench/application/ApplicationI18n.tsx",
   ] },
   { group: "kits", query: "ToolLauncher", component: "ToolLauncher", files: ["cases/kits.tsx"] },
+  { group: "desktopStudio", query: "TransferItem", component: "TransferItem",
+    files: ["cases/desktop-studio.tsx", "cases/desktop-motion.tsx"] },
   { group: "editorStudio", query: "富文本", component: "RichEditor", files: ["cases/editor-studio.tsx"] },
 ];
 const groups = process.argv.slice(2);
@@ -93,6 +95,40 @@ async function interact(group, screenshot) {
     await app.waitFor("id:details-glass", { state: "gone" });
     if (app.value("id:source") !== "  Hello, Maomi!  ") throw Error("Tool changed the source");
     console.log("GALLERY_EVENT ToolLauncher uppercase, trim, glass result");
+  } else if (group === "desktopStudio") {
+    await press("transfer-samples");
+    await press("transfer-1-pause");
+    await requireText("transfer-1-status", "已暂停");
+    await press("transfer-network");
+    await app.waitFor("传输失败");
+    if (app.enabled("id:transfer-retry")) throw Error("Retry should wait for reconnection");
+    await press("transfer-network");
+    await press("transfer-retry");
+    await requireText("transfer-1-status", "已暂停");
+    await press("transfer-1-resume");
+    await press("transfer-collapse");
+    await app.waitFor("已完成 3 / 3", { timeout: 16000 });
+    await press("transfer-collapse");
+    await press("transfer-1-check");
+    await press("transfer-remove");
+    await requireText("transfer-summary", "2 / 2");
+    await press("transfer-undo");
+    await requireText("transfer-summary", "3 / 3");
+    const motion = "id:playground-reduced-motion";
+    const gallery = app.shows(motion);
+    if (gallery && app.accessibility(motion)?.checked !== "true") await app.press(motion);
+    if (gallery && app.accessibility(motion)?.checked !== "true") throw Error("Reduced motion not enabled");
+    await press("desktop-tab-2");
+    await app.type("id:effect-search", "battery");
+    await press("play-battery");
+    await requireText("effect-battery", "88%");
+    if (gallery && app.shows("id:playing-battery")) throw Error("Reduced motion must skip playback");
+    await press("reset-battery");
+    await requireText("effect-battery", "36%");
+    await press("play-battery");
+    await requireText("effect-battery", "88%");
+    await picture();
+    console.log("GALLERY_EVENT TransferItem pause, retry failed, resume, collapse, remove, undo, battery 88/36/88");
   } else if (group === "editorStudio") {
     await app.waitFor("id:studio-code");
     await press("studio-rich");
@@ -122,6 +158,7 @@ async function browse(sample, screenshot, capture) {
   await app.press("id:playground-match-" + sample.component);
   await app.waitUntil(() => app.texts("id:playground-components").join("").includes(sample.component));
   await interact(sample.group, screenshot ? screenshot + "-live.png" : "");
+  if (sample.group === "desktopStudio" && !screenshot) await capture();
   await app.press("id:gallery-code");
   await app.waitFor("id:gallery-source");
   let previous = "";
@@ -149,6 +186,12 @@ async function browse(sample, screenshot, capture) {
 // This function is serialized ONLY into a test without --target. A native
 // process is never asked to read from or write to the system clipboard.
 async function copy(shown) {
+  if (shown === undefined) {
+    await app.press("id:copy-battery");
+    await app.waitUntil(() => app.clipboard()?.includes("DesktopGauge"));
+    console.log("GALLERY_CARD " + Buffer.from(app.clipboard()).toString("base64"));
+    return;
+  }
   await app.press("id:gallery-copy");
   await app.waitUntil(() => !!app.clipboard() && app.clipboard().replaceAll("\r\n", "\n") === shown);
   await app.waitUntil(() => /已请求复制|已复制|Copy requested|Copied/.test(app.texts("id:gallery-copy").join("")));
@@ -162,7 +205,7 @@ function capture(sample, native) {
   const steps = interact.toString() + "\n" + browse.toString() + "\nawait browse(" +
     JSON.stringify(sample) + ", " + JSON.stringify(screenshot) + ", " + (native ? "shown => shown" : copy.toString()) + ");";
   const args = ["test", "--offline", ...(native ? ["--target", target, "--headless"] : []), "Gallery.tsx"];
-  if (native) assert.ok(!steps.includes("app.clipboard") && !steps.includes("id:gallery-copy"));
+  if (native) assert.ok(!steps.includes("app.clipboard") && !steps.includes("id:gallery-copy") && !steps.includes("id:copy-battery"));
   const log = run(repo, name, args, steps);
   const chunks = new Map();
   for (const [, path, offset, part] of log.matchAll(/GALLERY_CHUNK (\S+) (\d+) ([A-Za-z0-9+/=]+)/g)) {
@@ -171,13 +214,24 @@ function capture(sample, native) {
     chunks.set(path, prefix + part);
   }
   assert.deepEqual([...chunks.keys()], [...sample.files, "App.tsx"]);
-  return new Map([...chunks].map(([file, data]) => [file, Buffer.from(data, "base64").toString("utf8")]));
+  const files = new Map([...chunks].map(([file, data]) => [file, Buffer.from(data, "base64").toString("utf8")]));
+  const card = log.match(/GALLERY_CARD ([A-Za-z0-9+/=]+)/)?.[1];
+  return { files, card: card && Buffer.from(card, "base64").toString("utf8") };
+}
+
+function prepare(cwd, group, name, dependencies) {
+  mkdirSync(cwd, { recursive: true });
+  for (const file of ["theme.json", "tsconfig.json"]) copyFileSync(join(repo, file), join(cwd, file));
+  writeFileSync(join(cwd, "nsh.json"), JSON.stringify({
+    id: "org.maomi.gallery." + group.toLowerCase(), name, entry: "App.tsx",
+    version: "1.0.0", build: 1, theme: "theme.json", capabilities: { windows: true }, dependencies,
+  }, null, 2));
 }
 
 function project(sample) {
   const { group } = sample;
-  const clipboard = capture(sample, false);
-  const native = capture(sample, true);
+  const { files: clipboard, card } = capture(sample, false);
+  const { files: native } = capture(sample, true);
   const cwd = join(dir, group);
   const sources = [];
   const packages = new Set();
@@ -201,11 +255,7 @@ function project(sample) {
     const dep = manifest.dependencies[name];
     return [name, { ...dep, path: unix(relative(cwd, join(repo, dep.path))) }];
   }));
-  for (const file of ["theme.json", "tsconfig.json"]) copyFileSync(join(repo, file), join(cwd, file));
-  writeFileSync(join(cwd, "nsh.json"), JSON.stringify({
-    id: "org.maomi.gallery." + group.toLowerCase(), name: sample.component, entry: "App.tsx",
-    version: "1.0.0", build: 1, theme: "theme.json", capabilities: { windows: true }, dependencies,
-  }, null, 2));
+  prepare(cwd, group, sample.component, dependencies);
   run(cwd, group + "-check", ["check", "--offline"]);
   run(cwd, group + "-build", ["build", "--release", "--offline"]);
   const replay = run(cwd, group + "-replay", ["test", "--target", target, "--headless", "--offline", "App.tsx"],
@@ -214,8 +264,76 @@ function project(sample) {
   assert.ok(event, "Missing replay event");
   return {
     group, query: sample.query, component: sample.component, event, packages: Object.keys(dependencies), sources,
+    card: group === "desktopStudio" ? desktopCard(card, dependencies) : undefined,
     screenshots: [group + "-live.png", group + "-code.png", group + "/replay.png"],
   };
+}
+
+// A second, minimal consumer uses just the TSX copied from the live battery
+// tile. It imports neither DesktopStudio nor the gallery's effect registry.
+function desktopCard(card, dependencies) {
+  assert.deepEqual(Object.keys(dependencies), ["maomi-ui", "maomi-ui-designs"]);
+  assert.ok(card, "Missing TSX copied from the battery card");
+  assert.match(lf(card), /^import { DesktopGauge } from "maomi-ui-designs\/desktop";\s+export function Example\(\) {\s+return <DesktopGauge label="电池充电" variant="battery" value={0\.88} \/>;\s*}\s*$/);
+  const cwd = join(dir, "desktopGauge");
+  prepare(cwd, "desktopGauge", "DesktopGauge", dependencies);
+  writeFileSync(join(cwd, "Battery.tsx"), card);
+  writeFileSync(join(cwd, "App.tsx"), `
+import { mount, signal, Text, View } from "nsh";
+import { Button, createThemeEnvironment, ThemeProvider, useTheme } from "maomi-ui";
+import { Window } from "maomi-ui/platform";
+import { AsyncActionButton, desktopTools, useDesktopMotionActive, type AsyncActionStatus } from "maomi-ui-designs/desktop";
+import { Example } from "./Battery";
+
+const theme = createThemeEnvironment(() => ({ appearance: "light", density: "standard", motion: "reduced" }));
+const local = { name: "sample", components: { Button: { class: "bg-[#334455]" } } };
+function Action() {
+  const active = useDesktopMotionActive();
+  const settings = useTheme();
+  const status = signal<AsyncActionStatus>("idle");
+  const count = signal(0);
+  return <View style={{ gap: 12 }}>
+    <Text testID="state">{settings.motion + " / " + (active() ? "playing" : "static") + " / " + status() + " / " + count()}</Text>
+    <AsyncActionButton testID="submit" status={status()} label="Save" delay={0}
+      onPress={() => { count.update(n => n + 1); status.set("running"); }} />
+    <Button testID="fail" label="Simulate failure" onPress={() => status.set("failed")} />
+    <Button testID="finish" label="Complete" onPress={() => status.set("completed")} />
+  </View>;
+}
+mount(() => <Window id="main" defaultSize={{ width: 520, height: 500 }}>
+  <View style={{ padding: 24, gap: 16 }}>
+    <Button testID="outside" label="Default" />
+    <ThemeProvider value={theme} kits={[desktopTools, local]}>
+      <Button testID="inside" label="Desktop kit" />
+      <Example />
+      <ThemeProvider components={{ Button: { class: "bg-[#1b6e57]" } }}><Action /></ThemeProvider>
+    </ThemeProvider>
+  </View>
+</Window>);`);
+  run(cwd, "desktopGauge-check", ["check", "--offline"]);
+  run(cwd, "desktopGauge-build", ["build", "--release", "--offline"]);
+  run(cwd, "desktopGauge-replay", ["test", "--target", target, "--headless", "--offline", "App.tsx"], `
+    await app.waitFor("88%");
+    const color = id => app.viewStyle("id:" + id)?.backgroundColor;
+    if (color("outside") === "#334455ff" || color("inside") !== "#334455ff" || color("submit") !== "#1b6e57ff")
+      throw Error("Styles " + JSON.stringify(["outside", "inside", "submit"].map(color)));
+    const state = value => app.waitUntil(() => app.texts("id:state")[0] === "reduced / static / " + value);
+    await state("idle / 0");
+    await app.press("id:submit");
+    await state("running / 1");
+    if (app.enabled("id:submit")) throw Error("Duplicate submission allowed");
+    await app.press("id:fail");
+    await state("failed / 1");
+    await app.press("id:submit");
+    await state("running / 2");
+    await app.press("id:finish");
+    await state("completed / 2");
+    await app.screenshot("card.png");
+    console.log("GALLERY_EVENT desktopGauge", app.texts("id:state"), ["outside", "inside", "submit"].map(color));
+  `);
+  return { file: "desktopGauge/Battery.tsx", bytes: Buffer.byteLength(card),
+    sha256: createHash("sha256").update(card).digest("hex"), screenshot: "desktopGauge/card.png",
+    event: "88% battery, reduced motion, scoped styles, failed save and retry" };
 }
 
 for (const sample of samples.filter(item => !groups.length || groups.includes(item.group))) {
