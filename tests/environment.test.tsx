@@ -1,9 +1,17 @@
 import { beforeEach, expect, open, test, type App } from "nsh/test";
 
 let app: App;
+let mac: boolean | undefined;
 
 beforeEach(async () => {
-  app = await open("../App.tsx", { platform: "windows", width: 1280, height: 800 });
+  const desktop = { platform: "windows", width: 1280, height: 800 } as const;
+  if (mac === undefined) {
+    // --target runs the app on the real OS, independent of the test runner.
+    const target = await open("./navigation-state.fixture.tsx", desktop);
+    mac = target.shows("macos");
+    target.dispose();
+  }
+  app = await open("../App.tsx", desktop);
   await app.press("id:nav-showcase");
 });
 
@@ -77,19 +85,48 @@ test("showcase exposes disabled, loading, error, motion, RTL and native tooltip 
     expect(app.shows("id:playground-" + id)).toBe(true);
   }
   await app.press("id:playground-reduced-motion");
-  for (let i = 0; i < 20 && !app.shows("显示操作提示"); i++) await app.keyboard.press("tab");
+  if (mac) {
+    // NSH tooltips on AppKit follow only the pointer. Verify keyboard focus
+    // independently by activating the trigger before checking pointer display.
+    await app.type("id:playground-input", "f");
+    for (let i = 0; i < 5; i++) await app.keyboard.press("shift+tab");
+    expect(app.shows("显示操作提示")).toBe(false);
+    await app.keyboard.press("enter");
+    await app.waitFor("id:playground-dialog-close");
+    await app.press("id:playground-dialog-close");
+    await app.hover("id:playground-primary");
+    await app.waitFor("显示操作提示");
+  } else {
+    for (let i = 0; i < 20 && !app.shows("显示操作提示"); i++) await app.keyboard.press("tab");
+  }
   expect(app.shows("显示操作提示")).toBe(true);
   await app.keyboard.press("escape");
-  // Native tooltips leave Escape to the app and follow keyboard focus.
+  // Native tooltips leave Escape to the app.
   expect(app.shows("显示操作提示")).toBe(true);
   await app.keyboard.press("tab");
+  if (mac) {
+    expect(app.shows("显示操作提示")).toBe(true);
+    await app.hover("id:playground-input");
+  }
   await app.waitFor("显示操作提示", { state: "gone" });
   await app.hover("id:playground-primary");
   await app.waitFor("显示操作提示");
 });
 
 test("keyboard focus returns to the density trigger after applying a new size", async () => {
-  await choose("density", "紧凑");
+  if (mac) {
+    // Clicking a Select on AppKit does not establish keyboard focus.
+    // Menu, back, jump, sidebar toggle, sidebar, appearance, density.
+    for (let i = 0; i < 7; i++) await app.keyboard.press("tab");
+    await app.keyboard.press("space");
+    await app.waitFor("紧凑");
+    await app.keyboard.press("up");
+    await app.keyboard.press("enter");
+    await app.waitFor("宽松", { state: "gone" });
+  } else {
+    await choose("density", "紧凑");
+  }
+  expect(app.layout("id:playground-density")?.height).toBe(28);
   await app.keyboard.press("space");
   expect(app.shows("宽松")).toBe(true);
   await app.keyboard.press("escape");

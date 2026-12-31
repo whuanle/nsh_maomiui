@@ -38,7 +38,12 @@ test("blur waits for focus to leave and independent inputs validate while typing
   expect(app.shows("Short")).toBe(true);
   await app.keyboard.press("enter");
   expect(app.shows("accepted a")).toBe(false);
-  await app.type("id:single", "bc");
+  // AppKit selects existing text on refocus. Collapse that selection before
+  // appending, so the test exercises the same draft on every platform.
+  expect(app.value("id:single")).toBe("a");
+  await app.type("id:single", "");
+  for (const key of ["right", "b", "c"]) await app.keyboard.press(key);
+  expect(app.value("id:single")).toBe("abc");
   expect(app.shows("Short")).toBe(false);
   await app.keyboard.press("enter");
   expect(app.shows("accepted abc")).toBe(true);

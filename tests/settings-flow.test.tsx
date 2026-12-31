@@ -89,11 +89,22 @@ test("settings save applies the persisted snapshot, preview keeps preferences in
 });
 
 test("Tab from density reaches the notification switch and Space restores the saved value", async () => {
+  const target = await open("./navigation-state.fixture.tsx", desktop);
+  const mac = target.shows("macos");
+  target.dispose();
   const app = await open("../App.tsx", desktop);
   await app.press("id:nav-settings");
   await turnOffNotifications(app);
   expect(app.enabled("id:settings-save")).toBe(true);
-  await app.press("id:settings-density");
+  if (mac) {
+    // AppKit clicks leave keyboard focus outside the Select. Tab through
+    // menu, back, jump, sidebar toggle, sidebar and language to reach it.
+    for (let i = 0; i < 7; i++) await app.keyboard.press("tab");
+    await app.keyboard.press("space");
+  } else {
+    await app.press("id:settings-density");
+  }
+  await app.waitFor("紧凑");
   await app.keyboard.press("escape");
   await app.waitFor("紧凑", { state: "gone" });
   await app.keyboard.press("tab");
@@ -187,6 +198,9 @@ test("Chinese query, IME where supported, and number commit on Enter or blur", a
   expect(app.shows("committed [null]")).toBe(true);
   await app.keyboard.press("enter");
   expect(app.shows("committed [8]")).toBe(true);
+  // End the submitted native editing session before starting another one.
+  await app.type("label:Seats", "");
+  expect(app.value("id:edit")).toBe("8");
   await app.type("id:edit", "");
   await app.keyboard.press("down");
   expect(app.value("id:edit")).toBe("7");

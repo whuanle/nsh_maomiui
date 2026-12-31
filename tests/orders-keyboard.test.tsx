@@ -1,7 +1,11 @@
 import { expect, open, test } from "nsh/test";
 
 test("keyboard opens the selected order and returns from discard confirmation to the editor", async () => {
-  const app = await open("../App.tsx", { platform: "windows", width: 1280, height: 800 });
+  const desktop = { platform: "windows", width: 1280, height: 800 } as const;
+  const target = await open("./order-editor.fixture.tsx", desktop);
+  const mac = target.shows("macos");
+  target.dispose();
+  const app = await open("../App.tsx", desktop);
   const press = (key: string) => app.keyboard.press(key);
   // Title bar menu → page jump → sidebar toggle → sidebar tabs. History is empty.
   for (let i = 0; i < 4; i++) await press("tab");
@@ -10,7 +14,8 @@ test("keyboard opens the selected order and returns from discard confirmation to
   expect(app.accessibility("id:nav-orders")?.selected).toBe(true);
 
   // Sidebar → search → status → reset → refresh → table.
-  for (let i = 0; i < 5; i++) await press("tab");
+  // AppKit also visits the four sortable column headers before the table.
+  for (let i = 0; i < (mac ? 9 : 5); i++) await press("tab");
   await press("down");
   await app.waitFor("id:orders-edit");
   await press("enter");
