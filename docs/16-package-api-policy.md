@@ -65,7 +65,7 @@ export function Tools(props: { open: boolean; show: () => void; close: () => voi
 | `templates` | Button、Switch、Dialog 可替换内部内容。同名模板以后者为准，本层显式模板优先。原控件保留事件、焦点与无障碍语义，模板自行处理材质降级 |
 | `transitions` | 逐字段覆盖页面、弹窗、进退场和控件过渡。实例传入的预设和时长优先，减少动态效果设置优先级最高 |
 
-`kits` 在挂载时装配。运行中切换配色、形状和图标时，使用响应式 `components` 或设计集的 `DesignProvider design={...}`。单个组件切换、分组出入场等场景见[动效指南](motion.md)。
+`kits` 支持运行时切换。先用 `excludeKits` 按名称排除继承项，或用 `inheritKits={false}` 清空继承套件，然后安装本层套件。同名套件由最后一项整体替换。显式样式、模板和基础主题保留。运行中切换配色、形状和图标时，使用响应式 `components` 或设计集的 `DesignProvider design={...}`。单个组件切换、分组出入场等场景见[动效指南](motion.md)。
 
 ## 新能力怎么落地
 

@@ -1,5 +1,6 @@
 import { cleanup, context, type JSX } from "nsh";
 import { Window, type WindowOptions } from "nsh/desktop";
+import { ThemeProvider, type KitScope } from "../ui/design/theme";
 import { Dialog } from "../ui/composites/composites";
 import { useProviderStyles } from "../ui/design/component-styles";
 import { ContextBridge } from "../ui/design/context";
@@ -19,6 +20,8 @@ export { UnsupportedWindowError } from "../runtime/windows";
 
 type Presentation = Omit<WindowOptions, "id" | "parent" | "closeOnPress" | "closeOnBlur" | "closeOnEscape">;
 export interface ManagedWindowOptions extends Presentation {
+  /** Per-opening override. Restored windows use their registered definition. */
+  kitScope?: KitScope;
   id?: string;
   group?: string;
   /** Require a standalone host for this opening and any restored session. */
@@ -49,6 +52,7 @@ export interface WindowDefinition<P, R> {
   /** Throw UnsupportedWindowError on hosts that only support in-page dialogs. */
   requireNative?: boolean;
   options?: Presentation;
+  kitScope?: KitScope;
   /** Opt into session restore for nonmodal windows. Validate the saved JSON before opening. */
   restore?: (params: unknown) => params is P;
   preview?(window: WindowPreviewContext<P, R>): JSX.Element;
@@ -65,6 +69,7 @@ interface Scene {
   handle: Handle;
   options: WindowOptions;
   source?: ContextSnapshot;
+  kitScope?: KitScope;
   render(): JSX.Element;
 }
 
@@ -110,10 +115,10 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
   let mounted = false;
 
   function prepare<P, R>(
-    definition: WindowDefinition<P, R>, handle: ManagedWindow<P, R>, presentation?: Presentation, source?: ContextSnapshot,
+    definition: WindowDefinition<P, R>, handle: ManagedWindow<P, R>, presentation?: Presentation, source?: ContextSnapshot, kitScope = definition.kitScope,
   ) {
     scenes.set(handle, {
-      handle, source,
+      handle, source, kitScope,
       options: {
         restoreBounds: !!definition.restore, ...definition.options, ...presentation,
         id: handle.id, parent: handle.parentId ?? undefined, modal: handle.modal,
@@ -144,9 +149,9 @@ export function createWindowManager(options: { storage?: StateStorage } = {}): W
     definition: WindowDefinition<P, R>, params: P, options: ManagedWindowOptions = {}, source?: ContextSnapshot,
   ) {
     register(definition);
-    const { id, parent, group, requireNative, ...presentation } = options;
+    const { id, parent, group, requireNative, kitScope, ...presentation } = options;
     return registry.open<P, R>(definition.name, params, { id, parent, group, requireNative, modal: options.modal },
-      handle => prepare(definition, handle, presentation, source));
+      handle => prepare(definition, handle, presentation, source, kitScope));
   }
 
   const restoreScene = (handle: Handle) => definitions.get(handle.name)!.restore(handle);
@@ -203,6 +208,12 @@ export interface WindowManagerProviderProps extends TailwindProps {
   children?: JSX.Element;
 }
 
+export function WindowKitScope(props: { scope?: KitScope; children?: JSX.Element }) {
+  if (!props.scope) return props.children;
+  return <ThemeProvider kits={props.scope.kits} inheritKits={props.scope.inheritKits}
+    excludeKits={props.scope.excludeKits}>{props.children}</ThemeProvider>;
+}
+
 function WindowScene(props: { scene: Scene; host: Host; root: ContextSnapshot }) {
   const { scene, host } = props;
   const { handle, options } = scene;
@@ -214,6 +225,7 @@ function WindowScene(props: { scene: Scene; host: Host; root: ContextSnapshot })
   const requestClose = () => { void handle.close(); };
   return (
     <ContextBridge snapshot={scene.source ?? props.root}>
+      <WindowKitScope scope={scene.kitScope}>
       {supportsNativeWindow ? (
         <Window {...options} onClosePress={requestClose}
           onOpenChange={event => { if (!event.open) host.hostClosed(handle); }}>
@@ -224,6 +236,7 @@ function WindowScene(props: { scene: Scene; host: Host; root: ContextSnapshot })
           {content()}
         </Dialog>
       )}
+      </WindowKitScope>
     </ContextBridge>
   );
 }

@@ -469,7 +469,7 @@ export function Dialog(source: DialogProps) {
       }}
       onOpenChange={({ reason }) => close(reason)}
     >
-      {template ? template(props, content) : content()}
+      {template() ? template()!(props, content) : content()}
       <If when={!!props.onConfirm}>
         <View class={tw(props.footerClass)} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
           <Button class={props.cancelButtonClass} appearance="secondary" label={props.cancelLabel ?? i18n.t("common.cancel")} onPress={() => close("cancelPress")} />

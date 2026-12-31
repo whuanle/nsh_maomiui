@@ -171,7 +171,7 @@ export function Button(source: ButtonProps | CommandButtonProps) {
       hoverStyle={hasVariant(props, "hover") ? undefined : colors().hover}
       activeStyle={disabled() || hasVariant(props, "active") ? undefined : theme.motion === "reduced" ? { opacity: 0.84 } : { opacity: 0.84, transform: [{ scale: 0.98 }] }}
     >
-      {template ? template(props, content) : content()}
+      {template() ? template()!(props, content) : content()}
     </BaseButton>
   );
 }
@@ -339,7 +339,7 @@ export function Switch(source: SwitchProps) {
         transform: [{ translateX: checked() ? travel() : 0 }],
       }}
     >
-      {template ? template(Object.create(props, { checked: { get: checked } }), content) : content()}
+      {template() ? template()!(Object.create(props, { checked: { get: checked } }), content) : content()}
     </BaseSwitch>
   );
   if (!props.fieldRef && !props.onBlur && !("errorMessage" in source || "warningMessage" in source)) return control;

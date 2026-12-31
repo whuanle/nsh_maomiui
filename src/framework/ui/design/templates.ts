@@ -1,4 +1,4 @@
-import type { JSX } from "nsh";
+import { computed, type JSX } from "nsh";
 import type { ButtonProps, SwitchProps } from "../controls/controls";
 import type { DialogProps } from "../composites/composites";
 import { createContext } from "../../foundation/scope";
@@ -12,8 +12,10 @@ export interface ComponentTemplates {
   Switch?: Template<SwitchProps>;
 }
 
-export const TemplateContext = createContext<ComponentTemplates>({});
+export const TemplateContext = createContext<() => ComponentTemplates>(() => ({}));
 
 export function useTemplate<K extends keyof ComponentTemplates>(name: K) {
-  return TemplateContext()[name];
+  const templates = TemplateContext();
+  // Only replace a slot if its renderer changed, never for a material slider update.
+  return computed(() => templates()[name]);
 }

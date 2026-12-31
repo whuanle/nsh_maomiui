@@ -27,8 +27,8 @@ export type ComponentStyles = {
 } & { [name: `custom:${string}`]: unknown };
 
 type ComponentName = Extract<keyof Library, Capitalize<string>>;
-type Sheet = (() => ComponentStyles | undefined) & { layer?: string };
-export const StyleContext = createContext<readonly Sheet[] | null>(null);
+export type Sheet = (() => ComponentStyles | undefined) & { layer?: string };
+export const StyleContext = createContext<(() => readonly Sheet[]) | null>(null);
 
 type Classes = Record<string, string | null | undefined>;
 type Style = TailwindProps & { classes?: Classes };
@@ -60,8 +60,8 @@ function resolveStyles(sheets: readonly Sheet[], name: string, props: object) {
 
 /** Inspect the actual matched rules in cascade order, without changing the component. */
 export function useStyleTrace(name: string, instance: object) {
-  const sheets = StyleContext() ?? [];
-  return computed(() => sheets.map((sheet, index) => ({
+  const sheets = StyleContext() ?? (() => []);
+  return computed(() => sheets().map((sheet, index) => ({
     layer: sheet.layer ?? String(index + 1),
     rule: resolveRule(sheet(), name, instance) as Readonly<Record<string, unknown>> | undefined,
   })));
@@ -75,8 +75,8 @@ export function defineStyledComponent<P extends TailwindProps>(
   const key = "custom:" + name;
   function Component(props: P) {
     const sheets = StyleContext();
-    if (!sheets?.length) return render(props);
-    return render(styledProps(props, slots, computed(() => resolveStyles(sheets, key, props))));
+    if (!sheets) return render(props);
+    return render(styledProps(props, slots, computed(() => resolveStyles(sheets(), key, props))));
   }
   return Object.assign(Component, {
     styles: (rule: Rule<"custom", P>): ComponentStyles => ({ [key]: rule }),
@@ -88,8 +88,8 @@ export function useComponentStyles<P extends object>(
   name: ComponentName, props: P, ...slots: ClassKeys<P>[]
 ): P {
   const sheets = StyleContext();
-  if (!sheets?.length) return props;
-  return styledProps(props, slots, computed(() => resolveStyles(sheets, name, props)));
+  if (!sheets) return props;
+  return styledProps(props, slots, computed(() => resolveStyles(sheets(), name, props)));
 }
 
 /** Resolve once when a message leaves the page and enters its window's queue. */
@@ -136,7 +136,7 @@ function styledProps<P extends object>(props: P, slots: readonly ClassKeys<P>[],
 // once, as StyledContent does for explicit props, to keep children mounted.
 export function useProviderStyles<P extends TailwindProps>(name: ComponentName, props: P): P {
   const sheets = StyleContext();
-  if (!sheets || !untracked(() => sheets.some(sheet => sheet()?.[name as keyof ComponentStyles]))) return props;
+  if (!sheets || !untracked(() => sheets().some(sheet => sheet()?.[name as keyof ComponentStyles]))) return props;
   return useComponentStyles(name, props);
 }
 

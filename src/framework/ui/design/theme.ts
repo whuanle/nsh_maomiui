@@ -5,7 +5,7 @@ import { cleanup, colorScheme, computed, effect, reduceMotion, setColorScheme, s
 import type { MotionPreset } from "./motion";
 import { TemplateContext, type ComponentTemplates } from "./templates";
 import { createContext } from "../../foundation/scope";
-import { StyleContext, useProviderStyles, type ComponentStyles } from "./component-styles";
+import { StyleContext, useProviderStyles, type ComponentStyles, type Sheet } from "./component-styles";
 
 export type ThemeAppearance = "light" | "dark" | "highContrast";
 export type ThemeDensity = "compact" | "standard" | "comfortable";
@@ -167,11 +167,40 @@ export interface DesignKit {
   readonly transitions?: TransitionDefaults;
 }
 
+export interface KitScope {
+  /** Filter inherited kits before installing this scope's own kits. */
+  inheritKits?: boolean;
+  excludeKits?: readonly string[];
+  kits?: readonly DesignKit[];
+}
+
+interface ThemeLayer {
+  kit?: string;
+  sheet?: Sheet;
+  templates?: ComponentTemplates;
+  transitions?: TransitionDefaults;
+}
+
+const Layers = createContext<() => readonly ThemeLayer[]>(() => []);
 const Transitions = createContext<Readonly<TransitionDefaults>>({});
 
-export function ThemeProvider(source: TailwindProps & {
-  /** Ordered, scoped layers installed at mount time. Local component rules take precedence. */
-  kits?: readonly DesignKit[];
+function resolveTransitions(layers: readonly ThemeLayer[]) {
+  const result: TransitionDefaults = {};
+  for (const { transitions } of layers) {
+    if (!transitions) continue;
+    const { page, dialog, preset } = transitions;
+    if (page !== undefined) result.page = page;
+    if (dialog !== undefined) result.dialog = dialog;
+    if (preset !== undefined) result.preset = preset;
+    for (const key of ["enter", "exit", "control"] as const) {
+      const value = transitions[key];
+      if (value !== undefined && Number.isFinite(value) && value >= 0) result[key] = value;
+    }
+  }
+  return result;
+}
+
+export function ThemeProvider(source: TailwindProps & KitScope & {
   value?: ThemeEnvironment;
   components?: ComponentStyles;
   templates?: ComponentTemplates;
@@ -180,45 +209,62 @@ export function ThemeProvider(source: TailwindProps & {
 }) {
   const props = useProviderStyles("ThemeProvider", source);
   const parent = ThemeContext();
-  const inherited = StyleContext();
+  const inherited = Layers();
   const theme = props.value ?? parent;
-  const templates = { ...TemplateContext(), ...props.value?.templates };
-  // setTheme and setColorScheme affect every NSH window in this engine.
-  if (props.value && !inherited && parent === defaultTheme) bindNativeAppearance(theme);
-  const sheets = [...(inherited ?? [])];
-  if (props.value && "components" in theme) {
-    sheets.push(Object.assign(computed(() => theme.components), { layer: props.name }));
-  }
-  let transitions: TransitionDefaults | undefined;
-  for (const kit of props.kits ?? []) {
-    if (kit.components) {
-      sheets.push(Object.assign(() => theme.appearance === "highContrast" ? undefined : kit.components, { layer: kit.name }));
+  // NSH color and palette setters affect every window in the engine.
+  if (props.value && !StyleContext() && parent === defaultTheme) bindNativeAppearance(theme);
+
+  // Keep context identities stable. Filtering whole layers removes templates and motion
+  // alongside styles, without accidentally removing a named non-kit sheet.
+  const layers = computed<readonly ThemeLayer[]>(() => {
+    const kits = props.kits ?? [];
+    const removed = new Set([...(props.excludeKits ?? []), ...kits.map(kit => kit.name)]);
+    const result = inherited().filter(layer => layer.kit === undefined ||
+      (props.inheritKits !== false && !removed.has(layer.kit)));
+    if (props.value) result.push({
+      sheet: Object.assign(() => theme.components, { layer: props.name }),
+      templates: theme.templates,
+    });
+    // The last occurrence replaces the entire earlier kit, even across scopes.
+    for (let i = 0; i < kits.length; i++) {
+      const kit = kits[i];
+      if (kits.findLastIndex(other => other.name === kit.name) !== i) continue;
+      result.push({ kit: kit.name, transitions: kit.transitions, templates: kit.templates,
+        sheet: kit.components ? Object.assign(() => kit.components, { layer: kit.name }) : undefined });
     }
-    if (kit.templates) Object.assign(templates, kit.templates);
-    if (kit.transitions) {
-      transitions ??= { ...Transitions() };
-      const { page, dialog, preset } = kit.transitions;
-      if (page !== undefined) transitions.page = page;
-      if (dialog !== undefined) transitions.dialog = dialog;
-      if (preset !== undefined) transitions.preset = preset;
-      for (const key of ["enter", "exit", "control"] as const) {
-        const value = kit.transitions[key];
-        if (value !== undefined && Number.isFinite(value) && value >= 0) transitions[key] = value;
-      }
-    }
-  }
-  Object.assign(templates, props.templates);
-  if ("components" in props) sheets.push(Object.assign(() => props.components, { layer: props.name }));
+    if ("components" in props || "templates" in props) result.push({
+      sheet: "components" in props ? Object.assign(() => props.components, { layer: props.name }) : undefined,
+      templates: props.templates,
+    });
+    return result;
+  });
+  const visual = computed(() => theme.appearance === "highContrast"
+    ? layers().filter(layer => layer.kit === undefined) : layers());
+  const sheets = computed(() => visual().flatMap(layer => layer.sheet ? [layer.sheet] : []));
+  const templates = computed(() => {
+    const merged: ComponentTemplates = {};
+    for (const layer of visual()) Object.assign(merged, layer.templates);
+    return merged;
+  });
+  const motion = computed(() => resolveTransitions(layers()));
+  const transitions: TransitionDefaults = {
+    get page() { return motion().page; },
+    get dialog() { return motion().dialog; },
+    get preset() { return motion().preset; },
+    get enter() { return motion().enter; },
+    get exit() { return motion().exit; },
+    get control() { return motion().control; },
+  };
   return ThemeContext.Provider({
     value: theme,
     get children() {
-      return TemplateContext.Provider({
-        value: templates,
-        get children() {
-          const content = () => StyleContext.Provider({ value: sheets, get children() { return styledChildren(props); } });
-          return transitions ? Transitions.Provider({ value: transitions, get children() { return content(); } }) : content();
-        },
-      });
+      return Layers.Provider({ value: layers, get children() {
+        return TemplateContext.Provider({ value: templates, get children() {
+          return StyleContext.Provider({ value: sheets, get children() {
+            return Transitions.Provider({ value: transitions, get children() { return styledChildren(props); } });
+          } });
+        } });
+      } });
     },
   });
 }

@@ -55,7 +55,7 @@ export function Tools(props: { open: boolean; show: () => void; close: () => voi
 - `components` 对现有控件应用样式。规则从外向内叠加，同层按套件顺序合并，再应用本层显式配置和组件实例的类。高对比度下跳过套件样式。
 - `templates` 可定制 Button、Switch 和 Dialog 内部内容，焦点、事件与无障碍角色仍由原控件负责。同一个模板由后面的套件覆盖，本层显式模板优先。液态玻璃模板只包裹弹窗内容，保留原有确认操作，材质随宿主能力降级。
 - `transitions` 为 RouterView 页面、Dialog、MotionView 以及按钮和开关过渡提供默认值。后面的套件只覆盖自己提供的字段。实例的 preset、animation、transition 和 duration 优先，系统减少动态效果设置优先级最高。
-- `kits` 在挂载时装配。需要动态切换配色与图标时，继续使用可响应更新的 `components` 或 `DesignProvider design={...}`。不要在模块加载时修改全局默认样式。
+- `kits` 支持运行时切换。先用 `excludeKits` 按名称排除继承项，或用 `inheritKits={false}` 清空继承套件，然后安装本层套件。同名套件由最后一项整体替换。显式样式、模板和基础主题保留。需要动态切换配色与图标时，继续使用可响应更新的 `components` 或 `DesignProvider design={...}`。不要在模块加载时修改全局默认样式。
 
 运行 `nsh run cases/kits-case.tsx`，在[文本工具箱](../../cases/kits.tsx)中切换工具、搜索并查看结果。只需要工具启动器时，直接导入 ToolLauncher，无需启用上述任何配置。
 

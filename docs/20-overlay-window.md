@@ -456,3 +456,11 @@ Non-modal Popover 或 Panel：
 - 语言切换后未保存草稿不丢失
 - 窗口卸载后 resource 不残留
 - 两个同名 window id 不重复打开
+
+### 窗口的套件作用域
+
+`defineWindow({ name, kitScope: { inheritKits: false, kits: [paperKit] }, render })` 让嵌入、预览、独立窗口、模态窗口和会话恢复都使用指定的套件。也可以用 `kitScope: { excludeKits: ["liquid-glass"] }` 仅移除玻璃。这里的 paperKit 是应用提供的 DesignKit。
+
+`manager.open(definition, params, { kitScope: {} })` 让本次创建继承调用位置的全部套件，覆盖定义上的策略。已打开的单例只会获得焦点。用 `useWindowManager()` 打开的窗口继承来源处的上下文和响应式数据，反馈队列与弹层属于目标窗口。通过管理器直接打开、无来源和会话恢复使用管理器 Provider 所在的应用上下文。恢复仅使用注册定义的策略，不序列化闭包或把套件写入系统配色。
+
+把跨页共享的状态放在应用或窗口作用域。来源离开后独立窗口仍由管理器维护，来源页面的计时器等会照常释放。样式和动效的切换保留控件。切换结构不同的内容模板可能重新挂载插槽内部的节点，此类表单应使用受控草稿。参考 [作用域测试](../tests/kit-scope.fixture.tsx)。

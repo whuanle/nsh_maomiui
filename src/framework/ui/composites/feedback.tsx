@@ -189,15 +189,15 @@ function createQueue(defaultSeconds: number, reducedMotion: () => boolean, limit
 type Queue = ReturnType<typeof createQueue>;
 
 function createApi(messages: Queue, notices: Queue) {
-  const sheets = StyleContext() ?? [];
+  const sheets = StyleContext() ?? (() => []);
   const showMessage = (level: FeedbackLevel) => (input: string | MessageOptions, duration?: number) => {
     const options: MessageOptions = typeof input === "string" ? { content: input, duration } : input;
-    const styled = feedbackProps(sheets, "Message", { ...options, type: level }, ["iconClass", "labelClass"]);
+    const styled = feedbackProps(sheets(), "Message", { ...options, type: level }, ["iconClass", "labelClass"]);
     return messages.show(level, { ...styled, title: options.content });
   };
   const showNotify = (level: FeedbackLevel) => (options: NotifyOptions) =>
     notices.show(level, {
-      ...feedbackProps(sheets, "Notify", { ...options, type: level }, [
+      ...feedbackProps(sheets(), "Notify", { ...options, type: level }, [
         "iconClass", "titleClass", "descriptionClass", "closeClass", "actionClass", "actionLabelClass", "progressClass",
       ]),
       placement: options.placement ?? "topRight",

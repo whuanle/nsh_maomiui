@@ -3,7 +3,7 @@ import { EmbeddedViewport, supportsNativeWindow } from "../platform/window-info"
 import { useWindowContext, WindowScope } from "./window-context";
 import { WindowContent } from "./window-content";
 import {
-  embeddedWindows, useWindowManager, type ManagedWindow, type WindowDefinition,
+  embeddedWindows, useWindowManager, WindowKitScope, type ManagedWindow, type WindowDefinition,
   type WindowPreviewContext, type WindowResult,
 } from "./window-manager";
 
@@ -44,9 +44,11 @@ function EmbeddedContent<P, R>(props: {
     ...handle, canPopOut: context.canPopOut, popOut: context.popOut, mode: "embedded", parentId: parent ?? null,
   });
   return (
+    <WindowKitScope scope={definition.kitScope}>
     <WindowContent id={handle.id} parent={parent} kind={definition.options?.kind} size={props.size}>
       {render()}
     </WindowContent>
+    </WindowKitScope>
   );
 }
 
@@ -104,7 +106,7 @@ export function WindowHost<P, R>(props: WindowHostProps<P, R>) {
       <If when={props.active !== false && !closed()}>
         <If when={preview()}>
           <EmbeddedViewport.Provider value={{ id, size }}>
-            <WindowScope id={id} parent={parent}>{renderPreview()}</WindowScope>
+            <WindowScope id={id} parent={parent}><WindowKitScope scope={definition.kitScope}>{renderPreview()}</WindowKitScope></WindowScope>
           </EmbeddedViewport.Provider>
         </If>
         <If when={!preview()}>
