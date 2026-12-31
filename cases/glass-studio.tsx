@@ -1,7 +1,7 @@
 import { AudioPlayer, cleanup, computed, effect, signal, Text, View, type JSX } from "nsh";
 import { FileDialog } from "nsh/desktop";
 import {
-  Button, Dialog, Image, Menu, Slider, TextField, ThemeProvider, createContext, useI18n, usePageActive, useTheme,
+  Button, Dialog, Image, Menu, Slider, TextField, ThemeProvider, Toolbar, createContext, useI18n, usePageActive, useTheme,
 } from "maomi-ui";
 import { defineWindow, useWindowManager } from "maomi-ui/platform";
 import { canMountShader } from "maomi-ui-shader";
@@ -37,7 +37,7 @@ function copy() {
   return (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
 }
 
-function Clock() {
+function Clock(props: { ink: string }) {
   const active = usePageActive();
   const time = signal(new Date());
   effect(() => {
@@ -46,12 +46,12 @@ function Clock() {
     const id = setInterval(() => time.set(new Date()), 1000);
     return () => clearInterval(id);
   });
-  return <Text style={{ fontSize: 46, fontWeight: "600", color: "#ffffff", textAlign: "center" }}>
+  return <Text style={{ fontSize: 46, fontWeight: "600", color: props.ink, textAlign: "center" }}>
     {[time().getHours(), time().getMinutes(), time().getSeconds()].map(n => String(n).padStart(2, "0")).join(":")}
   </Text>;
 }
 
-function Soundscape() {
+function Soundscape(props: { ink: string }) {
   const t = copy();
   const name = signal("");
   const playing = signal(false);
@@ -87,7 +87,7 @@ function Soundscape() {
     } catch { if (player === current) error(); }
   }
   return <View style={{ gap: 10 }}>
-    <Text style={{ color: "#ffffff", numberOfLines: 1 }}>{(name() || t("本地音景", "Local audio")) + " · " + elapsed() + " s"}</Text>
+    <Text style={{ color: props.ink, numberOfLines: 1 }}>{(name() || t("本地音景", "Local audio")) + " · " + elapsed() + " s"}</Text>
     <View style={{ flexDirection: "row", gap: 10 }}>
       <Button label={t("选择音频", "Choose audio")} appearance="secondary" onPress={choose} />
       <Button label={playing() ? t("暂停", "Pause") : t("播放", "Play")} disabled={!name()} onPress={toggle} />
@@ -131,8 +131,10 @@ export function GlassStudio() {
   const advanced = () => canMountShader() && optics() && theme.appearance !== "highContrast";
   const local = signal(true);
   const show = signal(false);
+  const tools = signal(false);
   const titles = [["液态", "Liquid"], ["冰雾", "Mist"], ["烟晶", "Smoke"], ["琥珀", "Amber"], ["幻彩", "Prism"]];
   const tone = () => preset() === "smoke" ? "dark" : "light";
+  const ink = () => theme.appearance === "highContrast" ? theme.tokens.text : tone() === "dark" ? "#ffffff" : "#111827";
   const presets: GlassPreset[] = ["liquid", "mist", "smoke", "amber", "prism"];
   const cards = computed(() => scenes.map(s => ({
     key: s.key, label: t(s.title[0], s.title[1]), color: s.water,
@@ -143,6 +145,12 @@ export function GlassStudio() {
     icon: (color: string) => <Text style={{ color, fontSize: 16 }}>{["▧", "◷", "♫"][i]}</Text>,
   })));
   const center = () => position.set({ x: 0, y: 0 });
+  function navigate(id: string) {
+    if (id === "reset") return center();
+    if (id === "toolbar") return tools.set(!tools());
+    const index = scenes.indexOf(scene()) + (id === "next" ? 1 : -1);
+    current.set(scenes[(index + scenes.length) % scenes.length].key);
+  }
   return <View testID="glass-studio" style={{ gap: 12 }}>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
       {presets.map((item, i) => <Button label={t(titles[i][0], titles[i][1])} selected={preset() === item}
@@ -161,17 +169,28 @@ export function GlassStudio() {
             onMove={p => position.set({ x: Math.min(75, Math.max(-75, p.x)), y: Math.min(72, Math.max(-16, p.y)) })}>
             <If when={section() === "album"}><GlassFan items={cards()} testID="vista" value={current()}
               onValueChange={current.set} accessibilityLabel={t("切换风景", "Choose a scene")} /></If>
-            <If when={section() === "clock"}><Clock /></If>
-            <If when={section() === "audio"}><Soundscape /></If>
+            <If when={section() === "clock"}><Clock ink={ink()} /></If>
+            <If when={section() === "audio"}><Soundscape ink={ink()} /></If>
           </GlassPanel>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}><GlassDock tone={tone()} items={items()} value={section()} onValueChange={section.set}
+              material={tools() ? "solid" : undefined} settings={{ tint: tone() === "dark" ? "#19162f" : "#edf3ff" }} fillOpacity={Math.max(.74, opacity() / 100)}
               accessibilityLabel={t("桌面组件", "Widgets")} /></View>
-            <Menu placement="top" trigger={<Button label="···" accessibilityLabel={t("更多", "More")} />}
-              items={[{ id: "reset", label: t("回到中央", "Recenter") }, { id: "next", label: t("下一张", "Next scene") }]}
-              onSelect={id => id === "reset" ? center() : current.set(scenes[(scenes.indexOf(scene()) + 1) % scenes.length].key)} />
+            <Menu placement="top" trigger={<Button testID="studio-more" label="···" accessibilityLabel={t("更多", "More")} />}
+              items={[{ id: "reset", label: t("回到中央", "Recenter") }, { id: "next", label: t("下一张", "Next scene") },
+                { id: "toolbar", label: tools() ? t("收起工具栏", "Hide toolbar") : t("悬浮工具栏", "Show toolbar") }]}
+              onSelect={navigate} />
           </View>
         </View>
+        <If when={tools()}>
+          <GlassSurface testID="scene-tools" interactive settings={{ radius: 22, blur: 14, material: "frosted",
+            tint: theme.appearance === "dark" ? "#161a27" : "#f7f9ff", fillOpacity: .88 }}
+            style={{ position: "absolute", bottom: 84, maxWidth: "96%", padding: 5 }}>
+            <Toolbar accessibilityLabel={t("画面操作", "Scene controls")} size="small" variant="text" onAction={navigate}
+              items={[{ id: "previous", label: t("上一张", "Previous") }, { id: "next", label: t("下一张", "Next") },
+                { id: "reset", label: t("居中", "Center") }, { id: "toolbar", label: t("收起工具栏", "Hide") }]} />
+          </GlassSurface>
+        </If>
       </View>
       <Text style={{ color: theme.tokens.text }}>{t("填充不透明度", "Tint opacity") + "   " + opacity() + "%"}</Text>
       <Slider testID="studio-opacity" value={opacity()} min={0} max={100} step={1} accessibilityLabel={t("不透明度", "Opacity")}

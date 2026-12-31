@@ -32,3 +32,23 @@ test("the gallery switches materials and scopes without losing drafts or selecti
   await app.waitFor("id:studio-dialog", { state: "gone" });
   expect(app.value("id:studio-draft")).toBe("draft");
 });
+
+test("one floating toolbar changes the album and preserves the surrounding material scope", async () => {
+  const app = await open("../cases/glass-studio-case.tsx", { width: 680, height: 830, reducedMotion: true });
+  const field = () => app.viewStyle("id:studio-draft");
+  expect(field()?.cornerRadii?.[0]).toBe(12);
+  const fill = field()?.backgroundColor;
+  await app.press("id:studio-more");
+  await app.press("悬浮工具栏");
+  await app.waitFor("id:scene-tools");
+  await app.press("上一张");
+  expect(app.accessibility("id:vista-sunset")?.selected).toBe(true);
+  await app.press("下一张");
+  expect(app.accessibility("id:vista-dawn")?.selected).toBe(true);
+  await app.press("收起工具栏");
+  await app.waitFor("id:scene-tools", { state: "gone" });
+  await app.press("id:studio-single");
+  expect(field()?.backgroundColor).not.toBe(fill);
+  await app.press("id:studio-scope");
+  expect(field()?.backgroundColor).toBe(fill);
+});
