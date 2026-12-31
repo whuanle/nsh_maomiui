@@ -7,7 +7,7 @@ import { canMountShader } from "maomi-ui-shader";
 import { GlassLens } from "../cases/glass-lens";
 import dawn from "../cases/media/vista-0.jpg";
 
-export type Finish = "plain" | "frosted" | "lens";
+export type Finish = "plain" | "frosted" | "lens" | "adaptive";
 export type Scenario = "drag" | "cards" | "dialogs" | "list" | "windows";
 const ink = { color: "#142039", fontSize: 15, fontWeight: "600" } as const;
 const row = { flexDirection: "row", gap: 12, alignItems: "center" } as const;
@@ -21,7 +21,8 @@ function Surface(props: { finish: Finish; children?: JSX.Element }) {
   );
   return <GlassSurface material="frosted" settings={{ blur: 12, radius: 24, refraction: 36, dispersion: 3,
     tint: "#f0f5ff", fillOpacity: .58, saturation: 1.1 }} style={style}
-    renderBackdrop={props.finish === "lens" ? value => <GlassLens value={value} /> : undefined}>
+    renderBackdrop={props.finish === "frosted" ? undefined
+      : value => <GlassLens value={value} quality={props.finish === "adaptive" ? "adaptive" : "full"} />}>
     {props.children}
   </GlassSurface>;
 }
@@ -140,7 +141,8 @@ function Readings(props: SceneProps) {
 
 export function GlassBench(props: { finish: Finish; scenario: Scenario }) {
   const selected = props.scenario;
-  const finish = props.finish === "lens" && !canMountShader() ? "frosted" : props.finish;
+  const optical = props.finish === "lens" || props.finish === "adaptive";
+  const finish = optical && !canMountShader() ? "frosted" : props.finish;
   const tick = signal(0);
   const probe = frameProbe();
   let timer: number | undefined;
