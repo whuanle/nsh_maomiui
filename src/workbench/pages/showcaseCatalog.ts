@@ -52,6 +52,18 @@ export const showcaseGroups = [
     hint: ["切换山色与整窗灰度。若宿主不支持 WGSL，回退 Canvas。", "Change scenes or apply grayscale. Hosts without WGSL fall back to Canvas."],
   },
   {
+    id: "marks", title: ["图元与多维图表", "Plot marks"], names: ["Arc", "Area", "Cell", "Dot", "PlotGrid", "Line", "Pie", "PlotAppearScope", "PlotLabel", "RadialGrid", "RadialLine", "Rule", "Sankey", "Treemap"],
+    hint: ["试用扇区、桑基、热力、矩形树与雷达图。PlotGrid 是 Grid 的导入别名。", "Explore heatmaps, Sankey flows, treemaps and polar charts. PlotGrid aliases Grid."],
+  },
+  {
+    id: "browser", title: ["网页与离线文档", "Browser & documents"], names: ["WebView"],
+    hint: ["桌面端可打开文档站点，或用内置页面试验双向通信。", "Use desktop web views for live documentation or send messages to a local page."],
+  },
+  {
+    id: "themeStudio", title: ["主题设计器", "Theme studio"], names: ["ThemeStudio"],
+    hint: ["预览组件、局部覆盖与动效。文件面板可导入现有主题或导出增量。", "Edit styles, overrides and motion. Import a theme or export a patch in Files."],
+  },
+  {
     id: "buttons", title: ["按钮颜色与变体", "Button colors & variants"],
     names: ["Button"],
     hint: ["点击按钮查看对应代码，切换末行颜色对比其他配色。", "Press a button to see its code. Change the last row to compare more colors."],
@@ -220,7 +232,7 @@ export const showcaseGroups = [
 
 export type ShowcaseGroup = typeof showcaseGroups[number];
 export const showcaseIndex = showcaseGroups.flatMap(group =>
-  group.names.map(name => ({ name, group }))).sort((a, b) => a.name.localeCompare(b.name));
+  group.id === "themeStudio" ? [] : group.names.map(name => ({ name, group }))).sort((a, b) => a.name.localeCompare(b.name));
 
 const componentKeywords: Record<string, string[]> = {
   Button: ["按钮"], TextField: ["输入框", "文本框"], Editor: ["编辑器"], Slider: ["滑块"],
@@ -232,6 +244,8 @@ const componentKeywords: Record<string, string[]> = {
 
 // Services have demos but do not count as exported JSX components.
 const searchable = [...showcaseIndex, {
+  name: "ThemeStudio", group: showcaseGroups.find(group => group.id === "themeStudio")!,
+}, {
   name: "systemDialog", group: showcaseGroups.find(group => group.id === "overlays")!,
 }];
 
@@ -254,6 +268,9 @@ const paths: Partial<Record<ShowcaseGroup["id"], string>> = {
   native: "maomi-ui/platform",
   floating: "maomi-ui/platform",
   shader: "maomi-ui-shader",
+  marks: "maomi-ui-plot",
+  browser: "maomi-ui-webview",
+  themeStudio: "maomi-ui",
   experimental: "maomi-ui/experimental", platform: "maomi-ui/platform",
   kits: "maomi-ui-designs/desktop", widgets: "maomi-ui-designs", motion: "maomi-ui-designs",
   glass: "maomi-ui-designs/glass", glassStudio: "maomi-ui-designs/glass",

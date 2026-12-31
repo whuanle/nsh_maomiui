@@ -5,6 +5,8 @@ import { EmojiPicker } from "maomi-ui/emoji";
 import { NavStack, NavPage, TitleBar, MenuBar, WindowHost, WindowManagerProvider, Scrollbar } from "maomi-ui/platform";
 import { FloatingWindow, FloatingHandle } from "maomi-ui/platform";
 import { Shader, ShaderEffect, ShaderTransition, ScreenEffect, ScreenTransition } from "maomi-ui-shader";
+import { Arc, Area, Cell, Dot, Grid as PlotGrid, Line, Pie, PlotAppearScope, PlotLabel, RadialGrid, RadialLine, Rule, Sankey, Treemap } from "maomi-ui-plot";
+import { WebView } from "maomi-ui-webview";
 import { expect, open, test, type App } from "nsh/test";
 import * as framework from "../src/framework";
 import * as glass from "maomi-ui-designs/glass";
@@ -34,6 +36,7 @@ async function find(app: App, name: string) {
 
 async function select(app: App, id: string, label: string) {
   await app.press("id:playground-" + id);
+  if (id === "group") await app.type("id:gallery-filter", label);
   await app.press("role:option[" + label + "]");
 }
 
@@ -48,6 +51,8 @@ test("each public component and editing adapter resolves to one group by name", 
     NavStack, NavPage, TitleBar, MenuBar, WindowHost, WindowManagerProvider, Scrollbar,
     FloatingWindow, FloatingHandle,
     Shader, ShaderEffect, ShaderTransition, ScreenEffect, ScreenTransition,
+    Arc, Area, Cell, Dot, PlotGrid, Line, Pie, PlotAppearScope, PlotLabel, RadialGrid, RadialLine, Rule, Sankey, Treemap,
+    WebView,
     ...glass, ...designs, ToolLauncher,
     ...framework, ...editor, ...textView, RichEditor, Terminal, PlotMetric, TrendPlot, SignalPlot, PlotNavigator, Video, Canvas, PlatformGate, WindowAdapter, CustomWindow, WindowTitleBar, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
   };
@@ -77,6 +82,9 @@ test("each family mounts on demand and the previous example leaves the tree", as
     ["NavStack", "native-gallery"],
     ["FloatingWindow", "floating-agent"],
     ["Shader", "shader-gallery"],
+    ["Arc", "plot-marks"],
+    ["WebView", "web-address"],
+    ["ThemeStudio", "theme-studio"],
     ["Dialog", "dialog-gallery"], ["RichEditor", "studio-open"], ["PlotMetric", "plot-studio"], ["Terminal", "terminal-studio"],
     ["LikeButton", "widgets-example"], ["ToolLauncher", "kits-example"],
     ["GlassDock", "glass-example"], ["GlassFan", "glass-studio"],

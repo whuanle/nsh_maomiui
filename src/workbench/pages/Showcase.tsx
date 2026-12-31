@@ -20,6 +20,7 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
   const theme = useTheme();
   const copy = (pair: readonly [string, string]) => pair[i18n.locale().startsWith("zh") ? 0 : 1];
   const query = signal("");
+  const groupQuery = signal("");
   const pkg = signal("*");
   const visiblePackage = () => galleryPath(props.group).split("/")[0] === pkg() ? pkg() : "*";
   const accepted = (group: ShowcaseGroup) => visiblePackage() === "*" || galleryPath(group).split("/")[0] === visiblePackage();
@@ -48,7 +49,9 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
             if (!next || value === galleryPath(props.group).split("/")[0]) pkg.set(value ?? "*");
             else props.select(next, false, () => { pkg.set(value!); query.set(""); lab.set(false); });
           }} />
-        <Select testID="playground-group" value={props.group.id} accessibilityLabel={copy(["组件分组", "Component group"])}
+        <Select testID="playground-group" searchable searchTestID="gallery-filter"
+          query={groupQuery()} onQueryChange={groupQuery.set} onOpenChange={open => { if (!open) groupQuery.set(""); }}
+          searchPlaceholder={copy(["查找分组", "Find a group"])} value={props.group.id} accessibilityLabel={copy(["组件分组", "Component group"])}
           items={groups().map(group => ({ value: group.id, title: copy(group.title) }))}
           onChange={id => {
             const next = showcaseGroups.find(group => group.id === id);

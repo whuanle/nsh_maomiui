@@ -4,6 +4,9 @@ import { ExperimentalGallery } from "../../../cases/experimental-gallery";
 import { NativeGallery } from "../../../cases/native-gallery";
 import { FloatingStudio } from "../../../cases/floating-studio";
 import { ShaderGallery } from "../../../cases/shader-gallery";
+import { PlotMarks } from "../../../cases/plot-marks";
+import { WebViewStudio } from "../../../cases/webview-studio";
+import { ThemeStudio } from "../../../cases/theme-studio";
 import { GlassStudio } from "../../../cases/glass-studio";
 import { cleanup, View, type JSX } from "nsh";
 import { Button } from "maomi-ui";
@@ -38,6 +41,9 @@ const examples = {
   native: NativeGallery,
   floating: () => <FloatingStudio />,
   shader: ShaderGallery,
+  marks: PlotMarks,
+  browser: () => <View style={{ height: 625 }}><WebViewStudio /></View>,
+  themeStudio: () => <ThemeStudio />,
   dialogDemo: DialogGallery,
   editorStudio: (props: ExampleProps) => {
     cleanup(() => props.onGuard?.());

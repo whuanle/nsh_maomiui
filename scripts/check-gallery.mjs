@@ -14,7 +14,7 @@ const output = root + "/gallerySources.ts";
 const resolve = (file, name) => {
   const target = path.normalize(path.join(path.dirname(file), name));
   const match = [target, target + ".ts", target + ".tsx"].find(candidate => existsSync(candidate));
-  if (!match || !/^(?:cases|examples|src\/workbench)\//.test(match)) throw Error("Invalid source " + target);
+  if (!match || match !== "theme.json" && !/^(?:cases|examples|src\/workbench)\//.test(match)) throw Error("Invalid source " + target);
   return match;
 };
 
