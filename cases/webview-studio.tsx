@@ -79,7 +79,9 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
     const id = ++next;
     const note = signal("");
     const local = source ? undefined : sampleDocument(value => note.set("收到便签　" + value));
-    const page = createWebPage(source ?? { kind: "document", title: "通信示例", document: local! });
+    const page = createWebPage(source ?? { kind: "document", title: "通信示例", document: local! }, {
+      verifyHistory: source?.kind === "url" && webAddress(source.url)?.origin === "https://docs.python.org",
+    });
     let sent = 0;
     return {
       id, page, note,

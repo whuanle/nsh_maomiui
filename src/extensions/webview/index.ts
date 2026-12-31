@@ -168,6 +168,8 @@ export interface WebPageState {
 }
 export interface WebPageOptions {
   session?: "isolated" | "shared";
+  /** For a known, script-enabled URL only. Verify a restored document if the engine omits onLoad. */
+  verifyHistory?: boolean;
   timeoutMs?: number;
   /** Providing a listener opts in to native downloads into the app's data directory. */
   onDownload?: WebViewProps["onDownload"];
@@ -192,6 +194,12 @@ export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let alive = true, ignoring = false, documentStarted = false, connected = false;
   let started = 0;
+  let historyTimer: ReturnType<typeof setTimeout> | undefined;
+  let sequence = 0;
+  function cancelHistoryCheck() {
+    clearTimeout(historyTimer);
+    sequence++;
+  }
   function set(values: Partial<WebPageState>) {
     if (alive) state.update(old => ({ ...old, ...values }));
   }
@@ -199,6 +207,7 @@ export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
     if (!alive) return;
     clearTimeout(timer);
     ignoring = true;
+    cancelHistoryCheck();
     channel?.close();
     set({ phase, error });
     ref?.stopLoading();
@@ -252,12 +261,14 @@ export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
       // Same-document traversal and restored pages may not emit a new load event.
       if (initial && !e.loading && e.url && e.url !== "about:blank" && state().phase === "loading") {
         clearTimeout(timer);
+        cancelHistoryCheck();
         set({ phase: "ready", elapsedMs: Math.round(performance.now() - started) });
       }
     },
     onLoad(e) {
       if (!observe(e)) return;
       clearTimeout(timer);
+      cancelHistoryCheck();
       if (channel && !connected) {
         try {
           channel.connect(data => ref!.postMessage(data));
@@ -276,10 +287,37 @@ export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
       if (alive) options.onDownload?.(event);
     } } : {}),
   };
+  // WKWebView can restore the document and history while retaining a loading
+  // event. Never send application data, and never infer success from a timer.
+  async function checkHistory(ticket: number, previous: string, retry: boolean) {
+    const pending = () => alive && ticket === sequence && state().phase === "loading";
+    if (!pending() || !ref) return;
+    const target = state().url;
+    if (target !== previous && webAddress(target)?.origin === initial?.origin) {
+      try {
+        const { value } = await ref.evaluate("[location.href,document.readyState,document.title]", { timeout: 1500 });
+        if (!pending() || target !== state().url) return;
+        if (Array.isArray(value) && value[0] === target && value[1] === "complete" && typeof value[2] === "string") {
+          clearTimeout(timer);
+          cancelHistoryCheck();
+          set({ phase: "ready", title: value[2].slice(0, 250) || initial!.hostname,
+            elapsedMs: Math.round(performance.now() - started) });
+          return;
+        }
+      } catch { /* Unsupported or blocked evaluation leaves the native events and timeout in control. */ }
+    }
+    if (pending() && retry) historyTimer = setTimeout(() => void checkHistory(ticket, previous, false), 4000);
+  }
   function command(action: "reload" | "goBack" | "goForward") {
     if (!alive || !ref || !initial) return false;
     if ((action === "goBack" && !state().canGoBack) || (action === "goForward" && !state().canGoForward)) return false;
+    cancelHistoryCheck();
+    const previous = state().url;
+    const ticket = sequence;
     begin();
+    if (action !== "reload" && options.verifyHistory && props.javaScriptEnabled) {
+      historyTimer = setTimeout(() => void checkHistory(ticket, previous, true), 1000);
+    }
     ref[action]();
     return true;
   }
@@ -290,6 +328,7 @@ export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
       const url = webAddress(input);
       if (!alive || !ref || !initial || !url || url.hostname !== initial.hostname) return false;
       if (state().url === url.href && state().phase === "loading") return true;
+      cancelHistoryCheck();
       begin();
       ref.load({ src: url.href });
       return true;

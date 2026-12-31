@@ -151,3 +151,46 @@ test("studio validates input and confirms before delegating a public URL to the 
   expect(app.shows("id:web-tab-2")).toBe(false);
   expect(app.value("id:web-address")).toBe("");
 });
+
+test("history recovery accepts only the expected completed page and drops a disposed probe", async () => {
+  const previous = "https://docs.python.org/3/library/pathlib.html";
+  const target = "https://docs.python.org/3/search.html";
+  let evaluations = 0;
+  let release!: () => void;
+  let requestStarted!: () => void;
+  const requested = new Promise<void>(resolve => requestStarted = resolve);
+  const setup = (behavior: "complete" | "wrong" | "delayed" | "native") => {
+    const page = createWebPage({kind:"url", url:previous}, {verifyHistory:behavior !== "native"});
+    const host = instrument();
+    host.ref.evaluate = async () => {
+      evaluations++;
+      if (behavior === "delayed") {
+        requestStarted();
+        await new Promise<void>(resolve => release = resolve);
+      }
+      return { value: [behavior === "wrong" ? previous : target, "complete", "Recovered"] };
+    };
+    if (typeof page.props.ref === "function") page.props.ref(host.ref);
+    page.props.onLoad?.({...navigation(previous), canGoBack:true});
+    page.back();
+    page.props.onLoadStart?.({...navigation(target), title:"Previous", loading:true, canGoForward:true});
+    return page;
+  };
+  const restored = setup("complete");
+  const mismatch = setup("wrong");
+  const nativeOnly = setup("native");
+  const cancelled = setup("delayed");
+  await requested;
+  cancelled.dispose();
+  release();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(restored.state().phase).toBe("ready");
+  expect(restored.state().title).toBe("Recovered");
+  expect(cancelled.state().phase).toBe("disposed");
+  expect(nativeOnly.state().phase).toBe("loading");
+  expect(mismatch.state().phase).toBe("loading");
+  expect(evaluations).toBe(3);
+  restored.dispose();
+  nativeOnly.dispose();
+  mismatch.dispose();
+});
