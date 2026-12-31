@@ -9,3 +9,5 @@ export type { TerminalProps, TerminalRef } from "nsh/base";
 export function canMountTerminal(): boolean {
   return platform.idiom !== "terminal" && platform.name === platform.os;
 }
+
+export * from "./session";

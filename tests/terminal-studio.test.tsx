@@ -1,0 +1,77 @@
+import { expect, open, test } from "nsh/test";
+import {
+  createTerminalSession, isTerminalPaste,
+  type TerminalTransport, type TerminalEvents, type TerminalSize,
+} from "maomi-ui-terminal";
+
+function fixture(owned: boolean) {
+  let listener!: TerminalEvents;
+  const actions: string[] = [];
+  const size = { cols: 80, rows: 24 };
+  const transport: TerminalTransport = {
+    subscribe(events) { listener = events; return () => actions.push("unsubscribe"); },
+    write(data) { actions.push("write " + data); },
+    resize(next: TerminalSize) { actions.push("resize " + next.cols); },
+    close() { actions.push("close"); },
+  };
+  const session = createTerminalSession(owned ? { create: () => transport } : { transport }, size, {
+    output: data => actions.push("output " + data),
+    exit: result => actions.push("exit " + result.code),
+    error: error => actions.push(String(error)),
+  });
+  return { listener, session, actions };
+}
+
+test("owned terminals stop once and reject queued output and input after disposal", () => {
+  const { session, actions, listener } = fixture(true);
+  session.resize({ cols: 80, rows: 24 });
+  session.resize({ cols: 0, rows: 24 });
+  session.resize({ cols: 120, rows: 24 });
+  session.input("中文");
+  session.interrupt();
+  listener.output("pending");
+  session.dispose();
+  session.dispose();
+  listener.output("late");
+  listener.exit({ code: 9 });
+  session.input("late");
+  session.flush();
+  expect(actions).toEqual(["resize 120", "write 中文", "write \x03", "unsubscribe", "close"]);
+});
+
+test("borrowed terminals detach without killing the process and drain output before exit", () => {
+  const { session, actions, listener } = fixture(false);
+  listener.output("\x1b[");
+  listener.output("31m✓");
+  listener.exit({ code: 9 });
+  session.dispose();
+  expect(actions).toEqual(["resize 80", "unsubscribe", "output \x1b[31m✓", "exit 9"]);
+  const external = fixture(false);
+  external.session.dispose();
+  expect(external.actions).toEqual(["resize 80", "unsubscribe"]);
+  expect(isTerminalPaste("\r")).toBe(false);
+  expect(isTerminalPaste("dir\r")).toBe(true);
+  expect(isTerminalPaste("\x1b[200~test\x1b[201~")).toBe(true);
+});
+
+test("studio uses local logs without a shell and keeps pane buffers separate", async () => {
+  const app = await open("../cases/terminal-studio-case.tsx", { platform: "windows", width: 940, height: 720 });
+  if (!app.shows("id:terminal-studio")) {
+    expect(app.shows("text:/当前宿主|desktop host/")).toBe(true);
+    return;
+  }
+  expect(app.shows("id:terminal-start-1")).toBe(false);
+  await app.press("id:terminal-log-1");
+  await app.press("id:terminal-find-1");
+  await app.type("id:terminal-query-1", "00038");
+  await app.waitFor("text:/00038/");
+  await app.press("id:terminal-resume-1");
+  await app.press("id:terminal-tab-2");
+  await app.press("id:terminal-find-2");
+  await app.waitFor("id:terminal-query-2");
+  expect(app.texts("id:terminal-results-2").join("")).not.toContain("00038");
+  await app.press("id:terminal-resume-2");
+  await app.press("id:terminal-split");
+  expect(app.shows("id:terminal-screen-1")).toBe(true);
+  expect(app.shows("id:terminal-screen-2")).toBe(true);
+});

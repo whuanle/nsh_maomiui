@@ -1,0 +1,16 @@
+{
+  "name": "Maomi Terminal Studio",
+  "id": "cn.whuanle.maomi.terminal.preview",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "App.tsx",
+  "theme": "../../theme.json",
+  "capabilities": {
+    "windows": true,
+    "process": { "execute": ["maomi-pty"], "env": ["MAOMI_PTY_READY"] }
+  },
+  "dependencies": {
+    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../../src/framework" },
+    "maomi-ui-terminal": { "version": "=0.1.0-preview.6", "path": "../../src/extensions/terminal" }
+  }
+}

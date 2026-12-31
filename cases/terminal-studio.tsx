@@ -1,0 +1,259 @@
+import { cleanup, computed, Scroll, signal, Text, View } from "nsh";
+import { Menu } from "nsh/desktop";
+import { Button, Dialog, TextField, typography, useI18n, useTheme } from "maomi-ui";
+import { PlatformGate } from "maomi-ui/platform";
+import {
+  canMountTerminal, createTerminalSession, isTerminalPaste, Terminal,
+  type TerminalRef, type TerminalSession, type TerminalSize, type TerminalTransport,
+} from "maomi-ui-terminal";
+
+interface StudioProps {
+  create?: (size: TerminalSize) => TerminalTransport;
+}
+
+export function TerminalStudio(props: StudioProps = {}) {
+  const i18n = useI18n();
+  return <PlatformGate feature={canMountTerminal}
+    fallback={<Text>{i18n.locale().startsWith("zh") ? "当前宿主未提供终端，请用桌面版本。" : "Use a desktop host with terminal support."}</Text>}
+    render={() => <Desk create={props.create} />} />;
+}
+
+function Desk(props: StudioProps) {
+  const theme = useTheme();
+  const i18n = useI18n();
+  const t = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
+  const split = signal(false);
+  const font = signal(14);
+  const night = signal(true);
+  const current = signal(0);
+  const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 } as const;
+  const ink = () => theme.appearance === "highContrast" ? theme.tokens.text : night() ? "#d8ede9" : "#163139";
+  const paper = () => theme.appearance === "highContrast" ? theme.tokens.base : night() ? "#10252c" : "#f3f9f9";
+  const caption = () => ({ ...typography.body, color: theme.tokens.textSecondary });
+  function pane(index: number) {
+    const id = String(index + 1);
+    const selected = () => index === current();
+    const visible = () => selected() || split();
+    const running = signal(false);
+    const status = signal("");
+    const draft = signal("");
+    const snapshot = signal<string | null>(null);
+    const query = signal("");
+    const unread = signal(false);
+    const approve = signal<null | { action: "close" } | { action: "paste"; data: string }>(null);
+    const grid = signal({ cols: 80, rows: 24 });
+    let ref: TerminalRef | undefined;
+    let session: TerminalSession | undefined;
+    let generation = 0;
+    let logs = 0;
+    let initialized = false;
+    const write = (data: string) => {
+      if (!selected() || snapshot() !== null) unread.set(true);
+      ref?.write(data);
+    };
+    function append(count: number) {
+      if (running()) return;
+      const rows = [];
+      for (let i = 0; i < count; i++) {
+        const n = ++logs;
+        rows.push("\x1b[36m" + String(n).padStart(5, "0") + "\x1b[0m   " +
+          (n % 12 === 0 ? "\x1b[33mWAIT\x1b[0m  " + t("等待索引", "Waiting for index") :
+            "\x1b[32mDONE\x1b[0m  " + t("构建完成", "Build complete")) + "   /local/" + id + "/chunk-" + n + "\r\n");
+      }
+      write(rows.join(""));
+    }
+    const resume = () => {
+      generation++;
+      snapshot.set(null);
+      query.set("");
+      unread.set(false);
+      ref?.focus();
+    };
+    function close() {
+      session?.dispose();
+      session = undefined;
+      running.set(false);
+      draft.set("");
+      approve.set(null);
+      status.set(t("已关闭", "Closed"));
+    }
+    cleanup(() => { generation++; session?.dispose(); });
+    function start() {
+      if (running() || !props.create) return;
+      session?.dispose();
+      ref?.reset();
+      resume();
+      status.set("");
+      running.set(true);
+      try {
+        session = createTerminalSession({ create: props.create }, grid(), {
+          output: write,
+          error: error => status.set(String(error)),
+          exit(result) {
+            status.set(result.error || result.signal || t("退出码 ", "Exit ") + String(result.code));
+            running.set(false);
+            draft.set("");
+            approve.set(null);
+          },
+        });
+        ref?.focus();
+      } catch (error) {
+        running.set(false);
+        status.set(t("启动失败 · ", "Launch failed · ") + String(error));
+      }
+    }
+    function submit(data: string, enter = false) {
+      if (!session?.active || approve()) return;
+      const payload = enter ? data + "\r" : data;
+      if (isTerminalPaste(data)) approve.set({ action: "paste", data: payload });
+      else session.input(payload);
+    }
+    async function inspect() {
+      const request = ++generation;
+      session?.flush();
+      try {
+        const text = await ref?.text();
+        if (request === generation && text !== undefined) {
+          snapshot.set(text.trimEnd());
+          unread.set(false);
+        }
+      } catch (error) { if (request === generation) status.set(String(error)); }
+    }
+    const matches = computed(() => {
+      const term = query().trim().toLowerCase();
+      return (snapshot() || "").split("\n").filter(line => line.toLowerCase().includes(term));
+    });
+    const activate = () => {
+      current.set(index);
+      if (snapshot() === null) unread.set(false);
+    };
+    const clear = () => {
+      session?.flush();
+      ref?.reset();
+      logs = 0;
+      resume();
+    };
+    const send = () => {
+      if (!draft() || !session?.active) return;
+      submit(draft(), true);
+      draft.set("");
+      ref?.focus();
+    };
+    return {
+      tab: () => <Button testID={"terminal-tab-" + id} label={t("会话 ", "Session ") + id + (unread() ? " •" : "")}
+        selected={selected()} appearance={selected() ? "primary" : "secondary"}
+        onPress={() => { activate(); if (snapshot() === null) ref?.focus(); }} />,
+      view: () => (
+        <View style={{ display: visible() ? "flex" : "none", flexDirection: "column", flex: 1, minWidth: 0, padding: 12, gap: 10,
+          borderRadius: 12, backgroundColor: theme.tokens.base, borderWidth: 1,
+          borderColor: selected() ? theme.tokens.accent : theme.tokens.border }} onFocusIn={activate}>
+          <View style={row}>
+            <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>
+              {id + "   " + (running() ? "Shell" : t("只读终端", "Read only"))}
+            </Text>
+            <Text style={caption()}>{grid().cols + " × " + grid().rows}</Text>
+            <View style={{ flex: 1 }} />
+            {running() ? <>
+              <Button testID={"terminal-break-" + id} label="Ctrl+C" size="small" appearance="secondary"
+                onPress={() => { session?.interrupt(); ref?.focus(); }} />
+              <Button testID={"terminal-close-" + id} label={t("关闭", "Close")} size="small" appearance="secondary"
+                onPress={() => approve.set({ action: "close" })} />
+            </> : <>
+              <Button label={t("追加日志", "Append log")} size="small" appearance="secondary"
+                testID={"terminal-log-" + id} onPress={() => append(32)} />
+              {props.create ? <Button testID={"terminal-start-" + id} label={t("启动 Shell", "Start shell")} size="small"
+                onPress={start} /> : null}
+            </>}
+          </View>
+          <View style={{ backgroundColor: paper(), padding: 10, borderRadius: 8, height: 318, overflow: "hidden" }}>
+            <Terminal testID={"terminal-screen-" + id} style={{ flex: 1 }}
+              accessibilityLabel={t("终端会话 ", "Terminal session ") + id}
+              palette={{ background: paper(), foreground: ink() }}
+              cursorBlink={theme.motion !== "reduced"} cursorStyle={{ backgroundColor: ink() }}
+              scrollback={2048} fontSize={font()} lineHeight={font() + 6}
+              readOnly={!running() || snapshot() !== null || !visible()}
+              ref={value => { ref = value; }}
+              onData={({ data }) => { if (visible()) submit(data); }}
+              onResize={size => {
+                if (!visible() || size.cols < 2 || size.rows < 2) return;
+                grid.set(size);
+                if (!initialized && ref) {
+                  initialized = true;
+                  if (!running() && !logs) {
+                    ref.write("\x1b[1mMaomi  /  " + t("本地日志", "Local log") + "  0" + id + "\x1b[0m\r\n\r\n");
+                    append(6);
+                    unread.set(false);
+                  }
+                }
+                session?.resize(size);
+              }}
+              onContextMenu={event => { void Menu.popup([
+                { label: t("查找与复制", "Find and copy"), onSelect: () => void inspect() },
+                { label: t("清空缓冲区", "Clear buffer"), onSelect: clear },
+              ], event.pagePosition); }} />
+            {snapshot() !== null ? <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0,
+              backgroundColor: theme.tokens.base, gap: 8 }}>
+              <TextField testID={"terminal-query-" + id} type="search" value={query()} onChange={query.set}
+                placeholder={t("搜索缓冲区，显示最后 100 条匹配", "Search buffer · last 100 matches")}
+                accessibilityLabel={t("搜索历史", "Find in history")} />
+              <Scroll style={{ flex: 1 }}>
+                <View selectable><Text testID={"terminal-results-" + id} style={{ ...typography.body, color: theme.tokens.text }}>
+                  {matches().slice(-100).join("\n") || t("未找到内容", "No results")}
+                </Text></View>
+              </Scroll>
+            </View> : null}
+          </View>
+          {running() && snapshot() === null ? <View style={row}>
+            <View style={{ flex: 1, minWidth: 120 }}>
+              <TextField testID={"terminal-command-" + id} value={draft()} onChange={draft.set}
+                placeholder={t("输入命令，按 Enter 执行", "Command · Enter to run")}
+                accessibilityLabel={t("命令 ", "Command ") + id} submitBehavior="submit" onSubmit={send} />
+            </View>
+            <Button label={t("执行", "Run")} testID={"terminal-run-" + id} disabled={!draft()} onPress={send} />
+          </View> : null}
+          <View style={row}>
+            <Button testID={"terminal-find-" + id} label={t("查找与复制", "Find and copy")} size="small"
+              appearance="secondary" onPress={() => void inspect()} />
+            {snapshot() !== null ? <Button testID={"terminal-resume-" + id} label={t("返回实时", "Back to live")}
+              size="small" onPress={resume} /> : <Button testID={"terminal-clear-" + id} label={t("清屏", "Clear")}
+              size="small" appearance="subtle" onPress={clear} />}
+            <Text testID={"terminal-state-" + id} accessibilityLiveRegion="polite" style={caption()}>
+              {unread() ? t("有新输出", "New output") : status() || (running() ? t("正在运行", "Running") : "2,048 " + t("行历史", "lines"))}
+            </Text>
+          </View>
+          <Dialog testID={"terminal-confirm-" + id} open={!!approve()} destructive
+            title={approve()?.action === "close" ? t("结束会话？", "End this session?") : t("确认粘贴？", "Confirm paste?")}
+            description={approve()?.action === "close" ? t("当前命令也将停止。", "This also stops the current job.")
+              : t("粘贴的内容可能包含会立即执行的命令。", "Pasted commands may run immediately.")}
+            confirmLabel={t("继续", "Continue")} onCancel={() => approve.set(null)}
+            onConfirm={() => {
+              const request = approve();
+              approve.set(null);
+              if (request?.action === "close") close();
+              if (request?.action === "paste") session?.input(request.data);
+            }} />
+        </View>
+      ),
+    };
+  }
+  const panes = [pane(0), pane(1)];
+  return <View testID="terminal-studio" style={{ gap: 12 }}>
+    <View style={row}>
+      {panes.map(item => item.tab())}
+      <Button testID="terminal-split" label={split() ? t("单栏", "Single") : t("并排", "Split")}
+        appearance="secondary" onPress={() => split.set(!split())} />
+      <View style={{ flex: 1 }} />
+      <Button label="A−" size="small" disabled={font() <= 11} appearance="secondary"
+        accessibilityLabel={t("减小字号", "Smaller font")} onPress={() => font.set(font() - 1)} />
+      <Button label="A+" size="small" disabled={font() >= 22} appearance="secondary"
+        accessibilityLabel={t("增大字号", "Larger font")} onPress={() => font.set(font() + 1)} />
+      <Button testID="terminal-palette" label={night() ? t("浅色终端", "Light") : t("深色终端", "Dark")}
+        size="small" appearance="secondary" onPress={() => night.set(!night())} />
+    </View>
+    <View style={{ flexDirection: "row", gap: 10 }}>{panes.map(item => item.view())}</View>
+    <View selectable><Text style={caption()}>{props.create
+      ? t("Shell 以当前用户权限运行。仅执行信任的命令。Ctrl+C 中断，查找模式可选中复制。",
+        "Local shell runs as you. Use trusted commands only. Ctrl+C interrupts. Select and copy in Find.")
+      : t("只读演示不启动进程。真实终端请从仓库运行 ", "Read-only demo. For a real shell run ") + "node examples/terminal/launch.mjs"}</Text></View>
+  </View>;
+}
