@@ -1,0 +1,225 @@
+// Exercise the Gallery's real CopyButton with NSH's in-memory test clipboard. Native
+// hosts only read the displayed editor value and replay the captured sources.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { launcher } from "../../scripts/gallery-examples.mjs";
+
+const repo = fileURLToPath(new URL("../../", import.meta.url));
+const target = { darwin: "macos", win32: "windows", linux: "linux" }[process.platform];
+assert.ok(target, "Run on a desktop NSH host");
+const samples = [
+  { group: "dialogDemo", query: "弹窗", component: "Dialog", files: ["cases/dialog-gallery.tsx"] },
+  { group: "buttons", query: "Button", component: "Button", files: [
+    "src/workbench/pages/ControlExamples.tsx", "examples/consumer/mac.styles.ts", "src/workbench/application/ApplicationI18n.tsx",
+  ] },
+  { group: "kits", query: "ToolLauncher", component: "ToolLauncher", files: ["cases/kits.tsx"] },
+  { group: "editorStudio", query: "富文本", component: "RichEditor", files: ["cases/editor-studio.tsx"] },
+];
+const groups = process.argv.slice(2);
+for (const group of groups) assert.ok(samples.some(sample => sample.group === group), "Unknown example " + group);
+const output = join(repo, "output");
+mkdirSync(output, { recursive: true });
+const dir = mkdtempSync(join(output, "gallery-copy-"));
+const read = file => readFileSync(file, "utf8");
+const lf = text => text.replaceAll("\r\n", "\n");
+const unix = path => path.replaceAll("\\", "/");
+const manifest = JSON.parse(read(join(repo, "nsh.json")));
+const report = {
+  started: new Date().toISOString(), target, architecture: process.arch,
+  nsh: spawnSync("nsh", ["--version"], { encoding: "utf8" }).stdout.trim(),
+  clipboard: "NSH test engine only", samples: [],
+  stages: ["Gallery.tsx copy", "native Gallery.tsx comparison", "nsh check", "nsh build --release", "native App.tsx replay"],
+};
+console.log(dir);
+
+function run(cwd, label, args, input) {
+  const result = spawnSync("nsh", args, { cwd, input, encoding: "utf8", timeout: 120000, maxBuffer: 8 * 1024 * 1024 });
+  if (result.error) throw result.error;
+  const log = result.stdout + result.stderr;
+  // Keep diagnostics and interaction results. The captured TSX is saved once under each project.
+  const trace = log.split("\n").filter(line => !line.includes("GALLERY_CHUNK ")).join("\n");
+  writeFileSync(join(dir, label + ".log"), trace);
+  assert.equal(result.status, 0, label + "\n" + trace.slice(0, 1000));
+  console.log("✓ " + label);
+  return log;
+}
+
+// The same interactions run in Gallery.tsx and again in the copied App.tsx, with
+// no demo imports or injected state from this harness.
+async function interact(group, screenshot) {
+  const press = id => app.press("id:" + id);
+  const requireText = async (id, fragment) =>
+    app.waitUntil(() => app.texts("id:" + id).join("").includes(fragment));
+  async function picture() {
+    if (screenshot) { await app.wait(220); await app.screenshot(screenshot); }
+  }
+  if (group === "dialogDemo") {
+    await press("demo-open");
+    await app.press("text:确认");
+    await requireText("demo-event", "· confirm");
+    await press("demo-open");
+    await app.press("text:取消");
+    await requireText("demo-event", "· cancelPress");
+    await press("demo-glass");
+    await press("demo-open");
+    await app.waitFor("id:demo-dialog-glass");
+    await picture();
+    await app.keyboard.press("escape");
+    await app.waitFor("id:demo-dialog-glass", { state: "gone" });
+    await app.waitUntil(() => app.texts("id:demo-event").includes("onOpenChange · cancel"));
+    console.log("GALLERY_EVENT Dialog confirm, cancel, glass, Escape");
+  } else if (group === "buttons") {
+    await press("button-primary-outlined");
+    await requireText("button-code", 'color="primary" variant="outlined"');
+    await press("button-pink-dashed");
+    await requireText("button-code", 'color="pink" variant="dashed"');
+    await picture();
+    console.log("GALLERY_EVENT Button primary outlined -> pink dashed");
+  } else if (group === "kits") {
+    await press("tools-item-upper");
+    await app.waitFor("  HELLO, MAOMI!  ");
+    await app.type("id:tools-search", "trim");
+    await app.waitFor("id:tools-item-upper", { state: "gone" });
+    await press("tools-item-trim");
+    await app.waitFor("Hello, Maomi!");
+    await press("inspect");
+    await app.waitFor("id:details-glass");
+    await picture();
+    await press("close-result");
+    await app.waitFor("id:details-glass", { state: "gone" });
+    if (app.value("id:source") !== "  Hello, Maomi!  ") throw Error("Tool changed the source");
+    console.log("GALLERY_EVENT ToolLauncher uppercase, trim, glass result");
+  } else if (group === "editorStudio") {
+    await app.waitFor("id:studio-code");
+    await press("studio-rich");
+    await app.type("id:studio-note", "山谷笔记");
+    await app.keyboard.press("mod+a");
+    await press("studio-bold");
+    await press("studio-heading");
+    // A heading creates a trailing paragraph. Check the toolbar with the caret
+    // in the heading, not with a selection spanning two different block types.
+    await app.keyboard.press("left");
+    const style = () => app.spanStyle("id:studio-note >> text:山谷笔记");
+    if (style().fontWeight !== 700 || style().fontSize !== 24) throw Error("Heading style missing");
+    if (app.accessibility("id:studio-heading")?.pressed !== "true") throw Error("Heading missing");
+    await picture();
+    await press("studio-undo");
+    if (app.accessibility("id:studio-heading")?.pressed !== "false" || style().fontSize !== 16) throw Error("Undo failed");
+    await press("studio-redo");
+    if (app.accessibility("id:studio-heading")?.pressed !== "true" || style().fontSize !== 24) throw Error("Redo failed");
+    console.log("GALLERY_EVENT RichEditor source -> rich, bold, heading, undo, redo");
+  }
+}
+
+async function browse(sample, screenshot, capture) {
+  await app.setViewport(1280, 940);
+  await app.waitFor("id:playground-search");
+  await app.type("id:playground-search", sample.query);
+  await app.press("id:playground-match-" + sample.component);
+  await app.waitUntil(() => app.texts("id:playground-components").join("").includes(sample.component));
+  await interact(sample.group, screenshot ? screenshot + "-live.png" : "");
+  await app.press("id:gallery-code");
+  await app.waitFor("id:gallery-source");
+  let previous = "";
+  for (const file of [...sample.files, "App.tsx"]) {
+    if (previous) {
+      await app.press("id:gallery-file");
+      await app.press(file);
+    }
+    await app.waitUntil(() => app.texts("id:gallery-file").join("").includes(file)
+      && !!app.value("id:gallery-source") && app.value("id:gallery-source") !== previous);
+    const shown = app.value("id:gallery-source");
+    const text = await capture(shown);
+    if (screenshot && !previous) {
+      await app.wait(160);
+      await app.screenshot(screenshot + "-code.png");
+    }
+    const data = Buffer.from(text).toString("base64");
+    for (let i = 0; i < data.length; i += 600) {
+      console.log("GALLERY_CHUNK " + file + " " + i + " " + data.slice(i, i + 600));
+    }
+    previous = shown;
+  }
+}
+
+// This function is serialized ONLY into a test without --target. A native
+// process is never asked to read from or write to the system clipboard.
+async function copy(shown) {
+  await app.press("id:gallery-copy");
+  await app.waitUntil(() => !!app.clipboard() && app.clipboard().replaceAll("\r\n", "\n") === shown);
+  await app.waitUntil(() => /已请求复制|已复制|Copy requested|Copied/.test(app.texts("id:gallery-copy").join("")));
+  console.log("GALLERY_COPY_RESULT", app.texts("id:gallery-copy"));
+  return app.clipboard();
+}
+
+function capture(sample, native) {
+  const name = sample.group + (native ? "-native" : "-clipboard");
+  const screenshot = native ? unix(relative(repo, join(dir, sample.group))) : "";
+  const steps = interact.toString() + "\n" + browse.toString() + "\nawait browse(" +
+    JSON.stringify(sample) + ", " + JSON.stringify(screenshot) + ", " + (native ? "shown => shown" : copy.toString()) + ");";
+  const args = ["test", "--offline", ...(native ? ["--target", target, "--headless"] : []), "Gallery.tsx"];
+  if (native) assert.ok(!steps.includes("app.clipboard") && !steps.includes("id:gallery-copy"));
+  const log = run(repo, name, args, steps);
+  const chunks = new Map();
+  for (const [, path, offset, part] of log.matchAll(/GALLERY_CHUNK (\S+) (\d+) ([A-Za-z0-9+/=]+)/g)) {
+    const prefix = chunks.get(path) ?? "";
+    assert.equal(prefix.length, Number(offset), name + " incomplete capture " + path);
+    chunks.set(path, prefix + part);
+  }
+  assert.deepEqual([...chunks.keys()], [...sample.files, "App.tsx"]);
+  return new Map([...chunks].map(([file, data]) => [file, Buffer.from(data, "base64").toString("utf8")]));
+}
+
+function project(sample) {
+  const { group } = sample;
+  const clipboard = capture(sample, false);
+  const native = capture(sample, true);
+  const cwd = join(dir, group);
+  const sources = [];
+  const packages = new Set();
+  for (const [file, text] of clipboard) {
+    // Repository files and launcher are verification oracles, never copy inputs.
+    const reference = file === "App.tsx" ? launcher(group) : read(join(repo, file));
+    assert.equal(lf(native.get(file)), lf(text), file + " differs from native Gallery");
+    assert.equal(lf(text), lf(reference), file + " differs from source");
+    for (const [, spec] of text.matchAll(/\bfrom\s+["'](maomi-[^"']+)["']/g)) {
+      const pkg = spec.split("/")[0];
+      const dependency = manifest.dependencies[pkg];
+      assert.ok(dependency && JSON.parse(read(join(repo, dependency.path, "nsh.json"))).exports[spec], "Private import " + spec);
+      packages.add(pkg);
+    }
+    mkdirSync(dirname(join(cwd, file)), { recursive: true });
+    writeFileSync(join(cwd, file), text);
+    sources.push({ file, bytes: Buffer.byteLength(text), sha256: createHash("sha256").update(text).digest("hex"),
+      exactNative: native.get(file) === text, exactReference: reference === text });
+  }
+  const dependencies = Object.fromEntries([...packages].sort().map(name => {
+    const dep = manifest.dependencies[name];
+    return [name, { ...dep, path: unix(relative(cwd, join(repo, dep.path))) }];
+  }));
+  for (const file of ["theme.json", "tsconfig.json"]) copyFileSync(join(repo, file), join(cwd, file));
+  writeFileSync(join(cwd, "nsh.json"), JSON.stringify({
+    id: "org.maomi.gallery." + group.toLowerCase(), name: sample.component, entry: "App.tsx",
+    version: "1.0.0", build: 1, theme: "theme.json", capabilities: { windows: true }, dependencies,
+  }, null, 2));
+  run(cwd, group + "-check", ["check", "--offline"]);
+  run(cwd, group + "-build", ["build", "--release", "--offline"]);
+  const replay = run(cwd, group + "-replay", ["test", "--target", target, "--headless", "--offline", "App.tsx"],
+    interact.toString() + "\nawait interact(" + JSON.stringify(group) + ', "replay.png");');
+  const event = replay.match(/GALLERY_EVENT ([^\r\n]+)/)?.[1];
+  assert.ok(event, "Missing replay event");
+  return {
+    group, query: sample.query, component: sample.component, event, packages: Object.keys(dependencies), sources,
+    screenshots: [group + "-live.png", group + "-code.png", group + "/replay.png"],
+  };
+}
+
+for (const sample of samples.filter(item => !groups.length || groups.includes(item.group))) {
+  report.samples.push(project(sample));
+  writeFileSync(join(dir, "report.json"), JSON.stringify({ ...report, updated: new Date().toISOString() }, null, 2) + "\n");
+}
+console.log("Passed " + report.samples.length + " Gallery replays in " + dir);
