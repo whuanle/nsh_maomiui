@@ -49,23 +49,22 @@ $reports = foreach ($kind in $kinds + 'legacy' + @($probes.Keys)) {
         Copy-Item -Recurse -LiteralPath "$Work/stage/maomi-ui" -Destination $package
         Copy-Item -LiteralPath "$repo/scripts/legacy-platform.tsx" -Destination $package
         foreach ($adapter in $included) {
-            if ($adapter -eq 'editor') {
-                Copy-Item -LiteralPath "$repo/src/extensions/editor/index.tsx" -Destination "$package/editor.tsx"
-                Copy-Item -LiteralPath "$repo/src/extensions/editor/view.tsx" -Destination "$package/text-view.tsx"
-                Copy-Item -LiteralPath "$repo/src/extensions/editor/rich.ts" -Destination "$package/rich-editor.ts"
-                continue
+            # Keep relative imports intact without copying nested package manifests.
+            $source = "$repo/src/extensions/$adapter"
+            foreach ($file in $entries[$adapter]) {
+                $dest = "$package/legacy/$adapter/$file"
+                New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+                Copy-Item -LiteralPath "$source/$file" -Destination $dest
             }
-            $entry = $entries[$adapter][0]
-            $extension = [IO.Path]::GetExtension($entry)
-            Copy-Item -LiteralPath "$repo/src/extensions/$adapter/$entry" -Destination "$package/$adapter$extension"
+            ('export * from "./legacy/' + $adapter + '/index";') | Set-Content "$package/$adapter.ts"
         }
-        'export * from "./editor";', 'export * from "./text-view";' | Set-Content "$package/editing.ts"
-        'export * from "./rich-editor";', 'export * from "./ui/controls/emoji";' | Add-Content "$package/experimental.ts"
+        'export * from "./editor";', 'export * from "./legacy/editor/view";' | Set-Content "$package/editing.ts"
+        'export * from "./legacy/editor/rich";', 'export * from "./ui/controls/emoji";' | Add-Content "$package/experimental.ts"
         $info = Get-Content -Raw "$package/nsh.json" | ConvertFrom-Json -AsHashtable
         $info.version = Get-MaomiLegacyVersion $core.version
         $info.exports.'maomi-ui/platform' = 'legacy-platform.tsx'
         $info.exports.'maomi-ui/editing' = 'editing.ts'
-        $info.exports.'maomi-ui/plot' = 'plot.tsx'
+        $info.exports.'maomi-ui/plot' = 'plot.ts'
         $info | ConvertTo-Json -Depth 5 | Set-Content "$package/nsh.json"
         $dependencies.'maomi-ui'.version = "=$($info.version)"
     } else {

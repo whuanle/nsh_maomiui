@@ -15,9 +15,6 @@ function Get-MaomiExtensionFiles {
         throw "Invalid extension or core version for $name"
     }
     $files = @($manifest.exports.Values) + @($Spec.files | Where-Object { $_ })
-    if ($Spec.legacy -ne $false -and $Kind -ne 'editor' -and $files.Count -ne 1) {
-        throw "The historical single-file entry must remain self-contained: $name"
-    }
     foreach ($key in $manifest.exports.Keys) {
         if ($key -cne $name -and $key -cnotmatch "^$name/([a-z][a-z0-9-]*/)*[a-z][a-z0-9-]*$") {
             throw "Foreign export in $name ($key)"
