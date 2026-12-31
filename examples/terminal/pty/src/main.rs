@@ -51,7 +51,43 @@ fn shell() -> Result<CommandBuilder> {
     Ok(cmd)
 }
 
+// portable-pty creates a new Unix session with the shell as its leader.
+// Never signal a group that is no longer our live PTY's foreground job.
+#[cfg(unix)]
+fn stop_job(master: &dyn portable_pty::MasterPty, shell: u32) {
+    use nix::{
+        sys::signal::{killpg, Signal},
+        unistd::{getsid, Pid},
+    };
+    let Some(group) = master.process_group_leader().filter(|id| *id > 1) else {
+        return;
+    };
+    let pid = Pid::from_raw(group);
+    for signal in [Signal::SIGHUP, Signal::SIGTERM, Signal::SIGKILL] {
+        if master.process_group_leader() != Some(group)
+            || getsid(Some(pid)).ok().map(|id| id.as_raw() as u32) != Some(shell)
+            || killpg(pid, signal).is_err()
+            || signal == Signal::SIGKILL
+        {
+            return;
+        }
+        thread::sleep(Duration::from_millis(40));
+    }
+}
+
 fn run() -> Result<u32> {
+    #[cfg(unix)]
+    let quitting = {
+        use signal_hook::{
+            consts::signal::{SIGHUP, SIGINT, SIGTERM},
+            flag,
+        };
+        let requested = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        for signal in [SIGHUP, SIGINT, SIGTERM] {
+            flag::register(signal, requested.clone())?;
+        }
+        requested
+    };
     let mut args = std::env::args().skip(1);
     let cols = args.next().unwrap_or_else(|| "80".into()).parse()?;
     let rows = args.next().unwrap_or_else(|| "24".into()).parse()?;
@@ -97,7 +133,11 @@ fn run() -> Result<u32> {
             if let Some(status) = child.try_wait()? {
                 return Ok(Some(status.exit_code()));
             }
-            match controls.recv_timeout(Duration::from_millis(80)) {
+            #[cfg(unix)]
+            if quitting.load(std::sync::atomic::Ordering::Relaxed) {
+                return Ok(None);
+            }
+            match controls.recv_timeout(Duration::from_millis(40)) {
                 Ok(request) => match request? {
                     Message::Input { data } => writer.write_all(data.as_bytes())?,
                     Message::Resize { cols, rows } => pair.master.resize(size(cols, rows)?)?,
@@ -110,12 +150,8 @@ fn run() -> Result<u32> {
     if !matches!(result, Ok(Some(_))) {
         // A foreground job can be a different process group from its shell.
         #[cfg(unix)]
-        if let Some(group) = pair.master.process_group_leader().filter(|id| *id > 1) {
-            use nix::{
-                sys::signal::{killpg, Signal},
-                unistd::Pid,
-            };
-            let _ = killpg(Pid::from_raw(group), Signal::SIGHUP);
+        if let Some(pid) = child.process_id() {
+            stop_job(&*pair.master, pid);
         }
         let _ = child.kill();
         child.wait()?;

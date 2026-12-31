@@ -1,0 +1,13 @@
+// Run with nsh test cases/terminal-studio-case.tsx, using the test engine's private clipboard.
+await app.setViewport(960, 700)
+await app.wait(180)
+await app.press("id:terminal-log-1")
+await app.press("id:terminal-find-1")
+await app.type("id:terminal-query-1","00038")
+await app.press("id:terminal-copy-1")
+if (!app.clipboard()?.includes("/local/1/chunk-38")) throw Error("search copy failed")
+await app.press("id:terminal-resume-1")
+await app.press("id:terminal-tab-2")
+await app.press("id:terminal-find-2")
+await app.type("id:terminal-query-2","00038")
+if (app.enabled("id:terminal-copy-2")) throw Error("copied from an empty result")

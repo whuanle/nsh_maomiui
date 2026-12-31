@@ -12,6 +12,10 @@ function run(command, args, env = process.env) {
 }
 
 run("cargo", ["build", "--locked", "--manifest-path", "pty/Cargo.toml", "--target-dir", target]);
-run("nsh", process.argv.length > 2 ? process.argv.slice(2) : ["run"], {
-  ...process.env, PATH: join(target, "debug") + delimiter + process.env.PATH, MAOMI_PTY_READY: "1",
-});
+if (process.argv[2] === "--verify") {
+  run(process.execPath, ["verify.mjs", join(target, "debug", process.platform === "win32" ? "maomi-pty.exe" : "maomi-pty")]);
+} else {
+  const env = { ...process.env, PATH: join(target, "debug") + delimiter + process.env.PATH, MAOMI_PTY_READY: "1" };
+  if (process.argv[2] === "--verify-ui") run(process.execPath, ["verify-ui.mjs"], env);
+  else run("nsh", process.argv.length > 2 ? process.argv.slice(2) : ["run"], env);
+}
