@@ -1,0 +1,18 @@
+await app.press("id:floating-agent");
+await app.waitFor("id:floating-orb");
+const widget = app.window("maomi-float-agent");
+if (widget.state()?.focused) throw new Error("A newly opened entry took focus");
+await app.press("id:floating-through");
+await app.waitFor("鼠标穿透中");
+await app.press("id:floating-show");
+await app.waitFor("待机");
+await app.press("id:floating-orb");
+await app.waitFor("id:floating-draft");
+await app.keyboard.press("a");
+if (app.value("id:floating-draft") !== "a") throw new Error("Focus did not enter the field");
+await app.press("id:floating-fold");
+await app.waitUntil(() => !widget.state()?.focused);
+await app.press("id:floating-taskbar");
+await app.press("id:floating-top");
+await app.press("id:floating-close");
+await app.waitUntil(() => widget.state() === null);
