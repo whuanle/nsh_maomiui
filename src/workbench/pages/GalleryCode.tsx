@@ -6,6 +6,13 @@ import app from "../../../nsh.json";
 import { gallerySources } from "./gallerySources";
 import type { ShowcaseGroup } from "./showcaseCatalog";
 
+const docs: Partial<Record<ShowcaseGroup["id"], string>> = {
+  chatStudio: "ai-conversation-ui", editorStudio: "editor-studio", plotStudio: "plot-studio",
+  marks: "plot-studio", video: "video-studio", browser: "webview-studio", terminalStudio: "terminal-studio",
+  desktopStudio: "desktop-studio", floating: "floating-window", themeStudio: "theme-studio",
+  glass: "glass", glassStudio: "glass", motion: "motion", native: "gallery-samples", lab: "gallery-samples",
+};
+
 export function GalleryCode(props: { group: ShowcaseGroup; reset: () => void }) {
   const i18n = useI18n();
   const theme = useTheme();
@@ -17,6 +24,10 @@ export function GalleryCode(props: { group: ShowcaseGroup; reset: () => void }) 
   const failed = signal(false);
   const feedback = signal("");
   const retry = signal(0);
+  async function openFile(file: string) {
+    try { await openUrl("https://github.com/whuanle/nsh_maomiui/blob/main/" + file); }
+    catch { feedback.set(t("无法打开浏览器", "Browser unavailable")); }
+  }
   const options = computed(() => [...source().files.map(file => ({ value: file.path, title: file.path })),
     { value: "App.tsx", title: "App.tsx" }]);
   const path = () => options().some(item => item.value === selected()) ? selected() : source().files[0].path;
@@ -58,10 +69,10 @@ export function GalleryCode(props: { group: ShowcaseGroup; reset: () => void }) 
           <CopyButton testID="gallery-copy" value={code()} disabled={!code()}
             onCopied={() => feedback.set(t("已复制", "Copied"))}
             onError={() => feedback.set(t("复制失败，可在代码框中手动复制", "Select and copy the code manually"))} />
-          <Button size="small" appearance="subtle" label="GitHub" onPress={async () => {
-            try { await openUrl("https://github.com/whuanle/nsh_maomiui/blob/main/" + (path() === "App.tsx" ? source().files[0].path : path())); }
-            catch { feedback.set(t("无法打开浏览器", "Browser unavailable")); }
-          }} />
+          <Button size="small" appearance="subtle" label={t("使用文档", "Docs")}
+            onPress={() => void openFile("docs/" + (docs[props.group.id] ?? "gallery") + ".md")} />
+          <Button size="small" appearance="subtle" label="GitHub"
+            onPress={() => void openFile(path() === "App.tsx" ? source().files[0].path : path())} />
         </View>
         <Text style={{ ...typography.caption, color: theme.tokens.textSecondary }}>
           {t("按上方路径复制各文件，使用 App.tsx 启动。", "Copy each file at its shown path and launch App.tsx.") +

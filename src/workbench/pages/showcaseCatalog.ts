@@ -25,7 +25,7 @@ export const showcaseGroups = [
   {
     id: "terminalStudio", title: ["桌面终端", "Terminal studio"], names: ["Terminal"],
     keywords: ["终端", "命令行", "控制台", "PTY", "Shell"],
-    hint: ["此处可试用日志、搜索和分屏。真实会话请用独立入口。", "Try logs, search and split panes. Use the isolated launcher for a real shell."],
+    hint: ["此处可试用日志、搜索和分屏。独立 Shell 入口为 node examples/terminal/launch.mjs。", "Try logs, search and split panes. For a real shell run node examples/terminal/launch.mjs."],
   },
   {
     id: "desktopStudio", title: ["桌面交互与传输", "Desktop & transfers"], names: ["TransferItem", "AsyncActionButton", "DesktopGauge"],

@@ -4,6 +4,14 @@
 
 从 [应用分层与生命周期](docs/adr/006-application-framework-layers.md) 了解框架边界。[工作台入口](src/App.tsx) 演示了如何注册工作区、订单和设置模块，共用路由、语言和应用服务。
 
+## 体验本地组件和主题
+
+在仓库根目录执行 `nsh run Gallery.tsx`，可按包浏览[组件清单](docs/gallery-coverage.md)，搜索「弹窗」、打开示例、切换玻璃外观并复制源码。执行 `nsh run cases/theme-studio-case.tsx` 可直接调整主题，导出的完整主题和增量配置可在[独立应用](examples/theme-studio)中核对。当前新增 API 使用仓库本地包，安装已发布的同版本包时请留意差异。
+
+[Gallery 运行与打包](docs/gallery.md) · [主题设计器](docs/theme-studio.md) · [桌面悬浮窗](docs/floating-window.md) · [玻璃材质](docs/glass.md) · [桌面交互与传输](docs/desktop-studio.md)
+
+[文档编辑器](docs/editor-studio.md) · [大屏与遥测](docs/plot-studio.md) · [音视频](docs/video-studio.md) · [网页](docs/webview-studio.md) · [终端](docs/terminal-studio.md)
+
 ## 在独立项目中试用
 
 使用 NSH 0.11.1 或更高版本。进入应用的  `nsh.json` 所在目录，从 [crates.io](https://crates.io/crates/maomi-ui) 安装主包。新项目可先运行 `nsh init Counter --template ts`，再进入 `Counter` 目录。
