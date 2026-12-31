@@ -4,6 +4,7 @@ import { createAgentRuntime, objectSchema, memoryStore, createHistory } from "..
 import {
   moai,
   moaiBi,
+  measureProfile,
   agUi,
   claude,
   openaiChat,
@@ -830,4 +831,73 @@ test("a missing file resolver fails before dispatch, and a blank attachment ID i
       }),
     /invalid_file/
   );
+});
+
+test("timing neither collects content nor interferes with dispatch on observer failure", async () => {
+  const events = [], samples = [];
+  let now = 100;
+  const profile = measureProfile({
+    id: "sample",
+    async run(req) {
+      now += 20;
+      req.emit({ type: "text", delta: "", id: "empty" });
+      now += 15;
+      req.emit({ type: "text", delta: "草稿", id: "private" });
+      req.emit({ type: "text", delta: "稿", id: "private" });
+      now += 7;
+      return { text: "草稿稿", calls: [] };
+    },
+  }, value => { samples.push(value); throw Error("observer"); }, () => now);
+  const result = await profile.run({ signal: new AbortController().signal, rounds: [{}], emit: e => events.push(e) });
+  assert.equal(result.text, "草稿稿");
+  assert.equal(events.length, 3);
+  assert.deepEqual(samples, [{ round: 2, firstTextMs: 35, elapsedMs: 42, chunks: 2, characters: 3, outcome: "ok" }]);
+});
+
+test("cancelled and failed rounds without text never report first token timing", async () => {
+  const samples = [];
+  const profile = measureProfile({
+    id: "sample", async run() { throw Error("disconnected"); },
+  }, sample => samples.push(sample));
+  const controller = new AbortController();
+  for (const abort of [false, true]) {
+    if (abort) controller.abort();
+    await assert.rejects(profile.run({ signal: controller.signal, rounds: [] }), /disconnected/);
+  }
+  assert.deepEqual(samples.map(sample => sample.outcome), ["error", "cancelled"]);
+  assert.ok(samples.every(sample => sample.firstTextMs === undefined && sample.chunks === 0));
+});
+
+test("a severed loopback stream cannot dispatch a partial tool and retry edits once", async () => {
+  let requests = 0;
+  const server = createServer((request, response) => {
+    request.resume();
+    response.writeHead(200, { "Content-Type": "text/event-stream" });
+    if (++requests === 1) {
+      response.write(encode(agCall().slice(0, 3)));
+      setTimeout(() => response.destroy(), 10);
+    } else if (requests === 2) {
+      response.end(encode([...agCall(), end]));
+    } else {
+      response.end(encode([text, end]));
+    }
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const f = setup({ approve: () => true, timeoutMs: 2000 });
+  try {
+    const profile = agUi({ endpoint: "http://127.0.0.1:" + server.address().port, archiveKey: "public" });
+    const failed = await run(f, profile);
+    assert.notEqual(failed.status, "completed");
+    assert.equal(f.version(), 1);
+    assert.equal(failed.receipts.length, 0);
+    const threadId = await f.engine.branch(f.target, profile, "t", failed.id, "revise");
+    const retry = await f.engine.start({ target: f.target, profile, threadId, prompt: failed.prompt, confirmChanges: true }).done();
+    assert.equal(retry.status, "completed");
+    assert.equal(f.version(), 2);
+    assert.equal(retry.receipts.length, 1);
+    assert.equal(requests, 3);
+  } finally {
+    f.engine.dispose();
+    server.close();
+  }
 });

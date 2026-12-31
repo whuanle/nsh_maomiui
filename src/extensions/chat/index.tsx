@@ -51,6 +51,7 @@ export interface ChatLabels {
   fallback: string;
   notCompacted: string;
   contextError: string;
+  errors?: Record<string, string>;
 }
 export const zh: ChatLabels = {
   send: "发送",
@@ -98,6 +99,13 @@ export const zh: ChatLabels = {
   contextError: "缺少原始上下文，无法创建分支",
   approved: "已授权",
   denied: "已拒绝",
+  errors: {
+    timeout: "等待超时，请核对操作结果后重试。",
+    model_failed: "模型未能完成回答，请稍后重试。",
+    invalid_frame: "模型响应格式异常，请重试。",
+    attachments_unsupported: "当前模型不支持附件。",
+    execution_failed: "执行中断，请检查连接和当前页面。",
+  },
 };
 type Display = {
   copy?: (value: string) => Promise<"written" | "failed" | "requested">;
@@ -428,16 +436,14 @@ export function ChatMessage(
   const slots = computed(
     () =>
       p.task.parts
-        .map((part, i) => ({
+        .flatMap((part, i) => processPart(part) || part.kind === "compaction" ? [] : [{
           i,
           key: p.task.id + "/" + part.id,
-          hidden: processPart(part) || part.kind === "compaction",
           payload: part.kind === "text" && !p.renderPart ? "" : JSON.stringify(part),
-        }))
-        .filter((s) => !s.hidden),
+        }]),
     {
       equals: (a, b) =>
-        a.length === b.length && a.every((v, i) => v.key === b[i].key && v.payload === b[i].payload),
+        a.length === b.length && a.every((v, i) => v.i === b[i].i && v.key === b[i].key && v.payload === b[i].payload),
     }
   );
   const steps = computed(() => p.task.parts.filter(processPart), {
@@ -542,7 +548,7 @@ export function ChatMessage(
       {slots().map((slot) => content(slot.i))}
       {p.task.error && p.task.error !== "cancelled" ? (
         <Text variant="caption" color="danger">
-          {p.task.error === "denied" ? labels().denied : p.task.error}
+          {p.task.error === "denied" ? labels().denied : labels().errors?.[p.task.error] ?? p.task.error}
         </Text>
       ) : null}
       {!running() ? (
@@ -621,8 +627,8 @@ export function ChatTimeline(
         )}
       </List>
       {away() ? (
-        <View class="self-center">
-          <Button size="small" label={(p.labels ?? zh).latest} onPress={() => list?.scrollToEnd()} />
+        <View style={{ position: "absolute", right: 12, bottom: 8 }}>
+          <Button testID="chat-latest" size="small" label={(p.labels ?? zh).latest} onPress={() => list?.scrollToEnd()} />
         </View>
       ) : null}
     </View>

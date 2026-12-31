@@ -195,3 +195,18 @@ test("keyboard navigates commands without sending a partial prompt", async () =>
   await app.keyboard.press("escape");
   await app.waitUntil(() => !app.shows("id:chat-dismiss"));
 });
+test("offline seven-day chart approval works across compact navigation", async () => {
+  const app = await open("../App.tsx", { width: 420, height: 820, reducedMotion: true });
+  await app.type("id:chat-input", "添加七天错误率趋势图");
+  await app.press("id:chat-send");
+  await app.waitFor("id:chat-approve");
+  expect(app.texts().join("").includes("范围为最近七天")).toBe(true);
+  await app.press("id:chat-approve");
+  await app.waitFor("草稿 v2");
+  await app.waitFor("发送");
+  await app.type("id:chat-input", "未发送的草稿");
+  await app.press("id:chat-dashboard");
+  await app.waitFor("最近七天错误率趋势");
+  await app.press("id:chat-dashboard");
+  await app.waitUntil(() => app.value("id:chat-input") === "未发送的草稿");
+});
