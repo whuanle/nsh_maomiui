@@ -10,7 +10,7 @@ type Stream = { index: number; codec_type: string; codec_name: string;
 
 function localPath(item: MediaItem) {
   const path = fileURLToPath(item.src);
-  if (!/\.mkv$/i.test(path)) throw new TypeError("Expected a local MKV");
+  if (!/\.(mkv|webm|avi)$/i.test(path)) throw new TypeError("Expected a local MKV, WebM or AVI");
   return path;
 }
 
@@ -25,6 +25,7 @@ async function scan(path: string) {
     title: (s.tags?.title || s.codec_name).slice(0, 45), preferred: s.disposition?.default === 1,
   }));
   return { audio: pick("audio"), subtitles: pick("subtitle"),
+    aac: streams.filter(s => s.codec_type === "audio" && s.codec_name === "aac").map(s => s.index),
     copy: streams.find(s => s.codec_type === "video")?.codec_name === "h264" };
 }
 
@@ -37,11 +38,18 @@ export const decoder: MediaDecoder | undefined = folder && base ? {
     const name = "media-" + Date.now() + "-" + (++serial);
     const live = item.kind === "rtsp";
     const output = name + (live ? ".m3u8" : ".mp4");
+    // The launcher owns the cache directory. Release this output only after its last writer exits.
+    function releaseFiles() {
+      void fetch(base + name, { method: "DELETE" }).catch(() => {
+        // The launcher also removes the entire private directory on shutdown.
+      });
+    }
     function close() {
       if (closed) return;
       closed = true;
       if (timer !== undefined) clearTimeout(timer);
-      child?.kill();
+      if (child) child.kill();
+      else releaseFiles();
     }
     function fail() {
       if (closed) return;
@@ -67,7 +75,7 @@ export const decoder: MediaDecoder | undefined = folder && base ? {
         audioIndex = selected?.index;
         args.push("-protocol_whitelist", "file", "-i", path, "-map", "0:v:0",
           "-c:v", ...(info.copy ? ["copy"] : ["libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"]));
-        if (selected) args.push("-map", "0:" + selected.index, "-c:a", "aac");
+        if (selected) args.push("-map", "0:" + selected.index, "-c:a", info.aac.includes(selected.index) ? "copy" : "aac");
         args.push("-movflags", "+faststart");
       }
       const proc = process.spawn("ffmpeg", [...args, folder + "/" + output]);
@@ -75,7 +83,7 @@ export const decoder: MediaDecoder | undefined = folder && base ? {
       proc.on("exit", result => {
         child = undefined;
         proc.dispose();
-        if (closed) return;
+        if (closed) return releaseFiles();
         if (result.code !== 0 || live) fail();
         else events.ready(base + output, tracks, audioIndex);
       });

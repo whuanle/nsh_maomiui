@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-export function makeFixtures(dir) {
+export function makeFixtures(dir, mode = "fixtures") {
   const write = (name, text) => writeFileSync(join(dir, name), text, { flag: "wx" });
   const run = (...args) => execFileSync("ffmpeg", ["-nostdin", "-v", "error", "-n", ...args], { cwd: dir });
   for (const [lang, label] of [["zh", "中文字幕"], ["en", "English subtitles"]]) {
@@ -21,5 +21,18 @@ export function makeFixtures(dir) {
   run("-i", "tracks.mkv", "-map", "0:a:1", "-c:a", "libmp3lame", "tone.mp3");
   run("-i", "tracks.mkv", "-map", "0:v:0", "-map", "0:a:0", "-c", "copy",
     "-hls_time", "2", "-hls_playlist_type", "vod", "vod.m3u8");
+  if (mode === "profile") {
+    // Stream copy keeps the endurance clip inexpensive to generate.
+    run("-stream_loop", "11", "-i", "tracks.mkv", "-map", "0:v:0", "-map", "0:a:0", "-c", "copy",
+      "-movflags", "+faststart", "long.mp4");
+  }
+  if (mode === "formats") {
+    const video = ["-i", "tracks.mkv", "-t", "5", "-map", "0:v:0", "-map", "0:a:0"];
+    run(...video, "-c", "copy", "movie.mov");
+    run(...video, "-c:v", "libvpx", "-deadline", "realtime", "-c:a", "libopus", "movie.webm");
+    run(...video, "-c:v", "mpeg4", "-c:a", "libmp3lame", "movie.avi");
+    run("-i", "tracks.mkv", "-t", "5", "-map", "0:a:0", "-c:a", "pcm_s16le", "audio.wav");
+    run("-i", "tracks.mkv", "-t", "5", "-map", "0:a:0", "-c:a", "flac", "audio.flac");
+  }
   write("queue.m3u", "#EXTM3U\n#EXTINF:16,Test tone\ntone.mp3\n#EXTINF:-1,Missing\nmissing.mp4\n#EXTINF:16,VOD\nvod.m3u8\n");
 }

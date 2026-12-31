@@ -10,7 +10,7 @@
     "audio": true,
     "picker": true,
     "network": { "hosts": ["*"] },
-    "process": { "execute": ["ffmpeg", "ffprobe"], "env": ["MAOMI_VIDEO_TEMP", "MAOMI_VIDEO_URL", "MAOMI_VIDEO_FIXTURES"] }
+    "process": { "execute": ["ffmpeg", "ffprobe"], "env": ["MAOMI_VIDEO_TEMP", "MAOMI_VIDEO_URL", "MAOMI_VIDEO_FIXTURES", "MAOMI_VIDEO_TEST_TOKEN"] }
   },
   "dependencies": {
     "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../../src/framework" },

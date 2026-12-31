@@ -1,0 +1,22 @@
+await app.setViewport(920, 800)
+await app.press("id:media-sample-0")
+await app.waitFor("id:media-retry", {timeout: 8000})
+console.log("UNAUTHORIZED")
+for (let i = 0; i < 3; i++) {
+  await app.press("id:media-sample-1")
+  await app.waitFor("text:/播放中|Playing/", {timeout: 10000})
+  console.log("READER_ACTIVE")
+  await app.wait(400)
+  if (i === 0) {
+    await app.press("id:media-sample")
+    await app.waitFor("text:/已暂停|Paused/")
+    await app.wait(700)
+    console.log("SOURCE_REPLACED")
+  } else if (i === 1) {
+    await app.press("id:media-stop")
+    await app.wait(700)
+    console.log("READER_STOPPED")
+  } else {
+    await app.window("main").pressClose()
+  }
+}
