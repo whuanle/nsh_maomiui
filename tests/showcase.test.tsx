@@ -1,4 +1,5 @@
 import { TransferItem, AsyncActionButton, DesktopGauge } from "maomi-ui-designs/desktop";
+import { ChatPanel, ChatMessage, ChatTimeline, ChatComposer, MarkdownPart, ToolCallCard, ApprovalCard, ThinkingDots, ContextNotice, ConversationList, VersionPicker, AttachmentTray, SourceList } from "maomi-ui-chat";
 import { expect, open, test, type App } from "nsh/test";
 import * as framework from "../src/framework";
 import * as glass from "maomi-ui-designs/glass";
@@ -37,6 +38,7 @@ test("each public component and editing adapter resolves to one group by name", 
   expect(new Set(showcaseGroups.map(group => group.id)).size).toBe(showcaseGroups.length);
   const exports = {
     TransferItem, AsyncActionButton, DesktopGauge,
+    ChatPanel, ChatMessage, ChatTimeline, ChatComposer, MarkdownPart, ToolCallCard, ApprovalCard, ThinkingDots, ContextNotice, ConversationList, VersionPicker, AttachmentTray, SourceList,
     ...glass, ...designs, ToolLauncher,
     ...framework, ...editor, ...textView, RichEditor, Terminal, PlotMetric, TrendPlot, SignalPlot, PlotNavigator, Video, Canvas, PlatformGate, WindowAdapter, CustomWindow, WindowTitleBar, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
   };
@@ -61,6 +63,7 @@ test("each family mounts on demand and the previous example leaves the tree", as
   const app = await playground();
   const cases = [
     ["TransferItem", "desktop-studio"],
+    ["ChatPanel", "chat-send"],
     ["Dialog", "dialog-gallery"], ["RichEditor", "studio-open"], ["PlotMetric", "plot-studio"], ["Terminal", "terminal-studio"],
     ["LikeButton", "widgets-example"], ["ToolLauncher", "kits-example"],
     ["GlassDock", "glass-example"], ["GlassFan", "glass-studio"],

@@ -31,7 +31,7 @@ try {
     }
     $example = New-Item -ItemType Directory "$stage/examples/ai-assistant" -Force
     Get-ChildItem -LiteralPath "$repo/examples/ai-assistant" -File |
-        Where-Object Extension -In '.ts','.tsx','.json','.mjs','.lock' | Copy-Item -Destination $example
+        Where-Object Extension -In '.ts','.tsx','.json','.mjs','.lock','.swift' | Copy-Item -Destination $example
     Copy-Item -LiteralPath 'examples/ai-assistant/.tests' -Destination "$stage/examples/ai-assistant" -Recurse
     Copy-Item -LiteralPath 'theme.json' -Destination $stage
     New-Item -Path "$stage/docs","$stage/tests/ai" -ItemType Directory -Force | Out-Null

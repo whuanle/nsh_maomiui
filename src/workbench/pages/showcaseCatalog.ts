@@ -32,6 +32,10 @@ export const showcaseGroups = [
     hint: ["拖入文件或添加样本，试用暂停、重试和撤销。", "Drop files or try the samples. Pause, retry or undo."],
   },
   {
+    id: "chatStudio", title: ["AI 对话与工具", "Chat & tools"], names: ["ChatPanel", "ChatMessage", "ChatTimeline", "ChatComposer", "MarkdownPart", "ToolCallCard", "ApprovalCard", "ThinkingDots", "ContextNotice", "ConversationList", "VersionPicker", "AttachmentTray", "SourceList"],
+    hint: ["本地示例可审批和撤销图表修改。Apple 本机模型请用 node examples/ai-assistant/run-foundation.mjs。", "Approve or undo a chart edit offline. For Apple models run node examples/ai-assistant/run-foundation.mjs."],
+  },
+  {
     id: "buttons", title: ["按钮颜色与变体", "Button colors & variants"],
     names: ["Button"],
     hint: ["点击按钮查看对应代码，切换末行颜色对比其他配色。", "Press a button to see its code. Change the last row to compare more colors."],
@@ -229,6 +233,7 @@ export function findComponents(query: string) {
 
 const paths: Partial<Record<ShowcaseGroup["id"], string>> = {
   desktopStudio: "maomi-ui-designs/desktop",
+  chatStudio: "maomi-ui-chat",
   experimental: "maomi-ui/experimental", platform: "maomi-ui/platform",
   kits: "maomi-ui-designs/desktop", widgets: "maomi-ui-designs", motion: "maomi-ui-designs",
   glass: "maomi-ui-designs/glass", glassStudio: "maomi-ui-designs/glass",

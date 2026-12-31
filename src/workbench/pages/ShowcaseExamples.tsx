@@ -1,4 +1,5 @@
 import { DesktopStudio } from "../../../cases/desktop-studio";
+import { ChatStudio } from "../../../cases/chat-studio";
 import { GlassStudio } from "../../../cases/glass-studio";
 import { cleanup, View, type JSX } from "nsh";
 import { Button } from "maomi-ui";
@@ -28,6 +29,7 @@ type ExampleProps = { openOrders?: () => void; onGuard?: (guard?: () => Promise<
 
 const examples = {
   desktopStudio: DesktopStudio,
+  chatStudio: () => <View style={{ height: 650 }}><ChatStudio /></View>,
   dialogDemo: DialogGallery,
   editorStudio: (props: ExampleProps) => {
     cleanup(() => props.onGuard?.());
