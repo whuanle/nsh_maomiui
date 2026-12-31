@@ -58,6 +58,8 @@
   "shell/diagnostics.ts",
   "shell/drag-drop.tsx",
   "shell/file-upload.tsx",
+  "shell/floating-placement.ts",
+  "shell/floating-window.tsx",
   "shell/lifecycle.ts",
   "shell/mobile.tsx",
   "shell/persistence.ts",

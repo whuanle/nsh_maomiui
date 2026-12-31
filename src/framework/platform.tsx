@@ -28,3 +28,9 @@ export type {
 } from "nsh/base";
 export { WindowHost, type WindowHostProps } from "./shell/window-host";
 export type { WindowRenderContext, WindowPreviewContext } from "./shell/window-manager";
+export {
+  FloatingWindow, FloatingHandle, type FloatingWindowProps, type FloatingHandleProps,
+} from "./shell/floating-window";
+export {
+  placeFloatingWindow, type FloatingAnchor, type FloatingDisplay, type FloatingPlacementOptions,
+} from "./shell/floating-placement";

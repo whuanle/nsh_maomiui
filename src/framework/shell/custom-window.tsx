@@ -154,6 +154,8 @@ const resizeZones: Record<ResizeEdge, ViewStyle> = {
 export interface CustomWindowProps extends Omit<WindowProps, "title" | "frame" | "titleBar" | "kind">, TitleContent {
   /** Veto an ordinary close request before the window manager checks its descendants. */
   beforeClose?: () => boolean | Promise<boolean>;
+  /** Set to false to supply the complete frameless surface, including drag handles. */
+  chrome?: boolean;
   titleBarClass?: string;
   tintClass?: string;
   kind?: "normal" | "panel" | "dialog";
@@ -232,8 +234,8 @@ export function CustomWindow(source: CustomWindowProps) {
       backdrop={supportsWindowChrome && theme.appearance !== "highContrast" ? props.backdrop ?? "none" : "none"}
     >
       <WindowContent id={props.id} parent={props.parent} kind={props.kind}
-        main={props.id === "main" && !props.parent} top={barHeight(props) + 12}>
-        <WindowSurface {...props} />
+        main={props.id === "main" && !props.parent} top={props.chrome === false ? 12 : barHeight(props) + 12}>
+        {props.chrome === false ? props.children : <WindowSurface {...props} />}
       </WindowContent>
     </Window>
   );
