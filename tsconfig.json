@@ -2,6 +2,7 @@
   "extends": "./.nsh/tsconfig.json",
   "include": [
     "App.tsx",
+    "Gallery.tsx",
     "src/**/*.ts",
     "src/**/*.tsx",
     "cases/**/*.ts",

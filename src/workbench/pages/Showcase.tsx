@@ -1,23 +1,30 @@
+import manifest from "../../../nsh.json";
+import { Tab, Tabs } from "nsh/base";
+import { GalleryCode } from "./GalleryCode";
+import { useBasicsExample } from "./BasicsExample";
 import { computed, Scroll, signal, token } from "nsh";
-import {
-  Avatar, Badge, Icon, Separator, Spacer, Text, View, Dialog, Tooltip, useTheme, typography,
-  formatCalendarDate, useI18n, Button, Checkbox, Radio, Select, Switch, TextField,
-} from "maomi-ui";
+import { Button, Text, View, TextField, Select, Switch, useTheme, useI18n, useLayoutWidth, typography } from "maomi-ui";
 import type { createAppStore } from "../stores/appStore";
-import { findComponents, showcaseGroups, showcaseIndex, type ShowcaseGroup } from "./showcaseCatalog";
+import { findComponents, galleryPackages, galleryPath, showcaseGroups, showcaseIndex, type ShowcaseGroup } from "./showcaseCatalog";
 import { ShowcaseExamples } from "./ShowcaseExamples";
 import { StyleLab, styleTarget } from "./StyleLab";
 
 export interface ShowcasePageProps {
+  gallery?: boolean;
+  onGuard?: (next?: () => Promise<boolean>) => void;
   store?: ReturnType<typeof createAppStore>;
 }
 
-function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseGroup) => void }) {
+function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseGroup, reset?: boolean, confirmed?: () => void) => void }) {
   const i18n = useI18n();
   const theme = useTheme();
   const copy = (pair: readonly [string, string]) => pair[i18n.locale().startsWith("zh") ? 0 : 1];
   const query = signal("");
-  const matches = computed(() => findComponents(query()));
+  const pkg = signal("*");
+  const visiblePackage = () => galleryPath(props.group).split("/")[0] === pkg() ? pkg() : "*";
+  const accepted = (group: ShowcaseGroup) => visiblePackage() === "*" || galleryPath(group).split("/")[0] === visiblePackage();
+  const groups = computed(() => showcaseGroups.filter(accepted));
+  const matches = computed(() => findComponents(query()).filter(match => accepted(match.group)));
   const lab = signal(false);
   const target = signal(styleTarget(props.group.names));
   const choose = (group: ShowcaseGroup, name?: string) => {
@@ -34,8 +41,15 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
         <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>
           {copy(["组件索引", "Component index"]) + " · " + showcaseIndex.length}
         </Text>
+        <Select testID="gallery-package" accessibilityLabel={copy(["按包浏览", "Package"])} value={visiblePackage()}
+          items={[{ value: "*", title: copy(["全部包", "All packages"]) }, ...galleryPackages.map(name => ({ value: name, title: name }))]}
+          onChange={value => {
+            const next = showcaseGroups.find(group => galleryPath(group).split("/")[0] === value);
+            if (!next || value === galleryPath(props.group).split("/")[0]) pkg.set(value ?? "*");
+            else props.select(next, false, () => { pkg.set(value!); query.set(""); lab.set(false); });
+          }} />
         <Select testID="playground-group" value={props.group.id} accessibilityLabel={copy(["组件分组", "Component group"])}
-          items={showcaseGroups.map(group => ({ value: group.id, title: copy(group.title) }))}
+          items={groups().map(group => ({ value: group.id, title: copy(group.title) }))}
           onChange={id => {
             const next = showcaseGroups.find(group => group.id === id);
             if (next) choose(next);
@@ -62,7 +76,7 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
         </View>
       ) : null}
       <Text testID="playground-components" style={{ ...typography.body, color: theme.tokens.accent }}>
-        {props.group.names.join(" · ")}
+        {galleryPath(props.group) + "   /   " + props.group.names.join(" · ")}
       </Text>
       <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>{copy(props.group.hint)}</Text>
       {lab() ? <StyleLab initial={target()} /> : null}
@@ -73,26 +87,61 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
 export function ShowcasePage(props: ShowcasePageProps = {}) {
   const theme = useTheme();
   const i18n = useI18n();
-  const dialogOpen = signal(false);
+  const BasicsExample = useBasicsExample();
+  const layout = useLayoutWidth();
+  const rail = () => props.gallery && layout.width() >= 930;
+  const revision = signal(0);
   const group = signal<ShowcaseGroup>(showcaseGroups[0]);
-  const checked = signal(false);
-  const switched = signal(true);
-  const radioValue = signal("email");
-  const zh = () => i18n.locale().startsWith("zh");
-  const sampleDate = new Date("2026-12-21T12:00:00Z");
-  const text = signal("");
-  const email = signal("name@");
-  const invalid = () => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email());
-  const panel = () => ({
-    minWidth: 240, flex: 1, gap: 12, padding: theme.metrics.panel,
-    borderWidth: 1, borderRadius: 8, borderColor: theme.tokens.border, backgroundColor: theme.tokens.base,
-  });
-
+  let guard: (() => Promise<boolean>) | undefined;
+  const onGuard = (next?: () => Promise<boolean>) => {
+    guard = next;
+    props.onGuard?.(next);
+  };
+  let pending = false;
+  function choose(next: ShowcaseGroup, reset = false, confirmed?: () => void) {
+    if (pending) return;
+    const apply = () => {
+      if (reset) {
+        if (next.id === "basics") BasicsExample.reset();
+        revision.update(n => n + 1);
+      }
+      group.set(next);
+      confirmed?.();
+    };
+    if (!guard) apply();
+    else {
+      pending = true;
+      void guard().then(ok => { if (ok) apply(); }, () => {}).finally(() => { pending = false; });
+    }
+  }
   const appearance = () => props.store?.environment().appearance ?? "light";
   const density = () => props.store?.environment().density ?? "standard";
   const locale = () => props.store?.environment().locale ?? i18n.locale();
 
   return (
+    <View style={{ flex: 1, flexDirection: "row" }} onLayout={layout.onLayout}>
+    <If when={rail()}>
+      <Scroll style={{ width: 224, backgroundColor: theme.tokens.base, borderEndWidth: 1, borderColor: theme.tokens.border }}
+        contentStyle={{ gap: 12, padding: 12 }}>
+        <Text style={{ ...typography.caption, color: theme.tokens.textSecondary, paddingHorizontal: 8 }}>
+          {"MAOMI UI   /   " + manifest.version}
+        </Text>
+        <Tabs orientation="vertical" accessibilityLabel={i18n.t("playground.title")} style={{ gap: 3 }}>
+          {showcaseGroups.map(item => <Tab testID={"gallery-nav-" + item.id} selected={group() === item}
+            onPress={() => choose(item)} accessibilityLabel={item.title[i18n.locale().startsWith("zh") ? 0 : 1]}
+            class="focus-visible:outline-2! focus-visible:outline-ring!"
+            style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 10, height: theme.metrics.row.large,
+              gap: 6, borderRadius: 8, backgroundColor: group() === item ? theme.tokens.selected : "transparent" }}
+            hoverStyle={{ backgroundColor: theme.tokens.selected }}>
+            <Text style={{ ...typography.body, numberOfLines: 1, flex: 1, fontWeight: group() === item ? "700" : "500",
+              color: group() === item ? theme.tokens.accent : theme.tokens.text }}>
+              {item.title[i18n.locale().startsWith("zh") ? 0 : 1]}
+            </Text>
+            <Text style={{ ...typography.caption, color: theme.tokens.textSecondary }}>{String(item.names.length)}</Text>
+          </Tab>)}
+        </Tabs>
+      </Scroll>
+    </If>
     <Scroll testID="component-showcase" style={{ flex: 1 }}>
       <View style={{ padding: theme.metrics.gutter, gap: 12 }}>
         <Text style={{ ...typography.heading, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.title")}</Text>
@@ -145,72 +194,15 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
           />
         </View>
 
-        <ComponentIndex group={group()} select={group.set} />
-        <ShowcaseExamples group={group()} openOrders={props.store ? () => props.store?.navigate("orders") : undefined}>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-            <View testID="playground-primitives" style={panel()}>
-              <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.primitives")}</Text>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Avatar name="Alex Lee" testID="playground-avatar" />
-                <Text style={{ ...typography.body, color: theme.tokens.text }}>Alex Lee</Text>
-                <Spacer testID="playground-spacer" />
-                <Icon glyph="✓" color={token("chart-2")} testID="playground-icon" />
-                <Badge label={i18n.t("app.live")} tone="success" testID="playground-badge" />
-              </View>
-              <Separator orientation="horizontal" />
-              <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>{i18n.t("playground.textSample")}</Text>
-              <Text style={{ ...typography.body, color: theme.tokens.text }}>
-                {formatCalendarDate(i18n, sampleDate)}
-              </Text>
-              <Text style={{ ...typography.body, color: theme.tokens.text }}>
-                {i18n.formatNumber(12345.67, { style: "currency", currency: "CNY" })} · {i18n.formatPercent(0.75)}
-              </Text>
-              <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>{i18n.t("playground.rtl")}</Text>
-              <View testID="playground-rtl" style={{ direction: "rtl", flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Icon glyph="←" color={theme.tokens.accent} />
-                <Text style={{ ...typography.body, color: theme.tokens.text }}>مرحبا بالعالم</Text>
-              </View>
-            </View>
-
-            <View testID="playground-controls" style={panel()}>
-              <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.controls")}</Text>
-              <Button
-                label={i18n.t("playground.primaryAction")}
-                accessibilityHint={i18n.t("playground.tooltip")}
-                tooltip={<Tooltip label={i18n.t("playground.tooltip")} />}
-                onPress={() => dialogOpen.set(true)}
-                testID="playground-primary"
-              />
-              <Text style={{ ...typography.caption, color: theme.tokens.textSecondary }}>{i18n.t("playground.focus")}</Text>
-              <Checkbox checked={checked()} onChange={checked.set} label={i18n.t("playground.checkbox")} testID="playground-checkbox" />
-              <Switch checked={switched()} onChange={switched.set} label={i18n.t("playground.switch")} testID="playground-switch" />
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
-                <Radio name="playground-contact" value="email" checked={radioValue() === "email"}
-                  testID="playground-radio-email" label={zh() ? "邮件通知" : "Email alerts"} onChange={radioValue.set} />
-                <Radio name="playground-contact" value="sms" checked={radioValue() === "sms"}
-                  testID="playground-radio-sms" label={zh() ? "短信通知" : "SMS alerts"} onChange={radioValue.set} />
-              </View>
-              <TextField value={text()} onChange={text.set} label={i18n.t("playground.textField")} testID="playground-input" />
-            </View>
-
-            <View testID="playground-composites" style={panel()}>
-              <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.composites")}</Text>
-              <Button label={i18n.t("playground.openDialog")} appearance="secondary"
-                testID="playground-dialog-entry" onPress={() => dialogOpen.set(true)} />
-              <Button label={i18n.t("playground.disabled")} disabled testID="playground-disabled" />
-              <Button label={i18n.t("common.save")} loading testID="playground-loading" />
-              <TextField label={i18n.t("playground.email")} type="email" value={email()} onChange={email.set}
-                invalid={invalid()} errorMessage={invalid() ? i18n.t("playground.error") : undefined} testID="playground-error" />
-              <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>{i18n.t("playground.long")}</Text>
-              <Dialog open={dialogOpen()} role="dialog" title={i18n.t("playground.composites")}
-                testID="playground-dialog" onOpenChange={(open) => dialogOpen.set(open)}>
-                <Button label={i18n.t("common.cancel")} testID="playground-dialog-close"
-                  onPress={() => dialogOpen.set(false)} />
-              </Dialog>
-            </View>
-          </View>
+        <ComponentIndex group={group()} select={choose} />
+        <GalleryCode group={group()} reset={() => choose(group(), true)} />
+        <Each of={[revision()]} key={n => n}>{() =>
+        <ShowcaseExamples onGuard={onGuard} group={group()} openOrders={props.store ? () => props.store?.navigate("orders") : undefined}>
+          <BasicsExample />
         </ShowcaseExamples>
+        }</Each>
       </View>
     </Scroll>
+    </View>
   );
 }

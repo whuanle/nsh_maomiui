@@ -7,7 +7,9 @@ import * as editor from "maomi-ui-editor";
 import * as textView from "maomi-ui-editor/view";
 import { Video } from "maomi-ui-video";
 import { Canvas, CustomWindow, PlatformGate, WindowAdapter, WindowTitleBar } from "../src/framework/platform";
-import { Bar, Plot, PlotAxis } from "maomi-ui-plot";
+import { RichEditor } from "maomi-ui-editor/rich";
+import { Terminal } from "maomi-ui-terminal";
+import { PlotMetric, TrendPlot, SignalPlot, PlotNavigator, Bar, Plot, PlotAxis } from "maomi-ui-plot";
 import { ColorPicker, ColorSwatch } from "../src/framework/experimental";
 import { findComponents, showcaseGroups, showcaseIndex } from "../src/workbench/pages/showcaseCatalog";
 
@@ -34,10 +36,10 @@ test("each public component and editing adapter resolves to one group by name", 
   expect(new Set(showcaseGroups.map(group => group.id)).size).toBe(showcaseGroups.length);
   const exports = {
     ...glass, ...designs, ToolLauncher,
-    ...framework, ...editor, ...textView, Video, Canvas, PlatformGate, WindowAdapter, CustomWindow, WindowTitleBar, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
+    ...framework, ...editor, ...textView, RichEditor, Terminal, PlotMetric, TrendPlot, SignalPlot, PlotNavigator, Video, Canvas, PlatformGate, WindowAdapter, CustomWindow, WindowTitleBar, Bar, Plot, PlotAxis, ColorPicker, ColorSwatch,
   };
   const components = Object.keys(exports).filter(name =>
-    /^[A-Z]/.test(name) && !name.endsWith("Context") && typeof exports[name as keyof typeof exports] === "function");
+    /^[A-Z]/.test(name) && !name.endsWith("Context") && name !== "EditorFileError" && typeof exports[name as keyof typeof exports] === "function");
   expect(components.length).toBeGreaterThan(73);
   expect(components.length).toBe(names.length);
   expect(findComponents("上传")[0]?.name).toBe("FileUpload");
@@ -56,6 +58,7 @@ test("each public component and editing adapter resolves to one group by name", 
 test("each family mounts on demand and the previous example leaves the tree", async () => {
   const app = await playground();
   const cases = [
+    ["Dialog", "dialog-gallery"], ["RichEditor", "studio-open"], ["PlotMetric", "plot-studio"], ["Terminal", "terminal-studio"],
     ["LikeButton", "widgets-example"], ["ToolLauncher", "kits-example"],
     ["GlassDock", "glass-example"], ["GlassFan", "glass-studio"],
     ["GridItem", "adaptive-example"], ["DataGrid", "grid-example"], ["CommandScope", "actions-example"],

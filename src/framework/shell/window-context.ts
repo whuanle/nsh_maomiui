@@ -24,19 +24,35 @@ export const WindowRegistrationContext = context<WindowRegistration | null>(null
 type WindowEvents = Pick<WindowProps, "closeOnPress" | "onClosePress" | "onOpenChange">;
 
 /** A close press can wait for guards. Forced host teardown still flows through scope cleanup. */
-export function useWindowClose(props: WindowEvents & { id: string }): WindowEvents {
+export function useWindowClose(props: WindowEvents & { id: string; beforeClose?: () => boolean | Promise<boolean> }): WindowEvents {
   const host = WindowRegistrationContext();
   let closingFromPress = false;
+  let waiting = false;
+  let disposed = false;
+  cleanup(() => { disposed = true; });
   return {
-    get closeOnPress() { return host && supportsNativeWindow ? false : props.closeOnPress; },
+    get closeOnPress() { return (host || props.beforeClose) && supportsNativeWindow ? false : props.closeOnPress; },
     onClosePress(event) {
       props.onClosePress?.(event);
-      if (!host || !supportsNativeWindow || props.closeOnPress === false) return;
+      if (!supportsNativeWindow || props.closeOnPress === false || waiting || disposed) return;
       const id = props.id;
-      void host.requestScopeClose(id, () => {
+      const close = () => {
+        if (disposed) return;
         closingFromPress = true;
         closeHostWindow(id);
-      });
+      };
+      const request = () => {
+        if (disposed) return;
+        if (host) void host.requestScopeClose(id, close);
+        else if (props.beforeClose) close();
+      };
+      const decision = props.beforeClose?.() ?? true;
+      if (typeof decision === "boolean") {
+        if (decision) request();
+      } else {
+        waiting = true;
+        void decision.then(allowed => { if (allowed) request(); }, () => {}).finally(() => { waiting = false; });
+      }
     },
     onOpenChange(event) {
       // WindowRef.close() reports "close" even when it completed a user request.

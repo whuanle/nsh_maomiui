@@ -14,6 +14,8 @@ import type { ApplicationRoute } from "../stores/appStore";
 
 export interface AppShellProps {
   standalone?: boolean;
+  gallery?: boolean;
+  canLeave?: () => boolean | Promise<boolean>;
   store: ReturnType<typeof createAppStore>;
   pages: RoutePages<ApplicationRoute>;
 }
@@ -23,6 +25,7 @@ export function AppShell(props: AppShellProps) {
   const i18n = useI18n();
   const router = props.store.router;
   const route = () => router.current().name;
+  const showingGallery = () => props.gallery && route() === "showcase";
   const jumping = signal(false);
   const jump = defineCommand({
     id: "workbench.jump", label: () => i18n.t("nav.jump"), shortcut: "mod+k",
@@ -47,7 +50,7 @@ export function AppShell(props: AppShellProps) {
   );
   const actions = () => (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <If when={useMenu()}>
+      <If when={useMenu() && !showingGallery()}>
         <Menu align="end"
           trigger={<Button testID="navigation-menu" appearance="subtle" size="large"
             label="☰" accessibilityLabel={i18n.t("nav.primary")} />}
@@ -62,7 +65,10 @@ export function AppShell(props: AppShellProps) {
             else navigate(id as ApplicationRoute);
           }} />
       </If>
-      <If when={!useMenu()}>
+      <If when={showingGallery()}>
+        <StatusBadge label="NSH 0.11.1" tone="success" />
+      </If>
+      <If when={!useMenu() && !showingGallery()}>
         {historyButtons()}
         <Button testID="route-jump" size="small" appearance="secondary"
           label={jump.label() + "  " + router.current().path} onPress={() => { void jump.execute(); }} />
@@ -101,13 +107,13 @@ export function AppShell(props: AppShellProps) {
   const content = () => (
     <View testID="app-root" onLayout={layout.onLayout} style={{ flex: 1, backgroundColor: token("background") }}>
       <View testID="app-shell" style={{ flex: 1, flexDirection: "row", backgroundColor: token("background") }}>
-        <If when={!useMenu() && sidebarVisible()}>
+        <If when={!showingGallery() && !useMenu() && sidebarVisible()}>
           <Sidebar route={route()} onNavigate={navigate} />
         </If>
         <RouterView class="flex-1 overflow-hidden" systemBack={!jumping()} transition="auto" gestureEnabled={platform.idiom === "phone"}
           router={router} pages={props.pages} />
       </View>
-      <If when={bottomBar()}>
+      <If when={!showingGallery() && bottomBar()}>
         <WorkbenchBottomBar route={route()} onNavigate={navigate} insetByWindow={!!props.standalone} />
       </If>
       <If when={jumping()}>
@@ -140,8 +146,9 @@ export function AppShell(props: AppShellProps) {
     );
   }
   return (
-    <CustomWindow
-      id="main" title={i18n.t("app.title")} subtitle={narrow() ? undefined : i18n.t("app.subtitle")} logo={logo()}
+    <CustomWindow beforeClose={props.canLeave}
+      id="main" title={props.gallery ? "Maomi UI Gallery" : i18n.t("app.title")}
+      subtitle={narrow() ? undefined : props.gallery ? undefined : i18n.t("app.subtitle")} logo={logo()}
       backdrop={backdrop()} borderWidth={border() ? 1 : 0} tintOpacity={0.64}
       minSize={{ width: 320, height: 320 }}
       menu={<Menu items={menuItems()} onSelect={select} align="end"

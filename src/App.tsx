@@ -2,7 +2,7 @@ import { GlassWorkspace } from "../cases/glass-studio";
 import { dataTableReport } from "../bench/data-table/windows-results";
 import { signal } from "nsh";
 import manifest from "../nsh.json";
-import { useRouterHost, createPlatformEnvironment, PlatformProvider, createThemeEnvironment } from "maomi-ui";
+import { useAppLifecycle, useRouterHost, createPlatformEnvironment, PlatformProvider, createThemeEnvironment } from "maomi-ui";
 import { Window, WindowManagerProvider, useDesktopNotifications, usePlatformServices } from "maomi-ui/platform";
 import { applicationMessages } from "./workbench/application/ApplicationI18n";
 import {
@@ -28,20 +28,23 @@ const Settings = createServiceToken<ReturnType<typeof createSettingsStore>>("wor
 
 export function App(props: {
   standalone?: boolean;
+  gallery?: boolean;
   settingsStorage?: SettingsStorage;
   ordersRepository?: OrdersRepository;
   performanceReport?: PerformanceReport | null;
 } = {}) {
   const storage = props.settingsStorage ?? usePlatformServices().storage.adapter;
   const report = () => props.performanceReport === undefined ? dataTableReport : props.performanceReport;
+  let guard: (() => Promise<boolean>) | undefined;
   const pendingLeave = signal<(() => boolean) | null>(null);
   const overviewStore = createOverviewStore(props.ordersRepository ? [] : demoOrders);
   const analyticsStore = createAnalyticsStore(overviewStore.days);
   const { orders, settings, ...workspace } = applicationPaths;
   const app: ApplicationRuntime = createApplication({
-    initial: workspace.overview,
+    initial: props.gallery ? workspace.showcase : workspace.overview,
     theme: createThemeEnvironment(() => appStore.environment()),
     beforeEach({ from, retry }) {
+      if (from.name === "showcase" && guard) return guard();
       if (from.name !== "settings") return true;
       if (settingsStore.status() === "submitting") return false;
       if (!settingsStore.dirty()) return true;
@@ -57,7 +60,7 @@ export function App(props: {
           overview: () => <OverviewPage store={overviewStore} />,
           analytics: () => <AnalyticsPage store={analyticsStore} />,
           performance: () => <PerformancePage report={report()} />,
-          showcase: () => <ShowcasePage store={appStore} />,
+          showcase: () => <ShowcasePage gallery={props.gallery} store={appStore} onGuard={next => { guard = next; }} />,
         },
       }),
       defineModule({
@@ -85,6 +88,7 @@ export function App(props: {
   // Preferences also drive notifications and theme before the first settings visit.
   const settingsStore = app.services.get(Settings);
   if (props.standalone) {
+    useAppLifecycle({ onBeforeExit: () => guard?.() ?? true });
     useRouterHost(appStore.router, { schemes: manifest.schemes, focusWindow: "main" });
   }
   const finishLeave = (discard: boolean) => {
@@ -120,7 +124,7 @@ export function App(props: {
       <PlatformProvider value={createPlatformEnvironment()}>
         <GlassWorkspace>
           <WindowManagerProvider>
-            <AppShell standalone={props.standalone} store={appStore} pages={app.pages} />
+            <AppShell gallery={props.gallery} canLeave={() => guard?.() ?? true} standalone={props.standalone} store={appStore} pages={app.pages} />
           </WindowManagerProvider>
         </GlassWorkspace>
       </PlatformProvider>

@@ -1,6 +1,6 @@
 import { useComponentStyles } from "../ui/design/component-styles";
 import { tw, type TailwindProps } from "../ui/design/tailwind";
-import { platform, safeAreaInsets, signal, Text, token, View, type JSX, type ViewStyle } from "nsh";
+import { platform, safeAreaInsets, signal, split, Text, token, View, type JSX, type ViewStyle } from "nsh";
 import { TitleBar } from "nsh/base";
 import { currentWindow, Window, type ResizeEdge, type WindowControl, type WindowProps } from "nsh/desktop";
 import { useI18n } from "../ui/design/i18n";
@@ -152,6 +152,8 @@ const resizeZones: Record<ResizeEdge, ViewStyle> = {
 };
 
 export interface CustomWindowProps extends Omit<WindowProps, "title" | "frame" | "titleBar" | "kind">, TitleContent {
+  /** Veto an ordinary close request before the window manager checks its descendants. */
+  beforeClose?: () => boolean | Promise<boolean>;
   titleBarClass?: string;
   tintClass?: string;
   kind?: "normal" | "panel" | "dialog";
@@ -217,9 +219,10 @@ export function CustomWindow(source: CustomWindowProps) {
     "titleBarClass", "tintClass", "controlClass", "titleClass", "subtitleClass");
   const theme = useTheme();
   const events = useWindowClose(props);
+  const [, native] = split(props, ["beforeClose"] as const);
   return (
     <Window
-      {...props}
+      {...native}
       {...events}
       frame={supportsWindowChrome && !props.systemControls ? "none" : "default"}
       titleBar={supportsWindowChrome && props.systemControls

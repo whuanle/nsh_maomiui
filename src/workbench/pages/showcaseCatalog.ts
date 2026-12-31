@@ -3,8 +3,29 @@ export const showcaseGroups = [
   {
     id: "basics", title: ["基础与状态", "Basics & states"],
     names: ["View", "Text", "Icon", "Spacer", "Separator", "Badge", "Avatar",
-      "Checkbox", "Switch", "Radio", "TextField", "Select", "Tooltip", "Dialog"],
+      "Checkbox", "Switch", "Radio", "TextField", "Select", "Tooltip"],
     hint: ["悬停主要操作查看提示，或补全邮箱以清除错误。", "Hover over the primary action or finish the email address to clear its error."],
+  },
+  {
+    id: "dialogDemo", title: ["弹窗", "Dialog"], names: ["Dialog"],
+    keywords: ["对话框", "弹窗", "弹出框", "modal"],
+    hint: ["切换液态玻璃并尝试确认、取消或 Esc。", "Toggle glass, then confirm, cancel or press Esc."],
+  },
+  {
+    id: "editorStudio", title: ["文档编辑器", "Editor studio"], names: ["RichEditor"],
+    keywords: ["代码编辑", "所见即所得", "文档", "富文本", "Markdown", "EditorStudio"],
+    hint: ["打开 UTF-8 文件或新建图文文档，编辑后保存或审阅。", "Edit a local UTF-8 file or create a rich document."],
+  },
+  {
+    id: "plotStudio", title: ["业务大屏与工业监控", "Dashboards & telemetry"],
+    names: ["PlotMetric", "TrendPlot", "SignalPlot", "PlotNavigator"],
+    keywords: ["工业", "图表", "销售", "大屏", "监控", "曲线", "PlotStudio"],
+    hint: ["点击趋势图筛选明细，或在实时曲线中注入尖峰。", "Filter details or inject a spike into the live signal."],
+  },
+  {
+    id: "terminalStudio", title: ["桌面终端", "Terminal studio"], names: ["Terminal"],
+    keywords: ["终端", "命令行", "控制台", "PTY", "Shell"],
+    hint: ["此处可试用日志、搜索和分屏。真实会话请用独立入口。", "Try logs, search and split panes. Use the isolated launcher for a real shell."],
   },
   {
     id: "buttons", title: ["按钮颜色与变体", "Button colors & variants"],
@@ -178,6 +199,7 @@ export const showcaseIndex = showcaseGroups.flatMap(group =>
   group.names.map(name => ({ name, group }))).sort((a, b) => a.name.localeCompare(b.name));
 
 const componentKeywords: Record<string, string[]> = {
+  Button: ["按钮"], TextField: ["输入框", "文本框"], Editor: ["编辑器"], Slider: ["滑块"],
   LikeButton: ["点赞", "爱心"], FavoriteButton: ["收藏", "星标"], CopyButton: ["复制"],
   TypingIndicator: ["正在输入"], ProgressRing: ["进度环"], Loader: ["加载器", "沙漏", "轨道"],
   systemDialog: ["系统弹窗", "系统错误", "系统提醒", "alertdialog"],
@@ -193,7 +215,25 @@ export function findComponents(query: string) {
   const key = query.trim().toLowerCase();
   if (!key) return [];
   return searchable.filter(({ name, group }) => name.toLowerCase().includes(key)
+    || group.title.some(label => label.toLowerCase().includes(key))
     || componentKeywords[name]?.some(word => word.includes(key))
     || ("keywords" in group && group.keywords.some(word => word.includes(key))))
-    .sort((a, b) => a.name.length - b.name.length);
+    .sort((a, b) => Number(b.name.toLowerCase() === key) - Number(a.name.toLowerCase() === key)
+      || Number(!!componentKeywords[b.name]?.includes(key)) - Number(!!componentKeywords[a.name]?.includes(key))
+      || a.name.length - b.name.length);
 }
+
+const paths: Partial<Record<ShowcaseGroup["id"], string>> = {
+  experimental: "maomi-ui/experimental", platform: "maomi-ui/platform",
+  kits: "maomi-ui-designs/desktop", widgets: "maomi-ui-designs", motion: "maomi-ui-designs",
+  glass: "maomi-ui-designs/glass", glassStudio: "maomi-ui-designs/glass",
+  editing: "maomi-ui-editor", editorStudio: "maomi-ui-editor/rich",
+  plot: "maomi-ui-plot", plotStudio: "maomi-ui-plot",
+  terminalStudio: "maomi-ui-terminal", video: "maomi-ui-video",
+};
+export function galleryPath(group: ShowcaseGroup, name?: string) {
+  if (name === "TextView") return "maomi-ui-editor/view";
+  if (name === "WindowAdapter") return "maomi-ui/platform";
+  return paths[group.id] ?? "maomi-ui";
+}
+export const galleryPackages = [...new Set(showcaseGroups.map(group => galleryPath(group).split("/")[0]))];
