@@ -1,4 +1,4 @@
-import { AgentError, ensure, isObject, json, type Dict, type Maybe } from "./core.ts";
+import { AgentError, ensure, isObject, json, type Dict, type Maybe, type Profile } from "./core.ts";
 
 export type Transport = (body: Dict, headers: Record<string, string>, signal: AbortSignal) => Promise<Response>;
 export interface Connection {
@@ -118,4 +118,51 @@ export async function* frames(
     if (!obj.type && f.event !== "message") obj.type = f.event;
     yield obj;
   }
+}
+
+/** Stream timing for one provider round. Never records headers, prompts, deltas or tool arguments. */
+export interface ModelTiming {
+  round: number;
+  firstTextMs?: number;
+  elapsedMs: number;
+  chunks: number;
+  characters: number;
+  outcome: "ok" | "error" | "cancelled";
+}
+
+/** Measure a profile at the transport boundary, separately from approvals, execution and painting. */
+export function measureProfile(
+  profile: Profile,
+  record: (sample: ModelTiming) => void,
+  clock: () => number = Date.now
+): Profile {
+  return {
+    ...profile,
+    async run(req) {
+      const start = clock();
+      let firstTextMs: number | undefined;
+      let chunks = 0, characters = 0;
+      let outcome: ModelTiming["outcome"] = "error";
+      try {
+        const result = await profile.run({
+          ...req,
+          emit(event) {
+            if (event.type === "text" && event.delta && !req.signal.aborted) {
+              firstTextMs ??= clock() - start;
+              chunks++;
+              characters += event.delta.length;
+            }
+            req.emit(event);
+          },
+        });
+        if (!result.incomplete) outcome = "ok";
+        return result;
+      } finally {
+        if (req.signal.aborted) outcome = "cancelled";
+        try {
+          record({ round: req.rounds.length + 1, firstTextMs, elapsedMs: clock() - start, chunks, characters, outcome });
+        } catch { /* Diagnostics must not affect tool dispatch. */ }
+      }
+    },
+  };
 }

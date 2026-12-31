@@ -11,6 +11,7 @@ export const simulate: Transport = async (body, _, signal) => {
   const refs = (extra?.references ?? []) as Dict[];
   const has = (kind: string, id: string) => refs.some((x) => x.kind === kind && x.id === id);
   const asksWrite = /添加|增加|新增|创建/.test(prompt) || has("command", "trend");
+  const period = /七天|7\s*天|一周/.test(prompt) ? "7d" : "12h";
   const undo = /撤销|移除/.test(prompt);
   const latest = last.role === "tool" ? (JSON.parse(String(last.content)) as Dict) : undefined;
   const call = (name: string, args: Dict): Dict[] => {
@@ -24,8 +25,8 @@ export const simulate: Transport = async (body, _, signal) => {
   function response(): Dict[] {
     if (!latest) {
       if (undo) return call("fe_undo_design", {});
-      if (asksWrite) return call("fe_apply_design", {});
-      return call("fe_validate_design", {});
+      if (asksWrite) return call("fe_apply_design", { window: period });
+      return call("fe_validate_design", { window: period });
     }
     if (!latest.ok)
       return call("fe_complete_task", {
@@ -34,7 +35,7 @@ export const simulate: Transport = async (body, _, signal) => {
         summary: "本次修改未生效。",
         evidenceCallIds: [],
       });
-    if (!latest.checked) return call("fe_validate_design", {});
+    if (!latest.checked) return call("fe_validate_design", { window: latest.window ?? period });
     let summary = String(latest.summary);
     if (has("skill", "diagnose"))
       summary += "\n\n**异常诊断** · 14 时有 34 次失败，建议先对照该时段的发布和慢请求记录。";
@@ -57,7 +58,7 @@ export const simulate: Transport = async (body, _, signal) => {
       ? "将恢复上个版本，并重新验证数据。"
       : asksWrite
         ? "我会在当前草稿中添加错误率趋势，随后校验数据。"
-        : "我会读取最近 12 小时的请求样本，核对各时段的错误率。";
+        : period === "7d" ? "我会核对最近七天的错误率。" : "我会读取最近 12 小时的请求样本，核对各时段的错误率。";
     for (let i = 0; i < intro.length; i += 4)
       events.push({ type: "TEXT_MESSAGE_CONTENT", messageId, delta: intro.slice(i, i + 4) });
     events.push({ type: "TEXT_MESSAGE_END", messageId });
