@@ -66,7 +66,7 @@ function EditDialog(props: { editor: CellEditor; close(): void }) {
   return (
     <Dialog open title={editor.title} confirmDisabled={busy()} onConfirm={save}
       onCancel={() => { if (!busy()) props.close(); }}>
-      <TextField autoFocus accessibilityLabel={editor.title} value={draft()} disabled={busy()}
+      <TextField autoFocus selectTextOnFocus accessibilityLabel={editor.title} value={draft()} disabled={busy()}
         onChange={draft.set} onSubmit={save} errorMessage={failure() || undefined} />
     </Dialog>
   );
