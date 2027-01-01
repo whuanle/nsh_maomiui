@@ -79,3 +79,52 @@ test("normal playback expires and the wall can replay without adding another loo
   await app.press("id:reset-orbit");
   expect(app.shows("id:playing-orbit")).toBe(false);
 }, 30000);
+
+test("sample actions, drag to remove, undo, scrolling and offline readings have distinct outcomes", async () => {
+  const app = await open("../cases/desktop-studio-case.tsx", { width: 1080, height: 875, reducedMotion: true });
+  await app.press("id:desktop-tab-2");
+  const show = async (name: string) => {
+    await app.clear("id:effect-search");
+    await app.type("id:effect-search", name);
+    await app.waitFor("id:play-" + name);
+  };
+  await show("cart");
+  await app.press("id:cart-add");
+  await app.waitFor("购物车 2");
+  await app.press("id:reset-cart");
+  await app.waitFor("购物车 1");
+  await show("scroll");
+  await app.press("id:play-scroll");
+  await app.waitUntil(() => app.texts("id:scroll-jump")[0].startsWith("↑"));
+  await app.press("id:scroll-jump");
+  await app.waitFor("↓ 0");
+  await show("remove");
+  await app.drag("id:bin-file", "id:bin");
+  await app.waitFor("已移除");
+  await app.press("id:bin-action");
+  await app.waitFor("⠿  note.md");
+  await show("battery");
+  await app.press("id:state-battery");
+  await app.press("id:offline-battery");
+  await app.waitFor("无数据");
+  await app.press("id:state-battery");
+  await app.press("id:changed-battery");
+  await app.waitFor("88%");
+  expect(app.shows("无数据")).toBe(false);
+}, 30000);
+
+test("playing all visible actions retains user input when revealing and hiding text", async () => {
+  const app = await open("../cases/desktop-studio-case.tsx", { width: 780, height: 760, reducedMotion: true });
+  await app.press("id:desktop-tab-2");
+  await app.type("id:effect-search", "密码可见");
+  await app.clear("id:sample-secret");
+  await app.type("id:sample-secret", "note-52");
+  await app.press("id:effect-play");
+  await app.press("id:sample-reveal");
+  expect(app.value("id:sample-secret")).toBe("note-52");
+  await app.clear("id:effect-search");
+  await app.type("id:effect-search", "copy");
+  await app.press("id:play-copy");
+  await app.waitFor("Maomi UI");
+  expect(app.value("id:effect-search")).toBe("copy");
+});

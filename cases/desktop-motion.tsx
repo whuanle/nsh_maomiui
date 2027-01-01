@@ -1,6 +1,7 @@
 import { cleanup, computed, effect, List, signal, Text, token, untracked, View } from "nsh";
 import {
-  Accordion, AvatarGroup, Badge, Button, OtpInput, Progress, Select, Skeleton, Slider, Switch, Tabs,
+  Accordion, AvatarGroup, Badge, Button, DragDropProvider, Draggable, DropZone, Menu, OtpInput,
+  Progress, Scroll, Select, Skeleton, Slider, Switch, Tabs, type ScrollRef,
   TextField, Toggle, ToggleGroup, typography, useI18n, useLayoutWidth, useTheme,
 } from "maomi-ui";
 import {
@@ -34,6 +35,10 @@ function source(example: Example, value: number) {
     '";\n\nexport function Example() {\n  return ' + jsx + ';\n}';
   const core = "maomi-ui";
   const designs = "maomi-ui-designs";
+  const stateful = (imports: string, state: string, jsx: string, extra = "") =>
+    'import { signal, Text, View } from "nsh";\nimport { ' + imports + ' } from "maomi-ui";\n' + extra +
+    '\nexport function Example() {\n  ' + state + '\n  return ' + jsx + ';\n}';
+  const transitions = 'import { MotionSwitch } from "maomi-ui-designs";\n';
   if (group === 0 && key !== "skeleton") return code(designs, "Loader", '<Loader variant="' + key + '" />');
   if (gauge(key)) return code(designs + "/desktop", "DesktopGauge",
     '<DesktopGauge label="' + name + '" variant="' + key + '" value={' + value / 100 + '} />');
@@ -45,7 +50,20 @@ function source(example: Example, value: number) {
     case "day": return code(core, "Switch", '<Switch label="Night" />');
     case "otp": return code(core, "OtpInput", '<OtpInput length={4} masked accessibilityLabel="PIN" />');
     case "password": return code(core, "TextField", '<TextField type="password" label="PIN" />');
-    case "lock": case "remove": return code(core, "Toggle", '<Toggle label="' + name + '" />');
+    case "lock": return stateful("Toggle", "const open = signal(false);",
+      '<Toggle label={open() ? "Unlocked" : "Locked"} pressed={open()} onPressedChange={open.set} />');
+    case "cart": return stateful("Button, Badge", "const n = signal(0);",
+      '<View><Button label="Add" onPress={() => n.update(i => i + 1)} /><MotionSwitch value={n()} preset="fly" render={i => <Badge label={"Cart " + i} />} /></View>', transitions);
+    case "scroll": return stateful("Scroll", "const y = signal(0);",
+      '<View><Text>{y()} px</Text><Scroll style={{height:66}} onScroll={e => y.set(Math.round(e.offset.y))}><View style={{height:220}}><Text>Readings</Text></View></Scroll></View>');
+    case "remove": return stateful("Button, DragDropProvider, Draggable, DropZone", "const gone = signal(false);",
+      '<DragDropProvider><Draggable type="note" value="a" label="Draft" disabled={gone()}><Text>{gone() ? "Removed" : "Draft"}</Text></Draggable><DropZone id="bin" label="Bin" accept="note" onDrop={() => gone.set(true)}><Button label={gone() ? "Undo" : "Remove"} onPress={() => gone.set(!gone())} /></DropZone></DragDropProvider>');
+    case "calendar": return stateful("Button", "const stamp = signal(Date.now());",
+      '<View><MotionSwitch value={stamp()} preset="flipX" render={n => <Text>{new Date(n).getDate()}</Text>} /><Button label="Next" onPress={() => { const d = new Date(stamp()); d.setDate(d.getDate() + 1); stamp.set(d.getTime()); }} /></View>', transitions);
+    case "flip": return stateful("Button", "const side = signal(0);",
+      '<View><MotionSwitch value={side()} preset="flipY" render={n => <Text>{n ? "Back" : "Front"}</Text>} /><Button label="Flip" onPress={() => side.set(1 - side())} /></View>', transitions);
+    case "decode": return stateful("Button", 'const word = "Maomi UI"; const n = signal(0);',
+      '<View><Text>{word.slice(0, n()) + "·".repeat(word.length - n())}</Text><Button label="Reveal" onPress={() => n.update(i => (i + 1) % (word.length + 1))} /></View>');
     case "tags": return code(core, "ToggleGroup", '<ToggleGroup multiple options={[{ value:"a", label:"A" }, { value:"b", label:"B" }]} />');
     case "slider": return code(core, "Slider", '<Slider defaultValue={' + value + '} accessibilityLabel="Level" />');
     case "accordion": return code(core, "Accordion, Text", '<Accordion options={[{key:"a", title:"A", content:<Text>Details</Text>}]} />');
@@ -56,11 +74,9 @@ function source(example: Example, value: number) {
     case "avatars": return code(core, "AvatarGroup", '<AvatarGroup items={[{name:"Li"}, {name:"Lin"}, {name:"Xia"}]} />');
     case "ring": return code(designs, "ProgressRing", '<ProgressRing segments={18} value={' + value + '} />');
     case "stack": return code(designs, "MotionGroup", '<MotionGroup items={["a","b"]} keyBy={n=>n} render={n=>n()} />');
-    default: return code(designs, "MotionSwitch", '<MotionSwitch value={' + value + '} preset="' + preset(key) +
-      '" render={n=>String(n)} />');
+    default: throw new Error("No snippet for " + key);
   }
 }
-const preset = (key: string) => key === "calendar" ? "flipX" : key === "flip" ? "flipY" : key === "cart" ? "fly" : "rise";
 
 export function DesktopMotionTile(props: { example: Example; slow: boolean; inView: boolean; playback: number }) {
   const i18n = useI18n();
@@ -71,11 +87,23 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
   const label = () => zh() ? title : key[0].toUpperCase() + key.slice(1);
   const value = signal(36);
   const revision = signal(0);
+  const open = signal(false);
+  const offline = signal(false);
+  const tags = signal<string[]>(["a"]);
+  const pin = signal("");
+  const count = signal(1);
+  const offset = signal(0);
+  const day = signal(0);
+  const samples = signal<string[]>(["A"]);
+  const revealed = signal(8);
+  const t = (cn: string, en: string) => zh() ? cn : en;
+  const text = "Maomi UI";
+  let list: ScrollRef | undefined;
   const playing = signal(false);
   const compact = () => theme.density === "compact";
   const enabled = () => props.inView && page();
   const active = () => playing() && enabled();
-  const interval = () => props.slow ? 1400 : 540;
+  const interval = () => !enabled() ? 0 : props.slow ? 1400 : theme.transitions.control ?? 540;
   let timer: number | undefined;
   function stop() {
     if (timer !== undefined) clearTimeout(timer);
@@ -84,8 +112,28 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
   }
   function reset() {
     stop();
+    open.set(false);
+    offline.set(false);
+    tags.set(["a"]);
+    pin.set("");
+    count.set(1);
+    day.set(0);
+    samples.set(["A"]);
+    offset.set(0);
+    revealed.set(text.length);
     value.set(36);
     revision.update(n => n + 1);
+  }
+  function choose(next: boolean) {
+    offline.set(false);
+    open.set(next);
+    value.set(next ? 88 : 20);
+    if (key === "scroll") list?.scrollTo({ y: next ? 140 : 0, animated: enabled() });
+    if (key === "tags") tags.set(next ? ["a", "b"] : ["a"]);
+    if (key === "stack") samples.set(next ? ["A", "B", "C"] : ["A"]);
+    if (key === "otp" && (!pin() || pin() === "2468")) pin.set(next ? "2468" : "");
+    if (key === "cart") count.set(next ? 2 : 1);
+    if (key === "calendar") day.set(next ? 1 : 0);
   }
   function play() {
     stop();
@@ -93,7 +141,8 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
       playing.set(true);
       timer = setTimeout(stop, props.slow ? 4800 : 2400);
     }
-    value.set(value() < 50 ? 88 : 20);
+    choose(key === "scroll" ? !offset() : gauge(key) || ["slider", "ring", "steps", "upload"].includes(key)
+      ? value() < 50 : !open());
   }
   let sequence = props.playback;
   effect(() => {
@@ -103,54 +152,140 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
     if (props.inView) untracked(play);
   });
   effect(() => { if (playing() && !enabled()) stop(); });
+  // The final text is available to assistive technology throughout. Stop the
+  // reveal immediately on scroll-out, background, reset or motion reduction.
+  if (key === "decode") effect(() => {
+    if (!active()) { revealed.set(text.length); return; }
+    let n = 0;
+    revealed.set(n);
+    const timer = setInterval(() => {
+      revealed.set(++n);
+      if (n >= text.length) clearInterval(timer);
+    }, Math.max(25, Math.min(210, Math.round(interval() / 6))));
+    return () => clearInterval(timer);
+  });
   cleanup(stop);
   const ink = () => ({ ...typography.subtitle, color: token("foreground") });
   function demo() {
     revision();
-    const tab = signal("a");
-    const open = signal(false);
+    const basic = () => ({ ...ink(), fontWeight: "600", textAlign: "center" } as const);
+    const next = () => open.set(!open());
+    const highContrast = () => theme.appearance === "highContrast";
     if (gauge(key)) return <DesktopGauge variant={key as DesktopGaugeProps["variant"]} label={label()}
-      value={value() / 100} duration={interval()} active={props.inView} format={key === "clock" ? n => Math.round(n * 60) + " s" : undefined} />;
-    if (group === 0 && key !== "skeleton") return <Loader variant={key as LoaderVariant} active={active()}
-      label={label()} speed={props.slow ? 0.4 : 1} />;
+      testID={"meter-" + key} value={offline() ? null : value() / 100} duration={interval()} active={props.inView} format={key === "clock" ? n => Math.round(n * 60) + " s" : undefined} />;
+    if (group === 0) return <View style={{ alignItems: "center" }}>
+      <If when={!open() || active()}>
+        {key === "skeleton" ? <View style={{ width: 142 }}><Skeleton count={2} animated={active()} /></View> :
+          <Loader variant={key as LoaderVariant} active={active()} label={label()} speed={props.slow ? 0.4 : 1} />}
+      </If>
+      <If when={open() && !active()}><Badge label={t("加载完成", "Loaded")} /></If>
+    </View>;
     switch (key) {
-      case "skeleton": return <View style={{ width: 142 }}><Skeleton count={2} animated={active()} /></View>;
-      case "like": return <LikeButton count={128} />;
-      case "favorite": return <FavoriteButton />;
-      case "copy": return <CopyButton value="Maomi UI" />;
-      case "day": return <Switch label={open() ? "☾" : "☀"} checked={open()} onChange={open.set} />;
-      case "otp": return <OtpInput length={4} masked accessibilityLabel="PIN" />;
+      case "like": return <LikeButton liked={open()} count={128 + Number(open())} onChange={open.set} />;
+      case "favorite": return <FavoriteButton selected={open()} onChange={open.set} />;
+      case "copy": return <View style={{ alignItems: "center", gap: 4 }}>
+        <CopyButton value={text} onCopied={() => open.set(true)} />
+        <If when={open()}><Text style={ink()}>{text}</Text></If>
+      </View>;
+      case "cart": return <View style={{ ...row, gap: 20 }}>
+        <Button size="small" testID="cart-add" label={t("加入", "Add")} onPress={() => count.update(n => n + 1)} />
+        <MotionSwitch value={count()} duration={interval()} preset={{ translateX: -48, translateY: -12, scale: .6 }}
+          render={n => <Badge label={(zh() ? "购物车 " : "Cart ") + n} />} />
+      </View>;
+      case "day": return <View style={{ padding: 12, borderRadius: 16, backgroundColor: highContrast()
+        ? theme.tokens.base : open() ? "#23305b" : "#fbe7ad", transitionProperty: "background-color", transitionDuration: interval() }}>
+        <View style={row}>
+          <Text style={{ ...basic(), color: highContrast() ? theme.tokens.text : open() ? "#fff" : "#483719" }}>
+            {open() ? t("☾ 夜间", "☾ Night") : t("☀ 白天", "☀ Day")}
+          </Text>
+          <Switch accessibilityLabel={label()} checked={open()} onChange={open.set} />
+        </View>
+      </View>;
+      case "otp": return <OtpInput length={4} testID="sample-otp" masked value={pin()} onChange={pin.set} accessibilityLabel="PIN" />;
       case "password": return (
         <View style={{ ...row, width: 178 }}>
-          <View style={{ flex: 1 }}><TextField type={open() ? "text" : "password"} defaultValue="1234" accessibilityLabel="PIN" /></View>
-          <Toggle label={open() ? "Hide" : "Show"} size="small" pressed={open()} onPressedChange={open.set} />
+          <View style={{ flex: 1 }}><TextField type={open() ? "text" : "password"} testID="sample-secret" defaultValue="1234" accessibilityLabel="PIN" /></View>
+          <Toggle testID="sample-reveal" label={open() ? t("隐藏", "Hide") : t("显示", "Show")} size="small" pressed={open()} onPressedChange={open.set} />
         </View>
       );
-      case "lock": return <Toggle label={open() ? "Unlocked" : "Locked"} pressed={open()} onPressedChange={open.set} />;
-      case "tags": return <ToggleGroup multiple options={[{ value: "a", label: "JS" }, { value: "b", label: "TS" }]} />;
-      case "slider": return <View style={{ width: 160, transform: [{ rotate: theme.motion === "normal" ? "-4deg" : "0deg" }] }}>
+      case "lock": return <View style={row}>
+        <View style={{ width: 20, alignItems: "center" }} accessibilityElementsHidden>
+          <View style={{ width: 14, height: 12, borderWidth: 2, borderColor: theme.tokens.text, borderRadius: 7,
+            marginBottom: -5, transform: [{ translateY: open() ? -5 : 0 }, { translateX: open() ? 5 : 0 }],
+            transitionProperty: "transform", transitionDuration: interval() }} />
+          <View style={{ width: 20, height: 15, borderRadius: 4, backgroundColor: theme.tokens.accent }} />
+        </View>
+        <Toggle label={open() ? t("已解锁", "Unlocked") : t("已锁定", "Locked")} pressed={open()} onPressedChange={open.set} />
+      </View>;
+      case "tags": return <ToggleGroup multiple value={tags()} onValueChange={items => { tags.set(items); open.set(items.includes("b")); }} options={[{ value: "a", label: "JS" }, { value: "b", label: "TS" }]} />;
+      case "slider": return <View style={{ width: 160, transform: [{ rotate: enabled() ? (value() - 50) / 10 + "deg" : "0deg" }] }}>
         <Slider value={value()} onChange={n => { if (typeof n === "number") value.set(n); }} accessibilityLabel={label()} />
       </View>;
       case "accordion": return <View style={{ width: 168 }}><Accordion size="small"
+        openKeys={open() ? ["a"] : []} onOpenChange={keys => open.set(keys.length > 0)}
         options={[{ key: "a", title: label(), content: <Text style={ink()}>Maomi UI</Text> }]} /></View>;
-      case "tabs": return <Tabs variant="line" value={tab()} onValueChange={tab.set}
+      case "tabs": return <Tabs variant="line" value={open() ? "b" : "a"} onValueChange={tab => open.set(tab === "b")}
         options={[{ key: "a", label: "A" }, { key: "b", label: "B" }]} />;
       case "steps": case "upload": return <View style={{ width: 166 }}>
         <Progress value={value()} steps={5} variant={key === "steps" ? "steps" : "line"} showPercent />
       </View>;
       case "typing": return <TypingIndicator active={active()} />;
-      case "avatars": return <AvatarGroup items={[{ name: "Li" }, { name: "Lin" }, { name: "Xia" }]} />;
+      case "avatars": return <AvatarGroup items={open() ? [{ name: "Li" }, { name: "Lin" }, { name: "Xia" },
+        { name: "Kai" }] : [{ name: "Li" }, { name: "Lin" }]} />;
       case "ring": return <ProgressRing segments={18} value={value()} showPercent />;
-      case "stack": return <MotionGroup items={value() > 50 ? ["A", "B", "C"] : ["A"]}
-        keyBy={n => n} duration={interval()} stagger={90} render={item => <Badge label={item() + " · 1"} />} />;
-      case "remove": return <Toggle label={open() ? "Undo" : "Remove"} pressed={open()} onPressedChange={open.set} />;
-      default: return (
-        <MotionSwitch value={value()} preset={preset(key)} duration={interval()} mode="out-in"
-          render={n => <Text style={{ ...ink(), fontWeight: "700", fontSize: 20, lineHeight: 26 }}>
-            {key === "cart" ? "+ " + (n > 50 ? 2 : 1) : key === "calendar" ? "Jun " + (n > 50 ? 18 : 17) :
-              key === "flip" ? n > 50 ? "Back" : "Front" : key === "scroll" ? "↓ " + n + "%" : n > 50 ? "Maomi UI" : "M ···· UI"}
-          </Text>} />
-      );
+      case "stack": return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <MotionGroup items={samples()} keyBy={n => n} duration={interval()} stagger={enabled() ? 70 : 0}
+          render={item => <Badge label={item() + (zh() ? " · 新消息" : " · New")} />} />
+        <Button size="small" variant="text" testID="stack-read" disabled={!samples().length}
+          label={t("已读", "Read")} onPress={() => samples.update(items => items.slice(1))} />
+      </View>;
+      case "remove": return <DragDropProvider>
+        <View style={row}>
+          <Draggable type="demo" testID="bin-file" label={t("移动草稿", "Move draft")} value="note" disabled={open()}>
+            <Text style={{ ...ink(), padding: 7 }}>{open() ? t("已移除", "Removed") : "⠿  note.md"}</Text>
+          </Draggable>
+          <DropZone id="bin" testID="bin" accept="demo" label={t("回收站", "Bin")} overClass="rounded-lg bg-accent"
+            onDrop={() => open.set(true)}>
+            <Button size="small" testID="bin-action" appearance="secondary" onPress={next}
+              label={open() ? t("撤销", "Undo") : t("移除", "Remove")} />
+          </DropZone>
+        </View>
+      </DragDropProvider>;
+      case "scroll": return <View style={row}>
+        <Scroll testID="scroll-example" style={{ width: 100, height: 66 }} focusable accessibilityLabel={label()}
+          scrollRef={ref => { list = ref; }} onScroll={event => offset.set(Math.max(0, Math.round(event.offset.y)))}>
+          {Array.from({ length: 10 }, (_, i) => <Text style={{ ...ink(), lineHeight: 22 }}>{t("记录 ", "Item ") + (i + 1)}</Text>)}
+        </Scroll>
+        <Button testID="scroll-jump" size="small" variant="text" label={(offset() ? "↑ " : "↓ ") + offset()}
+          accessibilityLabel={offset() ? t("回到顶部", "Top") : t("向下滚动", "Scroll down")}
+          onPress={() => choose(!offset())} />
+      </View>;
+      case "decode": return <Text accessible accessibilityLabel={text} testID="decoded"
+        style={{ ...basic(), fontSize: 20, lineHeight: 28, letterSpacing: 1 }}>
+        {text.slice(0, revealed()) + "·".repeat(text.length - revealed())}
+      </Text>;
+      case "flip": return <View style={row}>
+        <MotionSwitch value={Number(open())} preset="flipY" duration={interval()}
+          render={n => <View style={{ width: 85, height: 58, padding: 7, justifyContent: "center", borderRadius: 9,
+            backgroundColor: highContrast() ? theme.tokens.base : n ? "#234250" : "#393766" }}>
+            <Text style={{ ...basic(), color: highContrast() ? theme.tokens.text : "#ffffff" }}>{n ? "•• 8042" : "Maomi"}</Text>
+          </View>} />
+        <Button label={t("翻面", "Flip")} size="small" onPress={next} />
+      </View>;
+      case "calendar": return <View style={row}>
+        <Button label="‹" size="small" variant="text" accessibilityLabel={t("前一天", "Previous day")} onPress={() => day.update(n => n - 1)} />
+        <MotionSwitch value={day()} preset="flipX" duration={interval()} render={n => {
+          const date = new Date();
+          date.setDate(date.getDate() + n);
+          return <View style={{ width: 70, borderWidth: 1, borderColor: theme.tokens.border, borderRadius: 10, overflow: "hidden" }}>
+            <Text style={{ ...basic(), backgroundColor: theme.tokens.accent, color: token("primary-foreground") }}>
+              {date.getFullYear() + " / " + (date.getMonth() + 1)}
+            </Text>
+            <Text style={{ ...basic(), fontSize: 24, lineHeight: 34 }}>{date.getDate()}</Text>
+          </View>;
+        }} />
+        <Button label="›" size="small" variant="text" accessibilityLabel={t("后一天", "Next day")} onPress={() => day.update(n => n + 1)} />
+      </View>;
     }
   }
   return (
@@ -159,18 +294,20 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
       testID={"effect-" + key}>
       <View style={row}>
         <Text style={{ ...ink(), flexGrow: 1, fontWeight: "600" }}>{label()}</Text>
-        <Text testID={active() ? "playing-" + key : undefined} style={{ ...typography.caption, color: theme.tokens.textSecondary }}>
-          {active() ? zh() ? "演示中" : "Playing" : groups[group][zh() ? 0 : 1]}
-        </Text>
+        <Menu placement="bottom" align="end" trigger={<Button testID={"state-" + key}
+          size="small" variant="text" accessibilityLabel={label() + t("状态", " state")}
+          label={active() ? t("演示中", "Playing") : (offline() ? t("离线", "Offline") : groups[group][zh() ? 0 : 1]) + " ▾"} />}
+          items={[{ id: "initial", label: t("初始状态", "Initial") }, { id: "changed", testID: "changed-" + key,
+            label: t("变更后", "Updated") }, ...(gauge(key) ? [{ id: "offline", testID: "offline-" + key, label: t("离线", "Offline") }] : [])]}
+          onSelect={id => { stop(); if (id === "offline") offline.set(true); else if (id === "initial") reset(); else choose(true); }} />
       </View>
       <View style={{ minHeight: 86, flexGrow: 1, alignItems: "center", justifyContent: "center" }}>
         {demo}
       </View>
       <View style={row}>
-        <Button label={zh() ? "重播" : "Play"} testID={"play-" + key} size="small"
-          onPress={() => { if (!gauge(key) && !["ring", "steps", "upload", "stack", "cart", "flip", "calendar", "scroll", "decode", "slider"].includes(key))
-            revision.update(n => n + 1);
-          play(); }} />
+        <View testID={active() ? "playing-" + key : undefined}>
+          <Button label={t("重播", "Play")} testID={"play-" + key} size="small" onPress={play} />
+        </View>
         <Button testID={"reset-" + key} label={zh() ? "重置" : "Reset"} size="small" variant="text" onPress={reset} />
         <CopyButton testID={"copy-" + key} size="small" value={source(props.example, value())}
           labels={{ idle: zh() && !compact() ? "复制 TSX" : "TSX" }} />

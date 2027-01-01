@@ -77,7 +77,8 @@ test("leave the stopped grid mounted and repeatedly unmount it", async () => {
   }
   await app.press("id:desktop-tab-0");
   console.log("BENCH_DROP");
-  await app.wait(3200);
+  // Include the final tab layout, then observe several full one-second quiet periods.
+  await app.wait(5500);
 }, 90000);
 `;
 function atRest(raw, id) {
