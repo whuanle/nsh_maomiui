@@ -43,6 +43,10 @@ export function createDesktopConnection(source: DesktopSource, options: DesktopC
   const sample = signal<DesktopSample | null>(null);
   const expired = signal(false);
   const messages = signal<readonly DesktopMessage[]>([]);
+  // Session totals survive reordering, dismissal and the 24-row history cap.
+  // Change only after accepting a new incoming message or a current ACK.
+  const receivedCount = signal(0);
+  const sentCount = signal(0);
   const seen = new Set<string>();
   const prefix = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + "-";
   let count = 0;
@@ -102,7 +106,10 @@ export function createDesktopConnection(source: DesktopSource, options: DesktopC
       if (index < 0) return false;
       items.splice(index, 1);
     }
-    messages.set([...items, message]);
+    batch(() => {
+      messages.set([...items, message]);
+      if (message.status === "received") receivedCount.update(n => n + 1);
+    });
     return true;
   }
 
@@ -168,8 +175,11 @@ export function createDesktopConnection(source: DesktopSource, options: DesktopC
     try {
       const reply = await wait(session, target.send({ id, text }, session.signal));
       if (session !== connection) return;
-      updateStatus(id, "sent");
-      if (reply) append({ id: "reply-" + id, text: reply, status: "received" });
+      batch(() => {
+        updateStatus(id, "sent");
+        sentCount.update(n => n + 1);
+        if (reply) append({ id: "reply-" + id, text: reply, status: "received" });
+      });
     } catch {
       if (session === connection) updateStatus(id, "failed");
     }
@@ -197,6 +207,7 @@ export function createDesktopConnection(source: DesktopSource, options: DesktopC
 
   return {
     phase: () => phase(), quality, sample: () => sample(), messages: () => messages(),
+    sentCount: () => sentCount(), receivedCount: () => receivedCount(),
     connect, disconnect: () => disconnect(), refresh, send, retry, dismiss,
     dispose() { if (disposed) return; disposed = true; disconnect(); seen.clear(); },
   };

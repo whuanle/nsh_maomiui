@@ -1,4 +1,4 @@
-import { effect, lifecycle, signal, Text, token, untracked, View } from "nsh";
+import { computed, effect, lifecycle, signal, Text, token, untracked, View } from "nsh";
 import { Button, defineStyledComponent, TextField, typography, useI18n, usePageActive, useTheme, useWindowInfo,
   type TailwindProps } from "maomi-ui";
 import { DesktopGauge } from "./actions";
@@ -26,6 +26,7 @@ function Session(props: { options: DesktopConnectionPanelProps; source: DesktopS
   const id = (suffix: string) => options.testID ? options.testID + "-" + suffix : undefined;
   const draft = signal("");
   const full = signal(false);
+  const failures = computed(() => channel.messages().filter(entry => entry.status === "failed").length);
   const online = () => channel.phase() === "online";
   const pending = () => channel.phase() === "connecting";
   const connection = () => pending() ? t("正在连接", "Connecting") : online() ? t("在线", "Connected")
@@ -81,6 +82,15 @@ function Session(props: { options: DesktopConnectionPanelProps; source: DesktopS
       </View>
       <View style={row}>
         <Text style={{ ...ink(), fontWeight: "600", flexGrow: 1 }}>{t("会话", "Messages") + "  ·  " + channel.messages().length}</Text>
+        <Text testID={id("sent-count")} accessibilityLiveRegion="polite" style={muted()}>
+          {t("已送达 ", "Delivered ") + channel.sentCount()}
+        </Text>
+        <Text testID={id("received-count")} accessibilityLiveRegion="polite" style={muted()}>
+          {t("收到 ", "Received ") + channel.receivedCount()}
+        </Text>
+        <Text testID={id("retry-count")} accessibilityLiveRegion="polite" style={{ ...muted(), color: token("destructive") }}>
+          {failures() ? t("待重试 ", "To retry ") + failures() : ""}
+        </Text>
         <Text testID={id("typing")} style={muted()}>{latency() !== null && channel.sample()?.typing
           ? t("对方正在输入…", "Peer is typing…") : t("仅在确认后标记已送达", "Delivery requires acknowledgement")}</Text>
       </View>
@@ -97,7 +107,7 @@ function Session(props: { options: DesktopConnectionPanelProps; source: DesktopS
         return (
           <View style={{ ...row, paddingVertical: 8, borderTopWidth: 1, borderColor: theme.tokens.border }}>
             <Text testID={id("message-" + index())} style={{ ...ink(), flex: 1, minWidth: 120 }}>{entry().text}</Text>
-            <Text testID={id("delivery-" + index())} accessibilityLiveRegion="polite"
+            <Text testID={id("delivery-" + index())}
               style={{ ...muted(), color: status() === "failed" ? token("destructive") : theme.tokens.textSecondary }}>
               {status() === "failed" ? t("发送失败", "Failed") : status() === "sending" ? t("发送中", "Sending")
                 : status() === "sent" ? t("已送达", "Delivered") : t("收到", "Received")}

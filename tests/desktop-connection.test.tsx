@@ -57,6 +57,7 @@ test("reconnect keeps a failed message id, ignores a late ACK and deduplicates i
     latencyMs = 50;
     await channel.refresh();
     expect(channel.quality()).toBe("alert");
+    expect(channel.receivedCount()).toBe(1);
     expect(channel.send("   ")).toBe(false);
     expect(channel.send("test")).toBe(true);
     const id = ids[0];
@@ -64,6 +65,7 @@ test("reconnect keeps a failed message id, ignores a late ACK and deduplicates i
     expect(channel.messages().length).toBe(2);
     channel.disconnect();
     expect(sending.aborted).toBe(true);
+    expect(channel.sentCount()).toBe(0);
     expect(channel.messages()[1].status).toBe("failed");
     latencyMs = 0;
     await channel.connect();
@@ -73,9 +75,35 @@ test("reconnect keeps a failed message id, ignores a late ACK and deduplicates i
     old.resolve("stale");
     await wait();
     expect(ids).toEqual([id, id]);
+    expect(channel.sentCount()).toBe(1);
+    expect(channel.receivedCount()).toBe(2);
     expect(channel.messages().map(item => item.text)).toEqual(["你好", "test", "new"]);
     expect(channel.messages()[1].status).toBe("sent");
     expect(channel.quality()).toBe("normal");
+  } finally { channel.dispose(); }
+});
+
+test("conversation counts survive eviction without counting a repeated poll or dismissing a row twice", async () => {
+  let index = 0;
+  const channel = createDesktopConnection(source(async () => ({
+    async read() { return { latencyMs: 2, incoming: { id: String(index), text: "sample" } }; },
+    async send() {},
+  })), { intervalMs: 60000 });
+  try {
+    await channel.connect();
+    await wait();
+    for (index = 1; index <= 26; index++) {
+      await channel.refresh();
+      await channel.refresh();
+    }
+    expect(channel.messages().length).toBe(24);
+    expect(channel.receivedCount()).toBe(27);
+    const id = channel.messages()[0].id;
+    channel.dismiss(id);
+    channel.dismiss(id);
+    expect(channel.messages().length).toBe(23);
+    expect(channel.receivedCount()).toBe(27);
+    expect(channel.sentCount()).toBe(0);
   } finally { channel.dispose(); }
 });
 
@@ -117,9 +145,13 @@ test("simulation expires, recovers, retries and switches to local verification w
   await app.type("id:link-0-draft", "probe");
   await app.press("id:link-0-send");
   await app.waitFor("发送失败");
+  await app.waitFor("待重试 1");
+  await app.waitFor("已送达 0");
   await app.press("id:source-fail");
   await app.press("id:link-0-retry-0");
   await app.waitFor("工位回执 · probe");
+  await app.waitFor("已送达 1");
+  expect(app.shows("待重试 1")).toBe(false);
   await app.press("id:source-offline");
   await app.waitFor("连接中断  ·  无实时数据");
   await app.press("id:source-offline");
