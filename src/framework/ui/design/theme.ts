@@ -274,8 +274,11 @@ export function ThemeProvider(source: TailwindProps & KitScope & {
 
 export function useTheme() {
   const theme = ThemeContext();
+  const layers = Layers();
   return {
     transitions: Transitions(),
+    /** Effective visual kits at this location. High contrast suspends their visual rules. */
+    hasKit: (name: string) => theme.appearance !== "highContrast" && layers().some(layer => layer.kit === name),
     get metrics() { return metrics[theme.density]; },
     get appearance() { return theme.appearance; },
     get density() { return theme.density; },

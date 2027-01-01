@@ -55,8 +55,8 @@ const Glass = /* @__PURE__ */ createContext<() => GlassSettings | undefined>(() 
 export function useGlassMaterial() { return Glass(); }
 
 /** The nearest preset establishes a new base. A partial value alone inherits all other fields. */
-export function GlassProvider(props: { preset?: GlassPreset; value?: Partial<GlassSettings>; children?: JSX.Element }) {
+export function GlassProvider(props: { preset?: GlassPreset; value?: Partial<GlassSettings>; disabled?: boolean; children?: JSX.Element }) {
   const inherited = useGlassMaterial();
-  const resolved = computed(() => createGlassMaterial(props.preset ?? inherited() ?? "liquid", props.value));
+  const resolved = computed(() => props.disabled ? inherited() : createGlassMaterial(props.preset ?? inherited() ?? "liquid", props.value));
   return <Glass.Provider value={resolved}>{props.children}</Glass.Provider>;
 }

@@ -104,3 +104,31 @@ export function Preview() {
 控制中心的「光学采样」由应用组合 `maomi-ui-shader`，仅在 `canMountShader()` 为真且非高对比度时使用。把 `renderBackdrop={value => <GlassLens value={value} />}` 传给 GlassPanel 或 GlassSurface 即可复用[示例实现](../cases/glass-lens.tsx)。该渲染器在 ShaderEffect 的独立背景层用 sample_backdrop 读取窗口内后景，按圆角边缘距离偏移 RGB 三个通道，使用有限个样本近似模糊。对比原型时看拖动后穿过面板的山脊，不要用文字清晰度判断折射。
 
 macOS 27 AppKit 上已切换至幻彩并拖动面板，画面能看到随位置变化的背景和边缘采样。首次加载壁纸时部分帧可能显示纯色。采样不包括其他应用窗口或系统桌面，不替代原生标题栏。每个片元最多 15 次采样，建议一个面板共用一个背景，密集区域关闭该选项。使用普通玻璃组件的项目无需安装着色器包。
+
+## 内容隔离与窗口验证
+
+在 Gallery 搜索 GlassFrame，选中「全局启用」后切换至文档编辑器、图表、视频、终端、浏览器、对话、悬浮窗口或桌面交互页。顶部「内容样式」提供三种作用域。切换或关闭全局玻璃时，编辑器、会话、原生播放器及滚动容器保持挂载。
+
+| 选项 | 作用范围 |
+| --- | --- |
+| 跟随应用 | 继承当前启用的套件。专业扩展仅修饰外框和工具条 |
+| 实色 | 移除液态玻璃，保留淡入及应用样式。数据表默认使用此项 |
+| 纸墨 | 隔离外层套件，装配 paper 的组件规则。文档编辑器默认使用此项 |
+
+`useTheme().hasKit(name)` 读取当前有效套件，高对比度下返回 false。`GlassProvider disabled` 透传上层材质。两者分别管理视觉规则和材料数值。下面的工具栏共用一块背景，正文使用主题底色。关闭时只撤去工具栏和外框样式。要持续保留输入、滚动状态及会话，请把相应控件放在正文。
+
+```tsx
+import { Button, TextField, ThemeProvider, useTheme } from "maomi-ui";
+import { GlassFrame } from "maomi-ui-designs/glass";
+
+export function Notes() {
+  const theme = useTheme();
+  return <GlassFrame active={theme.hasKit("liquid-glass")} toolbar={<Button label="保存" />}>
+    <ThemeProvider excludeKits={["liquid-glass"]}><TextField multiline /></ThemeProvider>
+  </GlassFrame>;
+}
+```
+
+- 面板标题可用 Tab 聚焦，方向键每次移动 8 点，按住 Shift 每次移动 1 点。失焦或卸载时释放快捷键。更多菜单复用 Menu，分段选择与图集分别复用 Tabs 和 Button。
+- 在「独立玻璃窗」输入草稿，悬停「选项」查看提示，切换实色后打开确认框。两个窗口都能发出自己的通知。应用层可在各窗口单独安装 GlassProvider。窗口打开时可用 kitScope 覆盖定义，恢复时按注册的定义和根上下文重建。独立窗口继续保有来源的上下文。
+- [窗口回归](../tests/glass-host.test.tsx)覆盖键盘、焦点与滚动、同名通知、局部退出、嵌入转独立、来源销毁和会话恢复。Web 单窗宿主使用对话框承载助手，多原生窗口的断言在桌面执行。

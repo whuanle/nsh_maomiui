@@ -1,12 +1,12 @@
 # Gallery 组件覆盖
 
-由 `node scripts/check-gallery.mjs --write` 从实际目录生成。按公开组件去重，共 200 项。同名控件使用导入别名，多个入口对同一控件的重复导出只计一次。主题设计器和系统对话服务单列在[使用说明](gallery.md)中。
+由 `node scripts/check-gallery.mjs --write` 从实际目录生成。按公开组件去重，共 201 项。同名控件使用导入别名，多个入口对同一控件的重复导出只计一次。主题设计器和系统对话服务单列在[使用说明](gallery.md)中。
 
 | 包 | 组件数 |
 | --- | ---: |
 | `maomi-ui` | 135 |
 | `maomi-ui-chat` | 13 |
-| `maomi-ui-designs` | 19 |
+| `maomi-ui-designs` | 20 |
 | `maomi-ui-editor` | 4 |
 | `maomi-ui-plot` | 21 |
 | `maomi-ui-shader` | 5 |
@@ -42,7 +42,7 @@
 | [导航与反馈](../src/workbench/pages/ControlExamples.tsx) | `maomi-ui` | `Tabs` · `Toolbar` · `Accordion` · `Skeleton` · `EmptyState` |
 | [桌面工具与设计套件](../cases/kits.tsx) | `maomi-ui-designs/desktop` | `ToolLauncher` |
 | [设计集 · 极光与纸墨](../cases/widgets.tsx) | `maomi-ui-designs` | `DesignProvider` · `LikeButton` · `FavoriteButton` · `CopyButton` · `Loader` · `ProgressRing` · `TypingIndicator` |
-| [玻璃控制中心](../cases/glass-studio.tsx) | `maomi-ui-designs/glass` | `GlassProvider` · `GlassPanel` · `GlassFan` |
+| [玻璃控制中心](../cases/glass-studio.tsx) | `maomi-ui-designs/glass` | `GlassProvider` · `GlassPanel` · `GlassFan` · `GlassFrame` |
 | [玻璃拟态](../cases/glass.tsx) | `maomi-ui-designs/glass` | `GlassSurface` · `GlassDock` |
 | [组件动效与布局](../cases/motion.tsx) | `maomi-ui-designs` | `MotionView` · `MotionSwitch` · `MotionGroup` |
 | [页面路由](../cases/router.tsx) | `maomi-ui` | `RouterView` |

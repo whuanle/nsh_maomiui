@@ -1,4 +1,4 @@
-import { createAnimatedValue, Text, View, type JSX, type Point } from "nsh";
+import { cleanup, createAnimatedValue, effect, keymap, signal, Text, View, type JSX, type Point } from "nsh";
 import { Tab, Tabs } from "nsh/base";
 import { Button, useI18n, useTheme } from "maomi-ui";
 import { GlassSurface, useGlass, type GlassSurfaceProps } from "./surface";
@@ -23,6 +23,15 @@ export function GlassPanel(props: GlassPanelProps) {
   const move = (dx: number, dy: number) => {
     props.onMove?.({ x: (props.position?.x ?? 0) + dx, y: (props.position?.y ?? 0) + dy });
   };
+  const focused = signal(false);
+  effect(() => {
+    if (!focused() || !props.onMove) return;
+    cleanup(keymap.bind({
+      left: () => move(-8, 0), right: () => move(8, 0), up: () => move(0, -8), down: () => move(0, 8),
+      "shift+left": () => move(-1, 0), "shift+right": () => move(1, 0),
+      "shift+up": () => move(0, -1), "shift+down": () => move(0, 1),
+    }, { forFocus: true, when: "notEditing", repeat: true }));
+  });
   return (
     <GlassSurface renderBackdrop={props.renderBackdrop} interactive tone={props.tone} settings={props.settings} material={props.material}
       fillOpacity={props.fillOpacity} blur={props.blur} class={props.class} classList={props.classList}
@@ -31,7 +40,12 @@ export function GlassPanel(props: GlassPanelProps) {
           { translateX: x }, { translateY: y }],
       }]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <View testID={props.testID && props.testID + "-grip"} style={{ flex: 1, minHeight: 32, justifyContent: "center" }}
+        <View testID={props.testID && props.testID + "-grip"}
+          class="focus-visible:outline-2 focus-visible:outline-ring rounded-lg"
+          focusable={!!props.onMove} accessibilityLabel={props.title}
+          accessibilityHint={props.onMove ? zh() ? "方向键移动面板" : "Move the panel with arrow keys" : undefined}
+          onFocus={() => focused.set(true)} onBlur={() => focused.set(false)}
+          style={{ flex: 1, minHeight: 32, justifyContent: "center" }}
           pan={props.onMove ? { x, y } : undefined}
           onPanEnd={event => {
             x.set(0); y.set(0);

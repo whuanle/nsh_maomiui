@@ -1,7 +1,7 @@
 import { AudioPlayer, cleanup, computed, effect, signal, Text, View, type JSX } from "nsh";
 import { FileDialog } from "nsh/desktop";
 import {
-  Button, Dialog, Image, Menu, Slider, TextField, ThemeProvider, Toolbar, createContext, useI18n, usePageActive, useTheme,
+  Button, Dialog, Image, Menu, Slider, TextField, ThemeProvider, Toolbar, Tooltip, createContext, useFeedback, useI18n, usePageActive, useTheme,
 } from "maomi-ui";
 import { defineWindow, useWindowManager } from "maomi-ui/platform";
 import { canMountShader } from "maomi-ui-shader";
@@ -9,7 +9,7 @@ import { GlassLens } from "./glass-lens";
 import { softFade } from "maomi-ui-designs/fade";
 import { paper } from "maomi-ui-designs/paper";
 import {
-  GlassDock, GlassFan, GlassPanel, GlassProvider, GlassSurface, createGlassMaterial, liquidGlass, type GlassPreset,
+  GlassDock, GlassFan, GlassFrame, GlassPanel, GlassProvider, GlassSurface, createGlassMaterial, liquidGlass, type GlassPreset,
 } from "maomi-ui-designs/glass";
 // Rendered from the repository's procedural paintScene in docs/glass.html.
 import dawn from "./media/vista-0.jpg";
@@ -24,12 +24,22 @@ const scenes = [
   { key: "sunset", title: ["赤金山谷", "Last light"], water: "#83415c", image: sunset },
 ];
 
-const workspace = createContext<{ enabled: () => boolean; set(value: boolean): void } | null>(null);
+type Workspace = {
+  enabled: () => boolean; set(value: boolean): void;
+  preset: () => GlassPreset; opacity: () => number;
+  update(preset: GlassPreset, opacity: number): void;
+};
+export const useGlassWorkspace = createContext<Workspace | null>(null);
 export function GlassWorkspace(props: { children?: JSX.Element }) {
   const enabled = signal(false);
-  return <workspace.Provider value={{ enabled, set: enabled.set }}>
-    <ThemeProvider kits={enabled() ? [liquidGlass, softFade] : []}>{props.children}</ThemeProvider>
-  </workspace.Provider>;
+  const preset = signal<GlassPreset>("smoke");
+  const opacity = signal(51);
+  return <useGlassWorkspace.Provider value={{ enabled, set: enabled.set, preset, opacity,
+    update(next, fill) { preset.set(next); opacity.set(fill); } }}>
+    <GlassProvider disabled={!enabled()} preset={preset()} value={{ fillOpacity: opacity() / 100 }}>
+      <ThemeProvider kits={enabled() ? [liquidGlass, softFade] : []}>{props.children}</ThemeProvider>
+    </GlassProvider>
+  </useGlassWorkspace.Provider>;
 }
 
 function copy() {
@@ -98,15 +108,31 @@ function Soundscape(props: { ink: string }) {
 function Assistant() {
   const t = copy();
   const open = signal(false);
-  return <GlassProvider preset="prism"><View style={{ padding: 24, gap: 14, flex: 1,
+  const theme = useTheme();
+  const feedback = useFeedback();
+  const local = signal(true);
+  return <GlassProvider preset="prism"><View style={{ padding: 18, flex: 1,
     backgroundImage: "linear-gradient(145deg,#222859,#642e73)" }}>
-    <GlassSurface interactive style={{ padding: 26, gap: 14 }}>
-      <Text style={{ color: "#15203b", fontSize: 19, fontWeight: "600" }}>{t("独立助手", "Assistant")}</Text>
-      <TextField testID="assistant-draft" placeholder={t("输入草稿", "Write a draft")} />
-      <Button label={t("打开弹窗", "Open dialog")} testID="assistant-open" onPress={() => open.set(true)} />
-      <Dialog testID="assistant-dialog" open={open()} title={t("玻璃预览", "Glass preview")}
-        onCancel={() => open.set(false)} onConfirm={() => open.set(false)} />
-    </GlassSurface>
+    <GlassFrame testID="assistant-frame" settings={{ fillOpacity: .62 }} toolbar={
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <Text style={{ color: theme.tokens.text, flex: 1, fontSize: 16, fontWeight: "600" }}>{t("独立助手", "Assistant")}</Text>
+        <Tooltip label={t("仅控制此窗口", "Only this window")} delay={100} testID="assistant-tip">
+          <Menu placement="bottom" align="end" trigger={<Button size="small" label={t("选项", "Options")} testID="assistant-menu" />}
+            items={[{ id: "notice", testID: "assistant-notice", label: t("发送本窗通知", "Notify this window") },
+              { id: "theme", testID: "assistant-theme", label: local() ? t("实色内容", "Solid content") : t("玻璃内容", "Glass content") }]}
+            onSelect={id => id === "theme" ? local.set(!local()) :
+              feedback.notify.info({ key: "preview", duration: 4, title: t("仅此窗口可见", "Only in this window") })} />
+        </Tooltip>
+      </View>}>
+      <ThemeProvider excludeKits={local() ? [] : ["liquid-glass"]}>
+        <View style={{ gap: 14, padding: 16 }}>
+          <TextField testID="assistant-draft" placeholder={t("输入草稿", "Write a draft")} />
+          <Button label={t("打开弹窗", "Open dialog")} testID="assistant-open" onPress={() => open.set(true)} />
+          <Dialog testID="assistant-dialog" open={open()} title={t("玻璃预览", "Glass preview")}
+            onCancel={() => open.set(false)} onConfirm={() => open.set(false)} />
+        </View>
+      </ThemeProvider>
+    </GlassFrame>
   </View></GlassProvider>;
 }
 const assistant = defineWindow({
@@ -118,20 +144,28 @@ const assistant = defineWindow({
 export function GlassStudio() {
   const t = copy();
   const manager = useWindowManager();
-  const global = workspace();
+  const feedback = useFeedback();
+  const global = useGlassWorkspace();
   const theme = useTheme();
   const current = signal("dawn");
   const scene = computed(() => scenes.find(s => s.key === current())!);
-  const preset = signal<GlassPreset>("smoke");
-  const opacity = signal(51);
+  const preset = signal<GlassPreset>(global?.preset() ?? "smoke");
+  const opacity = signal(global?.opacity() ?? 51);
+  effect(() => { if (global?.enabled()) global.update(preset(), opacity()); });
   const position = signal({ x: 0, y: 0 });
   const section = signal("album");
   const expanded = signal(true);
   const optics = signal(true);
   const advanced = () => canMountShader() && optics() && theme.appearance !== "highContrast";
-  const local = signal(true);
+  const local = signal(!global?.enabled());
   const show = signal(false);
   const tools = signal(false);
+  const material = computed(() => createGlassMaterial(preset()));
+  // Give the outer film a restrained reflection of the selected image.
+  const tint = computed(() => "#" + [1, 3, 5].map(offset => {
+    const channel = (color: string) => parseInt(color.slice(offset, offset + 2), 16);
+    return Math.round(.78 * channel(material().tint) + .22 * channel(scene().water)).toString(16).padStart(2, "0");
+  }).join(""));
   const titles = [["液态", "Liquid"], ["冰雾", "Mist"], ["烟晶", "Smoke"], ["琥珀", "Amber"], ["幻彩", "Prism"]];
   const tone = () => preset() === "smoke" ? "dark" : "light";
   const ink = () => theme.appearance === "highContrast" ? theme.tokens.text : tone() === "dark" ? "#ffffff" : "#111827";
@@ -163,6 +197,7 @@ export function GlassStudio() {
         <Image src={scene().image} alt="" fadeDuration={0} objectFit="cover" style={{ position: "absolute", width: "100%", height: "100%" }} />
         <View style={{ width: "100%", maxWidth: 490, padding: 20, flex: 1, justifyContent: "space-between" }}>
           <GlassPanel testID="studio-panel" title={t("山海之间  ·  拖动标题", "Vista  ·  Drag the title")} tone={tone()}
+            settings={{ tint: tint(), blur: expanded() ? material().blur : Math.min(64, material().blur + 14) }}
             renderBackdrop={advanced() ? value => <GlassLens value={value} /> : undefined}
             position={position()} expanded={expanded()} onExpandedChange={expanded.set}
             style={{ padding: 24 }}
@@ -214,6 +249,8 @@ export function GlassStudio() {
         <TextField testID="studio-draft" placeholder={t("切换作用域时保留草稿", "Draft survives kit changes")} />
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
           <Button testID="studio-open" label={t("打开弹窗", "Open dialog")} onPress={() => show.set(true)} />
+          <Button testID="studio-notice" appearance="secondary" label={t("本窗通知", "Notify here")}
+            onPress={() => feedback.notify.info({ key: "preview", duration: 6, title: t("主窗口通知", "Main window notice") })} />
           <ThemeProvider excludeKits={["liquid-glass"]}><Button label={t("排除玻璃", "No glass")} onPress={center} /></ThemeProvider>
           <ThemeProvider inheritKits={false} components={paper.components}><Button label={t("纸墨隔离", "Paper")} onPress={center} /></ThemeProvider>
         </View>

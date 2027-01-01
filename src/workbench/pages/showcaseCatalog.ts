@@ -109,7 +109,7 @@ export const showcaseGroups = [
   },
   {
     id: "glassStudio", title: ["玻璃控制中心", "Glass control center"],
-    names: ["GlassProvider", "GlassPanel", "GlassFan"],
+    names: ["GlassProvider", "GlassPanel", "GlassFan", "GlassFrame"],
     keywords: ["幻彩", "图集", "悬浮面板", "玻璃控制中心", "glass studio", "prism"],
     hint: ["拖动标题，切换图集，比较局部、独立窗口与全局套件。", "Drag the title, change scenes and compare kit scopes."],
   },

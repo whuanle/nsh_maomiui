@@ -78,3 +78,42 @@ export const GlassSurface = /* @__PURE__ */ defineStyledComponent<GlassSurfacePr
     {options.children}
   </View>;
 });
+
+export interface GlassFrameProps extends Pick<GlassSurfaceProps,
+  "tone" | "testID" | "children" | "settings" | "style" | "class" | "classList"> {
+  /** Keep the contents mounted when the surrounding kit is switched off. */
+  active?: boolean;
+  toolbar?: JSX.Element;
+}
+
+/**
+ * A single material strip above an opaque content well. A tall scrolling table
+ * or native media surface should never cost a backdrop read per row or frame.
+ */
+export const GlassFrame = /* @__PURE__ */ defineStyledComponent<GlassFrameProps>("designs.GlassFrame", [], props => {
+  const theme = useTheme();
+  const glass = useGlass(props);
+  const on = () => props.active ?? true;
+  const radius = () => Math.min(24, glass().settings.radius);
+  const inset = () => on() ? (theme.density === "compact" ? 5 : 8) : 0;
+  return <View testID={props.testID} class={props.class} classList={props.classList}
+    style={[on() ? {
+      borderColor: theme.tokens.border, borderWidth: 1, borderRadius: radius(), padding: inset(), gap: inset(),
+      backgroundColor: theme.tokens.base,
+      backgroundImage: theme.appearance === "highContrast" ? "none" :
+        "linear-gradient(135deg, " + glass().settings.tint + alpha(Math.min(.45, glass().settings.fillOpacity)) +
+        ", " + glass().settings.tint + "0c)",
+    } : {}, props.style]}>
+    <If when={on() && "toolbar" in props}>
+      <GlassSurface testID={props.testID && props.testID + "-toolbar"} settings={{ ...props.settings,
+        material: theme.appearance === "highContrast" ? "solid" : "frosted",
+        radius: Math.max(0, radius() - inset()), shadow: .05 }}
+        style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
+        {props.toolbar}
+      </GlassSurface>
+    </If>
+    <View testID={props.testID && props.testID + "-content"} style={on() ? {
+      backgroundColor: theme.tokens.base, borderRadius: Math.max(0, radius() - inset()),
+    } : {}}>{props.children}</View>
+  </View>;
+});

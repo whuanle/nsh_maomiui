@@ -1,3 +1,4 @@
+import { useGlassWorkspace } from "../../../cases/glass-studio";
 import manifest from "../../../nsh.json";
 import { Tab, Tabs } from "nsh/base";
 import { GalleryCode } from "./GalleryCode";
@@ -19,6 +20,7 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
   const i18n = useI18n();
   const theme = useTheme();
   const copy = (pair: readonly [string, string]) => pair[i18n.locale().startsWith("zh") ? 0 : 1];
+  const workspace = useGlassWorkspace();
   const query = signal("");
   const groupQuery = signal("");
   const pkg = signal("*");
@@ -73,6 +75,8 @@ function ComponentIndex(props: { group: ShowcaseGroup; select: (group: ShowcaseG
         </View>
         {query() ? <Button testID="playground-clear" label={copy(["清除查找", "Clear search"])}
           appearance="secondary" onPress={() => query.set("")} /> : null}
+        {workspace?.enabled() ? <Button testID="gallery-disable-glass" appearance="secondary"
+          label={copy(["关闭全局玻璃", "Disable glass"])} onPress={() => workspace.set(false)} /> : null}
         <Button testID="playground-styles" variant={lab() ? "solid" : "filled"} expanded={lab()}
           label={lab() ? copy(["收起样式调试", "Hide style editor"]) : copy(["样式调试", "Style editor"])}
           onPress={() => lab.set(!lab())} />

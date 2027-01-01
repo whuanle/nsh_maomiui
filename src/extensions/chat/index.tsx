@@ -1,6 +1,6 @@
 import { ComposerEditor, type EditorProps } from "./composer-view";
 import { cleanup, Clipboard, effect, token, computed, List, signal, untracked, type JSX, type ListRef } from "nsh";
-import { Button, Svg, useAccessibility, Text, Image, View, withComponentStyles } from "maomi-ui";
+import { Button, Svg, defineStyledComponent, type TailwindProps, useAccessibility, Text, Image, View, withComponentStyles } from "maomi-ui";
 import { TextView as NativeTextView } from "nsh/base";
 import { isObject, type MessageExtras, type Part, type Permission, type Task } from "./ai/index.ts";
 import { canRetry, canRevise, type ChatRow, type ChatView } from "./runtime";
@@ -676,17 +676,18 @@ export function ChatComposer(p: ComposerProps) {
     />
   );
 }
-export function ChatPanel(
-  p: Display &
+export type ChatPanelProps = TailwindProps & Display &
     Pick<
       EditorProps,
       "footerStart" | "footerEnd" | "aboveInput" | "placeholder" | "renderSuggestion" | "renderSubmit"
-    > & { view: ChatView; empty?: JSX.Element; actions?: JSX.Element; approval?: JSX.Element }
-) {
+    > & { view: ChatView; empty?: JSX.Element; actions?: JSX.Element; approval?: JSX.Element; toolbarClass?: string };
+
+/** The frame and contextual bars can be styled without recoloring the conversation. */
+export const ChatPanel = /* @__PURE__ */ defineStyledComponent<ChatPanelProps>("chat.Panel", ["toolbarClass"], p => {
   return (
-    <View class="flex-1 gap-2">
+    <View class={"flex-1 gap-2 " + (p.class ?? "")} classList={p.classList}>
       {p.view.versions().length > 1 ? (
-        <View class="flex-row items-center justify-between bg-secondary rounded-lg px-3 py-1">
+        <View class={"flex-row items-center justify-between bg-secondary rounded-lg px-3 py-1 " + (p.toolbarClass ?? "")}>
           <Text color="default" variant="caption">
             {(p.labels ?? zh).branches}
           </Text>
@@ -720,7 +721,7 @@ export function ChatPanel(
         </Text>
       ) : null}
       {p.view.editing() ? (
-        <View class="flex-row items-center justify-between bg-secondary rounded-lg px-3 py-1">
+        <View class={"flex-row items-center justify-between bg-secondary rounded-lg px-3 py-1 " + (p.toolbarClass ?? "")}>
           <Text color="default" variant="body">
             {(p.labels ?? zh).editing}
           </Text>
@@ -751,7 +752,7 @@ export function ChatPanel(
       />
     </View>
   );
-}
+});
 export interface ConversationItem {
   id: string;
   title: string;
