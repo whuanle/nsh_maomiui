@@ -12,6 +12,7 @@ export const examples = {
   native: ["cases/native-gallery.tsx", "NativeGallery"],
   floating: ["cases/floating-studio.tsx", "FloatingStudio"],
   shader: ["cases/shader-gallery.tsx", "ShaderGallery"],
+  explorer: ["cases/plot-explorer.tsx", "PlotExplorer"],
   marks: ["cases/plot-marks.tsx", "PlotMarks"],
   browser: ["cases/webview-studio.tsx", "WebViewStudio", 625],
   themeStudio: ["cases/theme-studio.tsx", "ThemeStudio"],

@@ -14,7 +14,7 @@
                   'collections/glass/material.tsx','collections/glass/panels.tsx')
     }
     'editor'      = @{ files = @('document.ts'); features = @('editor');       link = '\b(Editor|DiffView)\b'; check = @('id:editor','id:diff') }
-    'plot'        = @{ files = @('marks.tsx','charts.tsx','series.ts'); features = @('plot');         link = 'nsh/base/plot';         check = @('id:chart') }
+    'plot'        = @{ files = @('marks.tsx','charts.tsx','series.ts','analysis.ts','professional.tsx'); features = @('plot');         link = 'nsh/base/plot';         check = @('id:chart') }
     # Match the native element factory. File type labels also contain the word Video.
     'video'       = @{ files = @('media.ts'); features = @('media');        link = '\(\s*["`'']video["`'']\s*\)'; check = @('Clip loaded'); headless = @('id:clip') }
     'shader'      = @{ features = @('shader');       link = '\b(Shader|shader|shadersAvailable)\b'; check = @('label:Blue to green gradient'); web = @('id:gradient-canvas'); headless = @('id:shader') }

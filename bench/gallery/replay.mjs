@@ -17,6 +17,7 @@ const samples = [
     "src/workbench/pages/ControlExamples.tsx", "examples/consumer/mac.styles.ts", "src/workbench/application/ApplicationI18n.tsx",
   ] },
   { group: "kits", query: "ToolLauncher", component: "ToolLauncher", files: ["cases/kits.tsx"] },
+  { group: "explorer", query: "ComboPlot", component: "ComboPlot", files: ["cases/plot-explorer.tsx"] },
   { group: "desktopStudio", query: "TransferItem", component: "TransferItem",
     files: ["cases/desktop-studio.tsx", "cases/desktop-motion.tsx"] },
   { group: "editorStudio", query: "富文本", component: "RichEditor", files: ["cases/editor-studio.tsx"] },
@@ -95,6 +96,20 @@ async function interact(group, screenshot) {
     await app.waitFor("id:details-glass", { state: "gone" });
     if (app.value("id:source") !== "  Hello, Maomi!  ") throw Error("Tool changed the source");
     console.log("GALLERY_EVENT ToolLauncher uppercase, trim, glass result");
+  } else if (group === "explorer") {
+    await requireText("plot-volume", "1,115");
+    await press("plot-legend-speed");
+    await press("plot-stack");
+    await app.drag("id:plot-combo", { x: 170 });
+    await app.waitUntil(() => app.enabled("id:plot-brush-zoom"));
+    await press("plot-brush-zoom");
+    if (!app.enabled("id:plot-brush-reset")) throw Error("No active chart interval");
+    await press("plot-area-north");
+    await requireText("plot-volume", "北区");
+    await picture();
+    await press("plot-explore-reset");
+    await requireText("plot-volume", "1,115");
+    console.log("GALLERY_EVENT ComboPlot hide, stack, brush, zoom, drill down, reset");
   } else if (group === "desktopStudio") {
     await press("transfer-samples");
     await press("transfer-1-pause");

@@ -23,6 +23,12 @@ export const showcaseGroups = [
     hint: ["点击趋势图筛选明细，或在实时曲线中注入尖峰。", "Filter details or inject a spike into the live signal."],
   },
   {
+    id: "explorer", title: ["专业图表与联动分析", "Linked professional charts"],
+    names: ["ComboPlot", "GaugePlot", "BoxPlot", "CandlestickPlot", "NetworkPlot", "RegionMap"],
+    keywords: ["组合图", "双轴", "柱线", "堆叠", "仪表盘", "箱线", "K线", "地图", "关系图", "框选", "PlotExplorer"],
+    hint: ["拖动框选日期并放大，或选择地图区域查看各图变化。", "Brush a date range to zoom or choose a region to update every chart."],
+  },
+  {
     id: "terminalStudio", title: ["桌面终端", "Terminal studio"], names: ["Terminal"],
     keywords: ["终端", "命令行", "控制台", "PTY", "Shell"],
     hint: ["此处可试用日志、搜索和分屏。独立 Shell 入口为 node examples/terminal/launch.mjs。", "Try logs, search and split panes. For a real shell run node examples/terminal/launch.mjs."],
@@ -268,7 +274,7 @@ const paths: Partial<Record<ShowcaseGroup["id"], string>> = {
   native: "maomi-ui/platform",
   floating: "maomi-ui/platform",
   shader: "maomi-ui-shader",
-  marks: "maomi-ui-plot",
+  marks: "maomi-ui-plot", explorer: "maomi-ui-plot",
   browser: "maomi-ui-webview",
   themeStudio: "maomi-ui",
   experimental: "maomi-ui/experimental", platform: "maomi-ui/platform",

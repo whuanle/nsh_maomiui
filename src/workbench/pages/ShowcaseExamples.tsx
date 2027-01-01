@@ -4,6 +4,7 @@ import { ExperimentalGallery } from "../../../cases/experimental-gallery";
 import { NativeGallery } from "../../../cases/native-gallery";
 import { FloatingStudio } from "../../../cases/floating-studio";
 import { ShaderGallery } from "../../../cases/shader-gallery";
+import { PlotExplorer } from "../../../cases/plot-explorer";
 import { PlotMarks } from "../../../cases/plot-marks";
 import { WebViewStudio } from "../../../cases/webview-studio";
 import { ThemeStudio } from "../../../cases/theme-studio";
@@ -44,6 +45,7 @@ const examples = {
   floating: () => <FloatingStudio />,
   shader: ShaderGallery,
   marks: PlotMarks,
+  explorer: PlotExplorer,
   browser: () => <View style={{ height: 625 }}><WebViewStudio /></View>,
   themeStudio: () => <ThemeStudio />,
   dialogDemo: DialogGallery,
@@ -93,7 +95,7 @@ const examples = {
   experimental: ExperimentalExample,
 } satisfies Record<Exclude<ShowcaseGroup["id"], "basics">, (props: ExampleProps) => JSX.Element>;
 
-const framed = new Set(["editorStudio", "plotStudio", "marks", "video", "terminalStudio", "chatStudio",
+const framed = new Set(["editorStudio", "plotStudio", "marks", "explorer", "video", "terminalStudio", "chatStudio",
   "browser", "desktopStudio", "layout", "floating"]);
 const ink = { name: "paper", components: paper.components };
 

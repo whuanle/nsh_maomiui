@@ -8,7 +8,7 @@ import type { ShowcaseGroup } from "./showcaseCatalog";
 
 const docs: Partial<Record<ShowcaseGroup["id"], string>> = {
   chatStudio: "ai-conversation-ui", editorStudio: "editor-studio", plotStudio: "plot-studio",
-  marks: "plot-studio", video: "video-studio", browser: "webview-studio", terminalStudio: "terminal-studio",
+  marks: "plot-studio", explorer: "plot-studio", video: "video-studio", browser: "webview-studio", terminalStudio: "terminal-studio",
   desktopStudio: "desktop-studio", floating: "floating-window", themeStudio: "theme-studio",
   glass: "glass", glassStudio: "glass", motion: "motion", native: "gallery-samples", lab: "gallery-samples",
 };
