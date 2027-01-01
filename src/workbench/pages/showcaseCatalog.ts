@@ -34,7 +34,7 @@ export const showcaseGroups = [
     hint: ["此处可试用日志、搜索和分屏。独立 Shell 入口为 node examples/terminal/launch.mjs。", "Try logs, search and split panes. For a real shell run node examples/terminal/launch.mjs."],
   },
   {
-    id: "desktopStudio", title: ["桌面交互与传输", "Desktop & transfers"], names: ["TransferItem", "AsyncActionButton", "DesktopGauge"],
+    id: "desktopStudio", title: ["桌面交互与传输", "Desktop & transfers"], names: ["TransferItem", "AsyncActionButton", "DesktopGauge", "DesktopConnectionPanel"],
     hint: ["拖入文件或添加样本，试用暂停、重试和撤销。", "Drop files or try the samples. Pause, retry or undo."],
   },
   {

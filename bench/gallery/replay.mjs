@@ -17,9 +17,10 @@ const samples = [
     "src/workbench/pages/ControlExamples.tsx", "examples/consumer/mac.styles.ts", "src/workbench/application/ApplicationI18n.tsx",
   ] },
   { group: "kits", query: "ToolLauncher", component: "ToolLauncher", files: ["cases/kits.tsx"] },
-  { group: "explorer", query: "ComboPlot", component: "ComboPlot", files: ["cases/plot-explorer.tsx"] },
+  { group: "explorer", query: "ComboPlot", component: "ComboPlot", files: ["cases/plot-explorer.tsx", "cases/plot-export.tsx"] },
   { group: "desktopStudio", query: "TransferItem", component: "TransferItem",
-    files: ["cases/desktop-studio.tsx", "cases/desktop-motion.tsx"] },
+    files: ["cases/desktop-studio.tsx", "cases/desktop-motion.tsx", "cases/desktop-sources.ts",
+      "cases/desktop-tools.tsx", "cases/desktop-workspace.tsx"] },
   { group: "editorStudio", query: "富文本", component: "RichEditor", files: ["cases/editor-studio.tsx"] },
 ];
 const groups = process.argv.slice(2);

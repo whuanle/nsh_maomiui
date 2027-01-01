@@ -1,12 +1,12 @@
 # Gallery 组件覆盖
 
-由 `node scripts/check-gallery.mjs --write` 从实际目录生成。按公开组件去重，共 207 项。同名控件使用导入别名，多个入口对同一控件的重复导出只计一次。主题设计器和系统对话服务单列在[使用说明](gallery.md)中。
+由 `node scripts/check-gallery.mjs --write` 从实际目录生成。按公开组件去重，共 208 项。同名控件使用导入别名，多个入口对同一控件的重复导出只计一次。主题设计器和系统对话服务单列在[使用说明](gallery.md)中。
 
 | 包 | 组件数 |
 | --- | ---: |
 | `maomi-ui` | 135 |
 | `maomi-ui-chat` | 13 |
-| `maomi-ui-designs` | 20 |
+| `maomi-ui-designs` | 21 |
 | `maomi-ui-editor` | 4 |
 | `maomi-ui-plot` | 27 |
 | `maomi-ui-shader` | 5 |
@@ -26,7 +26,7 @@
 | [业务大屏与工业监控](../cases/plot-studio.tsx) | `maomi-ui-plot` | `PlotMetric` · `TrendPlot` · `SignalPlot` · `PlotNavigator` |
 | [专业图表与联动分析](../cases/plot-explorer.tsx) | `maomi-ui-plot` | `ComboPlot` · `GaugePlot` · `BoxPlot` · `CandlestickPlot` · `NetworkPlot` · `RegionMap` |
 | [桌面终端](../cases/terminal-studio.tsx) | `maomi-ui-terminal` | `Terminal` |
-| [桌面交互与传输](../cases/desktop-studio.tsx) | `maomi-ui-designs/desktop` | `TransferItem` · `AsyncActionButton` · `DesktopGauge` |
+| [桌面交互与传输](../cases/desktop-studio.tsx) | `maomi-ui-designs/desktop` | `TransferItem` · `AsyncActionButton` · `DesktopGauge` · `DesktopConnectionPanel` |
 | [AI 对话与工具](../cases/chat-studio.tsx) | `maomi-ui-chat` | `ChatPanel` · `ChatMessage` · `ChatTimeline` · `ChatComposer` · `MarkdownPart` · `ToolCallCard` · `ApprovalCard` · `ThinkingDots` · `ContextNotice` · `ConversationList` · `VersionPicker` · `AttachmentTray` · `SourceList` |
 | [实验 · 调色与轮播](../cases/experimental-gallery.tsx) | `maomi-ui/experimental` | `Carousel` · `CarouselContent` · `CarouselItem` · `CarouselNext` · `CarouselPagination` · `CarouselPaginationItem` · `CarouselPrevious` · `ColorArea` · `ColorEyeDropper` · `ColorField` · `ColorSlider` · `DockArea` |
 | [实验 · 调色与轮播](../cases/experimental-gallery.tsx) | `maomi-ui/emoji` | `EmojiPicker` |

@@ -45,7 +45,7 @@ test("each family mounts on demand and the previous example leaves the tree", as
     ["NavStack", "native-gallery"],
     ["FloatingWindow", "floating-agent"],
     ["Shader", "shader-gallery"],
-    ["Arc", "plot-marks"],
+    ["Arc", "plot-marks"], ["ComboPlot", "plot-explorer"],
     ["WebView", "web-address"],
     ["ThemeStudio", "theme-studio"],
     ["Dialog", "dialog-gallery"], ["RichEditor", "studio-open"], ["PlotMetric", "plot-studio"], ["Terminal", "terminal-studio"],
