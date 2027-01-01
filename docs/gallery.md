@@ -41,7 +41,7 @@ nsh run App.tsx
 
 ## 维护目录与打包
 
-[组件清单](gallery-coverage.md)按包和公开入口列出 200 个不重复的 JSX 组件。包含实验组件和子组件，复合组件共享可操作的示例。主题设计器是应用工具，系统对话框是平台服务，均单列。PlotGrid 和 CoreMotionView 为消除同名冲突使用的展示别名。
+[组件清单](gallery-coverage.md)按包和公开入口列出 208 个不重复的 JSX 组件。包含实验组件和子组件，复合组件共享可操作的示例。主题设计器是应用工具，系统对话框是平台服务，均单列。PlotGrid 和 CoreMotionView 为消除同名冲突使用的展示别名。
 
 用 Node.js 24 或更新版本运行目录脚本。在 [showcaseCatalog.ts](../src/workbench/pages/showcaseCatalog.ts) 维护名称、导入路径、别名和检索词，在 [gallery-examples.mjs](../scripts/gallery-examples.mjs) 绑定代码入口，并在 [ShowcaseExamples.tsx](../src/workbench/pages/ShowcaseExamples.tsx) 接入交互示例。修改后执行以下检查。
 
