@@ -22,12 +22,36 @@ async function localPath(item: MediaItem) {
   return path;
 }
 
-async function scan(path: string) {
-  const result = await process.run("ffprobe", ["-v", "error", "-protocol_whitelist", "file",
+// Do not let the file demuxer autodetect a playlist masquerading as media.
+const localInput = ["-protocol_whitelist", "file", "-format_whitelist",
+  "matroska,webm,avi,mov,mp4,m4a,3gp,3g2,mj2,mp3,ogg,aac,flac,wav"];
+
+function capture(tool: "ffprobe" | "ffmpeg", args: string[], timeoutMs: number, signal?: AbortSignal) {
+  return new Promise<string>((resolve, reject) => {
+    if (signal?.aborted) return reject(new Error("Cancelled"));
+    const proc = process.spawn(tool, args, { timeoutMs });
+    const kill = () => proc.kill();
+    signal?.addEventListener("abort", kill);
+    let output = "", overflow = false;
+    proc.on("stdout", chunk => {
+      if (overflow || signal?.aborted) return;
+      output += chunk;
+      if (output.length > 4 * 1024 * 1024) { overflow = true; kill(); }
+    });
+    proc.on("exit", result => {
+      signal?.removeEventListener("abort", kill);
+      proc.dispose();
+      if (signal?.aborted || overflow || result.code !== 0) reject(new Error("Media inspection stopped"));
+      else resolve(output);
+    });
+  });
+}
+
+async function scan(path: string, signal: AbortSignal) {
+  const json = await capture("ffprobe", ["-v", "error", ...localInput,
     "-show_entries", "stream=index,codec_name,codec_type:stream_tags=language,title:stream_disposition=default",
-    "-of", "json", path], { timeoutMs: 10000 });
-  if (result.code) throw new Error("Unsupported container");
-  const streams: Stream[] = JSON.parse(result.stdout).streams;
+    "-of", "json", path], 10000, signal);
+  const streams: Stream[] = JSON.parse(json).streams;
   const pick = (type: string): MediaTrack[] => streams.filter(s => s.codec_type === type).map(s => ({
     index: s.index, language: (s.tags?.language || "und").slice(0, 16),
     title: (s.tags?.title || s.codec_name).slice(0, 45), preferred: s.disposition?.default === 1,
@@ -42,6 +66,7 @@ export const decoder: MediaDecoder | undefined = folder && base ? {
   handlesLocal: item => playable.test(item.src),
   open(item, audioIndex, events) {
     let closed = false;
+    const lifetime = new AbortController();
     let child: ReturnType<typeof process.spawn> | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const name = "media-" + Date.now() + "-" + (++serial);
@@ -57,6 +82,7 @@ export const decoder: MediaDecoder | undefined = folder && base ? {
     function close() {
       if (closed) return;
       closed = true;
+      lifetime.abort();
       if (timer !== undefined) clearTimeout(timer);
       if (child) child.kill();
       else releaseFiles();
@@ -78,13 +104,13 @@ export const decoder: MediaDecoder | undefined = folder && base ? {
       } else {
         const path = await localPath(item);
         if (closed) return;
-        const info = await scan(path);
+        const info = await scan(path, lifetime.signal);
         if (closed) return;
         tracks = info;
         const selected = info.audio.find(track => track.index === audioIndex)
           ?? info.audio.find(track => track.preferred) ?? info.audio[0];
         audioIndex = selected?.index;
-        args.push("-protocol_whitelist", "file", "-i", path);
+        args.push(...localInput, "-i", path);
         if (item.kind !== "audio") args.push("-map", "0:v:0", "-c:v", ...(info.copy ? ["copy"] : ["libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"]));
         if (selected) args.push("-map", "0:" + selected.index, "-c:a", mp3 || info.aac.includes(selected.index) ? "copy" : "aac");
         if (!mp3) args.push("-movflags", "+faststart");
@@ -107,7 +133,7 @@ export const decoder: MediaDecoder | undefined = folder && base ? {
         if (closed) return;
         if (Date.now() > deadline) return fail();
         try {
-          const response = await fetch(base + output);
+          const response = await fetch(base + output, { signal: lifetime.signal });
           if (response.ok && (await response.text()).split("#EXTINF:").length > startupSegments) {
             if (!closed) events.ready(base + output, tracks);
             return;
@@ -120,11 +146,9 @@ export const decoder: MediaDecoder | undefined = folder && base ? {
     void prepare().catch(fail);
     return close;
   },
-  async captions(item, index) {
+  async captions(item, index, signal) {
     if (!Number.isSafeInteger(index) || index < 0) throw new RangeError("Invalid track");
-    const result = await process.run("ffmpeg", ["-nostdin", "-v", "error", "-protocol_whitelist", "file",
-      "-i", await localPath(item), "-map", "0:" + index, "-f", "srt", "pipe:1"], { timeoutMs: 15000 });
-    if (result.code) throw new Error("No text subtitle");
-    return result.stdout;
+    return capture("ffmpeg", ["-nostdin", "-v", "error", ...localInput,
+      "-i", await localPath(item), "-map", "0:" + index, "-f", "srt", "pipe:1"], 15000, signal);
   },
 } : undefined;

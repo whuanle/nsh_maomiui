@@ -15,11 +15,11 @@ node examples/video/launch.mjs --fixtures
 
 - NSH 的 VideoRef 只暴露 seek，没有轨道枚举或切换接口。独立示例通过 NSH 的文件授权检查后，用 ffprobe 列出本机文件的音轨及字幕编号、语言、名称和默认标记（★）。支持 MKV、WebM、AVI、MP4、M4V、MOV、MP3、M4A、WAV、FLAC、AAC、Ogg 和 Opus 输入，具体编码取决于 FFmpeg 构建。MP3 直接复制音频流，保持时长与音质。仅接受本次启动器生成的固定测试文件作为免选样片。换音轨时卸载旧播放器，仅映射所选音轨。AAC 音轨与 H.264 视频流直接复制，其他编码转成 AAC 和 H.264。新文件就绪后恢复时间及暂停状态。大文件转换需要等待和临时磁盘空间，当前没有无缝切换或硬解承诺。
 - RTSP 使用 FFmpeg TCP 拉流并转换为本机 HLS，两个约一秒的片段就绪后交给宿主。断流时旧连接停止，点击“重新连接”建立新流。直播隐藏跳转和倍速。桌面宿主仍须支持 HLS。独立示例在 127.0.0.1 随机端口以随机路径提供本次生成的媒体，GET 和 HEAD 仅限指定格式的静态文件。切源或停止后，独立解码器等写入进程退出，再通过同一随机路径发出 DELETE。服务只允许按生成的编号清理那次转码的输出与分段，不能指定任意路径、输入文件或内置样片。退出启动器时再清理整个临时目录。请仅访问可信片源。RTSP 地址不显示在列表或播放器错误中，但系统进程检查工具可能读到 FFmpeg 参数。带密码的设备建议使用授权的临时转发地址。
-- 核心和组件包不需要进程权限。普通工程自行传入实现了 `MediaDecoder` 的适配器，参考 [MediaDesk](../cases/media-desk.tsx) 和 [decoder.ts](../examples/video/decoder.ts)。open 返回释放函数，切源、停止和卸载都调用。捕获的旧请求和异步字幕若晚于下次选源返回，会被忽略。
+- 核心和组件包不需要进程权限。普通工程自行传入实现了 `MediaDecoder` 的适配器，参考 [MediaDesk](../cases/media-desk.tsx) 和 [decoder.ts](../examples/video/decoder.ts)。open 返回释放函数，切源、停止和卸载都调用。切源时中止正在读取的清单、ffprobe 和字幕提取。关闭或切换字幕也会中止旧字幕请求。捕获的旧请求若晚于下次选源返回，会被忽略。本地解码只允许文件协议并限制解复用器类型，避免把伪装的列表当作普通音视频。
 
 ## 可复用格式处理
 
-从 `maomi-ui-video` 导入 `mediaPath`、`mediaItem`、`parseMediaPlaylist`、`parseSubtitles` 与 `subtitleAt`。普通 M3U 最多 1,000 项、2 Mi 个字符，按原列表 URL 解析相对路径、EXTINF 标题与正时长。网络列表禁止指向 file URL 和 Windows 路径。HLS 识别 EXT-X 标签，整份清单只生成一个播放项。字幕限制为 4 Mi 个字符，支持 UTF-8 SRT、WebVTT、标准 ASS Dialogue 文本，忽略富样式和绘图。时间单位为秒，区间左闭右开，正偏移推迟显示，重叠时优先最近开始的一条。
+从 `maomi-ui-video` 导入 `mediaPath`、`mediaItem`、`parseMediaPlaylist`、`parseSubtitles` 与 `subtitleAt`。普通 M3U 最多 1,000 项、2 Mi 个字符，按原列表 URL 解析相对路径、EXTINF 标题与正时长。网络列表按重定向后的最终地址解析相对路径，禁止指向 file URL 和 Windows 路径。HLS 识别 EXT-X 标签，整份清单只生成一个播放项。对直接读取的网络 HLS 清单，先检查分片、变体、密钥、音轨和初始化段的 URI。后续清单更新及子清单由系统媒体服务加载，仍应使用可信片源。字幕限制为 4 Mi 个字符，支持 UTF-8 SRT、WebVTT、标准 ASS Dialogue 文本，忽略富样式和绘图。时间单位为秒，区间左闭右开，正偏移推迟显示，重叠时优先最近开始的一条。
 
 ```ts
 import { parseMediaPlaylist, parseSubtitles, subtitleAt } from "maomi-ui-video";
@@ -82,6 +82,8 @@ node examples/video/rtsp.mjs --release
 
 ```sh
 node examples/video/launch.mjs --matrix
+node examples/video/network.mjs
+node examples/video/launch.mjs --fixtures test --target macos --headless -v App.tsx < examples/video/fullscreen.steps
 node examples/video/launch.mjs --signals
 node examples/video/launch.mjs --signals-calibrate
 node examples/video/rtsp.mjs --signals --baseline
@@ -96,7 +98,11 @@ node examples/video/launch.mjs --profile --filter switch
 
 `--matrix` 同时检查授权前后的行为。单独拖入列表后，未授权的相对路径 MP3 不会交给 FFmpeg。将文件与列表一同拖入后，MP3 经授权、重封装、播放，时长为 16 秒，音量从 60 调到 42。曲终自动播放回环 HTTP 样片，然后关闭连续播放，进入缺失条目，后退到有效样片，再向前跳过失效项到 HLS 点播。另一路持续更新的直播清单播放期间显示 LIVE，隐藏进度与倍速。读取播放列表时保留 EXT-X-ENDLIST 标志，避免直播窗口被正时长误判为点播。
 
-播放器回归覆盖中英文内嵌字幕与独立的 ASS、SRT、WebVTT，检查关闭、前后五秒跳转、±0.5 秒偏移与字号。样片时间零时，提前 0.5 秒出现第一条字幕，恢复偏移后消失。调大字号后文字实测高度从 20 到 29 点。空格、Alt + 左右、Alt + M、编辑框不接管快捷键在隐藏 AppKit 与 Web 运行。Alt + Enter 全屏进出在模拟桌面验证 normal → fullScreen → normal，未切换真实桌面空间。测试播放器只在暂停时切换自身的静音状态。
+`network.mjs` 在独立回环端口模拟另一台 HTTP 服务器。实际完成 302 重定向、跨数据块的 UTF-8 中文标题解析、相对 MP3 范围读取与播放。选中带本地片段引用的 HLS 时在挂载前拒绝。另有两条延迟响应，分别在切源和停止时由播放器中断，服务器观察到两次提前断开，零次逾期发送。此实验不连接公网。
+
+播放器回归覆盖中英文内嵌字幕与独立的 ASS、SRT、WebVTT，检查关闭、前后五秒跳转、±0.5 秒偏移与字号。样片时间零时，提前 0.5 秒出现第一条字幕，恢复偏移后消失。调大字号后文字实测高度从 20 到 29 点。空格、Alt + 左右、Alt + M、编辑框不接管快捷键在隐藏 AppKit 与 Web 运行。模拟桌面还检查编辑框有焦点时不接管 Alt + Enter。测试播放器只在暂停时切换自身的静音状态。
+
+`fullscreen.steps` 在隐藏的原生 AppKit 测试窗口播放静音 MKV，先用 Alt + Enter 进全屏、用按钮退出，再反向操作。两轮均观察到窗口模式 normal → fullScreen → normal，视频布局宽度依次为 884 → 1500 → 884 点。五次读取的进度依次为 1、2、3、4、5 秒，播放和静音状态持续保留，停止后视频卸载。
 
 ### 首帧与音画同步
 
@@ -123,7 +129,7 @@ NSH 在第 6 秒切换音轨，切换前后显示的整数秒均为 6，随后�
 | 另一次 NSH 首次确认画面上界 | 4426 ms | 4514 ms |
 | 该次 NSH 三张截图的发布至画面区间 | 3616–3848、3740–3956、3766–3981 ms | 3667–3918、3812–4027、3809–4009 ms |
 
-在交替运行的三组中，独立观察器共解出 640 帧。两段方案的可取像时间提前约一秒，宿主仍可能自行等待下一段。NSH 截图未显示稳定的延迟下降。复测停推后显示中断，恢复发布后点击重连，首连和重连至 onLoad 分别为 2641 和 2614 ms。另测匿名拒绝、授权播放、切源、主动停止和关闭窗口，连接数依次为 2、1、2、1、2、1。
+在交替运行的三组中，独立观察器共解出 640 帧。两段方案的可取像时间提前约一秒，宿主仍可能自行等待下一段。NSH 截图未显示稳定的延迟下降。再次启用严格像素检查后，两段方案的首次确认上界为 3203 ms，三张截图区间为 2158–2412、2552–2758 和 2538–2759 ms，可见不同启动间的波动。复测停推后显示中断，恢复发布后点击重连，首连和重连至 onLoad 分别为 2641 和 2614 ms。另测匿名拒绝、授权播放、切源、主动停止和关闭窗口，连接数依次为 2、1、2、1、2、1。
 
 ### 持续播放与释放
 
@@ -134,4 +140,4 @@ NSH 在第 6 秒切换音轨，切换前后显示的整数秒均为 6，随后�
 | 15 分钟连续播放 | 2.38% / 18% | 97.6 / 49.2 MB | 900.089 秒内播放至 900 秒，450 次采样无停滞、无缓冲指示，退出缓存 0 字节 |
 | 十轮 MKV、音轨、MP3、HLS、停止重开 | 8.85% / 19% | 63.5 / 58.4 MB | 36.5 秒，退出缓存 0 字节 |
 
-每两秒采样一次进度与缓冲指示，无法排除采样间隔内的短暂卡顿。还需实机检查显示器出光和扬声器出声之间的偏差、实际摄像头传感器到显示器的延迟、弱网与公网抖动、物理全屏进出和多小时播放。Windows、Linux 仍需分平台复测。
+每两秒采样一次进度与缓冲指示，无法排除采样间隔内的短暂卡顿。还需实机检查显示器出光和扬声器出声之间的偏差、实际摄像头传感器到显示器的延迟、弱网与公网抖动、实体显示器切换及多小时播放。Windows、Linux 仍需分平台复测。

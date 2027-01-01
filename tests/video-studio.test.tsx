@@ -90,6 +90,10 @@ test("desktop media shortcuts respect editing, muted playback and the window mod
     expect(window.state()?.mode).toBe("normal");
     await press("alt+enter");
     expect(window.state()?.mode).toBe("fullScreen");
+    await app.press("id:media-fullscreen");
+    expect(window.state()?.mode).toBe("normal");
+    await app.press("id:media-fullscreen");
+    expect(window.state()?.mode).toBe("fullScreen");
     await press("alt+enter");
     expect(window.state()?.mode).toBe("normal");
   } else if (app.shows("id:media-video")) {
@@ -110,10 +114,30 @@ test("desktop media shortcuts respect editing, muted playback and the window mod
   await app.type("id:media-address", "local");
   await press("alt+m");
   expect(app.shows("取消静音")).toBe(true);
+  if (simulated) {
+    await press("alt+enter");
+    expect(app.window("main").state()?.mode).toBe("normal");
+  }
   // AppKit may insert the printable part of an Alt chord in an active field.
   const edited = app.value("id:media-address");
   expect(edited?.startsWith("local")).toBe(true);
   await press("space");
   expect(app.value("id:media-address")).toBe(edited + " ");
   expect(app.shows("播放中")).toBe(false);
+});
+
+test("remote HLS rejects local segment, variant, key and init-map paths", () => {
+  const source = "https://media.test/stream.m3u8";
+  for (const reference of [
+    "file:///private/segment.ts", "C:\\clips\\movie.ts",
+    '#EXT-X-KEY:METHOD=AES-128,URI="file:///private/local.key"',
+    '#EXT-X-MAP:URI="file:///private/init.mp4"',
+    '#EXT-X-MEDIA:TYPE=AUDIO,URI="file:///private/audio.m3u8"',
+  ]) {
+    expect(() => parseMediaPlaylist("#EXTM3U\n#EXT-X-TARGETDURATION:2\n" + reference, source)).toThrow();
+  }
+  const valid = parseMediaPlaylist('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\n../low.m3u8', source);
+  expect(valid.kind).toBe("hls");
+  expect(valid.live).toBe(undefined);
+  expect(mediaItem("rtsp://camera/test", encodeURIComponent("rtsp://viewer:sample@camera")).title).toBe("RTSP");
 });

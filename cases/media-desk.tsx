@@ -1,6 +1,6 @@
 import { cleanup, computed, keymap, signal, Text, token, View } from "nsh";
 import { currentWindow, FileDialog } from "nsh/desktop";
-import { readFile } from "fs/promises";
+import { readFile, stat } from "fs/promises";
 import { fileURLToPath } from "url";
 import { Button, Select, Slider, TextField, typography, useI18n } from "maomi-ui";
 import { canMount, PlatformGate } from "maomi-ui/platform";
@@ -22,11 +22,42 @@ function clock(seconds: number) {
 }
 
 async function readText(src: string, signal: AbortSignal) {
-  if (src.startsWith("file:")) return readFile(fileURLToPath(src), "utf8");
+  const maxBytes = 4 * 1024 * 1024;
+  if (src.startsWith("file:")) {
+    const path = fileURLToPath(src);
+    if ((await stat(path)).size > maxBytes) throw new RangeError("Text file too large");
+    return { src, text: await readFile(path, "utf8") };
+  }
   if (!/^https?:/.test(src)) throw new Error("Unsupported source");
   const response = await fetch(src, { signal });
-  if (!response.ok || Number(response.headers.get("content-length")) > 4 * 1024 * 1024) throw new Error("Unreadable source");
-  return response.text();
+  const finalURL = response.url || src;
+  if (!response.ok || !/^https?:/.test(finalURL) ||
+      Number(response.headers.get("content-length")) > maxBytes || !response.body) {
+    await response.body?.cancel();
+    throw new Error("Unreadable source");
+  }
+  // Bound chunked transfers too. Stop fetching a stale playlist or subtitle on switch.
+  const reader = response.body.getReader();
+  const cancel = () => { void reader.cancel().catch(() => {}); };
+  signal.addEventListener("abort", cancel);
+  try {
+    const decoder = new TextDecoder();
+    let bytes = 0, text = "";
+    while (!signal.aborted) {
+      const { value, done } = await reader.read();
+      if (done) return { src: finalURL, text: text + decoder.decode() };
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        cancel();
+        throw new RangeError("Text file too large");
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    throw new Error("Cancelled");
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    reader.releaseLock();
+  }
 }
 
 const emptyTracks: MediaTracks = { audio: [], subtitles: [] };
@@ -63,11 +94,13 @@ export function MediaDesk(props: StudioProps) {
   const chain = signal(true);
   const full = signal(window?.state()?.mode === "fullScreen");
   const caption = computed(() => subtitleAt(captions(), playhead(), offset()));
-  const live = () => item().kind === "rtsp" || (item().kind === "hls" && (item().live ?? !duration()));
+  const live = () => item().kind === "rtsp" || (item().kind === "hls" &&
+    (item().live ?? (phase() !== "stopped" && phase() !== "error" && !duration())));
   const ready = () => phase() === "ready" || phase() === "ended";
   let video: VideoRef | undefined;
   let release: (() => void) | undefined;
   let requests = new AbortController();
+  let captionRequest = new AbortController();
   let generation = 0;
   let captionRevision = 0;
   let started = Date.now();
@@ -82,6 +115,7 @@ export function MediaDesk(props: StudioProps) {
     generation++;
     captionRevision++;
     pickerRequest++;
+    captionRequest.abort();
     requests.abort();
     requests = new AbortController();
     release?.();
@@ -161,10 +195,23 @@ export function MediaDesk(props: StudioProps) {
     const rtsp = next.kind === "rtsp";
     const localConversion = next.src.startsWith("file:") &&
       (/\.(mkv|webm|avi)$/i.test(next.src) || props.decoder?.handlesLocal?.(next));
-    if (rtsp && !props.decoder) {
+    if (next.kind === "hls" && !("live" in next)) {
+      // A URL inside an ordinary M3U has not been inspected yet. Preserve its
+      // queue title while resolving redirects and checking manifest references.
+      void readText(next.src, requests.signal).then(body => {
+        if (stamp !== generation) return;
+        const parsed = parseMediaPlaylist(body.text, body.src);
+        if (parsed.kind !== "hls") throw new Error("Expected HLS");
+        const resolved = { ...next, src: body.src, live: parsed.live };
+        queue.set(list.map((entry, i) => i === position ? resolved : entry));
+        source.set(body.src);
+      }).catch(() => {
+        if (stamp === generation) problem(t("无法读取 HLS 清单，请检查地址或权限。", "Cannot read HLS. Check access and retry."));
+      });
+    } else if (rtsp && !props.decoder) {
       problem(t("RTSP 需要独立播放器，请运行 node examples/video/launch.mjs", "RTSP needs node examples/video/launch.mjs"));
     } else if ((rtsp || localConversion) && props.decoder) {
-      release = props.decoder.open(next, voice, {
+      const dispose = props.decoder.open(next, voice, {
         ready(url, streams, selected) {
           if (stamp !== generation) return;
           tracks.set(streams);
@@ -177,11 +224,15 @@ export function MediaDesk(props: StudioProps) {
             : t("转换失败。请授权本地文件并检查 FFmpeg 安装。", "Conversion failed. Grant file access and check FFmpeg."));
         },
       });
+      if (stamp === generation) release = dispose;
+      else dispose();
     } else source.set(next.src);
   }
 
   async function changeCaptions(key: string, external?: string) {
     const revision = ++captionRevision;
+    captionRequest.abort();
+    captionRequest = new AbortController();
     if (key === "off") {
       captions.set([]);
       subtitle.set("off");
@@ -189,8 +240,8 @@ export function MediaDesk(props: StudioProps) {
       return;
     }
     try {
-      const text = external ? await readText(external, requests.signal)
-        : await props.decoder?.captions(item(), Number(key));
+      const text = external ? (await readText(external, captionRequest.signal)).text
+        : await props.decoder?.captions(item(), Number(key), captionRequest.signal);
       if (revision !== captionRevision) return;
       const entries = parseSubtitles(text ?? "");
       if (!entries.length) throw new Error("Empty");
@@ -218,7 +269,7 @@ export function MediaDesk(props: StudioProps) {
         try {
           const body = await readText(src, requests.signal);
           if (stamp !== generation) return;
-          const playlist = parseMediaPlaylist(body, src);
+          const playlist = parseMediaPlaylist(body.text, body.src);
           if (!playlist.items.length) throw new Error("Empty");
           choose(playlist.items, 0);
           if (playlist.rejected) message.set(t("已跳过无效条目 ", "Skipped invalid entries ") + playlist.rejected);

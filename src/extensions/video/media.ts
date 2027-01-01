@@ -27,7 +27,7 @@ export interface MediaDecoder {
     ready(src: string, tracks: MediaTracks, audioIndex?: number): void;
     failed(): void;
   }): () => void;
-  captions(item: MediaItem, index: number): Promise<string>;
+  captions(item: MediaItem, index: number, signal?: AbortSignal): Promise<string>;
 }
 
 export function mediaPath(input: string, base?: string): string {
@@ -61,7 +61,11 @@ export function mediaItem(src: string, title?: string): MediaItem {
   let name = path.split("/").pop() || "Media";
   try { name = decodeURIComponent(name); } catch { /* retain encoded form */ }
   // Never reflect URL credentials, signed query parameters or raw RTSP paths.
-  const unsafeLabel = (value: string) => /:\/\/|[^\s/]+:[^\s/]+@|[?&][^\s=]+=/i.test(value);
+  const unsafeLabel = (value: string) => {
+    const privateText = /:\/\/|[^\s/]+:[^\s/]+@|[?&][^\s=]+=/i;
+    if (privateText.test(value)) return true;
+    try { return privateText.test(decodeURIComponent(value)); } catch { return false; }
+  };
   const display = title && !unsafeLabel(title) ? title : kind === "rtsp" ? "RTSP" : unsafeLabel(name) ? "Media" : name;
   return { src, kind, title: display.replace(/[\u0000-\u001f]/g, " ").slice(0, 100) };
 }
@@ -72,6 +76,19 @@ export function parseMediaPlaylist(text: string, source: string): MediaPlaylist 
   const base = mediaPath(source);
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n|\r/).map(line => line.trim());
   if (lines.some(line => /^#EXT-X-/i.test(line))) {
+    if (/^https?:/i.test(base)) {
+      // Native playback receives the original manifest. Reject direct local references
+      // in segments, variants, keys, alternate tracks and initialization maps first.
+      for (const line of lines) {
+        if (!line) continue;
+        if (!line.startsWith("#")) mediaPath(line, base);
+        else if (/^#EXT-X-/i.test(line)) {
+          const uri = /(?:^|[:,])\s*(?:SERVER-)?URI\s*=\s*(?:"([^"]*)"|([^,]*))/gi;
+          let match: RegExpExecArray | null;
+          while ((match = uri.exec(line))) mediaPath(match[1] ?? match[2], base);
+        }
+      }
+    }
     const master = lines.some(line => /^#EXT-X-STREAM-INF:/i.test(line));
     const live = master ? undefined : !lines.some(line => /^#EXT-X-ENDLIST/i.test(line));
     return { kind: "hls", items: [{ ...mediaItem(base), kind: "hls", live }], rejected: 0, live };

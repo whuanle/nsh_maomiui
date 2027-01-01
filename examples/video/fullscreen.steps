@@ -1,0 +1,43 @@
+// node examples/video/launch.mjs --fixtures test --target macos --headless -v App.tsx < examples/video/fullscreen.steps
+// Only the private test window is exercised. Leave it muted throughout.
+const host = app.window("main")
+const mode = () => host.state()?.mode
+const width = () => app.layout("id:media-video")?.width ?? 0
+const seconds = () => {
+  const [m,s] = app.texts("id:media-time")[0].split(" / ")[0].split(":")
+  return Number(m)*60 + Number(s)
+}
+const check = (ok, message) => { if (!ok) throw Error(message) }
+const snapshot = () => ({ mode: mode(), width: width(), time: seconds() })
+const shortcut = () => app.keyboard.press("alt+enter")
+const button = () => app.press("id:media-fullscreen")
+await app.press("id:media-sample-0")
+await app.waitFor("已暂停")
+await app.waitFor("id:media-audio-1")
+check(app.shows("取消静音"), "the fixture must remain muted")
+await app.keyboard.press("space")
+await app.waitFor("播放中")
+await app.waitUntil(() => seconds() >= 1)
+const original = snapshot()
+check(original.mode === "normal" && original.width > 0, "unexpected initial window")
+console.log("FULLSCREEN_BEFORE",original)
+try {
+  for (const [enter, leave] of [[shortcut,button],[button,shortcut]]) {
+    const before = seconds()
+    await enter()
+    await app.waitUntil(() => mode() === "fullScreen" && width() > original.width)
+    await app.waitUntil(() => seconds() > before)
+    const full = snapshot()
+    check(app.shows("播放中") && app.shows("取消静音"), "playing or muted state lost")
+    console.log("FULLSCREEN_ENTER",full)
+    await leave()
+    await app.waitUntil(() => mode() === original.mode && Math.abs(width()-original.width) <= 1)
+    await app.waitUntil(() => seconds() > full.time)
+    check(app.shows("播放中") && app.shows("取消静音"), "playback did not resume")
+    console.log("FULLSCREEN_RESTORED",snapshot())
+  }
+} finally {
+  if (mode() === "fullScreen") await shortcut()
+  await app.press("id:media-stop")
+}
+check(!app.shows("id:media-video"), "video still mounted")
