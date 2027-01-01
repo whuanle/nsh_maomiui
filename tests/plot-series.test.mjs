@@ -99,3 +99,42 @@ test("sampling never bridges missing intervals, even when both outage edges are 
   assert.equal(splitPlotRuns(series.sample(20)).length, 1);
   assert.throws(() => createSampleBuffer({ capacity: 4, maxInterval: -1 }), RangeError);
 });
+
+test("wrapped and clipped extrema retain chronological order, ties and break markers", () => {
+  // Compare against a contiguous reference built from the original observations.
+  for (const capacity of [5, 12, 31, 88, 257]) {
+    const buffer = createSampleBuffer({ capacity });
+    const input = [];
+    let run = 0;
+    for (let t = 0; t < capacity * 3 + 4; t++) {
+      const value = (t * t + 11 * t) % 13;
+      const gap = t % 17 === 4;
+      if (gap) run++;
+      buffer.push(t, value, gap);
+      input.push({ time: t, value, run });
+      if (input.length > capacity) input.shift();
+      if (input.length < capacity || t % 7) continue;
+      for (const limit of [4, 5, 6, 15, 36, 100]) {
+        const from = input[0].time + t % 3;
+        const to = t - t % 2;
+        const rows = input.filter(p => p.time >= from && p.time <= to);
+        const result = [];
+        if (rows.length <= limit) result.push(...rows);
+        else {
+          result.push(rows[0]);
+          const n = Math.floor((limit - 2) / 2);
+          const start = b => 1 + Math.floor(b * (rows.length - 2) / n);
+          for (let b = 0; b < n; b++) {
+            const part = rows.slice(start(b), start(b + 1));
+            const low = part.reduce((a, x) => x.value < a.value ? x : a);
+            const high = part.reduce((a, x) => x.value > a.value ? x : a);
+            result.push(...part.filter(p => p === low || p === high));
+          }
+          result.push(rows.at(-1));
+        }
+        assert.deepEqual(buffer.sample(limit, { from, to }), result.map(({ time, value, run }, i) =>
+          i && result[i - 1].run !== run ? { time, value, breakBefore: true } : { time, value }));
+      }
+    }
+  }
+});

@@ -193,13 +193,20 @@ export function createSampleBuffer(options: SampleBufferOptions) {
     const points = [retain(start)];
     const buckets = Math.floor((limit - 2) / 2);
     let i = start + 1;
+    // The buckets partition one continuous range. Advance a physical cursor
+    // once per reading, even when the logical range crosses the ring boundary.
+    // Only materialize the two winning samples, preserving the first tie.
+    let slot = index(i);
     for (let b = 1; b <= buckets; b++) {
       const next = start + 1 + Math.floor((count - 2) * b / buckets);
       let min = i, max = i;
+      let low = values[slot], high = low;
+      if (++slot === capacity) slot = 0;
       for (i++; i < next; i++) {
-        const n = values[index(i)];
-        if (n < values[index(min)]) min = i;
-        if (n > values[index(max)]) max = i;
+        const n = values[slot];
+        if (++slot === capacity) slot = 0;
+        if (n < low) { low = n; min = i; }
+        else if (n > high) { high = n; max = i; }
       }
       points.push(retain(Math.min(min, max)));
       if (min !== max) points.push(retain(Math.max(min, max)));
