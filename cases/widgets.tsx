@@ -1,4 +1,4 @@
-import { computed, signal, Text, token, View } from "nsh";
+import { computed, signal, Text, token, View, type JSX } from "nsh";
 import { Slider, ToggleGroup, useI18n, useTheme } from "maomi-ui";
 import {
   CopyButton, FavoriteButton, LikeButton, Loader, ProgressRing, TypingIndicator, DesignProvider,
@@ -15,7 +15,7 @@ const variants: [LoaderVariant, string][] = [
 
 type Skin = "maomi" | "aurora" | "paper";
 
-export function WidgetsExample() {
+export function WidgetsExample(props: { footer?: (name: string) => JSX.Element } = {}) {
   const i18n = useI18n();
   const theme = useTheme();
   const copy = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
@@ -44,12 +44,15 @@ export function WidgetsExample() {
             <Text style={title()}>{copy("交互反馈", "Actions")}</Text>
             <Text style={{ color: ink(), fontSize: 11, letterSpacing: 2 }}>{skin().toUpperCase()}</Text>
           </View>
+          {/* @demo */}
           <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
             <LikeButton testID="widgets-like" liked={liked()} onChange={liked.set} count={liked() ? 129 : 128} />
             <FavoriteButton testID="widgets-star" />
             <CopyButton testID="widgets-copy" value="https://docs.whuanle.cn" />
           </View>
+          {props.footer?.("LikeButton")}
           <Text style={title()}>{copy("加载动画", "Loading")}</Text>
+          {/* @demo */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {variants.map(([variant, label]) => (
               <View style={{ flexBasis: "30%", flexGrow: 1, gap: 9, height: 104, alignItems: "center",
@@ -59,6 +62,8 @@ export function WidgetsExample() {
               </View>
             ))}
           </View>
+          {props.footer?.("Loader")}
+          {/* @demo */}
           <View style={{ flexDirection: "row", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
             <ProgressRing testID="widgets-progress" segments={design().segments ?? 24} size={66} value={level()} />
             <View style={{ gap: 5, flexGrow: 1, flexBasis: 110 }}>
@@ -71,6 +76,7 @@ export function WidgetsExample() {
               <TypingIndicator testID="widgets-typing" />
             </View>
           </View>
+          {props.footer?.("ProgressRing")}
         </View>
       </DesignProvider>
     </View>

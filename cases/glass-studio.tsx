@@ -13,8 +13,8 @@ import {
 } from "maomi-ui-designs/glass";
 // Rendered from the repository's procedural paintScene in docs/glass.html.
 import dawn from "./media/vista-0.jpg";
-import night from "./media/vista-1.jpg";
-import mist from "./media/vista-2.jpg";
+import night from "../apps/theme-studio/media/vista-1.jpg";
+import mist from "../apps/theme-studio/media/vista-2.jpg";
 import sunset from "./media/vista-3.jpg";
 
 const scenes = [

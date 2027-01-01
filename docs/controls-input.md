@@ -64,6 +64,7 @@ export function Attachments(props: { endpoint: string }) {
 | --- | --- |
 | 混合附件 | 默认显示图片缩略图，解码失败或其他文件显示对应的类型图标。`previewMode="icon"` 跳过图片解码，`"none"` 隐藏图标。通过 `getFileKind(file)` 获取分类，或用 `renderIcon(file, kind, size)` 自定义图标，返回 null 则沿用内置图标 |
 | 图片与头像 | `listType` 支持 `text`、`picture`、`picture-card` 和 `picture-circle`。设置 `onPreview` 显示预览按钮，`showList={false}` 可自行绘制头像 |
+| 长文件名 | 内置列表和卡片用单行显示文件名，空间不足时省略中间部分。将鼠标悬停在文件名上可查看全名，上传时仍使用完整文件名 |
 | 拖放和粘贴 | `drag` 接收 Web 拖放文件，`pastable` 允许粘贴截图。原生宿主仅提供本地 URI 时，通过 `resolveFiles` 返回文件，或使用系统选择按钮 |
 | 入列前校验 | `beforeUpload` 对每个文件返回 true、false 或新的 File，支持异步读取和转换，转换后会再次校验 |
 | 列表操作 | `onRemove` 返回 false 阻止删除。`renderItem` 接收 file、kind、index、disabled、thumbnail 和 remove，自定义排序时调用 `item.thumbnail()` 复用默认预览 |

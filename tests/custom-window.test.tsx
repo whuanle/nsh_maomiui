@@ -2,6 +2,41 @@ import { expect, open, test } from "nsh/test";
 
 const start = () => open("../App.tsx", { platform: "windows", width: 1280, height: 800 });
 
+async function macGallery({ nativeOnly = false } = {}) {
+  // --target overrides the simulated OS. With a Windows probe, only AppKit reports macOS.
+  const target = await open("./navigation-state.fixture.tsx", { platform: nativeOnly ? "windows" : "macos" });
+  const mac = target.shows("macos");
+  target.dispose();
+  return mac ? open("../Gallery.tsx", { platform: "macos", width: 800, height: 600 }) : null;
+}
+
+test("one click maximizes Gallery on macOS and the next restores its original bounds", async () => {
+  const app = await macGallery();
+  if (!app) return;
+  const main = app.window("main");
+  const zoom = "id:main-titlebar-maximize";
+  const original = main.state()!.bounds;
+  await app.press(zoom);
+  await app.waitUntil(() => main.state()?.mode === "maximized");
+  expect(app.accessibility(zoom)?.name).toBe("还原");
+  expect(app.shows("id:main-resize-left")).toBe(false);
+  await app.press(zoom);
+  await app.waitUntil(() => main.state()?.mode === "normal");
+  expect(main.state()?.bounds).toEqual(original);
+  expect(app.accessibility(zoom)?.name).toBe("最大化");
+  expect(app.shows("id:main-resize-left")).toBe(true);
+});
+
+test("a single native click minimizes Gallery in AppKit", async () => {
+  const app = await macGallery({ nativeOnly: true });
+  if (!app) return;
+  const main = app.window("main");
+  // A stationary mouse down/up reaches windowControl without requiring a JS onPress.
+  await app.drag("id:main-titlebar-minimize", { x: 0, y: 0 });
+  await app.waitUntil(() => main.state()?.minimized === true);
+  expect(main.state()?.visible).toBe(false);
+});
+
 test("the workbench title bar keeps navigation and editing live", async () => {
   const app = await start();
   expect(app.shows("id:main-titlebar")).toBe(true);

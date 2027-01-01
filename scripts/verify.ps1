@@ -44,6 +44,11 @@ try {
     Add-Content -LiteralPath "$root/check.log" -Value 'nsh check passed'
     nsh build --release 2>&1 | Tee-Object -FilePath "$root/build.log"
     if ($LASTEXITCODE -ne 0) { throw 'NSH release build failed' }
+    # Build with the editor's own manifest so Gallery dependencies cannot hide missing packages or assets.
+    nsh check apps/theme-studio 2>&1 | Tee-Object -FilePath "$root/theme-studio-check.log"
+    if ($LASTEXITCODE -ne 0) { throw 'Theme Studio type check failed' }
+    nsh build --release apps/theme-studio -o apps/theme-studio/.nsh/out 2>&1 | Tee-Object -FilePath "$root/theme-studio-build.log"
+    if ($LASTEXITCODE -ne 0) { throw 'Theme Studio release build failed' }
 
     $failed = @()
     $reports = @()

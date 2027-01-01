@@ -1,4 +1,4 @@
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, token, View, type JSX } from "nsh";
 import { Button, Select, Svg, Switch, useI18n, useLayoutMotion, useTheme } from "maomi-ui";
 import { MotionGroup, MotionSwitch, MotionView, type MotionPreset } from "maomi-ui-designs";
 
@@ -28,7 +28,7 @@ const trips = [
       <circle cx="35" cy="53" r="6" fill="#ffd5a6"/><circle cx="175" cy="133" r="10" fill="#8d76f1"/>` },
 ];
 
-export function MotionExample() {
+export function MotionExample(props: { footer?: (name: string) => JSX.Element } = {}) {
   const i18n = useI18n();
   const theme = useTheme();
   const zh = () => i18n.locale().startsWith("zh");
@@ -87,6 +87,7 @@ export function MotionExample() {
             "Reduced motion is on in the system or theme. Changes are instant.")}
         </Text>
       </If>
+      {/* @demo */}
       <View style={{ height: 224, justifyContent: "center", alignItems: "center", borderRadius: 16,
         overflow: "hidden", backgroundColor: "#101629" }}>
         <MotionView testID="motion-card" visible={visible()} preset={preset()} scale={large() ? 1.18 : 1}
@@ -104,7 +105,9 @@ export function MotionExample() {
         <Button testID="motion-toggle" variant="filled" onPress={() => visible.set(!visible())}
           label={visible() ? copy("退场", "Exit") : copy("入场", "Enter")} />
       </View>
+      {props.footer?.("MotionView")}
       <View style={{ height: 1, backgroundColor: token("border") }} />
+      {/* @demo */}
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
         <Button testID="motion-group-toggle" size="small" variant="outlined" onPress={() => grouped.set(!grouped())}
           label={grouped() ? copy("依次退出", "Hide group") : copy("依次出场", "Show group")} />
@@ -122,6 +125,7 @@ export function MotionExample() {
             <Text style={{ color: token("muted-foreground") }}>{trip().time}</Text>
           </View>
         )} />
+      {props.footer?.("MotionGroup")}
     </View>
   );
 }

@@ -46,12 +46,15 @@ function CaptionButton(props: { control: WindowControl; restore?: boolean; testI
   const i18n = useI18n();
   const close = props.control === "close";
   const hovered = signal(false);
-  // The host performs the action and honors closeOnPress, including the
-  // cancellable close request. An extra onPress would run it twice.
+  // AppKit's native maximize button enters full screen. Use window zoom for
+  // maximize/restore and leave every other action (including close) to the host.
+  const zoomWindow = platform.os === "macos" && props.control === "maximize" ? currentWindow() : null;
   return (
     <View
       class={tw(props)}
-      desktop={{ windowControl: props.control }}
+      desktop={{ windowDrag: false, windowControl: zoomWindow ? undefined : props.control }}
+      onPress={zoomWindow ? () => zoomWindow.setMode(props.restore ? "normal" : "maximized") : undefined}
+      focusable={false}
       role="button"
       accessibilityLabel={i18n.t(props.restore ? "window.restore" : "window." + props.control)}
       testID={props.testID}
@@ -168,12 +171,15 @@ export interface CustomWindowProps extends Omit<WindowProps, "title" | "frame" |
   titleBarColor?: string;
 }
 
+function showsControl(props: CustomWindowProps, key: "minimizable" | "maximizable") {
+  return props[key] ?? (!props.kind || props.kind === "normal");
+}
+
 function WindowSurface(props: CustomWindowProps) {
   const theme = useTheme();
   const insets = safeAreaInsets();
   const win = supportsWindowChrome ? currentWindow() : null;
   const normal = () => !!win && !props.systemControls && (win.state()?.mode ?? "normal") === "normal";
-  const mainControls = () => !props.kind || props.kind === "normal";
   const opacity = () => {
     if (!win || theme.appearance === "highContrast") return 1;
     if ((!props.transparent || props.systemControls) && (!props.backdrop || props.backdrop === "none")) return 1;
@@ -202,8 +208,8 @@ function WindowSurface(props: CustomWindowProps) {
         testID={props.id + "-titlebar"} title={props.title} subtitle={props.subtitle} logo={props.logo}
         menu={props.menu} actions={props.actions} titleBarHeight={props.titleBarHeight}
         movable={props.movable} closable={props.closable}
-        minimizable={props.minimizable ?? mainControls()}
-        maximizable={props.resizable !== false && (props.maximizable ?? mainControls())}
+        minimizable={showsControl(props, "minimizable")}
+        maximizable={props.resizable !== false && showsControl(props, "maximizable")}
       />
       {props.children}
       <If when={normal() && props.resizable !== false}>
@@ -222,13 +228,17 @@ export function CustomWindow(source: CustomWindowProps) {
   const theme = useTheme();
   const events = useWindowClose(props);
   const [, native] = split(props, ["beforeClose"] as const);
+  // NSH omits AppKit's miniaturizable style on borderless windows.
+  // Keep the native frame with a hidden title bar when minimize is available.
+  const hiddenTitleBar = () => supportsWindowChrome && (props.systemControls ||
+    (platform.os === "macos" && props.chrome !== false && showsControl(props, "minimizable")));
   return (
     <Window
       {...native}
       {...events}
-      frame={supportsWindowChrome && !props.systemControls ? "none" : "default"}
-      titleBar={supportsWindowChrome && props.systemControls
-        ? { style: "hidden", height: barHeight(props) }
+      frame={supportsWindowChrome && !hiddenTitleBar() ? "none" : "default"}
+      titleBar={hiddenTitleBar()
+        ? { style: "hidden", height: barHeight(props), controls: props.systemControls ? "system" : "app" }
         : { style: "default" }}
       transparent={supportsWindowChrome && !props.systemControls && !!props.transparent}
       backdrop={supportsWindowChrome && theme.appearance !== "highContrast" ? props.backdrop ?? "none" : "none"}

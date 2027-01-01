@@ -1,4 +1,4 @@
-import { resource, signal } from "nsh";
+import { resource, signal, type JSX } from "nsh";
 import {
   ActionSheet, AdaptiveLayout, ApplicationProvider, AspectRatio, AsyncBoundary, Button, Center, CommandScope,
   Container, DataGrid, DiagnosticsProvider, DragDropProvider, Draggable, DropZone, ErrorBoundary, FocusScope,
@@ -115,7 +115,7 @@ export function ActionsExample() {
   );
 }
 
-export function TouchExample() {
+export function TouchExample(props: { footer?: (name: string) => JSX.Element } = {}) {
   const copy = useCopy();
   const initial = ["MO-1042", "MO-1043", "MO-1044"];
   const items = signal(initial);
@@ -124,6 +124,7 @@ export function TouchExample() {
   return (
     <DragDropProvider>
       <VStack testID="touch-example" gap={8}>
+        {/* @demo */}
         <PullToRefresh style={{ height: 160 }} showButton buttonLabel={copy("恢复顺序", "Reset order")}
           onRefresh={() => { items.set(initial); }}>
           <Draggable type="order" value={items()[0]} label={items()[0]} class="p-3 rounded bg-secondary">
@@ -135,9 +136,12 @@ export function TouchExample() {
             <Text>{copy("放到队尾", "Move to end")}</Text>
           </DropZone>
         </PullToRefresh>
+        {props.footer?.("Draggable")}
+        {/* @demo */}
         <Button label={copy("更多操作", "More actions")} onPress={() => open.set(true)} />
         <ActionSheet title={items()[0]} open={open()} onOpenChange={open.set}
           items={[{ id: "move", label: copy("移到队尾", "Move to end") }]} onSelect={move} />
+        {props.footer?.("ActionSheet")}
       </VStack>
     </DragDropProvider>
   );

@@ -6,7 +6,15 @@
 
 ## 体验本地组件和主题
 
-在仓库根目录执行 `nsh run Gallery.tsx`，可按包浏览[组件清单](docs/gallery-coverage.md)，搜索「弹窗」、打开示例、切换玻璃外观并复制源码。执行 `nsh run cases/theme-studio-case.tsx` 可直接调整主题，导出的完整主题和增量配置可在[独立应用](examples/theme-studio)中核对。当前新增 API 使用仓库本地包，安装已发布的同版本包时请留意差异。
+在仓库根目录选择要启动的应用。
+
+| 应用 | 命令 | 用途 |
+| --- | --- | --- |
+| [Maomi Theme Studio](apps/theme-studio) | `nsh run apps/theme-studio` | 直接打开主题设计器，编辑、预览、保存草稿及导入导出主题 |
+| [Maomi UI Gallery](Gallery.tsx) | `nsh run Gallery.tsx` | 浏览[组件清单](docs/gallery-coverage.md)、打开示例并复制源码，也可在「主题设计器」中试用同一编辑器 |
+| [主题接入示例](examples/theme-studio) | `nsh run examples/theme-studio` | 在另一个项目中核对完整主题和增量配置 |
+
+当前新增 API 使用仓库本地包，安装已发布的同版本包时请留意差异。
 
 [Gallery 运行与打包](docs/gallery.md) · [主题设计器](docs/theme-studio.md) · [桌面悬浮窗](docs/floating-window.md) · [玻璃材质](docs/glass.md) · [桌面交互与传输](docs/desktop-studio.md)
 

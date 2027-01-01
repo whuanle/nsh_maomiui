@@ -20,24 +20,35 @@ function Panel(props: { children?: JSX.Element }) {
   );
 }
 
-export function ButtonExample() {
+type DemoProps = { footer?: (name: string, snippet?: () => string) => JSX.Element };
+
+export function ButtonExample(props: DemoProps = {}) {
   const copy = exampleCopy();
+  /* @demo */
   const colors = ["default", "primary", "danger", "pink", "purple"] as const;
   const extra = ["cyan", "red", "volcano", "orange", "gold", "yellow", "lime", "green", "blue", "geekblue", "magenta"] as const;
   const variants = ["solid", "outlined", "dashed", "filled", "text", "link"] as const;
   const last = signal<ButtonColor>("cyan");
+  const selected = signal<{ color: ButtonColor; variant: ButtonVariant }>({ color: "primary", variant: "solid" });
+  const showTailwind = signal(false);
   const label = (variant: ButtonVariant) => variant[0].toUpperCase() + variant.slice(1);
-  const snippet = (color: ButtonColor, variant: ButtonVariant) =>
-    `<Button color="${color}" variant="${variant}" label="${label(variant)}" />`;
-  const code = signal(snippet("primary", "solid"));
+  const code = () => {
+    const { color, variant } = selected();
+    return `<Button color="${color}" variant="${variant}" label="${label(variant)}" />`;
+  };
+  const changeColor = (color: ButtonColor) => {
+    if (selected().color === last()) selected.set({ ...selected(), color });
+    last.set(color);
+  };
   const tailwind = "h-10 rounded-full border-0 bg-indigo-600 px-6 hover:bg-indigo-700 active:bg-indigo-800";
+  const styled = () => `<Button label="Tailwind CSS" class="${tailwind}" labelClass="text-white font-bold" />`;
   const row = (color: ButtonColor) => (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
       <Text style={{ ...typography.body, width: 70, color: token("muted-foreground") }}>{color}</Text>
       {variants.map(variant => (
         <Button color={color} variant={variant} label={label(variant)}
           accessibilityLabel={color + " " + variant} testID={"button-" + color + "-" + variant}
-          onPress={() => code.set(snippet(color, variant))} />
+          onPress={() => { selected.set({ color, variant }); showTailwind.set(false); }} />
       ))}
     </View>
   );
@@ -50,22 +61,31 @@ export function ButtonExample() {
         <Text style={{ ...typography.body, color: token("muted-foreground") }}>{copy("末行颜色", "Last row")}</Text>
         <Select testID="button-palette" accessibilityLabel={copy("末行颜色", "Last row")} value={last()}
           items={extra.map(value => ({ value, title: value }))}
-          onChange={value => { if (value) last.set(value as ButtonColor); }} />
+          onChange={value => { if (value) changeColor(value as ButtonColor); }} />
+        <Text testID="button-selection" accessibilityLiveRegion="polite"
+          style={{ ...typography.body, color: token("muted-foreground") }}>
+          {showTailwind() ? "Tailwind CSS" : selected().color + " · " + selected().variant}
+        </Text>
       </View>
       <View testID="button-variants" style={{ gap: 8 }}>
         {colors.map(row)}
         {row(last())}
       </View>
+      {props.footer?.("Button", code)}
+      {/* @demo */}
       <Button label="Tailwind CSS" testID="button-tailwind" class={tailwind} labelClass="text-white font-bold"
-        onPress={() => code.set(`<Button label="Tailwind CSS" class="${tailwind}" labelClass="text-white font-bold" />`)} />
-      <Text testID="button-code" accessibilityLiveRegion="polite" style={{ ...typography.body, color: token("foreground") }}>
-        {code()}
-      </Text>
+        onPress={() => showTailwind.set(true)} />
+      {props.footer?.("Tailwind", styled)}
+      <If when={!props.footer}>
+        <Text testID="button-code" style={{ ...typography.body, color: token("foreground") }}>
+          {showTailwind() ? styled() : code()}
+        </Text>
+      </If>
     </Panel>
   );
 }
 
-export function FileUploadExample() {
+export function FileUploadExample(props: DemoProps = {}) {
   const copy = exampleCopy();
   const files = signal<File[]>([]);
   const compress = signal(false);
@@ -75,6 +95,7 @@ export function FileUploadExample() {
   const retry = signal(true);
   return (
     <Panel>
+      {/* @demo */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {(["text", "picture", "picture-card", "picture-circle"] as const).map((type, index) => (
           <Button size="small" label={copy(["文件列表", "缩略图", "照片墙", "圆形照片"][index], type)}
@@ -102,9 +123,11 @@ export function FileUploadExample() {
           </Text>
         ) : null}
       </View>
+      {props.footer?.("FileUpload")}
       <Text style={{ ...typography.subtitle, color: token("foreground") }}>
         {copy("模拟上传 · 首次失败后重试", "Simulated upload · retry after the first failure")}
       </Text>
+      {/* @demo */}
       <FileUpload testID="file-retry" defaultValue={[new File(["Maomi UI"], "notes.txt")]}
         progress={{ variant: "steps", steps: 10 }} onUpload={async (_, { signal, reportProgress }) => {
           for (let n = 1; n <= 10; n++) {
@@ -114,6 +137,7 @@ export function FileUploadExample() {
             if (n === 6 && retry()) { retry.set(false); throw new Error("Demo"); }
           }
         }} />
+      {props.footer?.("Retry")}
     </Panel>
   );
 }
@@ -205,12 +229,13 @@ export function BottomNavigationExample() {
   );
 }
 
-export function NavigationExample() {
+export function NavigationExample(props: DemoProps = {}) {
   const copy = exampleCopy();
   const loading = signal("empty");
   const open = signal<readonly string[]>([]);
   return (
     <Panel>
+      {/* @demo */}
       <Tabs testID="result-tabs" value={loading()} onValueChange={loading.set}
         accessibilityLabel={copy("结果状态", "Result state")}
         options={[{ key: "empty", label: copy("空结果", "Empty results") }, { key: "busy", label: copy("加载预览", "Loading preview") }]} />
@@ -218,6 +243,8 @@ export function NavigationExample() {
         ? <Skeleton testID="result-loading" count={3} shape="row" />
         : <EmptyState testID="result-empty" title={copy("无匹配记录", "No matches")}
             actionLabel={copy("预览加载状态", "Preview loading")} onAction={() => loading.set("busy")} />}
+      {props.footer?.("Tabs")}
+      {/* @demo */}
       <Toolbar testID="details-bar" accessibilityLabel={copy("说明操作", "Details actions")}
         items={[
           { id: "expand", label: copy("全部展开", "Expand all"), disabled: open().length === 2 },
@@ -227,6 +254,7 @@ export function NavigationExample() {
         { key: "empty", title: "EmptyState", content: <Text style={{ color: token("foreground") }}>{copy("搜索完成，未找到记录。", "Search finished without matches.")}</Text> },
         { key: "busy", title: "Skeleton", content: <Text style={{ color: token("foreground") }}>{copy("请求处理期间显示占位行。", "Placeholder rows appear during the request.")}</Text> },
       ]} />
+      {props.footer?.("Accordion")}
     </Panel>
   );
 }

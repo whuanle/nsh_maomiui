@@ -1,4 +1,4 @@
-import { signal, Text, token, View, type Size } from "nsh";
+import { signal, Text, token, View, type Size, type JSX } from "nsh";
 import { Button, Slider, Toggle, typography, useI18n, useTheme, useWindowInfo } from "maomi-ui";
 import { DiffView, Editor, type DiffStats } from "maomi-ui-editor";
 import { TextView } from "maomi-ui-editor/view";
@@ -19,7 +19,9 @@ function exampleStyles() {
   return { copy, panel, body, row };
 }
 
-export function EditingExample() {
+type DemoProps = { footer?: (name: string) => JSX.Element };
+
+export function EditingExample(props: DemoProps = {}) {
   const { copy, panel, body, row } = exampleStyles();
   const original = "Maomi";
   const draft = signal("");
@@ -30,6 +32,7 @@ export function EditingExample() {
   const summary = () => copy("与原稿比较", "Compare to original") + "  +" + changes().added + "  −" + changes().deleted;
   return (
     <View style={panel()} testID="editing-example">
+      {/* @demo */}
       <View style={row}>
         <Toggle label={copy("只读", "Read only")} pressed={locked()} onPressedChange={locked.set} testID="editor-lock" />
         <Button label={copy("恢复原稿", "Restore original")} appearance="secondary" testID="editor-reset"
@@ -42,13 +45,18 @@ export function EditingExample() {
         onSelectionChange={([first]) => {
           if (first) caret.set((first.head.line + 1) + ", " + (first.head.column + 1));
         }} />
+      {props.footer?.("Editor")}
+      {/* @demo */}
       <TextView testID="adapter-document"
         markdown={copy("草稿长度", "Draft length") + " **" + draft().length + "** · [" + copy("查看原稿", "Original") + "](#original)"}
         onLinkPress={({ url }) => target.set(url)} />
       {target() === "#original" ? <Text style={body()}>{copy("原稿 · ", "Original · ") + original}</Text> : null}
+      {props.footer?.("TextView")}
+      {/* @demo */}
       <Text style={body()}>{summary()}</Text>
       <DiffView testID="adapter-diff" accessibilityLabel={summary()} before={original} after={draft()}
         onStatsChange={changes.set} style={{ height: 130 }} />
+      {props.footer?.("DiffView")}
     </View>
   );
 }
@@ -132,13 +140,14 @@ function WindowPreview() {
   );
 }
 
-export function PlatformExample() {
+export function PlatformExample(props: DemoProps = {}) {
   const { copy, panel, body, row } = exampleStyles();
   const info = useWindowInfo();
   const enabled = signal(false);
   const summary = () => copy("已完成 75%", "75% complete");
   return (
     <View style={panel()} testID="platform-example">
+      {/* @demo */}
       <View style={row}>
         <Text style={body()}>{copy("窗口 ", "Window ") + dimensions(info.size)}</Text>
         <Text style={body()}>{copy("可用 ", "Available ") + dimensions(info.availableSize)}</Text>
@@ -148,6 +157,8 @@ export function PlatformExample() {
         <Text style={body()}>{copy("缩放 ", "Scale ") + info.scaleFactor + "×"}</Text>
       </View>
       <If when={canMount("Window")}><WindowPreview /></If>
+      {props.footer?.("CustomWindow")}
+      {/* @demo */}
       <View style={row}>
         <Toggle testID="canvas-toggle" label={copy("启用画布", "Use canvas")} pressed={enabled()} onPressedChange={enabled.set} />
         <PlatformGate feature="Canvas" enabled={enabled()}
@@ -162,6 +173,7 @@ export function PlatformExample() {
               }} />
           )} />
       </View>
+      {props.footer?.("Canvas")}
     </View>
   );
 }

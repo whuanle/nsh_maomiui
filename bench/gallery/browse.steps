@@ -1,5 +1,8 @@
 await app.setViewport(1250, 860);
 await app.waitFor("id:playground-search");
+for (const category of ["content", "charts", "services", "desktop", "design", "navigation"]) {
+  await app.press("id:gallery-category-" + category);
+}
 const pages = [
   ["editorStudio", "studio-open"], ["plotStudio", "plot-studio"],
   ["terminalStudio", "terminal-studio"], ["browser", "web-address"],

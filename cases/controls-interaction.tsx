@@ -1,4 +1,4 @@
-import { signal, Text, token, View, type ViewRef } from "nsh";
+import { signal, Text, token, View, type ViewRef, type JSX } from "nsh";
 import {
   AvatarGroup, Button, Collapsible, Command, HoverCard, Image, Link, Overlay, Scroll, Svg, Toggle,
   typography, useI18n, useTheme, type ImageProps, type ImageStatus, type ScrollRef,
@@ -19,7 +19,9 @@ function exampleStyles() {
   return { copy, panel, body, row };
 }
 
-export function InteractionControlsExample() {
+type DemoProps = { footer?: (name: string) => JSX.Element };
+
+export function InteractionControlsExample(props: DemoProps = {}) {
   const { copy, panel, body, row } = exampleStyles();
   const path = signal("—");
   const reject = signal(false);
@@ -35,14 +37,19 @@ export function InteractionControlsExample() {
   }
   return (
     <View style={panel()} testID="interaction-example">
+      {/* @demo */}
       <View style={row}>
         <Link label={copy("阅读说明", "Read guide")} href="/guide" openWith="app" testID="guide" onPress={path.set} />
         <Link label={copy("历史版本", "Archive")} href="/archive" openWith="app" testID="archive" disabled onPress={path.set} />
         <Text style={body()}>{copy("路径 · ", "Path · ") + path()}</Text>
       </View>
+      {props.footer?.("Link")}
+      {/* @demo */}
       <Collapsible trigger={copy("交付详情", "Delivery details")} open={details()} testID="details"
         onOpenChange={(next) => { if (accept("details " + next)) details.set(next); }}
         content={<Text style={body()}>{copy("负责人已确认交付时间", "Owner confirmed the delivery time")}</Text>} />
+      {props.footer?.("Collapsible")}
+      {/* @demo */}
       <View style={row}>
         {mounted() ? (
           <HoverCard delay={300} closeDelay={160} open={preview()}
@@ -65,6 +72,7 @@ export function InteractionControlsExample() {
           testID="preview-mount" onPress={() => { preview.set(false); mounted.set(!mounted()); }} />
       </View>
       <Text style={body()}>{copy("展开请求 · ", "Open request · ") + request()}</Text>
+      {props.footer?.("HoverCard")}
     </View>
   );
 }
@@ -131,7 +139,7 @@ export function SvgExample() {
   );
 }
 
-export function MediaControlsExample() {
+export function MediaControlsExample(props: DemoProps = {}) {
   const { copy, panel, body, row } = exampleStyles();
   const members = ["Ada Stone", "林溪", "Sam Moon", "Mira Liu"].map((name) => ({ name }));
   const expanded = signal(false);
@@ -142,10 +150,13 @@ export function MediaControlsExample() {
   let scroll: ScrollRef | undefined;
   return (
     <View style={panel()} testID="media-example">
+      {/* @demo */}
       <View style={row}>
         <AvatarGroup items={members} max={expanded() ? 4 : 2} accessibilityLabel={copy("团队成员", "Team members")} />
         <Toggle label={copy("显示全部", "Show all")} testID="members" pressed={expanded()} onPressedChange={expanded.set} />
       </View>
+      {props.footer?.("AvatarGroup")}
+      {/* @demo */}
       <Image testID="landscape" src={src()} alt={copy("山间日出", "Sunrise in the mountains")}
         objectFit={full() ? "contain" : "cover"}
         aspectRatio={2.4} style={{ width: "100%" }} onStatusChange={status.set}
@@ -159,6 +170,8 @@ export function MediaControlsExample() {
         <Button appearance="secondary" testID="local-source" label={copy("恢复", "Restore")} onPress={() => src.set(picture)} />
         <Text style={body()}>{copy("资源 · ", "Image · ") + status()}</Text>
       </View>
+      {props.footer?.("Image")}
+      {/* @demo */}
       <Scroll testID="activity" accessibilityLabel={copy("历史记录", "History")} focusable scrollRef={(ref) => { scroll = ref; }}
         onScroll={({ offset }) => scrolled.set(offset.y > 0)} style={{ height: 148 }}
         contentStyle={{ gap: 6 }}>
@@ -170,6 +183,7 @@ export function MediaControlsExample() {
         <Button label={copy("回到顶部", "Back to top")} testID="activity-top" onPress={() => scroll?.scrollTo({ y: 0 })} />
         <Text style={body()}>{scrolled() ? copy("已滚动", "Scrolled") : copy("位于顶部", "At top")}</Text>
       </View>
+      {props.footer?.("Scroll")}
     </View>
   );
 }

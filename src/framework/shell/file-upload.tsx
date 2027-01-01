@@ -8,6 +8,7 @@ import { fieldFeedback, type FieldProps } from "../ui/controls/field-feedback";
 import { useI18n, type FrameworkMessageKey } from "../ui/design/i18n";
 import { compressImage, type ImageCompressionOptions } from "../platform/images/image-compression";
 import { Progress, type ProgressProps } from "../ui/controls/inputs";
+import { Tooltip } from "../ui/composites/composites";
 import { FileVisual, getFileKind, type FileIconRenderer, type FileKind, type FilePreviewMode } from "../ui/composites/file-visual";
 import { tw } from "../ui/design/tailwind";
 import { typography } from "../ui/design/theme";
@@ -75,6 +76,8 @@ function asPicked(file: File): PickedFile {
 }
 
 type UploadIssue = { key: Extract<FrameworkMessageKey, `file.${string}`>; params?: Record<string, unknown> };
+
+const cardWidth = 132;
 
 export function FileUpload(source: FileUploadProps) {
   const props = bindControl(useComponentStyles("FileUpload", source, "triggerClass", "itemClass", "dropClass", "errorClass"), []);
@@ -276,12 +279,14 @@ export function FileUpload(source: FileUploadProps) {
       get disabled() { return locked(); }, remove: () => remove(index) });
     return (
       <View class={tw(props.itemClass)} style={{ flexDirection: card() ? "column" : "row",
-        width: card() ? 132 : undefined, gap: 6, alignItems: "center", backgroundColor: token("muted"),
+        width: card() ? cardWidth : undefined, gap: 6, alignItems: "center", backgroundColor: token("muted"),
         borderRadius: token("radius"), paddingHorizontal: 8, paddingVertical: card() ? 10 : 4 }}>
         {thumbnail()}
         <View style={{ flex: card() ? undefined : 1, maxWidth: "100%", minWidth: 0, gap: 2,
           alignItems: card() ? "center" : "stretch" }}>
-          <Text style={{ ...typography.body, color: token("foreground"), numberOfLines: 1 }}>{file.name}</Text>
+          <Text tooltip={<Tooltip label={file.name} maxWidth={cardWidth} />}
+            style={{ ...typography.body, color: token("foreground"), textAlign: card() ? "center" : "start",
+              maxWidth: "100%", numberOfLines: 1, textOverflow: "ellipsis-middle" }}>{file.name}</Text>
           {props.listType && props.listType !== "text"
             ? <Text style={{ ...typography.caption, color: token("muted-foreground") }}>{fileSize(file.size)}</Text> : null}
         </View>

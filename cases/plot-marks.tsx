@@ -25,7 +25,7 @@ function Card(props: { title: string; marks: string; children?: JSX.Element; nar
 }
 
 /** One production sample, six live compositions. All marks use public package entry points. */
-export function PlotMarks() {
+export function PlotMarks(props: { footer?: (name: string) => JSX.Element } = {}) {
   const layout = useLayoutWidth();
   const i18n = useI18n();
   const t = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
@@ -106,6 +106,7 @@ export function PlotMarks() {
       <PlotAppearScope id="production">
         <View style={{ ...row, alignItems: "stretch", gap: 12 }}>
           <Card narrow={narrow()} title={t("产线计划与实际产量", "Planned bars vs actual line")} marks="Grid · PlotAxis · Bar · Rule · Area · Line · Dot · PlotLabel">
+            {/* @demo */}
             <Plot {...chart} testID="marks-mixed" summary={t("灰柱为计划，蓝线为实际产量", "Plan shown as bars and output as a blue line")}
               data={data()} x="name" y="value" xScale={{ ...band, paddingInner: 0.45, paddingOuter: 0.22 }}
               yScale={{ type: "linear", domain: [0, 120] }} style={size}>
@@ -119,8 +120,10 @@ export function PlotMarks() {
               <Dot value="value" r={4} class="fill-chart-1 stroke-card stroke-1" hitRadius={26} />
               <PlotLabel texts={[{ x: peak(), y: 114, align: "center", text: String(data()[peak()]?.value ?? ""), class: "text-chart-1 font-bold" }]} />
             </Plot>
+            {props.footer?.("Line")}
           </Card>
           <Card narrow={narrow()} title={t("各班次产量", "Output by shift")} marks="Cell · PlotAxis">
+            {/* @demo */}
             <Plot {...chart} testID="marks-cell" summary={t("四个班次分产线的产量", "Six lines across four shifts")}
               data={cells()} xScale={{ ...band, domain: columns }} yScale={{ ...band, domain: shifts }}
               colorScale={{ type: "sequential", domain: [0, 72], range: [token("muted"), token("chart-2")] }}
@@ -129,24 +132,30 @@ export function PlotMarks() {
               <PlotAxis placement="bottom" format={n => columns[n]} labelStyle={label()} />
               <PlotAxis placement="left" format={n => shifts[n]} labelStyle={label()} />
             </Plot>
+            {props.footer?.("Cell")}
           </Card>
           <Card narrow={narrow()} title={t("产量占比", "Output share")} marks="Pie · Arc">
+            {/* @demo */}
             <Plot {...chart} testID="marks-pie" data={data()} summary={t("各产线占总产量的比例", "Share by line")}>
               <Arc innerRadius="36%" outerRadius="42%" class="fill-border" />
               <Pie value="value" padAngle={0.045} innerRadius="49%" outerRadius="80%" cornerRadius={4}
                 sliceClass={(_, i) => fills[i]} label="name" labelStyle={label()} labelGap={8}
                 labelLineClass="stroke-muted-foreground" hoverLift={4} hoverDim={0.5} />
             </Plot>
+            {props.footer?.("Pie")}
           </Card>
           <Card narrow={narrow()} title={t("产能对照 · 从 A 起顺时针", "Capacity · clockwise from A")} marks="RadialGrid · RadialLine">
+            {/* @demo */}
             <Plot {...chart} testID="marks-radar" data={data()} summary={t("计划与产出六维雷达图", "Plan versus output across six lines")}
               yScale={{ type: "linear", domain: [0, 100] }}>
               <RadialGrid rings={[25, 50, 75, 100]} spokes class="stroke-border" />
               <RadialLine radius="plan" closed class="stroke-muted-foreground" style={{ strokeDasharray: "3 3" }} />
               <RadialLine radius="value" closed dot class="stroke-chart-1 stroke-2 fill-chart-1/15" dotClass="size-2 bg-chart-1 rounded-full" />
             </Plot>
+            {props.footer?.("RadialLine")}
           </Card>
           <Card narrow={narrow()} title={t("质检去向", "Quality control")} marks="Sankey">
+            {/* @demo */}
             <Plot {...chart} testID="marks-flow" data={flow()} summary={t("两组产线经质检后入库或复检", "Groups go through QA to stock or review")}
               style={{ height: 134, marginHorizontal: 52, marginTop: 36, marginBottom: 6 }}
               onHoverChange={({ index }) => observe(flow(), index)}>
@@ -157,13 +166,16 @@ export function PlotMarks() {
                 nodeLabel="name" valueLabel={(_, value) => String(value)}
                 nodeLabelClass="text-foreground" valueLabelClass="text-muted-foreground" />
             </Plot>
+            {props.footer?.("Sankey")}
           </Card>
           <Card narrow={narrow()} title={t("产线规模", "Line volume")} marks="Treemap">
+            {/* @demo */}
             <Plot {...chart} testID="marks-tree" data={data()} summary={t("按产量分配面积", "Area corresponds to units produced")}>
               <Treemap value="value" cornerRadii={6} paddingInner={4} leafClass={(_, i) => fills[i] + "/25"}
                 label="name" valueLabel={(_, value) => String(value)} labelClass="text-foreground font-bold"
                 valueLabelClass="text-foreground" labelPlacement="center" inactiveOpacity={0.65} />
             </Plot>
+            {props.footer?.("Treemap")}
           </Card>
         </View>
       </PlotAppearScope>

@@ -13,9 +13,9 @@ const target = { darwin: "macos", win32: "windows", linux: "linux" }[process.pla
 assert.ok(target, "Run on a desktop NSH host");
 const samples = [
   { group: "dialogDemo", query: "弹窗", component: "Dialog", files: ["cases/dialog-gallery.tsx"] },
-  { group: "buttons", query: "Button", component: "Button", files: [
-    "src/workbench/pages/ControlExamples.tsx", "examples/consumer/mac.styles.ts", "src/workbench/application/ApplicationI18n.tsx",
-  ] },
+  { group: "buttons", query: "Button", component: "Button",
+    files: ["src/workbench/pages/ControlExamples.tsx", "examples/consumer/mac.styles.ts"],
+    support: ["src/workbench/application/ApplicationI18n.tsx"] },
   { group: "kits", query: "ToolLauncher", component: "ToolLauncher", files: ["cases/kits.tsx"] },
   { group: "explorer", query: "ComboPlot", component: "ComboPlot", files: ["cases/plot-explorer.tsx", "cases/plot-export.tsx"] },
   { group: "desktopStudio", query: "TransferItem", component: "TransferItem",
@@ -78,9 +78,9 @@ async function interact(group, screenshot) {
     console.log("GALLERY_EVENT Dialog confirm, cancel, glass, Escape");
   } else if (group === "buttons") {
     await press("button-primary-outlined");
-    await requireText("button-code", 'color="primary" variant="outlined"');
+    await requireText("button-selection", "primary · outlined");
     await press("button-pink-dashed");
-    await requireText("button-code", 'color="pink" variant="dashed"');
+    await requireText("button-selection", "pink · dashed");
     await picture();
     console.log("GALLERY_EVENT Button primary outlined -> pink dashed");
   } else if (group === "kits") {
@@ -172,18 +172,23 @@ async function browse(sample, screenshot, capture) {
   await app.waitFor("id:playground-search");
   await app.type("id:playground-search", sample.query);
   await app.press("id:playground-match-" + sample.component);
-  await app.waitUntil(() => app.texts("id:playground-components").join("").includes(sample.component));
+  await app.waitUntil(() => app.accessibility("id:gallery-nav-" + sample.group)?.selected === true);
   await interact(sample.group, screenshot ? screenshot + "-live.png" : "");
-  if (sample.group === "desktopStudio" && !screenshot) await capture();
-  await app.press("id:gallery-code");
+  if (sample.group === "desktopStudio") {
+    if (!screenshot) await capture();
+    await app.press("id:desktop-tab-0");
+  }
+  const section = "id:gallery-code-" + (sample.group === "desktopStudio" ? "Transfers" : sample.component);
+  await app.press(app.shows(section) ? section : "id:gallery-code");
   await app.waitFor("id:gallery-source");
+  await app.waitUntil(() => app.value("id:gallery-source")?.includes(sample.component) === true);
   let previous = "";
-  for (const file of [...sample.files, "App.tsx"]) {
-    if (previous) {
-      await app.press("id:gallery-file");
-      await app.press(file);
+  if (app.count("id:gallery-tabs >> role:tab") !== sample.files.length) throw Error("Unexpected tabs for " + sample.group);
+  for (const file of sample.files) {
+    if (app.texts("id:gallery-file").join("") !== file) {
+      await app.press("id:gallery-tabs >> role:tab[" + file.split("/").pop() + "]");
     }
-    await app.waitUntil(() => app.texts("id:gallery-file").join("").includes(file)
+    await app.waitUntil(() => app.texts("id:gallery-file").join("") === file
       && !!app.value("id:gallery-source") && app.value("id:gallery-source") !== previous);
     const shown = app.value("id:gallery-source");
     const text = await capture(shown);
@@ -229,7 +234,7 @@ function capture(sample, native) {
     assert.equal(prefix.length, Number(offset), name + " incomplete capture " + path);
     chunks.set(path, prefix + part);
   }
-  assert.deepEqual([...chunks.keys()], [...sample.files, "App.tsx"]);
+  assert.deepEqual([...chunks.keys()], sample.files);
   const files = new Map([...chunks].map(([file, data]) => [file, Buffer.from(data, "base64").toString("utf8")]));
   const card = log.match(/GALLERY_CARD ([A-Za-z0-9+/=]+)/)?.[1];
   return { files, card: card && Buffer.from(card, "base64").toString("utf8") };
@@ -252,8 +257,7 @@ function project(sample) {
   const sources = [];
   const packages = new Set();
   for (const [file, text] of clipboard) {
-    // Repository files and launcher are verification oracles, never copy inputs.
-    const reference = file === "App.tsx" ? launcher(group) : read(join(repo, file));
+    const reference = read(join(repo, file));
     assert.equal(lf(native.get(file)), lf(text), file + " differs from native Gallery");
     assert.equal(lf(text), lf(reference), file + " differs from source");
     for (const [, spec] of text.matchAll(/\bfrom\s+["'](maomi-[^"']+)["']/g)) {
@@ -272,6 +276,12 @@ function project(sample) {
     return [name, { ...dep, path: unix(relative(cwd, join(repo, dep.path))) }];
   }));
   prepare(cwd, group, sample.component, dependencies);
+  // Only the host is supplied by the runner. Every example file above comes from the clipboard.
+  writeFileSync(join(cwd, "App.tsx"), launcher(group));
+  for (const file of sample.support ?? []) {
+    mkdirSync(dirname(join(cwd, file)), { recursive: true });
+    copyFileSync(join(repo, file), join(cwd, file));
+  }
   run(cwd, group + "-check", ["check", "--offline"]);
   run(cwd, group + "-build", ["build", "--release", "--offline"]);
   const replay = run(cwd, group + "-replay", ["test", "--target", target, "--headless", "--offline", "App.tsx"],

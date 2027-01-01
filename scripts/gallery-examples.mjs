@@ -15,7 +15,7 @@ export const examples = {
   explorer: ["cases/plot-explorer.tsx", "PlotExplorer"],
   marks: ["cases/plot-marks.tsx", "PlotMarks"],
   browser: ["cases/webview-studio.tsx", "WebViewStudio", 625],
-  themeStudio: ["cases/theme-studio.tsx", "ThemeStudio"],
+  themeStudio: ["apps/theme-studio/theme-studio.tsx", "ThemeStudio"],
   dialogDemo: ["cases/dialog-gallery.tsx", "DialogGallery"],
   editorStudio: ["cases/editor-studio.tsx", "EditorStudio", 590],
   plotStudio: ["cases/plot-studio.tsx", "PlotStudio"],

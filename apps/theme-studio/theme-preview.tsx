@@ -3,9 +3,9 @@ import { Button, Dialog, Image, MotionView, Table, TextField, useI18n, useTheme,
 import { DesktopGauge } from "maomi-ui-designs/desktop";
 import { GlassSurface } from "maomi-ui-designs/glass";
 import { canMountShader } from "maomi-ui-shader";
-import { GlassLens } from "./glass-lens";
-import { ProjectTheme, palette, type Lens } from "./project-theme";
-import { gradient, radius, type Project } from "./theme-project";
+import { GlassLens } from "../../cases/glass-lens";
+import { ProjectTheme, palette, type Lens } from "../../cases/project-theme";
+import { gradient, radius, type Project } from "../../cases/theme-project";
 import scene from "./media/vista-2.jpg";
 import sea from "./media/vista-1.jpg";
 

@@ -1,13 +1,13 @@
-import { computed, signal, Text, token, View } from "nsh";
+import { computed, reduceMotion, signal, Text, token, View } from "nsh";
 import { Button, Select, Switch, TextField, ThemeProvider, Toggle, typography, useI18n, useTheme,
   type ThemeAppearance, type ThemePreset } from "maomi-ui";
 import { CopyButton } from "maomi-ui-designs";
 import { canMountShader } from "maomi-ui-shader";
 import { colors, differences, exportProject, gradient, newProject, radius, targets, type Design, type Output,
-  type Override, type Project, type Stop, type Target } from "./theme-project";
+  type Override, type Project, type Stop, type Target } from "../../cases/theme-project";
 import { dialogs, readTheme, useThemeSession, writeTheme, type ThemeFiles } from "./theme-session";
 import { ThemePreview, type Backdrop } from "./theme-preview";
-import { palette } from "./project-theme";
+import { palette } from "../../cases/project-theme";
 import { help, label, Measure, row, Swatches } from "./theme-inputs";
 
 type Section = "color" | "shape" | "override" | "glass" | "gradient" | "motion" | "file";
@@ -32,6 +32,9 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
   const slot = signal<Exclude<keyof Override, "radius">>("background");
   const selected = () => design().overrides[target()];
   const reduced = signal(false);
+  const previewReduced = () => host.motion === "reduced" || reduced();
+  const motionHint = () => reduceMotion() ? t("系统已开启", "On in system settings")
+    : host.motion === "reduced" ? t("应用已开启", "On in app settings") : undefined;
   const original = signal(false);
   const single = signal(false);
   const background = signal<Backdrop>("solid");
@@ -299,7 +302,7 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
           </Text>
         </If>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 14, flexWrap: "wrap" }}>
-          <View style={{ ...card(), width: 364, maxWidth: "100%" }}>
+          <View style={{ ...card(), width: 424, maxWidth: "100%" }}>
             <View style={row}>
               {fields().map(([key, title]) => <Toggle testID={"theme-section-" + key} label={title} pressed={section() === key}
                 size="small" onPressedChange={() => { section.set(key); status.set(""); }} />)}
@@ -318,13 +321,16 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
             <View style={row}>
               <Switch testID="theme-compare" checked={original()} onChange={original.set} label={t("原稿对照", "Compare")} />
               <Switch testID="theme-single" checked={single()} onChange={single.set} label={t("单组件", "Single")} />
-              <Switch testID="theme-reduce" checked={host.motion === "reduced" || reduced()} disabled={host.motion === "reduced"} onChange={reduced.set}
-                label={t("减少动效", "Reduced motion")} />
+              <Switch testID="theme-reduce" checked={reduced()} onChange={reduced.set}
+                label={t("减少动效", "Reduced motion")} description={motionHint()} />
+              <If when={!!motionHint()}>
+                <Text testID="theme-motion-source" style={help()}>{motionHint()}</Text>
+              </If>
             </View>
-            <ThemePreview project={project()} id="draft" mode={mode()} single={single()} controls={section() === "motion"} background={background()} reduced={host.motion === "reduced" || reduced()} />
+            <ThemePreview project={project()} id="draft" mode={mode()} single={single()} controls={section() === "motion"} background={background()} reduced={previewReduced()} />
             <If when={original()}>
               <Text style={label()}>{t("原始主题", "Original")}</Text>
-              <ThemePreview project={initial()} id="original" mode={mode()} single={single()} controls={section() === "motion"} background={background()} reduced={host.motion === "reduced" || reduced()} />
+              <ThemePreview project={initial()} id="original" mode={mode()} single={single()} controls={section() === "motion"} background={background()} reduced={previewReduced()} />
             </If>
           </View>
         </View>

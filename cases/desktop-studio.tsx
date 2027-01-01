@@ -6,7 +6,7 @@ import {
 } from "maomi-ui";
 import { DesktopConnectionPanel, TransferItem, useTransferQueue, type DesktopSource,
   type TransferEntry, type TransferWork } from "maomi-ui-designs/desktop";
-import { DesktopMotion } from "./desktop-motion";
+import { DesktopMotion, type DemoFooter } from "./desktop-motion";
 import { localDevice, simulatedDevice, type DesktopNotebook } from "./desktop-sources";
 import { DeviceSetup, DesktopTools, PassphraseDemo, panel, row } from "./desktop-tools";
 import { desktopPreferences, DesktopSettings, DesktopWorkspace } from "./desktop-workspace";
@@ -281,6 +281,7 @@ function Connections(props: { visible: boolean; service?: DesktopSource; alertMs
 }
 
 export function DesktopStudio(props: {
+  footer?: DemoFooter;
   service?: DesktopSource;
   notebook?: DesktopNotebook;
   onGuard?: (guard?: () => Promise<boolean>) => void;
@@ -315,15 +316,21 @@ export function DesktopStudio(props: {
       </If>
       <View style={{ display: page() === 0 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch" }}><Transfers visible={page() === 0} /></View>
       <View style={{ display: page() === 1 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch" }}><DesktopWorkspace notebook={props.notebook} preferences={preferences} visible={page() === 1} onGuard={props.onGuard} /></View>
-      {page() === 2 ? <DesktopMotion /> : null}
+      {page() === 2 ? <DesktopMotion footer={props.footer} /> : null}
       <View style={{ display: page() === 3 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch" }}>
         <Connections visible={page() === 3} service={props.service} alertMs={preferences.values().alert} />
       </View>
       <View style={{ display: page() === 4 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch", gap: 12 }}>
         <DesktopSettings preferences={preferences} />
+        <If when={page() === 4}>{props.footer?.("DesktopSettings")}</If>
         <If when={page() === 4}><PassphraseDemo /></If>
       </View>
       <DesktopTools visible={page() === 5} />
+      <If when={page() === 0}>{props.footer?.("Transfers")}</If>
+      <If when={page() === 1}>{props.footer?.("DesktopWorkspace")}</If>
+      <If when={page() === 3}>{props.footer?.("Connections")}</If>
+      <If when={page() === 4}>{props.footer?.("PassphraseDemo")}</If>
+      <If when={page() === 5}>{props.footer?.("DesktopTools")}</If>
     </View>
   );
 }

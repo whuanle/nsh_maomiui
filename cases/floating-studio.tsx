@@ -1,6 +1,7 @@
-import { batch, signal, Text, token, View } from "nsh";
-import { Button, Switch, TextField, typography, useI18n } from "maomi-ui";
+import { batch, effect, signal, Text, token, untracked, View } from "nsh";
+import { Button, Switch, TextField, typography, useI18n, useTheme } from "maomi-ui";
 import { canMount, FloatingHandle, FloatingWindow, type FloatingAnchor } from "maomi-ui/platform";
+import { NoticeBubble, PetBar, PetNoticeWindow, PixelCat, type PetNotice } from "./floating-pet";
 
 const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 10 } as const;
 const heading = () => ({ ...typography.subtitle, fontWeight: "600" as const, color: token("foreground") });
@@ -11,7 +12,7 @@ function useCopy() {
 }
 
 const modes = [
-  { id: "pet", name: ["桌面宠物", "Pet"], size: { width: 88, height: 80 } },
+  { id: "pet", name: ["桌面宠物", "Pet"], size: { width: 136, height: 164 } },
   { id: "tools", name: ["计数工具栏", "Counter"], size: { width: 234, height: 58 } },
   { id: "agent", name: ["悬浮助手", "Assistant"], size: { width: 76, height: 76 } },
 ] as const;
@@ -25,9 +26,18 @@ export function createFloatingDemo() {
   const through = signal(false);
   const tray = signal(false);
   const anchor = signal<FloatingAnchor | undefined>(undefined);
+  const notice = signal<PetNotice | null>(null);
+  let latest: PetNotice | null = null;
+  function notify(item: PetNotice) {
+    latest = { ...item };
+    notice.set(latest);
+  }
+  const dismiss = () => notice.set(null);
+  const replay = () => { if (latest) notify(latest); };
   function show(next: Mode = mode()) {
     batch(() => {
       if (mode() !== next) {
+        dismiss();
         mode.set(next);
         anchor.set(undefined);
         expanded.set(false);
@@ -39,43 +49,14 @@ export function createFloatingDemo() {
   }
   function close() {
     batch(() => {
+      dismiss();
       open.set(false);
       expanded.set(false);
       through.set(false);
       anchor.set(undefined);
     });
   }
-  return { mode, open, visible, expanded, through, tray, anchor, show, close };
-}
-
-function Pet(props: { happy: boolean }) {
-  return (
-    <View style={{ width: 80, height: 70, alignItems: "center", justifyContent: "flex-end" }}>
-      {[false, true].map(right => (
-        <View style={{ position: "absolute", top: 7, left: right ? 44 : 8, width: 28, height: 30,
-          backgroundColor: "#eba553", borderRadius: 6, alignItems: "center", justifyContent: "center",
-          transform: [{ rotate: right ? "18deg" : "-18deg" }] }}>
-          <View style={{ width: 15, height: 15, borderRadius: 5, backgroundColor: "#b46338" }} />
-        </View>
-      ))}
-      <View style={{ width: 76, height: 54, borderRadius: 28, backgroundColor: "#ffc77d", alignItems: "center" }}>
-        <View style={{ flexDirection: "row", gap: 5 }}>
-          {[9, 14, 9].map(height => <View style={{ width: 5, height, borderRadius: 3, backgroundColor: "#da8442" }} />)}
-        </View>
-        <View style={{ flexDirection: "row", gap: 18, alignItems: "center", height: 14 }}>
-          {[false, true].map(() => <View style={{ width: props.happy ? 9 : 6, height: props.happy ? 4 : 10,
-            backgroundColor: "#392528", borderRadius: 6 }} />)}
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-          <View style={{ width: 10, height: 5, borderRadius: 3, backgroundColor: "#ed926a" }} />
-          <View style={{ width: 27, height: 16, backgroundColor: "#fff0cb", borderRadius: 10, alignItems: "center" }}>
-            <View style={{ width: 8, height: 5, borderRadius: 4, backgroundColor: "#703a30" }} />
-          </View>
-          <View style={{ width: 10, height: 5, borderRadius: 3, backgroundColor: "#ed926a" }} />
-        </View>
-      </View>
-    </View>
-  );
+  return { mode, open, visible, expanded, through, tray, anchor, show, close, notify, dismiss, notice, replay };
 }
 
 function Orb() {
@@ -105,36 +86,115 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
   const taskbar = signal(false);
   const snap = signal(true);
   const still = signal(false);
-  const happy = signal(false);
+  const theme = useTheme();
+  const animate = signal<boolean | undefined>(undefined);
+  const petMotion = () => !still() && (animate() ?? theme.motion !== "reduced");
+  const reaction = signal(0);
+  const seconds = signal(0);
+  const deadline = signal(0);
+  const petOpen = () => c.open() && c.mode() === "pet";
   const count = signal(0);
   const draft = signal("");
   const message = signal("");
   const failed = signal(false);
-  const panel = () => c.expanded() && c.mode() === "agent";
+  const panel = () => c.expanded() && c.mode() !== "tools";
+  const showNotice = () => petOpen() && c.visible() && !panel() && !!c.notice();
+  const welcome = (): PetNotice => ({
+    kind: "hello", title: t("你好，我是蓝莓", "Hello, I'm Blueberry"),
+    body: t("摸摸我，或点下方时钟试试提醒。", "Pet me, or try the timer below."),
+  });
+  effect(() => {
+    if (!petOpen()) {
+      reaction.set(0);
+      deadline.set(0);
+      seconds.set(0);
+      return;
+    }
+    if (!untracked(c.notice)) c.notify(welcome());
+  });
+  effect(() => {
+    if (!showNotice()) return;
+    const id = setTimeout(c.dismiss, 8000);
+    return () => clearTimeout(id);
+  });
+  effect(() => {
+    if (!reaction()) return;
+    const id = setTimeout(() => reaction.set(0), 1400);
+    return () => clearTimeout(id);
+  });
+  effect(() => {
+    if (!petOpen() || !deadline()) return;
+    const until = deadline();
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      seconds.set(left);
+      if (!left) {
+        deadline.set(0);
+        c.notify({ kind: "done", title: t("计时结束", "Time's up"), body: t("休息一下，看看远处吧。", "Rest your eyes and look into the distance.") });
+        reaction.set(1);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  });
+  const petLabels = () => ({
+    note: t("写笔记", "Write a note"),
+    timer: seconds() ? t("取消计时", "Cancel timer") : t("十秒后提醒我", "Remind me in 10 seconds"),
+    bell: t("重看通知", "Replay notification"),
+  });
+  function petAction(action: "note" | "timer" | "bell") {
+    if (action === "note") {
+      c.dismiss();
+      c.expanded.set(true);
+    } else if (action === "bell") c.replay();
+    else if (seconds()) {
+      deadline.set(0);
+      seconds.set(0);
+      c.notify({ kind: "timer", title: t("计时已取消", "Timer cancelled"), body: t("点时钟可以重新开始。", "Tap the timer to start again.") });
+    } else {
+      deadline.set(Date.now() + 10000);
+      c.notify({ kind: "timer", title: t("已开始计时", "Timer started"), body: t("10 秒后提醒你，再点一次可取消。", "10 seconds to go. Tap again to cancel.") });
+    }
+  }
+  function pat() {
+    reaction.set(reaction() + 1);
+    c.notify({ kind: "hello", title: t("蓝莓", "Blueberry"), body: t("喵～ 我在这里陪你。", "Purr… I'm here with you.") });
+  }
   const submit = () => {
     const item = draft().trim();
     if (item) {
       message.set(item);
       draft.set("");
+      if (petOpen()) {
+        c.expanded.set(false);
+        c.notify({ kind: "done", title: t("笔记已保存", "Note saved"), body: item });
+        reaction.set(1);
+      }
     }
   };
-  const entry = (mode: Mode) => (
+  const entry = (mode: Mode, preview = false) => (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
       {mode === "pet" ? (
-        <FloatingHandle testID="floating-cat" label={t("摸摸小猫", "Pet the cat")} onPress={() => happy.set(!happy())}>
-          <Pet happy={happy()} />
-        </FloatingHandle>
+        <View style={{ alignItems: "center", gap: 2 }}>
+          {preview ? <PixelCat size={120} awake={false} happy /> : (
+            <FloatingHandle testID="floating-cat" label={t("摸摸蓝莓", "Pet Blueberry")} onPress={pat}>
+              <PixelCat size={120} awake={petMotion() && c.visible()} happy={reaction() > 0} />
+            </FloatingHandle>
+          )}
+          <PetBar seconds={seconds()} labels={petLabels()} onAction={preview ? undefined : petAction} />
+        </View>
       ) : mode === "tools" ? (
         <View style={{ ...row, gap: 5, flexWrap: "nowrap", backgroundColor: token("card"), borderColor: token("border"),
           borderWidth: 1, borderRadius: 14, padding: 8 }}>
-          <FloatingHandle testID="floating-grip" label={t("拖动工具栏", "Move toolbar")}><Grip /></FloatingHandle>
-          <Button size="small" testID="floating-minus" label="−" appearance="secondary"
+          {preview ? <Grip /> : <FloatingHandle testID="floating-grip" label={t("拖动工具栏", "Move toolbar")}><Grip /></FloatingHandle>}
+          <Button size="small" testID={preview ? undefined : "floating-minus"} label="−" appearance="secondary"
             onPress={() => count.set(Math.max(0, count() - 1))} />
           <Text style={{ ...heading(), width: 34, textAlign: "center" }}>{count()}</Text>
-          <Button size="small" testID="floating-add" label="+" onPress={() => count.set(Math.min(999, count() + 1))} />
+          <Button size="small" testID={preview ? undefined : "floating-add"} label="+" onPress={() => count.set(Math.min(999, count() + 1))} />
           <Button size="small" label="↺" accessibilityLabel={t("归零", "Reset")} appearance="subtle" onPress={() => count.set(0)} />
         </View>
-      ) : (
+      ) : preview ? <Orb /> : (
         <FloatingHandle testID="floating-orb" label={t("展开助手", "Open assistant")} onPress={() => c.expanded.set(true)}>
           <Orb />
         </FloatingHandle>
@@ -178,7 +238,7 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
               borderColor: c.mode() === mode.id && c.open() ? token("primary") : token("border"), alignItems: "center",
               padding: 14, gap: 8 }} hoverStyle={{ backgroundColor: token("muted") }}>
             <View style={{ height: 80, alignItems: "center", justifyContent: "center" }}>
-              {mode.id === "pet" ? <Pet happy={happy()} /> : mode.id === "agent" ? <Orb /> : (
+              {mode.id === "pet" ? <PixelCat size={72} awake={false} happy={reaction() > 0} /> : mode.id === "agent" ? <Orb /> : (
                 <View style={{ ...row, gap: 5, padding: 6, borderWidth: 1, borderRadius: 10, borderColor: token("border") }}>
                   <Grip /><Text style={heading()}>−　{count()}　+</Text>
                 </View>
@@ -202,6 +262,15 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
             disabled={!c.open() || !c.visible()} onPress={() => c.visible.set(false)} />
           <Button testID="floating-close" label={t("关闭", "Close")} appearance="secondary" disabled={!c.open()} onPress={c.close} />
         </View>
+        <If when={petOpen()}>
+          <View style={{ ...row, borderTopWidth: 1, borderColor: token("border"), paddingTop: 12 }}>
+            <Switch testID="pet-motion" label={t("桌宠动画", "Pet animation")} checked={petMotion()} disabled={still()} onChange={animate.set} />
+            <Button testID="pet-test-notice" size="small" label={t("发送测试通知", "Test notification")} appearance="secondary"
+              disabled={!c.visible() || panel()}
+              onPress={() => c.notify({ kind: "done", title: t("测试通知", "Test notification"), body: t("蓝莓已收到你的消息。", "Blueberry received your message.") })} />
+            <Text style={note()}>{t("猫咪脚下可写笔记、计时 10 秒和重看通知。", "Use the pet’s bar for notes, a 10s timer and the latest alert.")}</Text>
+          </View>
+        </If>
         <View style={row}>
           <Switch label={t("置顶", "On top")} disabled={!native} checked={topmost()} onChange={topmost.set} testID="floating-top" />
           <Switch label={t("任务栏显示", "Taskbar")} disabled={!native} checked={taskbar()} onChange={taskbar.set} testID="floating-taskbar" />
@@ -224,15 +293,27 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
       {modes.map(mode => (
         <FloatingWindow id={"maomi-float-" + mode.id} title={t(mode.name[0], mode.name[1])}
           open={c.open() && c.mode() === mode.id} visible={c.visible()} expanded={panel()} panelSize={{ width: 358, height: 252 }}
-          defaultSize={mode.size} persistKey={"maomi.widget." + mode.id} snap={snap()} interactive={!c.through()}
+          defaultSize={mode.size} persistKey={mode.id === "pet" ? "maomi.widget.pet.v2" : "maomi.widget." + mode.id}
+          dragPreview={() => entry(mode.id, true)} passThroughEmpty={!!props.overlayGranted}
+          snap={snap()} interactive={!c.through()}
           taskbar={taskbar()} topmost={topmost()} transition={still() ? "none" : "zoom"}
           onAnchorChange={c.anchor.set} onPersistenceError={() => failed.set(true)}
           onOpenChange={event => { if (!event.open && c.mode() === mode.id) c.close(); }}
           panel={conversation()}
-          fallback={<View style={{ height: panel() ? 252 : 100, maxWidth: 358 }}>{panel() ? conversation() : entry(mode.id)}</View>}>
+          fallback={<View style={{ height: panel() ? 252 : Math.max(100, mode.size.height), maxWidth: 358 }}>
+            {panel() ? conversation() : entry(mode.id)}
+          </View>}>
           {entry(mode.id)}
         </FloatingWindow>
       ))}
+      <If when={showNotice()}>
+        {native ? (
+          <If when={!!surface()}>
+            <PetNoticeWindow anchor={surface()!} topmost={topmost()} through={c.through()} still={still()}
+              notice={c.notice()!} dismiss={c.dismiss} dismissLabel={t("关闭通知", "Dismiss notification")} />
+          </If>
+        ) : <NoticeBubble notice={c.notice()!} dismiss={c.dismiss} still={still()} dismissLabel={t("关闭通知", "Dismiss notification")} />}
+      </If>
     </View>
   );
 }

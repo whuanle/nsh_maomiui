@@ -98,15 +98,23 @@ test("FileUpload workbench search, picture modes and local multipart form share 
   await app.waitFor("id:file-example");
   await app.waitFor("id:file-retry");
   if (!await canPick(app)) return;
-  app.onPick(() => [sample("contract.pdf")]);
+  const name = "contract_2026-12-31_22-21-46.pdf";
+  app.onPick(() => [sample(name)]);
   await app.press("id:file-example");
-  await app.waitFor("contract.pdf");
+  await app.waitFor(name);
   await app.waitFor("role:image[PDF 文档]");
-  await app.press("role:button[照片墙]");
-  await app.waitFor("role:image[PDF 文档]");
+  const cardContentWidth = 132 - 2 * 8;
+  for (const mode of ["照片墙", "圆形照片"]) {
+    await app.press("role:button[" + mode + "]");
+    await app.waitFor("role:image[PDF 文档]");
+    expect(app.layout("text:" + name)!.width).toBeLessThanOrEqual(cardContentWidth);
+  }
+  // The label and its tooltip both retain the full name.
+  await app.hover("text:" + name);
+  await app.waitUntil(() => app.count("text:" + name) === 2);
   await app.press("role:button[生成上传表单]");
   await app.waitFor("已加入表单 1");
-  await app.press("role:button[移除 contract.pdf]");
+  await app.press("role:button[移除 " + name + "]");
   await app.waitFor("已选择 0 / 3");
 });
 

@@ -1,8 +1,20 @@
 # 桌面悬浮窗
 
-[三种入口的源码](../cases/floating-studio.tsx)只依赖 `maomi-ui`。从仓库根目录执行 `nsh run examples/floating`，或转到 [examples/floating](../examples/floating) 后运行 `nsh run`。选择小猫切换表情，拖动工具栏左侧的手柄后点击加减，或者点击助手输入笔记。笔记和草稿只保留在当前页面会话。悬浮窗没有原生标题栏，主窗口提供显示、隐藏和关闭按钮。
+[三种入口的源码](../cases/floating-studio.tsx)只依赖 `maomi-ui`。从仓库根目录执行 `nsh run examples/floating`，或转到 [examples/floating](../examples/floating) 后运行 `nsh run`。独立示例启动时显示像素猫「蓝莓」。可在主窗切换计数工具栏和悬浮助手。笔记和草稿只保留在当前页面会话。悬浮窗没有原生标题栏，主窗口提供显示、隐藏和关闭按钮。
 
 普通工作台和 `nsh run cases/floating-studio-case.tsx` 不申请额外系统权限。完整示例在[独立清单](../examples/floating/nsh.json)声明 `capabilities.windows.overlay` 以允许整窗鼠标穿透，并为可选系统托盘声明 `capabilities.application`。NSH 0.11.1 仅声明 `windows: true` 时会拒绝 `pointerEvents: "none"`。选择「系统托盘」后，主键点击托盘图标恢复交互，右键可以隐藏和关闭悬浮窗或打开主窗口。应用只应由一个所有者调用 `useTray`，集成到已有应用时把相同的操作加入现有托盘菜单。
+
+## 桌面宠物与通知
+
+点一下[蓝莓](../cases/floating-pet.tsx)，它会挥爪打招呼。待机会眨眼、摇尾巴。主窗的「桌宠动画」默认跟随系统减少动态效果的偏好，可以单独开启或暂停。「即时切换」会暂停桌宠动画。隐藏或切换组件后停止绘制新帧。
+
+| 猫咪脚下的按钮 | 操作 |
+| --- | --- |
+| 铅笔 | 打开随手记，输入后回车，保存并返回桌宠。未保存就收起，下次仍能继续编辑。 |
+| 时钟 | 启动 10 秒提醒，再点一次取消。主窗最小化不影响计时，切换到其他组件或关闭桌宠会取消计时。 |
+| 铃铛 | 再次显示最近一条通知。通知显示约 8 秒，点右侧的关闭按钮可以提前收起。 |
+
+主窗「发送测试通知」可直接预览。应用也可以在桌宠打开期间调用 `createFloatingDemo()` 返回的控制器，例如 `controls.notify({ kind: "done", title: "构建完成", body: "可以预览了" })`。类型支持 `done`、`timer`、`hello`。新通知会替换上一条并重新计时。气泡优先显示在宠物上方，靠近屏幕顶部时移到下方。它只呈现应用提供的内容，无需读取系统或其他应用的通知。
 
 ## 受控示例
 
@@ -55,7 +67,9 @@ export function QuickNote() {
 | `defaultPosition`、`defaultSize`、`panelSize` | 默认屏幕点 (80,100)、入口 76 × 76、面板 360 × 260。所有尺寸使用逻辑点。入口尺寸固定，可通过不同配置和存储键区分工具栏等形状。 |
 | `snap`、`persistKey` | 默认不吸附。true 对应 16 点，也可指定距离。提供持久化键后保存入口的位置、尺寸和工作区。使用应用存储适配器。读取失败回退到默认位置，错误报告给 `onPersistenceError`。 |
 | `transition`、`fallback` | 默认 fade，可选 rise、slide、zoom、none。减少动态效果时立即切换。无独立窗口能力时显示自定义页内内容或平台提示。 |
-| `FloatingHandle` | 传 `label`，可选 `style` 和 `testID`。纯手柄使用系统拖窗。传 `onPress` 后成为可点击入口，移动超过 5 点给出拖动态，松手时一次应用位移，避免移动窗口改变测量坐标。把工具按钮放在手柄外。 |
+| `FloatingHandle` | 传 `label`，可选 `style` 和 `testID`。未指定预览的纯手柄使用系统拖窗。可点击入口或带自定义预览的手柄移动超过 5 点后显示跟随指针的预览，起点留淡影，松手后吸附、保存位置，不触发点击。把工具按钮放在手柄外。 |
+| `dragPreview` | 可选的预览渲染函数。传入不包含业务订阅的轻量内容，按入口尺寸绘制。可点击入口默认预览轮廓。拖动期间临时使用 `<id>-drag` 窗口，结束或取消时关闭。宿主限制窗口数量时，保留松手定位。 |
+| `passThroughEmpty` | 使用 `box-none` 放过未命中交互内容的指针事件，并使拖动预览整体穿透。只在已授予 `windows.overlay` 的应用中开启。 |
 | `placeFloatingWindow(anchor, displays, options)` | 纯函数返回 `{ entry, bounds }`。拖动时传入普通矩形。恢复时传入带工作区信息的 `FloatingAnchor`。用 `onAnchorChange` 观察入口位置。 |
 
 定位优先选取仍存在的原显示器，否则按交叠面积、距离和主屏选择。按新旧 `visibleBounds` 的可移动范围映射相对位置，保留靠边关系。展开向空间充足的一侧增长，过大时裁到可用工作区，内容需要滚动时请使用 Scroll。NSH 已将屏幕换算为逻辑点，无需再乘缩放率。显示器列表短暂为空时保留原锚点。

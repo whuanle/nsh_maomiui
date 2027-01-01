@@ -5,6 +5,7 @@ import { createFloatingDemo, FloatingStudio } from "../../cases/floating-studio"
 function Demo() {
   const win = canMount("Window") ? currentWindow() : null;
   const controls = createFloatingDemo();
+  controls.show("pet");
   useTray(() => controls.tray() ? {
     tooltip: "Maomi · 桌面悬浮窗",
     title: [{ text: "Maomi" }],

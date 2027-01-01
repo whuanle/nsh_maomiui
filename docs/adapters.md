@@ -105,6 +105,8 @@ mount(() => {
 
 已有 `<Window frame="none">` 可单独挂载 `<WindowTitleBar title="项目笔记" />`，由调用方布置缩放区域。已有 `titleBar={{ style: "hidden" }}` 的原生窗口可配合 `<WindowTitleBar systemControls title="项目笔记" />` 为系统按钮留出空间。
 
+在 macOS 上，单击自绘的最大化按钮会放大到桌面可用区域，再点一次回到原来的位置和大小。为支持最小化，`CustomWindow` 会保留系统外框并隐藏系统标题栏。单独使用 `WindowTitleBar` 且需要最小化时，给外层 `Window` 设置 `frame="default"` 和 `titleBar={{ style: "hidden", controls: "app" }}`。运行 `nsh test --target macos --headless tests/custom-window.test.tsx` 可验证 Gallery 的三个操作。
+
 在 Windows 用 PowerShell 7 运行 `./scripts/check-window-chrome.ps1` 检查原生命中区域、拖动位移、双击最大化、还原、最小化、子窗关闭和 DWM 材质。脚本启动测试专用窗口，截图在 `output/verification/window-chrome/`。运行 `nsh test tests/custom-window.test.tsx` 检查菜单、输入保留、主题与透明度，追加 `--target windows` 或 `--target web` 可复测对应宿主。
 
 ## 平台能力与资源

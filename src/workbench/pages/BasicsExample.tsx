@@ -1,4 +1,4 @@
-import { signal, token } from "nsh";
+import { signal, token, type JSX } from "nsh";
 import {
   Avatar, Badge, Icon, MotionView as CoreMotionView, Separator, Spacer, Text, View, Dialog, Tooltip, useTheme, typography,
   formatCalendarDate, useI18n, Button, Checkbox, Radio, Switch, TextField,
@@ -21,10 +21,11 @@ export function useBasicsExample() {
     borderWidth: 1, borderRadius: 8, borderColor: theme.tokens.border, backgroundColor: theme.tokens.base,
   });
 
-  const render = () => (
+  const render = (props: { footer?: (name: string) => JSX.Element } = {}) => (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
       <View testID="playground-primitives" style={panel()}>
         <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.primitives")}</Text>
+        {/* @demo */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Avatar name="Alex Lee" testID="playground-avatar" />
           <Text style={{ ...typography.body, color: theme.tokens.text }}>Alex Lee</Text>
@@ -45,10 +46,12 @@ export function useBasicsExample() {
           <Icon glyph="←" color={theme.tokens.accent} />
           <Text style={{ ...typography.body, color: theme.tokens.text }}>مرحبا بالعالم</Text>
         </View>
+        {props.footer?.("Avatar")}
       </View>
 
       <View testID="playground-controls" style={panel()}>
         <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.controls")}</Text>
+        {/* @demo */}
         <Button
           label={i18n.t("playground.primaryAction")}
           accessibilityHint={i18n.t("playground.tooltip")}
@@ -66,10 +69,12 @@ export function useBasicsExample() {
             testID="playground-radio-sms" label={zh() ? "短信通知" : "SMS alerts"} onChange={radioValue.set} />
         </View>
         <TextField value={text()} onChange={text.set} label={i18n.t("playground.textField")} testID="playground-input" />
+        {props.footer?.("Checkbox")}
       </View>
 
       <View testID="playground-composites" style={panel()}>
         <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.composites")}</Text>
+        {/* @demo */}
         <Button label={i18n.t("playground.openDialog")} appearance="secondary"
           testID="playground-dialog-entry" onPress={() => dialogOpen.set(true)} />
         <Button label={i18n.t("playground.disabled")} disabled testID="playground-disabled" />
@@ -85,6 +90,7 @@ export function useBasicsExample() {
           <Button label={i18n.t("common.cancel")} testID="playground-dialog-close"
             onPress={() => dialogOpen.set(false)} />
         </Dialog>
+        {props.footer?.("Dialog")}
       </View>
     </View>
   );

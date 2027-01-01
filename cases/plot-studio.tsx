@@ -2,7 +2,7 @@ import { PlotWall } from "./plot-wall";
 import { PlotExport } from "./plot-export";
 import { PlotController } from "./plot-controller";
 import { PlotExplorer } from "./plot-explorer";
-import { batch, cleanup, computed, effect, lifecycle, signal, Text, token, View } from "nsh";
+import { batch, cleanup, computed, effect, lifecycle, signal, Text, token, View, type JSX } from "nsh";
 import { Button, DataTable, Progress, Select, Toggle, typography, useI18n, useLayoutWidth, usePageActive, useTheme, useWindowInfo } from "maomi-ui";
 import {
   PlotMetric, PlotNavigator, SignalPlot, TrendPlot, compareCalendar, createPlotRefresh, createSampleBuffer, groupSummary,
@@ -31,7 +31,9 @@ const sales = volume.flatMap((units, day) => regions.map((_, region) => ({
 })));
 const revenue = (item: typeof sales[number]) => item.units * item.price;
 
-function Business() {
+type DemoProps = { footer?: (name: string) => JSX.Element };
+
+function Business(props: DemoProps) {
   const { copy, number, card, title, note } = usePanel();
   const layout = useLayoutWidth();
   const week = signal(1);
@@ -96,6 +98,7 @@ function Business() {
           onChange={value => changeDay(value && value !== "all" ? value : undefined)} />
         <Text style={note()}>UTC+8</Text>
       </View>
+      {/* @demo */}
       <View style={{ ...row, alignItems: "stretch" }}>
         <PlotMetric testID="plot-revenue" label={copy("销售额 · 元", "Revenue · CNY")} value={number(total().sum)} detail={delta()} />
         <PlotMetric label={copy("销量 · 件", "Units sold")} value={number(summarize(rows().map(r => r.units)).sum)}
@@ -107,8 +110,10 @@ function Business() {
         <PlotMetric testID="plot-yoy" label={copy("去年同期 · 元", "Prior year · CNY")} value={prior() == null ? "—" : number(prior()!)}
           detail={ratio(prior(), copy("同比 ", "YoY "), copy("基期不可比", "No comparable baseline"))} />
       </View>
+      {props.footer?.("PlotMetric")}
       <View style={{ flexDirection: layout.width() >= 770 ? "row" : "column", gap: 12 }}>
         <View style={{ ...card(), ...(layout.width() >= 770 ? { flex: 1 } : {}) }}>
+          {/* @demo */}
           <View style={row}>
             <Text style={title()}>{copy("销售趋势", "Sales trend")}</Text>
             <Text style={{ ...note(), color: token("chart-1") }}>{copy("■ 销售额", "■ Revenue")}</Text>
@@ -120,8 +125,10 @@ function Business() {
           <TrendPlot testID="plot-trend" data={trend()} selected={selected()} onSelect={selected.set}
             summary={copy("按日销售额，点击柱形筛选明细", "Daily revenue, select a bar to filter details")}
             describe={point => point.label + " · ¥" + number(point.value) + (point.comparison == null ? "" : " / ¥" + number(Math.round(point.comparison)))} />
+          {props.footer?.("TrendPlot")}
         </View>
         <View style={{ ...card(), width: layout.width() >= 770 ? 242 : undefined }}>
+          {/* @demo */}
           <Text style={title()}>{copy("区域销售排名", "Regional sales")}</Text>
           {ranking().map(([id, entry], index) => (
             <View style={{ gap: 5, marginTop: 10 }}>
@@ -135,9 +142,11 @@ function Business() {
               <Progress size="small" value={entry.sum} max={ranking()[0][1].sum} />
             </View>
           ))}
+          {props.footer?.("Ranking")}
         </View>
       </View>
       <View style={card()}>
+        {/* @demo */}
         <View style={row}>
           <Text testID="plot-count" style={title()}>{copy("销售明细", "Sales details") + " · " + details().length}</Text>
           <Select testID="plot-date" accessibilityLabel={copy("选择日期", "Select day")} value={selected() ?? "all"}
@@ -159,6 +168,7 @@ function Business() {
           ]} />
         <PlotExport id="plot-export-sales" columns={["date_utc+08", "region", "units", "price_cny", "revenue_cny"]}
           rows={currentRows().map(item => ["2026-" + item.date.replace("/", "-"), name(item.region), item.units, item.price, revenue(item)])} />
+        {props.footer?.("Sales")}
       </View>
     </View>
   );
@@ -166,7 +176,7 @@ function Business() {
 
 const clock = (time: number) => new Date(time).toISOString().slice(11, 23);
 
-function Monitor() {
+function Monitor(props: DemoProps) {
   const { copy, card, title, note, number } = usePanel();
   const theme = useTheme();
   const layout = useLayoutWidth();
@@ -309,6 +319,7 @@ function Monitor() {
           pressed={control()} onPressedChange={next => { if (next) measured.set(rx.latest!.value); control.set(next); }} />
       </View>
       <PlotController visible={control()} online={online()} measurement={measured()} onReadback={n => { baseline = n; }} />
+      {/* @demo */}
       <View style={{ ...row, alignItems: "stretch" }}>
         <PlotMetric testID="plot-connection" label={copy("设备状态", "Connection")} alert={!online() || stale()}
           value={online() ? copy("在线", "Online") : copy("已断开", "Offline")}
@@ -320,7 +331,9 @@ function Monitor() {
         <PlotMetric testID="plot-drops" label={copy("乱序 / 跳过", "Late / Skipped")} value={status().late + " / " + skipped()}
           detail={copy("单路容量 ", "Per channel ") + number(capacity)} />
       </View>
+      {props.footer?.("Telemetry")}
       <View style={card()}>
+        {/* @demo */}
         <View style={row}>
           <Text style={title()}>{copy("双向流量 · MB/s", "Traffic · MB/s")}</Text>
           <Toggle testID="plot-rx" label={copy("接收 ↑", "Inbound ↑")} size="small"
@@ -358,6 +371,7 @@ function Monitor() {
         </View>
         <Text style={note()}>{expired() ? copy("当前快照已移出缓冲区，拖动可返回保留的历史。", "Snapshot expired. Drag to return to retained history.") :
           copy("拖动滑块查看历史。仅暂停画面，采集和告警持续运行。", "Scrub to inspect history. Acquisition and alarms continue while paused.")}</Text>
+        {props.footer?.("SignalPlot")}
       </View>
       <View style={{ ...card(), ...row }}>
         <Text accessibilityLiveRegion="polite" style={{ ...title(), color: event() ? theme.tokens.danger : theme.tokens.text }}>
@@ -370,6 +384,7 @@ function Monitor() {
           }} /> : null}
       </View>
       <View style={card()}>
+        {/* @demo */}
         <View style={row}>
           <Text style={title()}>{copy("数据完整性", "Data integrity")}</Text>
           <Text testID="plot-integrity" style={note()}>{copy("重复 / 无效 / 覆盖 ", "Duplicates / invalid / evicted ")
@@ -391,12 +406,13 @@ function Monitor() {
               span.set(width); seek(plotViewport(rx.range!, width, gap.to + 200));
             }} />
         </View>)}
+        {props.footer?.("Gaps")}
       </View>
     </View>
   );
 }
 
-export function PlotStudio() {
+export function PlotStudio(props: DemoProps = {}) {
   const { copy, note } = usePanel();
   const page = signal("sales");
   return (
@@ -409,7 +425,7 @@ export function PlotStudio() {
         <Text style={note()}>{page() === "monitor" || page() === "wall" ? copy("本地模拟数据，不连接设备", "Simulated data, no hardware connected")
           : copy("固定样本 · 2026 年 6 月", "Reference data · June 2026")}</Text>
       </View>
-      {page() === "monitor" ? <Monitor /> : page() === "explore" ? <PlotExplorer /> : page() === "wall" ? <PlotWall /> : <Business />}
+      {page() === "monitor" ? <Monitor footer={props.footer} /> : page() === "explore" ? <PlotExplorer footer={props.footer} /> : page() === "wall" ? <PlotWall footer={props.footer} /> : <Business footer={props.footer} />}
     </View>
   );
 }

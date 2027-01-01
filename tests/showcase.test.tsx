@@ -69,23 +69,32 @@ test("each family mounts on demand and the previous example leaves the tree", as
     expect(app.shows("id:" + id)).toBe(false);
     await find(app, name);
     await app.waitFor("id:" + id);
+    const demos = app.count("role:button[查看代码]");
+    expect(demos > 0).toBe(true);
+    expect(app.count("role:button[打开文档]")).toBe(demos);
     expect(app.shows(previous)).toBe(false);
     previous = "id:" + id;
   }
-});
+}, 60000);
 
 test("button examples show the pressed combination and switch the last color", async () => {
   const app = await playground();
   await find(app, "Button");
+  expect(app.count("id:button-code")).toBe(0);
   await app.press("id:button-tailwind");
-  await app.waitFor('<Button label="Tailwind CSS" class="h-10 rounded-full border-0 bg-indigo-600 px-6 hover:bg-indigo-700 active:bg-indigo-800" labelClass="text-white font-bold" />');
+  expect(app.texts("id:button-selection")).toEqual(["Tailwind CSS"]);
   await app.press("id:button-purple-dashed");
-  await app.waitFor('<Button color="purple" variant="dashed" label="Dashed" />');
+  await app.waitFor("purple · dashed");
   await app.press("id:button-palette");
   await app.press("role:option[green]");
   expect(app.shows("id:button-cyan-link")).toBe(false);
   await app.press("id:button-green-link");
-  await app.waitFor('<Button color="green" variant="link" label="Link" />');
+  await app.press("id:gallery-code-Button");
+  await app.waitFor("id:gallery-source");
+  expect(app.texts("id:button-selection")).toEqual(["green · link"]);
+  expect(app.value("id:gallery-source")).toContain("function ButtonExample(");
+  expect(app.value("id:gallery-source")).toContain("variants.map(");
+  expect(app.accessibility("role:tab[ControlExamples.tsx]")?.selected).toBe(true);
 });
 
 test("bottom navigation previews retain selection and clear the unread count", async () => {

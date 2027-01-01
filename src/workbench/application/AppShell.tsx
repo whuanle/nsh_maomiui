@@ -1,12 +1,13 @@
 import {
-  useTheme, typography, availableHeight, windowSize, useLayoutWidth, useLayoutMotion, Button, Dialog, Menu,
+  useTheme, typography, availableHeight, windowSize, useLayoutWidth, useLayoutMotion, Button, Dialog, Menu, Popover,
   Command, CommandScope, defineCommand, OverlayProvider, RouterView, type RoutePages, useI18n,
   FeedbackProvider,
 } from "maomi-ui";
-import { platform, signal, Text, token, View } from "nsh";
+import { platform, reduceMotion, signal, Text, token, View } from "nsh";
 import { applicationPaths, applicationRoutes } from "../domain/Shell";
 import { canMount, CustomWindow, WindowTitleBar } from "maomi-ui/platform";
 import { Sidebar } from "./Sidebar";
+import { PlaygroundSettings } from "./PlaygroundSettings";
 import { WorkbenchBottomBar } from "./WorkbenchBottomBar";
 import { StatusBadge } from "./Workbench";
 import type { createAppStore } from "../stores/appStore";
@@ -34,6 +35,8 @@ export function AppShell(props: AppShellProps) {
   const layout = useLayoutWidth();
   const animateLayout = useLayoutMotion();
   const narrow = () => layout.width() < 600;
+  // Leave room to drag the title even with the longest translated options and system hint.
+  const settingsWidth = () => i18n.locale().startsWith("zh") ? 920 : reduceMotion() ? 1080 : 960;
   const bottomBar = () => narrow() || (platform.idiom === "phone" && windowSize().height < 600);
   const useMenu = () => layout.width() < 900 || bottomBar();
   const sidebarVisible = () => props.store.navigation().sidebarVisible;
@@ -66,7 +69,16 @@ export function AppShell(props: AppShellProps) {
           }} />
       </If>
       <If when={showingGallery()}>
-        <StatusBadge label="NSH 0.11.1" tone="success" />
+        <View desktop={{ windowDrag: false }}>
+          {layout.width() >= settingsWidth() ? <PlaygroundSettings store={props.store} placement="titlebar" /> : (
+            <Popover placement="bottom" align="end"
+              trigger={<Button testID="gallery-settings" size="small" appearance="secondary"
+                label={layout.width() < 440 ? "⚙" : i18n.t("playground.settings")}
+                accessibilityLabel={i18n.t("playground.settings")} />}>
+              <PlaygroundSettings store={props.store} placement="popover" />
+            </Popover>
+          )}
+        </View>
       </If>
       <If when={!useMenu() && !showingGallery()}>
         {historyButtons()}
@@ -150,6 +162,7 @@ export function AppShell(props: AppShellProps) {
       id="main" title={props.gallery ? "Maomi UI Gallery" : i18n.t("app.title")}
       subtitle={narrow() ? undefined : props.gallery ? undefined : i18n.t("app.subtitle")} logo={logo()}
       backdrop={backdrop()} borderWidth={border() ? 1 : 0} tintOpacity={0.64}
+      defaultSize={props.gallery ? { width: 1200, height: 760 } : undefined}
       minSize={{ width: 320, height: 320 }}
       menu={<Menu items={menuItems()} onSelect={select} align="end"
         trigger={<Button testID="window-menu" appearance="subtle" size="small" label={i18n.t("app.view")} />} />}

@@ -50,7 +50,7 @@ function Card(props: { title: string; detail: string; children?: JSX.Element; gr
 }
 
 /** Seven shifts and five fictional districts share a cursor and a closed date interval. */
-export function PlotExplorer() {
+export function PlotExplorer(props: { footer?: (name: string) => JSX.Element } = {}) {
   const i18n = useI18n();
   const t = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
   const layout = useLayoutWidth();
@@ -125,6 +125,7 @@ export function PlotExplorer() {
     <View style={pair()}>
       <Card title={t("班次产量", "Shift output")} detail={legend()}
         narrow={narrow()} grow={2.6}>
+        {/* @demo */}
         <View style={row}>
           {series().map(item => <View style={{ flexDirection: "row", gap: 4, alignItems: "center" }}>
             <View accessibilityElementsHidden style={{ width: 10, height: item.kind === "bar" ? 10 : 3, borderRadius: 2,
@@ -140,8 +141,10 @@ export function PlotExplorer() {
           data={visible()} series={series()} hidden={hidden()} cursor={cursor()} onCursorChange={cursor.set}
           bands={[{ from: 45, to: 50, axis: "right", color: token("chart-2") }]}
           selected={selected()} onSelect={select} interval={interval()} onBrush={brush} />
+        {props.footer?.("ComboPlot")}
       </Card>
       <Card title={t("一次合格率", "First pass yield")} detail={t("目标 90%", "Target 90%")} narrow={narrow()}>
+        {/* @demo */}
         <GaugePlot testID="plot-gauge" summary={t("合格率", "Yield")} value={ratio()} target={90} height={160}
           format={n => n.toFixed(1) + "%"} bands={[
             { from: 0, to: 75, color: token("chart-5") }, { from: 75, to: 90, color: token("chart-4") },
@@ -150,6 +153,7 @@ export function PlotExplorer() {
         <Text testID="plot-volume" style={{ ...ink(), textAlign: "center" }}>
           {regionTitle() + " · " + i18n.formatNumber(total()) + t(" 件", " units")}
         </Text>
+        {props.footer?.("GaugePlot")}
       </Card>
     </View>
     <View style={row}>
@@ -165,31 +169,40 @@ export function PlotExplorer() {
     </View>
     <View style={pair()}>
       <Card title={t("线速分布", "Speed distribution")} detail={t("箱线图 · 每班 9 次采样", "Box plot · 9 samples per shift")} narrow={narrow()}>
+        {/* @demo */}
         <BoxPlot testID="plot-box" summary={t("线速五数概括", "Speed distribution")} height={164}
           data={boxes()} cursor={cursor()} onCursorChange={cursor.set} selected={selected()} onSelect={select}
           interval={interval()} onBrush={brush} />
+        {props.footer?.("BoxPlot")}
       </Card>
       <Card title={t("班次首尾", "Open and close")} detail={t("线速 K 线 · 空心上升，实心下降", "Speed OHLC · Hollow rising, filled falling")} narrow={narrow()}>
+        {/* @demo */}
         <CandlestickPlot testID="plot-candles" summary={t("开高低收", "Open, high, low and close")} height={164}
           data={candles()} cursor={cursor()} onCursorChange={cursor.set} selected={selected()} onSelect={select}
           interval={interval()} onBrush={brush} />
+        {props.footer?.("CandlestickPlot")}
       </Card>
     </View>
     <View style={pair()}>
       <Card title={t("区域协作", "Material flow")} detail={t("箭头表示配送方向", "Arrows show route direction")} narrow={narrow()}>
+        {/* @demo */}
         <NetworkPlot testID="plot-network" summary={t("配送关系，选择区域", "Routes. Select a zone.")} directed
           nodes={nodes()} edges={routes} cursor={areaCursor()} onCursorChange={areaCursor.set}
           selected={region()} onSelect={region.set} describe={node => node.label + t(" · 合格 ", " · Accepted ") + node.value} />
+        {props.footer?.("NetworkPlot")}
       </Card>
       <Card title={t("园区分布", "Zone map")} detail={t("虚构地理边界 · 深色代表更多合格件", "Fictional boundaries · Darker indicates higher output")} narrow={narrow()}>
+        {/* @demo */}
         <RegionMap testID="plot-map" summary={t("合格件分布，选择区域", "Accepted units. Select a zone.")}
           regions={regions()} cursor={areaCursor()} onCursorChange={areaCursor.set}
           selected={region()} onSelect={region.set} describe={area => area.label + t(" · 合格 ", " · Accepted ") + area.value} />
+        {props.footer?.("RegionMap")}
       </Card>
     </View>
     <View style={pair()}>
       <Card title={t("线速与产量", "Speed and output")} detail={t("横轴 m/min · 纵轴合格件数", "Speed in m/min vs accepted units")}
         narrow={narrow()}>
+        {/* @demo */}
         <Plot testID="plot-scatter" summary={t("线速与合格件散点图", "Speed and accepted output scatter plot")}
           data={scatter()} x="speed" y="accepted" xScale={{ type: "linear", domain: [40, 60] }}
           yScale={{ type: "linear", domain: [80, 220] }} accessibilityValue={{ text: readout() }}
@@ -201,8 +214,10 @@ export function PlotExplorer() {
           <Dot value="accepted" r={6} hitRadius={24} class="fill-chart-1 stroke-card stroke-1" />
         </Plot>
         <Text testID="plot-scatter-readout" style={ink()}>{readout()}</Text>
+        {props.footer?.("Dot")}
       </Card>
       <Card title={t("选区明细", "Selected shifts")} detail={regionTitle() + " · " + included().length + t(" 班", " shifts")} narrow={narrow()}>
+        {/* @demo */}
         <DataTable testID="plot-shifts" size="small" accessibilityLabel={t("选区内的生产记录", "Selected production shifts")}
           rows={shifts().map(d => [d.key, String(d.accepted), String(d.pending), String(d.speed)])}
           style={{ height: 158 }} columns={[
@@ -213,6 +228,7 @@ export function PlotExplorer() {
           ]} />
         <PlotExport id="plot-export-shifts" columns={["zone", "date", "accepted", "retest", "speed_m_per_min"]}
           rows={shifts().map(d => [region(), "2026-" + d.key.replace("/", "-"), d.accepted, d.pending, d.speed])} />
+        {props.footer?.("DataTable")}
       </Card>
     </View>
   </View>;

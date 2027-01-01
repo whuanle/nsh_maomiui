@@ -15,9 +15,85 @@ const output = root + "/gallerySources.ts";
 const resolve = (file, name) => {
   const target = path.normalize(path.join(path.dirname(file), name));
   const match = [target, target + ".ts", target + ".tsx"].find(candidate => existsSync(candidate));
-  if (!match || match !== "theme.json" && !/^(?:cases|examples|src\/workbench)\//.test(match)) throw Error("Invalid source " + target);
+  if (!match || match !== "theme.json" && !/^(?:apps\/theme-studio|cases|examples|src\/workbench)\//.test(match)) throw Error("Invalid source " + target);
   return match;
 };
+
+// A motion card renders one branch of demo(). Index the real branches, including
+// shared renderers, independently of the small standalone "Copy TSX" examples.
+function motionSections(file, index, ranges) {
+  const lines = read(file).split(/\r?\n/);
+  const start = lines.indexOf("  function demo() {");
+  const end = lines.indexOf("    }", start);
+  const entries = read(file).match(/export const desktopEffects = \[([\s\S]*?)\] as const;/)?.[1];
+  if (start < 0 || end <= start || !entries) throw Error("Missing desktop motion renderer");
+  const pending = new Set([...entries.matchAll(/\["([^"]+)"/g)].map(match => match[1]));
+  let next = end;
+  for (let i = end - 1; i > start; i--) {
+    const marker = lines[i].trim().match(/^\/\/ @demo (.+)$/);
+    const keys = marker ? marker[1].split(" ") : [...lines[i].matchAll(/case "([^"]+)":/g)].map(match => match[1]);
+    for (const key of keys) {
+      if (!pending.delete(key) || ranges[key]) throw Error("Invalid desktop demo " + key);
+      ranges[key] = [index, marker ? i + 1 : i, next];
+    }
+    if (keys.length || lines[i].includes("switch (key)")) next = i;
+  }
+  if (pending.size) throw Error("Missing desktop demos: " + [...pending].join(", "));
+}
+
+// Sections locate the demo inside the original file without cutting out its
+// imports, state, event handlers or helpers when the file is viewed or copied.
+function sections(id, files) {
+  const ranges = {};
+  const [main, component] = examples[id];
+  const shared = Object.values(examples).filter(([path]) => path === main).length > 1;
+  // Modules that host several complete examples also support opening a whole
+  // function, including its local helpers when those implement the demo.
+  function functionRange(file, first, last = first) {
+    const lines = read(file).split(/\r?\n/);
+    const find = name => lines.findIndex(line => line.replace(/^export /, "").startsWith("function " + name + "("));
+    const from = find(first), start = find(last);
+    const to = lines.indexOf("}", start) + 1;
+    if (from < 0 || start < from || to <= start || !files.includes(file)) throw Error("Missing example " + last);
+    return [files.indexOf(file), from, to];
+  }
+  if (id === "desktopStudio") {
+    for (const [file, names] of [
+      [main, ["Transfers", "Connections"]],
+      ["cases/desktop-workspace.tsx", ["DesktopWorkspace", "DesktopSettings"]],
+      ["cases/desktop-tools.tsx", ["DesktopTools", "PassphraseDemo"]],
+    ]) for (const name of names) ranges[name] = functionRange(file, name);
+  }
+  files.forEach((file, index) => {
+    if (!file.endsWith(".tsx")) return;
+    if (file === "cases/desktop-motion.tsx") return motionSections(file, index, ranges);
+    const lines = read(file).split(/\r?\n/);
+    let from = 0, to = lines.length;
+    if (file === main && shared) {
+      const first = { actions: "DraftEditor", tasks: "ExportQueue" }[id] ?? component;
+      [, from, to] = functionRange(file, first, component);
+    }
+    let start;
+    for (let n = from; n < to; n++) {
+      const line = lines[n].trim();
+      if (line === "{/* @demo */}" || line === "/* @demo */") {
+        if (start !== undefined) throw Error("Unclosed demo in " + file + ":" + start);
+        start = n + 1;
+      }
+      const footer = line.match(/^\{props\.footer\?\.\("([\w-]+)"/);
+      if (!footer) continue;
+      if (start === undefined || start >= n || ranges[footer[1]]) throw Error("Invalid demo in " + file + ":" + (n + 1));
+      if (lines.slice(start, n).some(line => line.includes("props.footer"))) throw Error("Gallery footer in snippet: " + footer[1]);
+      // The platform section mounts a full window through a helper component.
+      ranges[footer[1]] = id === "platform" && footer[1] === "CustomWindow"
+        ? functionRange(file, "dimensions", "WindowPreview") : [index, start, n];
+      start = undefined;
+    }
+    if (start !== undefined) throw Error("Unclosed demo in " + file + ":" + start);
+    if (file === main && shared && !Object.keys(ranges).length) ranges[""] = [index, from, to];
+  });
+  return ranges;
+}
 
 function descriptor(id) {
   const files = new Set(), assets = new Set(), packages = new Set(["maomi-ui"]);
@@ -36,15 +112,19 @@ function descriptor(id) {
       }
     }
   }
-  const entry = launcher(id);
-  collect("App.tsx", entry);
+  // The reader follows the example's imports. The standalone runner has
+  // additional dependencies of its own, such as the application locale provider.
+  const [main] = examples[id];
+  collect(main, read(main));
   const data = [...files].map(file => {
     if (!ids.has(file)) ids.set(file, "src" + ids.size);
     return ids.get(file);
   });
+  chunks.push('  ' + id + ': { files: [' + data.join(", ") + '], sections: ' +
+    JSON.stringify(sections(id, [...files])) + ', assets: ' + JSON.stringify([...assets]) + ' },');
+  const entry = launcher(id);
+  collect("App.tsx", entry);
   const pkg = [...packages].sort();
-  chunks.push('  ' + id + ': { entry: ' + JSON.stringify(entry) + ', files: [' + data.join(", ") + '], packages: ' +
-    JSON.stringify(pkg) + ', assets: ' + JSON.stringify([...assets]) + ' },');
   return { id, entry, files: [...files, ...assets], pkg };
 }
 
@@ -85,8 +165,8 @@ const lines = ["// Generated by node scripts/check-gallery.mjs --write. No embed
 for (const [file, name] of ids) lines.push('import ' + name + 'Url from "' + path.relative(root, file).replace(/^(?!\.)/, "./") + '?url";');
 lines.push("");
 for (const [file, name] of ids) lines.push('const ' + name + ' = { path: "' + file + '", url: ' + name + 'Url };');
-lines.push("", "export interface GallerySource {", "  entry: string;", "  files: { path: string; url: string }[];",
-  "  packages: string[];", "  assets: string[];", "}", "", "export const gallerySources: Record<ShowcaseGroup[\"id\"], GallerySource> = {",
+lines.push("", "export interface GallerySource {", "  files: { path: string; url: string }[];",
+  "  sections: Record<string, [file: number, start: number, end: number]>;", "  assets: string[];", "}", "", "export const gallerySources: Record<ShowcaseGroup[\"id\"], GallerySource> = {",
   ...chunks, "};", "");
 const generated = lines.join("\n");
 if (process.argv.includes("--write")) writeFileSync(output, generated);

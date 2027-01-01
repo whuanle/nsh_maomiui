@@ -1,6 +1,17 @@
 # 主题设计器
 
-在仓库根目录运行 `nsh run Gallery.tsx`，搜索「主题设计器」或 Theme Studio。只看编辑器时用 `nsh run cases/theme-studio-case.tsx`。推荐先用 1120 × 846 的窗口，再缩小宽度检查预览和表单折行。
+## 独立启动与打包
+
+Maomi Theme Studio 是独立桌面应用。macOS 打开 `Maomi Theme Studio.app`。Windows 解压整个便携包，双击 `Maomi Theme Studio.exe`，保留同目录下的运行时和资源。两者都直接进入编辑器，无需启动 Gallery 或安装开发工具。
+
+从源码运行时，在仓库根目录执行 `nsh run apps/theme-studio`。[应用入口](../apps/theme-studio/App.tsx)使用原生窗口，[独立清单](../apps/theme-studio/nsh.json)指定应用标识 `org.maomi.themestudio`，只依赖 maomi-ui、maomi-ui-designs 和 maomi-ui-shader。选择目标平台执行以下打包命令。macOS 的 `--sign -` 用于本机临时签名。
+
+```sh
+nsh package --target macos --sign - -o output/theme-studio/macos apps/theme-studio
+nsh package --target windows -o output/theme-studio/windows apps/theme-studio
+```
+
+Gallery 的「主题设计器」内嵌同一套[编辑器](../apps/theme-studio/theme-studio.tsx)。两个应用各自保存草稿。需要把 Gallery 中的设计继续带到独立版时，在「文件」选择「完整」并导出，再在独立版读取文件、预览替换并确认。
 
 ## 从一份已有配置开始
 
@@ -20,9 +31,9 @@
 
 后两种文件交给应用解析。文件只作 JSON 数据读取。文件上限 512 KiB，嵌套深度上限 14，禁止原型键。已知颜色支持六位或八位十六进制以及可解析的 `var(--name)` 引用。版本、循环引用、数值范围、行高、排序和必填字段会经过[校验](../cases/theme-project.ts)。导入已有主题时应先确认自定义变量的类型兼容。读取或写入需要宿主支持所选文件的访问，浏览器可用文本框与复制功能。
 
-## 独立应用
+## 在另一个应用中验证导出结果
 
-示例仅依赖当前源码的 maomi-ui 与 maomi-ui-designs，两个 JSON 均由设计器实际导出。可换成自己的文件。下列命令从仓库根目录开始。
+Maomi Theme Preview 是接入示例，仅依赖当前源码的 maomi-ui 与 maomi-ui-designs，两个 JSON 均由设计器实际导出。可换成自己的文件。下列命令从仓库根目录开始。
 
 ```sh
 cd examples/theme-studio

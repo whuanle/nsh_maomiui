@@ -23,8 +23,8 @@ const project = (name, deps) => {
     theme: "theme.json", capabilities: { windows: true, fs: { read: [data], write: [data] } },
   }));
   const files = ["theme.json", "cases/theme-project.ts", "cases/project-theme.tsx"];
-  if (name === "studio") files.push("cases/theme-studio.tsx", "cases/theme-session.ts", "cases/theme-preview.tsx",
-    "cases/theme-inputs.tsx", "cases/glass-lens.tsx", "cases/media/vista-1.jpg", "cases/media/vista-2.jpg");
+  if (name === "studio") files.push("apps/theme-studio/theme-studio.tsx", "apps/theme-studio/theme-session.ts", "apps/theme-studio/theme-preview.tsx",
+    "apps/theme-studio/theme-inputs.tsx", "cases/glass-lens.tsx", "apps/theme-studio/media/vista-1.jpg", "apps/theme-studio/media/vista-2.jpg");
   for (const file of files) {
     mkdirSync(dirname(join(cwd, file)), { recursive: true });
     copyFileSync(join(repo, file), join(cwd, file));
@@ -49,7 +49,7 @@ console.log(dir);
 const studioCode = `
 import { mount, Scroll } from "nsh";
 import { Window } from "maomi-ui/platform";
-import { ThemeStudio } from "./cases/theme-studio";
+import { ThemeStudio } from "./apps/theme-studio/theme-studio";
 const folder = ${JSON.stringify(data + "/")};
 const files = { save: async (name: string) => folder + name, open: async () => folder + "maomi.json" };
 mount(() => <Window id="main" defaultSize={{width:1120,height:920}}>

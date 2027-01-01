@@ -1,7 +1,41 @@
 import { expect, open, test } from "nsh/test";
 import { differences, exportProject, importProject, newProject, radius, validDraft } from "../cases/theme-project";
 import { palette } from "../cases/project-theme";
-import { themeHistory } from "../cases/theme-session";
+import { themeHistory } from "../apps/theme-studio/theme-session";
+
+const studio = "../apps/theme-studio/App.tsx";
+
+test("standalone studio opens directly into the editor and restores the saved draft", async () => {
+  const options = { width: 1120, height: 846, reducedMotion: true };
+  const app = await open(studio, options);
+  await app.waitFor("id:theme-name");
+  expect(app.count("id:studio-workspace >> id:theme-studio")).toBe(1);
+  expect(app.count("id:component-showcase")).toBe(0);
+  expect(app.count("id:gallery-code")).toBe(0);
+  await app.press("id:theme-new-macos");
+  await app.press("id:theme-color-2");
+  await app.press("id:theme-section-motion");
+  expect(app.shows("id:theme-motion-source")).toBe(true);
+  for (const checked of ["true", "false"]) {
+    await app.press("id:theme-reduce");
+    expect(app.accessibility("id:theme-reduce")?.checked).toBe(checked);
+    expect(app.texts("id:draft-timing")[0]).toBe("0 ms");
+  }
+  await app.press("id:theme-save");
+  await app.waitFor("已保存");
+  const storage = app.storage();
+  app.dispose();
+
+  const reopened = await open(studio, { ...options, storage });
+  await reopened.waitFor("id:theme-name");
+  expect(reopened.value("id:theme-name")).toBe("macos");
+  expect(reopened.viewStyle("id:draft-open")?.backgroundColor).toBe("#7845c9ff");
+  await reopened.press("id:theme-section-file");
+  const patch = reopened.value("id:theme-output")!;
+  expect(JSON.parse(patch).values.theme.cssVars.light.primary.toLowerCase()).toBe("#7845c9");
+  await reopened.press("id:theme-copy");
+  await reopened.waitUntil(() => reopened.clipboard() === patch);
+});
 
 test("full, raw and incremental themes preserve app-specific settings and can remove an override", () => {
   const source = newProject("minimal");
@@ -74,7 +108,7 @@ test("staged import detects concurrent edits and keeps both sides of undo and re
 });
 
 test("scoped preview inherits radius until a local edit, reset reattaches and draft remains editable after an invalid file", async () => {
-  const app = await open("../cases/theme-studio-case.tsx", { width: 1060, height: 870 });
+  const app = await open(studio, { width: 1060, height: 870 });
   await app.press("id:theme-new-macos");
   await app.press("id:theme-section-override");
   await app.press("id:theme-target-Button");
@@ -127,7 +161,7 @@ test("control timing round trips without invalidating older projects or acceptin
 });
 
 test("theme motion updates the live desktop gauge while preserving its last reading", async () => {
-  const app = await open("../cases/theme-studio-case.tsx", { width: 1180, height: 900, reducedMotion: false });
+  const app = await open(studio, { width: 1180, height: 900, reducedMotion: false });
   await app.press("id:theme-new-macos");
   await app.press("id:theme-section-motion");
   await app.waitFor("id:draft-update");

@@ -7,7 +7,7 @@ import { ShaderGallery } from "../../../cases/shader-gallery";
 import { PlotExplorer } from "../../../cases/plot-explorer";
 import { PlotMarks } from "../../../cases/plot-marks";
 import { WebViewStudio } from "../../../cases/webview-studio";
-import { ThemeStudio } from "../../../cases/theme-studio";
+import { ThemeStudio } from "../../../apps/theme-studio/theme-studio";
 import { GlassStudio } from "../../../cases/glass-studio";
 import { cleanup, signal, View, type JSX } from "nsh";
 import { Button, Text, ThemeProvider, useI18n, useTheme } from "maomi-ui";
@@ -32,10 +32,15 @@ import { KitsExample } from "../../../cases/kits";
 import { WidgetsExample } from "../../../cases/widgets";
 import { AdaptiveExample, GridExample, ActionsExample, TouchExample, TasksExample } from "./FrameworkExamples";
 import type { ShowcaseGroup } from "./showcaseCatalog";
+import { gallerySources } from "./gallerySources";
 
 // Construct just the selected view. Fixed-height hosts give the nested virtual list,
 // table and split panels a finite viewport inside the playground's outer Scroll.
-type ExampleProps = { openOrders?: () => void; onGuard?: (guard?: () => Promise<boolean>) => void };
+type ExampleProps = {
+  openOrders?: () => void;
+  onGuard?: (guard?: () => Promise<boolean>) => void;
+  footer?: (name: string, snippet?: () => string) => JSX.Element;
+};
 
 const examples = {
   desktopStudio: DesktopStudio,
@@ -129,9 +134,11 @@ export function ShowcaseExamples(props: ExampleProps & { group: ShowcaseGroup; c
     const id = props.group.id;
     if (id === "basics") return props.children;
     const Example = examples[id];
-    if (framed.has(id)) return <ProfessionalFrame id={id}>
-      <Example openOrders={props.openOrders} onGuard={props.onGuard} />
-    </ProfessionalFrame>;
-    return <Example openOrders={props.openOrders} onGuard={props.onGuard} />;
+    const preview = framed.has(id) ? <ProfessionalFrame id={id}>
+      <Example openOrders={props.openOrders} onGuard={props.onGuard} footer={props.footer} />
+    </ProfessionalFrame> : <Example openOrders={props.openOrders} onGuard={props.onGuard} footer={props.footer} />;
+    // Multi-example views place their own links immediately after each demo.
+    if (Object.keys(gallerySources[id].sections).some(Boolean)) return preview;
+    return <>{preview}{props.footer?.("")}</>;
   };
 }

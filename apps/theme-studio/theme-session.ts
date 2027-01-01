@@ -5,7 +5,7 @@ import { usePersistentState } from "maomi-ui";
 import {
   checkProject, differences, exportProject, importProject, newProject, validDraft,
   type Draft, type Output, type Project,
-} from "./theme-project";
+} from "../../cases/theme-project";
 
 const filters = [{ name: "JSON", extensions: ["json"] }];
 export interface ThemeFiles {

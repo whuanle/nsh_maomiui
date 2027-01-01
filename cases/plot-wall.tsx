@@ -1,4 +1,4 @@
-import { batch, computed, effect, lifecycle, Scroll, signal, Text, token, View } from "nsh";
+import { batch, computed, effect, lifecycle, Scroll, signal, Text, token, View, type JSX } from "nsh";
 import { Button, Progress, Toggle, typography, useI18n, useLayoutWidth, usePageActive, useTheme, useWindowInfo } from "maomi-ui";
 import { createSampleBuffer, GaugePlot, PlotMetric, SignalPlot } from "maomi-ui-plot";
 
@@ -9,7 +9,7 @@ const devices = Array.from({ length: 8 }, (_, i) => i);
 type Event = { id: number; time: number; kind: "start" | "alarm" | "ack"; value: number };
 
 /** A local simulation clock deliberately stops with the panel. The monitor has independent acquisition. */
-export function PlotWall() {
+export function PlotWall(props: { footer?: (name: string) => JSX.Element } = {}) {
   const theme = useTheme();
   const locale = useI18n();
   const t = (zh: string, en: string) => locale.locale().startsWith("zh") ? zh : en;
@@ -95,6 +95,7 @@ export function PlotWall() {
           if (item) log({ ...item, kind: "ack", time: tick() });
         }} />
     </View>
+    {/* @demo */}
     <View style={{ ...row, alignItems: "stretch" }}>
       <View style={pair}>
         <PlotMetric label={t("在线网关", "Online gateways")} value="8 / 8" detail={t("本地模拟 · 每路 2 Hz", "Local simulation · 2 Hz")} />
@@ -108,8 +109,10 @@ export function PlotWall() {
           detail={pending().map(item => label(item.id)).join(" · ") || t("无待处理告警", "No pending alarms")} alert={pending().length > 0} />
       </View>
     </View>
+    {props.footer?.("WallMetrics")}
     <View style={grid()}>
       <View style={{ ...card(), ...grow(2.6) }}>
+        {/* @demo */}
         <View style={row}>
           <Text testID="plot-wall-selected" style={heading()}>{label(selected()) + t(" · 双向流量", " · Traffic")}</Text>
           <Text style={{ ...note(), color: token("chart-1") }}>{t("↑ 接收", "↑ In")}</Text>
@@ -121,17 +124,21 @@ export function PlotWall() {
           alarmTimes={current().rx.filter(point => point.value > 85).map(point => point.time)}
           summary={label(selected()) + t(" 近期收发流量，接收上限 85 MB/s", " Inbound and outbound, upper limit 85 MB/s")}
           formatTime={clock} formatValue={n => n.toFixed(1) + " MB/s"} />
+        {props.footer?.("WallSignal")}
       </View>
       <View style={{ ...card(), ...grow(1) }}>
+        {/* @demo */}
         <Text style={heading()}>{t("实时接收 · 上限 85", "Inbound · limit 85")}</Text>
         <GaugePlot testID="plot-wall-gauge" height={chartHeight() - 24} min={0} max={120} target={85}
           value={readings()[selected()]} summary={label(selected()) + t(" 当前接收流量", " Inbound")}
           format={v => v.toFixed(1) + " MB/s"} bands={[{ from: 0, to: 85, color: token("chart-2") },
             { from: 85, to: 120, color: token("destructive") }]} />
+        {props.footer?.("WallGauge")}
       </View>
     </View>
     <View style={grid()}>
       <View style={{ ...card(), ...grow(1.45) }}>
+        {/* @demo */}
         <Text style={heading()}>{t("切换网关 · 接收量 MB/s", "Select gateway · Inbound MB/s")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: dense() ? 6 : 10 }}>
           {devices.map(id => <View style={{ flexBasis: layout.width() >= 1350 ? "22%" : "46%", flexGrow: 1, gap: 4 }}>
@@ -145,8 +152,10 @@ export function PlotWall() {
             <Progress size="small" value={readings()[id]} max={120} />
           </View>)}
         </View>
+        {props.footer?.("Gateways")}
       </View>
       <View style={{ ...card(), ...grow(1) }}>
+        {/* @demo */}
         <Text style={heading()}>{t("事件记录 · UTC", "Event log · UTC")}</Text>
         <Scroll testID="plot-wall-events" style={{ height: layout.width() >= 1350 ? 96 : dense() ? 150 : 180 }}
           contentStyle={{ gap: 8 }}>
@@ -158,6 +167,7 @@ export function PlotWall() {
             </Text>
           </View>)}
         </Scroll>
+        {props.footer?.("Events")}
       </View>
     </View>
   </View>;

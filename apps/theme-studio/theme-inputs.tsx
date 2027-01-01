@@ -1,7 +1,7 @@
 import { Text, token, View } from "nsh";
 import { Button, NumberInput, Slider, typography, useI18n } from "maomi-ui";
 import { ColorArea, ColorField, ColorPicker, ColorSlider, ColorSwatch } from "maomi-ui/experimental";
-import { isHex } from "./theme-project";
+import { isHex } from "../../cases/theme-project";
 
 export const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 } as const;
 export const label = () => ({ ...typography.body, color: token("foreground") });

@@ -1,0 +1,229 @@
+import { computed, effect, Scroll, signal, Text, View, type JSX, type ScrollRef, type ViewRef } from "nsh";
+import { Button as Row } from "nsh/base";
+import { Button, Icon, Select, Sheet, TextField, typography, useI18n, useTheme } from "maomi-ui";
+import {
+  findComponents, galleryMenu, galleryPackages, galleryPath, showcaseGroups, type ShowcaseCategory, type ShowcaseGroup,
+} from "./showcaseCatalog";
+
+type Destination = (group: ShowcaseGroup, name?: string, confirmed?: () => void) => void;
+
+export function GalleryNavigation(props: {
+  group: ShowcaseGroup;
+  select: Destination;
+  tools: () => JSX.Element;
+  wide?: boolean;
+  embedded?: boolean;
+}) {
+  const i18n = useI18n();
+  const theme = useTheme();
+  const copy = (pair: readonly [string, string]) => pair[i18n.locale().startsWith("zh") ? 0 : 1];
+  const query = signal("");
+  const key = () => query().trim().toLowerCase();
+  const pkg = signal("*");
+  const drawer = signal(false);
+  let list: ScrollRef | undefined;
+  const nodes = new Map<ShowcaseCategory, ViewRef>();
+  const expanded = signal<readonly ShowcaseCategory[]>([props.group.category]);
+  const accepted = (group: ShowcaseGroup) => pkg() === "*" || galleryPath(group).split("/")[0] === pkg();
+  const sections = computed(() => galleryMenu.map(item => ({ ...item, groups: item.groups.filter(accepted) }))
+    .filter(item => item.groups.length));
+  const menus = computed(() => {
+    if (!key()) return [];
+    const matches = (label: string) => label.toLowerCase().includes(key());
+    return sections().flatMap(item => item.title.some(matches) ? item.groups
+      : item.groups.filter(group => group.title.some(matches) || ("keywords" in group && group.keywords.some(matches))));
+  });
+  const components = computed(() => findComponents(query()).filter(match => accepted(match.group)));
+  const searchLabel = () => copy(["搜索菜单和组件", "Search menus and components"]);
+  const empty = () => !menus().length && !components().length;
+  const choose = (group: ShowcaseGroup, name?: string) => props.select(group, name, () => {
+    drawer.set(false);
+    if (!expanded().includes(group.category)) expanded.set([...expanded(), group.category]);
+    query.set("");
+  });
+  function submit() {
+    const first = components()[0];
+    const menu = menus()[0];
+    if (menu && (!first || (first.name.toLowerCase() !== key() && menu.title.some(title => title.toLowerCase() === key())))) {
+      choose(menu);
+    } else if (first) choose(first.group, first.name);
+  }
+  function toggle(id: ShowcaseCategory) {
+    expanded.update(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
+    if (expanded().includes(id)) nodes.get(id)?.reveal({ vertical: "nearest", animated: false });
+  }
+  function changePackage(value: string | null) {
+    const next = showcaseGroups.find(group => galleryPath(group).split("/")[0] === value);
+    const apply = () => {
+      pkg.set(value ?? "*");
+      expanded.set(next ? sections().map(item => item.id) : [props.group.category]);
+    };
+    if (next && galleryPath(props.group).split("/")[0] !== value) props.select(next, undefined, apply);
+    else apply();
+  }
+
+  const search = () => (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+      <View style={{ flex: 1 }}>
+        <TextField type="search" testID="playground-search" value={query()} onChange={value => {
+          query.set(value);
+          if (value.trim()) list?.scrollTo({ y: 0, animated: false });
+        }}
+          placeholder={searchLabel()} accessibilityLabel={searchLabel()} submitBehavior="submit" onSubmit={submit} />
+      </View>
+      <If when={!!query()}>
+        <Button testID="playground-clear" size="small" appearance="subtle" label="×"
+          accessibilityLabel={copy(["清除查找", "Clear search"])} onPress={() => query.set("")} />
+      </If>
+    </View>
+  );
+  const packages = () => (
+    <Select testID="gallery-package" accessibilityLabel={copy(["按包浏览", "Package"])} value={pkg()}
+      size={props.embedded ? "medium" : "small"} triggerClass={props.embedded ? undefined : "w-full"}
+      items={[{ value: "*", title: copy(["全部包", "All packages"]) }, ...galleryPackages.map(name => ({ value: name, title: name }))]}
+      onChange={changePackage} />
+  );
+
+  // The workbench already has its own application sidebar.
+  if (props.embedded) {
+    const filter = signal("");
+    return (
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          {packages()}
+          <Select testID="playground-group" searchable searchTestID="gallery-filter"
+            query={filter()} onQueryChange={filter.set} onOpenChange={open => { if (!open) filter.set(""); }}
+            searchPlaceholder={copy(["查找分组", "Find a group"])} value={props.group.id}
+            accessibilityLabel={copy(["组件分组", "Component group"])}
+            items={showcaseGroups.filter(accepted).map(group => ({ value: group.id, title: copy(group.title) }))}
+            onChange={id => {
+              const item = showcaseGroups.find(group => group.id === id);
+              if (item) choose(item);
+            }} />
+          <View style={{ minWidth: 220, flex: 1 }}>{search()}</View>
+          {props.tools()}
+        </View>
+        <If when={!!key()}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {components().map(({ name, group }) => (
+              <Button label={name} appearance="secondary" size="small" testID={"playground-match-" + name}
+                accessibilityHint={copy(group.title)} onPress={() => choose(group, name)} />
+            ))}
+            <If when={!components().length}>
+              {menus().map(group => <Button size="small" label={copy(group.title)} onPress={() => choose(group)} />)}
+            </If>
+            <If when={empty()}>
+              <Text accessibilityLiveRegion="polite" style={{ ...typography.body, color: theme.tokens.textSecondary }}>
+                {copy(["没有匹配的组件", "No matching components"])}
+              </Text>
+            </If>
+          </View>
+        </If>
+      </View>
+    );
+  }
+
+  effect(() => { if (props.wide) drawer.set(false); });
+  const ring = "focus-visible:outline-2! focus-visible:outline-ring!";
+  const row = () => ({ flexDirection: "row", alignItems: "center", borderRadius: 7, paddingHorizontal: 10,
+    gap: 8, minHeight: theme.metrics.row.medium } as const);
+  const caption = () => ({ ...typography.caption, color: theme.tokens.textSecondary });
+  const item = (group: ShowcaseGroup, nested: boolean) => (
+    <Row testID={"gallery-nav-" + group.id} class={ring} selected={props.group.id === group.id}
+      accessibilityLabel={copy(group.title)} onPress={() => choose(group)}
+      ref={node => {
+        if (nested && (props.wide || drawer()) && props.group.id === group.id) node.reveal({ vertical: "nearest", animated: false });
+      }}
+      style={{ ...row(), paddingLeft: nested ? 15 : 10, paddingVertical: 6 }}
+      hoverStyle={{ backgroundColor: theme.tokens.canvas }} selectedStyle={{ backgroundColor: theme.tokens.selected }}>
+      <Text style={{ ...typography.body, flex: 1, fontWeight: props.group.id === group.id ? "600" : "400",
+        color: props.group.id === group.id ? theme.tokens.accent : theme.tokens.text }}>{copy(group.title)}</Text>
+    </Row>
+  );
+  const heading = (value: string) => (
+    <Text style={{ ...caption(), fontWeight: "600", paddingHorizontal: 10, paddingVertical: 6 }}>{value}</Text>
+  );
+  const results = () => (
+    <View testID="gallery-results" style={{ gap: 2 }}>
+      <If when={menus().length > 0}>
+        {heading(copy(["菜单", "Menus"]) + " · " + menus().length)}
+        {menus().map(group => item(group, false))}
+      </If>
+      <If when={components().length > 0}>
+        {heading(copy(["组件", "Components"]) + " · " + components().length)}
+        {components().map(({ name, group }) => (
+          <Row testID={"playground-match-" + name} class={ring} accessibilityLabel={name}
+            accessibilityHint={copy(group.title)} onPress={() => choose(group, name)}
+            style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7, gap: 1 }}
+            hoverStyle={{ backgroundColor: theme.tokens.selected }}>
+            <Text style={{ ...typography.body, fontWeight: "500", color: theme.tokens.text }}>{name}</Text>
+            <Text style={caption()}>{copy(group.title)}</Text>
+          </Row>
+        ))}
+      </If>
+      <If when={empty()}>
+        <Text accessibilityLiveRegion="polite" style={{ ...typography.body, color: theme.tokens.textSecondary, padding: 10 }}>
+          {copy(["没有匹配的菜单或组件", "No matching menus or components"])}
+        </Text>
+      </If>
+    </View>
+  );
+  const tree = () => (
+    <View testID="gallery-tree" style={{ gap: 3 }}>
+      {sections().map(category => (
+        <View ref={node => { nodes.set(category.id, node); }} style={{ gap: 2 }}>
+          <Row class={ring} testID={"gallery-category-" + category.id} expanded={expanded().includes(category.id)}
+            accessibilityLabel={copy(category.title)} onPress={() => toggle(category.id)}
+            style={{ ...row(), height: theme.metrics.row.large }} hoverStyle={{ backgroundColor: theme.tokens.canvas }}>
+            <Icon glyph={expanded().includes(category.id) ? "▾" : "▸"} size={14} color={theme.tokens.textSecondary} />
+            <Text style={{ ...typography.body, flex: 1, fontWeight: "600",
+              color: category.id === props.group.category ? theme.tokens.accent : theme.tokens.text }}>{copy(category.title)}</Text>
+            <Text style={caption()}>{String(category.groups.length)}</Text>
+          </Row>
+          <If when={expanded().includes(category.id)}>
+            <View style={{ marginLeft: 14, paddingLeft: 7, gap: 2, borderLeftWidth: 1, borderColor: theme.tokens.border }}>
+              {category.groups.map(group => item(group, true))}
+            </View>
+          </If>
+        </View>
+      ))}
+    </View>
+  );
+  const panel = () => (
+    <View testID="gallery-sidebar" style={{ flex: 1, gap: 10 }}>
+      <View style={{ paddingHorizontal: 12, paddingTop: 12, gap: 9 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
+          <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.title")}</Text>
+          <If when={props.wide}>{props.tools()}</If>
+          <If when={!props.wide}>
+            <Button testID="gallery-close-navigation" size="small" label="×" appearance="subtle"
+              accessibilityLabel={copy(["关闭菜单", "Close menu"])} onPress={() => drawer.set(false)} />
+          </If>
+        </View>
+        {search()}
+        {packages()}
+      </View>
+      <Scroll testID="gallery-navigation" ref={node => { list = node; }} style={{ flex: 1, borderTopWidth: 1, borderColor: theme.tokens.border }}
+        contentStyle={{ padding: 8 }}>
+        {key() ? results() : tree()}
+      </Scroll>
+    </View>
+  );
+  return (
+    <View style={{ backgroundColor: theme.tokens.base, borderColor: theme.tokens.border,
+      ...(props.wide ? { width: 252, borderEndWidth: 1 } : { borderBottomWidth: 1 }) }}>
+      <If when={props.wide}>{panel()}</If>
+      <If when={!props.wide}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 6 }}>
+          <Button testID="gallery-open-navigation" size="small" label={copy(["☰  目录", "☰  Browse"])}
+            expanded={drawer()} onPress={() => drawer.set(true)} appearance="secondary" />
+          <Text style={{ ...typography.body, color: theme.tokens.text, flex: 1, numberOfLines: 1 }}>{copy(props.group.title)}</Text>
+          {props.tools()}
+        </View>
+        <Sheet testID="gallery-drawer" open={drawer()} onOpenChange={drawer.set} side="left">
+          {panel()}
+        </Sheet>
+      </If>
+    </View>
+  );
+}

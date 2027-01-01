@@ -1,4 +1,4 @@
-import { cleanup, computed, effect, List, signal, Text, token, untracked, View } from "nsh";
+import { cleanup, computed, effect, List, signal, Text, token, untracked, View, type JSX } from "nsh";
 import {
   Accordion, AvatarGroup, Badge, Button, DragDropProvider, Draggable, DropZone, Menu, OtpInput,
   Progress, Scroll, Select, Skeleton, Slider, Switch, Tabs, type ScrollRef,
@@ -78,7 +78,9 @@ function source(example: Example, value: number) {
   }
 }
 
-export function DesktopMotionTile(props: { example: Example; slow: boolean; inView: boolean; playback: number }) {
+export type DemoFooter = (name: string) => JSX.Element;
+
+export function DesktopMotionTile(props: { example: Example; slow: boolean; inView: boolean; playback: number; footer?: DemoFooter }) {
   const i18n = useI18n();
   const theme = useTheme();
   const page = useDesktopMotionActive();
@@ -171,8 +173,10 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
     const basic = () => ({ ...ink(), fontWeight: "600", textAlign: "center" } as const);
     const next = () => open.set(!open());
     const highContrast = () => theme.appearance === "highContrast";
+    // @demo scan pulse battery signal meter clock
     if (gauge(key)) return <DesktopGauge variant={key as DesktopGaugeProps["variant"]} label={label()}
       testID={"meter-" + key} value={offline() ? null : value() / 100} duration={interval()} active={props.inView} format={key === "clock" ? n => Math.round(n * 60) + " s" : undefined} />;
+    // @demo orbit morph hourglass arcs cube infinity skeleton
     if (group === 0) return <View style={{ alignItems: "center" }}>
       <If when={!open() || active()}>
         {key === "skeleton" ? <View style={{ width: 142 }}><Skeleton count={2} animated={active()} /></View> :
@@ -312,6 +316,7 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
         <CopyButton testID={"copy-" + key} size="small" value={source(props.example, value())}
           labels={{ idle: zh() && !compact() ? "复制 TSX" : "TSX" }} />
       </View>
+      {props.footer?.(key)}
     </View>
   );
 }
@@ -319,27 +324,28 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
 export interface MotionEntry { id: string; example: Example }
 
 /** Recycle native list cells while following the surrounding Gallery scroll view. */
-export function DesktopMotionGrid(props: { entries: MotionEntry[]; slow: boolean; playback: number }) {
+export function DesktopMotionGrid(props: { entries: MotionEntry[]; slow: boolean; playback: number; footer?: DemoFooter }) {
   const layout = useLayoutWidth();
   const shown = signal<ReadonlySet<string>>(new Set());
   const theme = useTheme();
   const columns = computed(() => Math.max(1, Math.floor(layout.width() / (theme.density === "compact" ? 209 : 242))));
   return (
     <View onLayout={layout.onLayout}>
-      <List each={props.entries} viewport="parent" numColumns={columns()} estimatedItemSize={192}
+      <List each={props.entries} viewport="parent" numColumns={columns()} estimatedItemSize={props.footer ? 226 : 192}
         keyExtractor={entry => entry.id} onViewableItemsChange={({ viewableItems }) =>
           shown.set(new Set(viewableItems.map(token => token.item.id)))}>
         {entry => () => {
           // A recycled cell must not reuse a prior example's input or timer.
           const item = entry();
-          return <DesktopMotionTile example={item.example} slow={props.slow} playback={props.playback} inView={shown().has(item.id)} />;
+          return <DesktopMotionTile example={item.example} slow={props.slow} playback={props.playback}
+            footer={props.footer} inView={shown().has(item.id)} />;
         }}
       </List>
     </View>
   );
 }
 
-export function DesktopMotion() {
+export function DesktopMotion(props: { footer?: DemoFooter } = {}) {
   const i18n = useI18n();
   const zh = () => i18n.locale().startsWith("zh");
   const search = signal("");
@@ -370,7 +376,7 @@ export function DesktopMotion() {
         {results().length + (zh() ? " 项 · 使用演示读数。点击控件体验，循环预览会自动停止。" :
           " effects · Sample readings. Try the controls. Playback stops after a few seconds.")}
       </Text>
-      <DesktopMotionGrid entries={results()} slow={slow()} playback={playback()} />
+      <DesktopMotionGrid entries={results()} slow={slow()} playback={playback()} footer={props.footer} />
     </View>
   );
 }

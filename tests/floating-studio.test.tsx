@@ -106,3 +106,75 @@ test("one teardown and one host close callback per open session", async () => {
     if (cycle < 2) await app.press("Reopen");
   }
 });
+
+test("drag previews follow the pointer before drop and leave only the original widget afterwards", async () => {
+  const app = await start();
+  for (const [mode, handle] of [["pet", "cat"], ["agent", "orb"], ["tools", "grip"]]) {
+    await app.press("id:floating-" + mode);
+    await app.waitFor("id:floating-" + handle);
+    const id = "maomi-float-" + mode;
+    const widget = app.window(id);
+    const preview = app.window(id + "-drag");
+    const start = widget.state()?.bounds;
+    if (!start) return;
+    const delta = { x: 156, y: 94 };
+    const end = { x: start.origin.x + delta.x, y: start.origin.y + delta.y };
+    let held = false;
+    try {
+      await app.dragAndHold("id:floating-" + handle, delta);
+      held = true;
+    } catch (error) {
+      // The AppKit driver only supports complete gestures.
+      if (!(error instanceof Error && error.message.startsWith("`dragAndHold` runs headless"))) throw error;
+      await app.drag("id:floating-" + handle, delta);
+    }
+    if (held) {
+      await app.waitUntil(() => preview.state()?.bounds.origin.x === end.x);
+      expect(preview.state()?.bounds.origin.y).toBe(end.y);
+      expect(preview.state()?.bounds.size).toEqual(start.size);
+      expect(preview.state()?.focused).toBe(false);
+      expect(widget.state()?.bounds).toEqual(start);
+      await app.drop();
+    }
+    await app.waitUntil(() => widget.state()?.bounds.origin.x === end.x && !preview.state());
+    expect(widget.state()?.bounds.origin.y).toBe(end.y);
+    expect(app.shows("id:floating-draft")).toBe(false);
+    if (mode === "pet") {
+      expect(app.shows("喵～ 我在这里陪你。")).toBe(false);
+      const bubble = app.window("maomi-float-pet-notice");
+      await app.waitUntil(() => bubble.state()?.bounds.origin.y === end.y - 68);
+    }
+  }
+});
+
+test("pet notifications replay, follow visibility, and show a saved note without taking focus", async () => {
+  const app = await start();
+  await app.press("id:floating-pet");
+  await app.waitFor("你好，我是蓝莓");
+  await app.press("id:floating-cat");
+  await app.waitFor("喵～ 我在这里陪你。");
+  await app.press("id:pet-dismiss");
+  expect(app.shows("id:pet-notice")).toBe(false);
+  await app.press("id:pet-bell");
+  await app.waitFor("喵～ 我在这里陪你。");
+  await app.press("id:pet-note");
+  await app.waitFor("id:floating-draft");
+  expect(app.shows("id:pet-notice")).toBe(false);
+  await app.type("id:floating-draft", "散步");
+  await app.press("id:floating-send");
+  await app.waitFor("笔记已保存");
+  expect(app.shows("散步")).toBe(true);
+  expect(app.shows("id:floating-draft")).toBe(false);
+  const bubble = app.window("maomi-float-pet-notice");
+  if (bubble.state()) expect(bubble.state()?.focused).toBe(false);
+  await app.press("id:floating-hide");
+  await app.waitUntil(() => !bubble.state());
+  await app.press("id:floating-show");
+  await app.waitFor("笔记已保存");
+  await app.press("id:pet-timer");
+  await app.waitFor("已开始计时");
+  await app.press("id:pet-timer");
+  await app.waitFor("计时已取消");
+  await app.press("id:floating-close");
+  await app.waitUntil(() => !bubble.state() && !app.window("maomi-float-pet").state());
+});
