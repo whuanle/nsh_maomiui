@@ -1,4 +1,5 @@
-import { signal, Text, token, View, type JSX } from "nsh";
+import * as css from "./motion.css.ts";
+import { signal, Text, View, type JSX } from "nsh";
 import { Button, Select, Svg, Switch, useI18n, useLayoutMotion, useTheme } from "maomi-ui";
 import { MotionGroup, MotionSwitch, MotionView, type MotionPreset } from "maomi-ui-designs";
 
@@ -51,29 +52,27 @@ export function MotionExample(props: { footer?: (name: string) => JSX.Element } 
   function ticket(index: number) {
     const trip = trips[index];
     return (
-      <View testID={"trip-" + trip.id} style={{ height: 170, borderRadius: 18, overflow: "hidden",
-        backgroundColor: trip.ink, justifyContent: "space-between", padding: 17 }}>
-        <Svg alt="" style={{ position: "absolute", right: -8, bottom: 0, height: 161, width: "54%" }}
+      <View testID={"trip-" + trip.id} style={{ ...css.rounded, backgroundColor: trip.ink }}>
+        <Svg alt="" style={css.svg}
           objectPosition="right bottom" fadeDuration={0}
           xml={`<svg xmlns="http://www.w3.org/2000/svg" width="216" height="180" viewBox="0 0 216 180">${trip.art}</svg>`} />
-        <Text style={{ fontSize: 12, fontWeight: "700", color: trip.accent, letterSpacing: 2 }}>
+        <Text style={{ ...css.title, color: trip.accent }}>
           {"MAOMI   /   0" + (index + 1)}
         </Text>
-        <View style={{ gap: 2 }}>
-          <Text style={{ fontSize: 30, fontWeight: "700", color: "#ffffff" }}>{trip.city[zh() ? 0 : 1]}</Text>
-          <Text style={{ fontSize: 13, fontWeight: "600", color: trip.accent }}>{trip.code + "     ·     " + trip.time}</Text>
+        <View style={css.stack}>
+          <Text style={css.destination}>{trip.city[zh() ? 0 : 1]}</Text>
+          <Text style={{ ...css.detail, color: trip.accent }}>{trip.code + "     ·     " + trip.time}</Text>
         </View>
-        <View style={{ flexDirection: "row", gap: 5 }}>
-          {trips.map((item, i) => <View style={{ height: 4, width: index === i ? 24 : 8, borderRadius: 2,
-            backgroundColor: index === i ? trip.accent : "#ffffff55" }} />)}
+        <View style={css.row}>
+          {trips.map((item, i) => <View style={{ ...css.progress, width: index === i ? 24 : 8, backgroundColor: index === i ? trip.accent : "#ffffff55" }} />)}
         </View>
       </View>
     );
   }
   return (
-    <View testID="motion-example" style={{ padding: 14, gap: 12, backgroundColor: token("card"), borderRadius: 12 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <View style={{ width: 184 }}>
+    <View testID="motion-example" style={css.motion()}>
+      <View style={css.actions}>
+        <View style={css.column}>
           <Select testID="motion-preset" accessibilityLabel={copy("动效", "Effect")} value={preset()}
             items={(Object.keys(effects) as MotionPreset[]).map(value => ({ value, title: copy(effects[value], value) }))}
             onChange={value => { if (value) { preset.set(value); navigate(1); } }} />
@@ -82,22 +81,21 @@ export function MotionExample(props: { footer?: (name: string) => JSX.Element } 
           disabled={theme.motion === "reduced"} />
       </View>
       <If when={theme.motion === "reduced"}>
-        <Text style={{ color: token("muted-foreground"), fontSize: 13 }}>
+        <Text style={css.muted()}>
           {copy("系统或主题已开启「减少动态效果」，切换将立即完成。",
             "Reduced motion is on in the system or theme. Changes are instant.")}
         </Text>
       </If>
       {/* @demo */}
-      <View style={{ height: 224, justifyContent: "center", alignItems: "center", borderRadius: 16,
-        overflow: "hidden", backgroundColor: "#101629" }}>
+      <View style={css.surface}>
         <MotionView testID="motion-card" visible={visible()} preset={preset()} scale={large() ? 1.18 : 1}
-          duration={480} exitDuration={330} spring={spring()} style={{ width: "80%", maxWidth: 400 }}>
+          duration={480} exitDuration={330} spring={spring()} style={css.motionCard}>
           <MotionSwitch value={page()} preset={preset()} reverse={reverse()} render={ticket} appear={false}
             mode={sequential() ? "out-in" : "sync"} duration={sequential() ? 300 : 480}
             exitDuration={sequential() ? 240 : 340} spring={spring()} />
         </MotionView>
       </View>
-      <View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      <View style={css.playback}>
         <Button testID="motion-prev" variant="outlined" label={copy("上一张", "Prev")} onPress={() => navigate(-1)} />
         <Button testID="motion-next" label={copy("下一张", "Next")} onPress={() => navigate(1)} />
         <Button testID="motion-scale" variant="filled" disabled={!visible()} onPress={() => large.set(!large())}
@@ -106,23 +104,22 @@ export function MotionExample(props: { footer?: (name: string) => JSX.Element } 
           label={visible() ? copy("退场", "Exit") : copy("入场", "Enter")} />
       </View>
       {props.footer?.("MotionView")}
-      <View style={{ height: 1, backgroundColor: token("border") }} />
+      <View style={css.background()} />
       {/* @demo */}
-      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+      <View style={css.listActions}>
         <Button testID="motion-group-toggle" size="small" variant="outlined" onPress={() => grouped.set(!grouped())}
           label={grouped() ? copy("依次退出", "Hide group") : copy("依次出场", "Show group")} />
         <Button testID="motion-sort" size="small" variant="outlined" label={copy("交换顺序", "Swap rows")}
           onPress={() => animateLayout(() => orders.set([...orders()].reverse()), spring() ? "spring" : "smooth")} />
       </View>
       <MotionGroup items={orders()} keyBy={trip => trip.id} visible={grouped()} stagger={105}
-        preset="rise" exitPreset="drop" duration={320} spring={spring()} style={{ gap: 7, minHeight: 122 }}
+        preset="rise" exitPreset="drop" duration={320} spring={spring()} style={css.motionGroup}
         render={(trip, index) => (
-          <View testID={"order-" + trip().id} style={{ flexDirection: "row", alignItems: "center", gap: 12,
-            paddingHorizontal: 12, height: 36, backgroundColor: token("secondary"), borderRadius: 9 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: trip().ink }} />
-            <Text style={{ color: token("foreground") }}>{index() + 1 + " · " + trip().id}</Text>
-            <Text style={{ flex: 1, fontWeight: "600", color: token("foreground") }}>{trip().city[zh() ? 0 : 1]}</Text>
-            <Text style={{ color: token("muted-foreground") }}>{trip().time}</Text>
+          <View testID={"order-" + trip().id} style={css.item()}>
+            <View style={{ ...css.dot, backgroundColor: trip().ink }} />
+            <Text style={css.foreground()}>{index() + 1 + " · " + trip().id}</Text>
+            <Text style={css.itemTitle()}>{trip().city[zh() ? 0 : 1]}</Text>
+            <Text style={css.itemDetail()}>{trip().time}</Text>
           </View>
         )} />
       {props.footer?.("MotionGroup")}

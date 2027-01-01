@@ -1,5 +1,6 @@
-import { cleanup, platform, signal, Text, token, View } from "nsh";
-import { Button, Slider, Toggle, typography, useI18n, useTheme } from "maomi-ui";
+import * as css from "./shader-gallery.css.ts";
+import { cleanup, platform, signal, Text, View } from "nsh";
+import { Button, Slider, Toggle, useI18n, useTheme } from "maomi-ui";
 import { Canvas, PlatformGate } from "maomi-ui/platform";
 import { canMountShader, ScreenEffect, ScreenTransition, Shader, ShaderEffect, ShaderTransition } from "maomi-ui-shader";
 
@@ -46,9 +47,9 @@ fn shade(uv: vec2f) -> vec4f {
   return mix(sample_from(uv), sample_to(uv), t);
 }`;
 
-const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 } as const;
-const frame = { height: 240, borderRadius: 12, overflow: "hidden" } as const;
-const body = () => ({ ...typography.body, color: token("foreground") });
+const row = css.row;
+const frame = css.frame;
+const body = () => css.body();
 
 export function ShaderGallery() {
   const theme = useTheme();
@@ -133,16 +134,16 @@ export function ShaderGallery() {
     );
   }
   return (
-    <View testID="shader-gallery" style={{ gap: theme.metrics.panel }}>
+    <View testID="shader-gallery" style={css.shaderGallery(theme)}>
       <View style={row}>
-        <Text style={{ ...typography.heading, color: token("foreground"), flex: 1 }}>{t("山色实验室", "Ridge light")}</Text>
+        <Text style={css.heading()}>{t("山色实验室", "Ridge light")}</Text>
         <Button testID="shader-reset" size="small" appearance="secondary" label={t("重置", "Reset")} onPress={reset} />
       </View>
       <View style={{ ...frame, backgroundColor: sky().zenith }}>
         <If when={usingShaders()}><Landscape /></If>
         <If when={!usingShaders()}>
           <PlatformGate feature="Canvas" render={() => <Still />}
-            fallback={<Text style={{ padding: 18, color: "#ffffff" }}>{t("此宿主不支持图形预览", "Preview unavailable on this host")}</Text>} />
+            fallback={<Text style={css.overlayText}>{t("此宿主不支持图形预览", "Preview unavailable on this host")}</Text>} />
         </If>
       </View>
       <View style={row}>
@@ -150,15 +151,14 @@ export function ShaderGallery() {
           <Button testID={"shader-scene-" + i} label={names()[i]} appearance={scene() === i ? "primary" : "secondary"}
             onPress={() => scene.set(i)} />
         ))}
-        <View style={{ flex: 1 }} />
+        <View style={css.fill} />
         <Text testID="shader-status" style={body()}>{names()[scene()] + "   ·   " +
           (usingShaders() ? (ready() ? "WGSL" : t("准备中", "Starting")) : "Canvas")}</Text>
       </View>
-      <View style={{ gap: 12, padding: theme.metrics.panel, backgroundColor: token("card"), borderWidth: 1,
-        borderColor: token("border"), borderRadius: 10 }}>
+      <View style={css.panel(theme)}>
         <View style={row}>
           <Text style={body()}>{t("日轮位置", "Sun position") + "   " + altitude() + "%"}</Text>
-          <View style={{ flex: 1, minWidth: 140 }}>
+          <View style={css.search}>
             <Slider testID="shader-altitude" accessibilityLabel={t("日轮位置", "Sun position")}
               min={18} max={68} step={1} showValue={false} value={altitude()}
               onChange={n => { if (typeof n === "number") altitude.set(n); }} />
@@ -174,7 +174,7 @@ export function ShaderGallery() {
           <Toggle testID="shader-fallback" disabled={!gpu() || failed()} label="Canvas" pressed={!usingShaders()}
             onPressedChange={on => { surface.set(false); canvasOnly.set(on); ready.set(false); }} />
         </View>
-        <Text testID="shader-note" style={{ ...typography.body, color: token("muted-foreground") }}>
+        <Text testID="shader-note" style={css.shaderNote()}>
           {usingShaders()
             ? surface()
               ? t("整窗灰度已启用。切换场景时整个窗口一起过渡，关闭开关即可恢复。", "The whole window is muted. Switch scenes to transition it, or toggle off to restore.")

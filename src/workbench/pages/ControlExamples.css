@@ -1,0 +1,94 @@
+.panel {
+  padding: var(--metric-panel);
+  gap: 12px;
+  background-color: var(--theme-base);
+  border-width: 1px;
+  border-color: var(--theme-border);
+  border-radius: 8px;
+}
+
+.tailwind-button {
+  @apply h-10 rounded-full border-0 bg-indigo-600 px-6 hover:bg-indigo-700 active:bg-indigo-800;
+}
+
+.variant-row { flex-direction: row; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.button-actions { flex-direction: row; flex-wrap: wrap; gap: 12px; align-items: center; padding-top: 8px; }
+
+.color-name {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  width: 70px;
+  color: var(--muted-foreground);
+}
+
+.palette { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+.heading {
+  font-size: var(--type-subtitle-font-size);
+  line-height: var(--type-subtitle-line-height);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.description {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--muted-foreground);
+}
+
+.button-variants { gap: 8px; }
+
+.tailwind-label { @apply text-white font-bold; }
+
+.selection {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--foreground);
+}
+
+.file-actions { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+
+.upload-actions { flex-direction: row; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.subtitle {
+  font-size: var(--type-subtitle-font-size);
+  line-height: var(--type-subtitle-line-height);
+  color: var(--foreground);
+}
+
+.form { gap: 12px; max-width: 420px; }
+
+.row { flex-direction: row; gap: 8px; }
+
+.navigation-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+
+.phone {
+  max-width: 430px;
+  border-radius: 16px;
+  overflow: hidden;
+  border-width: 1px;
+  border-color: var(--border);
+  background-color: var(--background);
+}
+
+.phone-content { padding: 18px; gap: 8px; min-height: 104px; align-items: flex-start; }
+
+.preview-page {
+  font-size: var(--type-title-font-size);
+  line-height: var(--type-title-line-height);
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.foreground { color: var(--foreground); }
+
+.sample-text {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--theme-text);
+}
+
+.environment-actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+.result-preview { gap: 12px; }

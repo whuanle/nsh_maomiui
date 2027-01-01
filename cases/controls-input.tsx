@@ -1,7 +1,8 @@
-import { signal, Text, token, View, type JSX } from "nsh";
+import * as css from "./controls-input.css.ts";
+import { signal, Text, View, type JSX } from "nsh";
 import {
   Button, Calendar, DatePicker, OtpInput, Progress, Slider, TextArea, TimeField, Toggle, ToggleGroup,
-  useI18n, useTheme, typography, type CalendarValue,
+  useI18n, useTheme, type CalendarValue,
 } from "maomi-ui";
 
 function exampleState() {
@@ -17,18 +18,15 @@ function exampleState() {
     return !reject();
   };
   const actions = (reset: () => void, id: string) => (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+    <View style={css.actions}>
       <Button appearance="secondary" testID={id + "-reset"} label={copy("清空", "Clear")} onPress={reset} />
       <Toggle testID={id + "-reject"} label={copy("拒绝修改", "Reject changes")} pressed={reject()} onPressedChange={reject.set} />
       <Toggle testID={id + "-lock"} label={copy("禁用", "Disable")} pressed={locked()} onPressedChange={locked.set} />
       <Toggle testID={id + "-errors"} label={copy("显示错误", "Show errors")} pressed={invalid()} onPressedChange={invalid.set} />
     </View>
   );
-  const summary = () => ({ ...typography.body, color: token("foreground") });
-  const panel = () => ({
-    padding: theme.metrics.panel, gap: 10, borderWidth: 1, borderColor: token("border"),
-    backgroundColor: token("card"), borderRadius: 8,
-  });
+  const summary = () => css.summary();
+  const panel = () => css.panel(theme);
   return { copy, locked, invalid, accept, request, actions, summary, panel };
 }
 
@@ -62,7 +60,7 @@ export function InputControlsExample(props: DemoProps = {}) {
   return (
     <View testID="input-example" style={panel()}>
       {/* @demo */}
-      <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
+      <View style={css.inputRow}>
         <Toggle label={copy("加粗", "Bold")} pressed={bold()} disabled={locked()} testID="bold"
           onPressedChange={(next) => { if (accept(String(next))) bold.set(next); }} />
         <ToggleGroup testID="align" accessibilityLabel={copy("对齐", "Alignment")} disabled={locked()}
@@ -102,7 +100,7 @@ export function InputControlsExample(props: DemoProps = {}) {
         onChangeEnd={(next) => { if (typeof next === "number") committed.set(next); }} />
       <Progress testID="progress" label={copy("进度", "Progress")} value={level()} max={8} indeterminate={pending()}
         status={invalid() ? "failed" : level() === 8 ? "completed" : "running"} />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <View style={css.row}>
         <Toggle label={copy("准备中", "Preparing")} testID="pending" pressed={pending()} onPressedChange={pending.set} />
         <Text style={summary()}>{copy("已确认步骤", "Committed step") + " · " + committed()}</Text>
       </View>

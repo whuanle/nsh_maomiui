@@ -1,3 +1,4 @@
+import * as css from "./glass-lens.css.ts";
 import { signal, View, type ViewStyle } from "nsh";
 import { ShaderEffect } from "maomi-ui-shader";
 import { type GlassSettings } from "maomi-ui-designs/glass";
@@ -50,8 +51,8 @@ fn shade(uv: vec2f) -> vec4f {
   return vec4f(clamp(color + vec3f(shine),vec3f(0.0),vec3f(1.0)), mask);
 }`;
 
-const absolute = { position: "absolute", pointerEvents: "none" } as const;
-const fill = { ...absolute, left: 0, right: 0, top: 0, bottom: 0 } as const;
+const absolute = css.absolute;
+const fill = { ...absolute, ...css.fill } as const;
 
 export function glassRimWidth(value: GlassSettings, width: number, height: number): number {
   // Preserve the full blur and saturation for thin, strongly coloured or transparent glass.

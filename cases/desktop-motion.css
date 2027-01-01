@@ -1,0 +1,91 @@
+.row { flex-direction: row; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.ink {
+  font-size: var(--type-subtitle-font-size);
+  line-height: var(--type-subtitle-line-height);
+  color: var(--foreground);
+}
+
+.items-center { align-items: center; }
+
+.skeleton-width { width: 142px; }
+
+.counter { align-items: center; gap: 4px; }
+
+.cart { gap: 20px; }
+
+.day-night { padding: 12px; border-radius: 16px; transition-property: background-color; }
+
+.field { width: 178px; }
+
+.fill { flex: 1; }
+
+.lock { width: 20px; align-items: center; }
+
+.shackle {
+  width: 14px;
+  height: 12px;
+  border-width: 2px;
+  border-color: var(--theme-text);
+  border-radius: 7px;
+  margin-bottom: -5px;
+  transition-property: transform;
+}
+
+.lock-body { width: 20px; height: 15px; border-radius: 4px; background-color: var(--theme-accent); }
+
+.slider { width: 160px; }
+
+.accordion { width: 168px; }
+
+.steps { width: 166px; }
+
+.messages { flex-direction: row; align-items: center; gap: 10px; }
+
+.draggable { padding: 7px; }
+
+.drop-zone-over { @apply rounded-lg bg-accent; }
+
+.scroll { width: 100px; height: 66px; }
+
+.log-line { line-height: 22px; }
+
+.decoded { font-size: 20px; line-height: 28px; letter-spacing: 1px; }
+
+.flip-card { width: 85px; height: 58px; padding: 7px; justify-content: center; border-radius: 9px; }
+
+.calendar {
+  width: 70px;
+  border-width: 1px;
+  border-color: var(--theme-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.calendar-heading { background-color: var(--theme-accent); color: var(--primary-foreground); }
+
+.calendar-day { font-size: 24px; line-height: 34px; }
+
+.tile {
+  margin: 5px;
+  gap: 7px;
+  border-radius: 10px;
+  border-width: 1px;
+  background-color: var(--theme-base);
+}
+
+.title { flex-grow: 1; font-weight: 600; }
+
+.center { min-height: 86px; flex-grow: 1; align-items: center; justify-content: center; }
+
+.desktop-motion { gap: 12px; }
+
+.search { flex-grow: 1; min-width: 160px; }
+
+.effect-count {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--muted-foreground);
+}
+
+.basic { font-weight: 600; text-align: center; }

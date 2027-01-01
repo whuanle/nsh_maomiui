@@ -32,8 +32,12 @@ jobs:
           if ((Get-FileHash -Algorithm SHA256 $zip).Hash -ne $expected) { throw 'Invalid NSH checksum' }
           Expand-Archive -LiteralPath $zip -DestinationPath $env:RUNNER_TEMP
           Join-Path $env:RUNNER_TEMP 'nsh/bin' | Add-Content -Path $env:GITHUB_PATH
+      - name: Install the Gallery source and style parsers
+        run: npm ci --prefix scripts/gallery --ignore-scripts
       - name: Validate offline examples in isolated consumer projects
         run: node scripts/check-gallery.mjs --compile
+      - name: Build standalone desktop apps and test the catalogue
+        run: node scripts/check-apps.mjs
       - name: Check types, compile and run Headless, Windows and Web
         shell: pwsh
         run: ./scripts/verify.ps1 -Targets headless,windows,web -Screenshots

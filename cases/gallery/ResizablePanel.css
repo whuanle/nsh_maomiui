@@ -1,0 +1,7 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.panels { height: 138px; }
+
+.pane { flex: 1; align-items: center; justify-content: center; gap: 6px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }

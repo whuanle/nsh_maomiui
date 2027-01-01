@@ -4,14 +4,32 @@
 
 从 [应用分层与生命周期](docs/adr/006-application-framework-layers.md) 了解框架边界。[工作台入口](src/App.tsx) 演示了如何注册工作区、订单和设置模块，共用路由、语言和应用服务。
 
+## Maomi Studio 桌面案例库
+
+在仓库根目录运行 **`nsh run apps`**，可按应用名、组件包或 issue 编号查找 13 个桌面案例，预览界面、收藏并启动。案例库本身用基础组件搭建。详见[完整应用目录、独立测试与打包](apps/README.md)。
+
+| 应用 | 单独启动 | 可以试什么 |
+| --- | --- | --- |
+| [Maomi Insights](apps/plot-studio) | `nsh run apps/plot-studio` | 点选能耗图表联动明细、测算移峰费用、回放设备告警 |
+| [Maomi Player](apps/video-studio) | `nsh run apps/video-studio` | 播放媒体、做时间笔记、跳转片段，另有多音轨与 RTSP 模式 |
+| [Maomi Browser](apps/webview-studio) | `nsh run apps/webview-studio` | 打开网页和本地 HTML，收藏文档、保存便签 |
+| [Maomi Terminal](apps/terminal-studio) | `nsh run apps/terminal-studio` | 导入日志、分屏回放与检索，真实 Shell 用 `node apps/terminal-studio/start.mjs` |
+| [Maomi Transfer](apps/desktop-studio) | `nsh run apps/desktop-studio` | 在本机分块传输和校验文件，模拟断线、重试与撤销 |
+| [Maomi Glass](apps/glass-studio) | `nsh run apps/glass-studio` | 拖动专注计时器，在控制中心调整玻璃材质与作用域 |
+| [Maomi Prism](apps/shader-studio) | `nsh run apps/shader-studio` | 创作山湖壁纸、切换渲染方式、导出 SVG 和复制 TSX |
+
 ## 体验本地组件和主题
 
 在仓库根目录选择要启动的应用。
 
 | 应用 | 命令 | 用途 |
 | --- | --- | --- |
+| [Maomi Chat](apps/chat-studio) | `nsh run apps/chat-studio` | 流式对话、工具审批与撤销。在「模型连接」[添加远程 AI](apps/chat-studio/README.md#连接兼容网关) 后可[调节思考深度、粘贴图片并追问](apps/chat-studio/README.md#思考深度和视觉输入)。Mac 上用 `node apps/chat-studio/start.mjs --device` 启用本机模型 |
+| [Maomi Editor](apps/editor-studio) | `nsh run apps/editor-studio` | 打开[多文档编辑器](docs/editor-studio.md)，试用图文、代码、Markdown、HTML 和差异审阅，查看各页源码 |
 | [Maomi Theme Studio](apps/theme-studio) | `nsh run apps/theme-studio` | 直接打开主题设计器，编辑、预览、保存草稿及导入导出主题 |
 | [Maomi UI Gallery](Gallery.tsx) | `nsh run Gallery.tsx` | 浏览[组件清单](docs/gallery-coverage.md)、打开示例并复制源码，也可在「主题设计器」中试用同一编辑器 |
+| [Maomi Floating](examples/floating) | `nsh run examples/floating` | 拖动桌面宠物，切换悬浮工具栏和助手，用托盘恢复交互 |
+| [Maomi Workbench](App.tsx) | `nsh run App.tsx` | 用基础组件、路由和表格完成订单查询与编辑 |
 | [主题接入示例](examples/theme-studio) | `nsh run examples/theme-studio` | 在另一个项目中核对完整主题和增量配置 |
 
 当前新增 API 使用仓库本地包，安装已发布的同版本包时请留意差异。

@@ -1,0 +1,9 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.track { flex-direction: row; align-items: center; padding: 12px; border-radius: 8px; background-color: var(--secondary); }
+
+.cell { padding: 10px; border-radius: 6px; background-color: var(--card); }
+
+.column { padding: 12px; background-color: var(--secondary); border-radius: 8px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }

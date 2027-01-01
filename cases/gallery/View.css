@@ -1,0 +1,17 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.frame { gap: 10px; padding: 14px; background-color: var(--secondary); border-radius: 8px; align-items: flex-start; }
+
+.horizontal { flex-direction: row; }
+
+.vertical { flex-direction: column; }
+
+.tile { padding-inline: 20px; padding-block: 10px; background-color: var(--primary); border-radius: 6px; }
+
+.letter { color: var(--primary-foreground); font-weight: 600; }
+
+.flex { flex-direction: row; gap: 8px; padding: 12px; border-width: 1px; border-color: var(--border); border-radius: 8px; max-width: 420px; }
+
+.wrap { flex-wrap: wrap; }
+
+.auto { flex-shrink: 1; padding: 8px; background-color: var(--secondary); border-radius: 6px; }

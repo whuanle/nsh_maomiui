@@ -1,0 +1,41 @@
+.toolbar { @apply flex-row items-center gap-1 px-3 py-2 bg-card; }
+
+.address { @apply flex-1 px-1; }
+
+.browser { @apply flex-1 bg-background; }
+
+.tab-strip { @apply flex-row items-center gap-1 px-2 pt-2 pb-1 border-b border-border; }
+
+.scroll { flex: 1; height: 38px; }
+
+.tabs { @apply flex-row gap-1 items-center; }
+
+.active-tab { @apply flex-row items-center rounded-lg bg-card border border-border; }
+
+.inactive-tab { @apply flex-row items-center rounded-lg; }
+
+.commands { @apply flex-row items-center gap-1 flex-wrap bg-card px-3 pb-2 border-b border-border; }
+
+.fill-class { @apply flex-1; }
+
+.web-alert { @apply px-4 py-2; }
+
+.error-page { @apply flex-1 p-6 gap-4 justify-center items-start; }
+
+.emphasis { @apply font-semibold; }
+
+.muted-class { @apply text-muted-foreground; }
+
+.recovery-actions { @apply flex-row gap-2; }
+
+.empty-state { @apply flex-1 justify-center items-center gap-3 px-6; }
+
+.links { @apply flex-row items-center gap-2; }
+
+.message { @apply p-4; }
+
+.fill { flex: 1; }
+
+.hidden { display: none; }
+
+.status-bar { @apply flex-row items-center gap-2 border-t border-border bg-card px-4 py-2; }

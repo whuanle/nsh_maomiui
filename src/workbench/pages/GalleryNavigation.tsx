@@ -2,10 +2,13 @@ import { computed, effect, Scroll, signal, Text, View, type JSX, type ScrollRef,
 import { Button as Row } from "nsh/base";
 import { Button, Icon, Select, Sheet, TextField, typography, useI18n, useTheme } from "maomi-ui";
 import {
-  findComponents, galleryMenu, galleryPackages, galleryPath, showcaseGroups, type ShowcaseCategory, type ShowcaseGroup,
+  findComponents, galleryMenu, galleryPackages, galleryPath, showcaseGroups, workbenchGroups, type ShowcaseCategory, type ShowcaseGroup,
 } from "./showcaseCatalog";
 
 type Destination = (group: ShowcaseGroup, name?: string, confirmed?: () => void) => void;
+
+// Component pages already include the component name in their localized title.
+const componentPage = (group: ShowcaseGroup) => group.names.length === 1 && group.title[1] === group.names[0] && group.title[0].startsWith(group.names[0] + " ");
 
 export function GalleryNavigation(props: {
   group: ShowcaseGroup;
@@ -27,13 +30,15 @@ export function GalleryNavigation(props: {
   const accepted = (group: ShowcaseGroup) => pkg() === "*" || galleryPath(group).split("/")[0] === pkg();
   const sections = computed(() => galleryMenu.map(item => ({ ...item, groups: item.groups.filter(accepted) }))
     .filter(item => item.groups.length));
+  const components = computed(() => findComponents(query()).filter(match => accepted(match.group)));
   const menus = computed(() => {
     if (!key()) return [];
     const matches = (label: string) => label.toLowerCase().includes(key());
+    const direct = new Set(components().filter(match => componentPage(match.group)).map(match => match.group.id));
     return sections().flatMap(item => item.title.some(matches) ? item.groups
-      : item.groups.filter(group => group.title.some(matches) || ("keywords" in group && group.keywords.some(matches))));
+      : item.groups.filter(group => group.title.some(matches) || ("keywords" in group && group.keywords.some(matches))))
+      .filter(group => !direct.has(group.id));
   });
-  const components = computed(() => findComponents(query()).filter(match => accepted(match.group)));
   const searchLabel = () => copy(["搜索菜单和组件", "Search menus and components"]);
   const empty = () => !menus().length && !components().length;
   const choose = (group: ShowcaseGroup, name?: string) => props.select(group, name, () => {
@@ -95,9 +100,9 @@ export function GalleryNavigation(props: {
             query={filter()} onQueryChange={filter.set} onOpenChange={open => { if (!open) filter.set(""); }}
             searchPlaceholder={copy(["查找分组", "Find a group"])} value={props.group.id}
             accessibilityLabel={copy(["组件分组", "Component group"])}
-            items={showcaseGroups.filter(accepted).map(group => ({ value: group.id, title: copy(group.title) }))}
+            items={workbenchGroups.filter(accepted).map(group => ({ value: group.id, title: copy(group.title) }))}
             onChange={id => {
-              const item = showcaseGroups.find(group => group.id === id);
+              const item = workbenchGroups.find(group => group.id === id);
               if (item) choose(item);
             }} />
           <View style={{ minWidth: 220, flex: 1 }}>{search()}</View>
@@ -128,6 +133,21 @@ export function GalleryNavigation(props: {
   const row = () => ({ flexDirection: "row", alignItems: "center", borderRadius: 7, paddingHorizontal: 10,
     gap: 8, minHeight: theme.metrics.row.medium } as const);
   const caption = () => ({ ...typography.caption, color: theme.tokens.textSecondary });
+  // Keep the translated label together when it needs a second line.
+  function componentLabel(group: ShowcaseGroup, selected: boolean, fallback: () => string) {
+    const style = () => ({ ...typography.body, fontWeight: selected ? "600" : "400",
+      color: selected ? theme.tokens.accent : theme.tokens.text } as const);
+    if (!componentPage(group)) return <Text style={{ ...style(), flexShrink: 1 }}>{fallback()}</Text>;
+    const [chinese, name] = group.title;
+    return (
+      <View style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", columnGap: 5, alignItems: "center" }}>
+        <Text style={style()}>{name}</Text>
+        <If when={i18n.locale().startsWith("zh")}>
+          <Text style={style()}>{chinese.slice(name.length + 1)}</Text>
+        </If>
+      </View>
+    );
+  }
   const item = (group: ShowcaseGroup, nested: boolean) => (
     <Row testID={"gallery-nav-" + group.id} class={ring} selected={props.group.id === group.id}
       accessibilityLabel={copy(group.title)} onPress={() => choose(group)}
@@ -136,8 +156,7 @@ export function GalleryNavigation(props: {
       }}
       style={{ ...row(), paddingLeft: nested ? 15 : 10, paddingVertical: 6 }}
       hoverStyle={{ backgroundColor: theme.tokens.canvas }} selectedStyle={{ backgroundColor: theme.tokens.selected }}>
-      <Text style={{ ...typography.body, flex: 1, fontWeight: props.group.id === group.id ? "600" : "400",
-        color: props.group.id === group.id ? theme.tokens.accent : theme.tokens.text }}>{copy(group.title)}</Text>
+      {componentLabel(group, props.group.id === group.id, () => copy(group.title))}
     </Row>
   );
   const heading = (value: string) => (
@@ -156,8 +175,8 @@ export function GalleryNavigation(props: {
             accessibilityHint={copy(group.title)} onPress={() => choose(group, name)}
             style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7, gap: 1 }}
             hoverStyle={{ backgroundColor: theme.tokens.selected }}>
-            <Text style={{ ...typography.body, fontWeight: "500", color: theme.tokens.text }}>{name}</Text>
-            <Text style={caption()}>{copy(group.title)}</Text>
+            {componentLabel(group, false, () => name)}
+            <If when={!componentPage(group)}><Text style={caption()}>{copy(group.title)}</Text></If>
           </Row>
         ))}
       </If>

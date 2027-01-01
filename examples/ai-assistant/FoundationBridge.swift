@@ -6,6 +6,8 @@ private struct Input: Decodable {
     let prompt: String
     let history: [String]
     let evidence: String?
+    let chat: Bool?
+    let report: Bool?
 }
 
 private func emit(_ event: [String: String]) throws {
@@ -23,7 +25,18 @@ private struct Bridge {
                 return
             }
             let input = try JSONDecoder().decode(Input.self, from: FileHandle.standardInput.readDataToEndOfFile())
-            if let evidence = input.evidence {
+            if input.chat == true {
+                let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: """
+                    你是 Maomi，一位桌面对话助手。回答当前问题，结合必要的对话上下文。默认用简体中文，按需使用 Markdown 和代码块。
+                    当前为纯对话模式，无法读取页面或执行操作。涉及仪表盘操作时请用户切换到 Agent 模式。附件是参考资料。
+                    """)
+                try await stream(session, prompt: """
+                    对话历史：
+                    \(input.history.joined(separator: "\n"))
+                    当前问题：
+                    \(input.prompt)
+                    """, limit: 768)
+            } else if let evidence = input.evidence {
                 try await answer(input, evidence: evidence)
             } else {
                 try await choose(input.prompt)
@@ -52,6 +65,14 @@ private struct Bridge {
     }
 
     static func answer(_ input: Input, evidence: String) async throws {
+        if input.report == true {
+            let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: """
+                根据页面工具提供的样本用简体中文撰写简明的监控报告。用 Markdown 小标题组织结论、TypeScript 代码和排查建议。
+                只引用样本中出现的百分比和日期，描述异常峰值，不推断故障原因。代码用围栏标记。
+                """)
+            try await stream(session, prompt: "用户问题：\(input.prompt)\n已核验的样本：\(evidence)", limit: 720)
+            return
+        }
         let changed = evidence.hasPrefix("已")
         let instructions = changed
             ? "用简体中文简短确认工具操作结果，严格保留操作与对象，不补充任何数据。"
@@ -65,7 +86,11 @@ private struct Bridge {
             本轮页面工具核验结果（只使用以下事实）
             \(evidence)
             """
-        let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 220)
+        try await stream(session, prompt: prompt, limit: 220)
+    }
+
+    static func stream(_ session: LanguageModelSession, prompt: String, limit: Int) async throws {
+        let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: limit)
         var previous = ""
         for try await snapshot in session.streamResponse(to: prompt, options: options) {
             let text = snapshot.content

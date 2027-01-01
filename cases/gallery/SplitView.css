@@ -1,0 +1,11 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.split { height: 156px; border-width: 1px; border-color: var(--border); border-radius: 8px; overflow: hidden; }
+
+.sidebar { flex: 1; gap: 8px; padding: 12px; background-color: var(--secondary); }
+
+.detail { flex: 1; padding: 16px; justify-content: center; gap: 10px; }
+
+.column { flex: 1; align-items: center; justify-content: center; background-color: var(--secondary); }

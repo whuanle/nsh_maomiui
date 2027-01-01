@@ -1,3 +1,4 @@
+import * as css from "./glass-studio.css.ts";
 import { AudioPlayer, cleanup, computed, effect, signal, Text, View, type JSX } from "nsh";
 import { FileDialog } from "nsh/desktop";
 import {
@@ -12,10 +13,10 @@ import {
   GlassDock, GlassFan, GlassFrame, GlassPanel, GlassProvider, GlassSurface, createGlassMaterial, liquidGlass, type GlassPreset,
 } from "maomi-ui-designs/glass";
 // Rendered from the repository's procedural paintScene in docs/glass.html.
-import dawn from "./media/vista-0.jpg";
-import night from "../apps/theme-studio/media/vista-1.jpg";
-import mist from "../apps/theme-studio/media/vista-2.jpg";
-import sunset from "./media/vista-3.jpg";
+import dawn from "../apps/glass-studio/media/vista-0.jpg";
+import night from "../apps/glass-studio/media/vista-1.jpg";
+import mist from "../apps/glass-studio/media/vista-2.jpg";
+import sunset from "../apps/glass-studio/media/vista-3.jpg";
 
 const scenes = [
   { key: "dawn", title: ["霞光湖畔", "Lakeside"], water: "#524478", image: dawn },
@@ -56,7 +57,7 @@ function Clock(props: { ink: string }) {
     const id = setInterval(() => time.set(new Date()), 1000);
     return () => clearInterval(id);
   });
-  return <Text style={{ fontSize: 46, fontWeight: "600", color: props.ink, textAlign: "center" }}>
+  return <Text style={{ ...css.title, color: props.ink }}>
     {[time().getHours(), time().getMinutes(), time().getSeconds()].map(n => String(n).padStart(2, "0")).join(":")}
   </Text>;
 }
@@ -96,9 +97,9 @@ function Soundscape(props: { ink: string }) {
       else current.pause();
     } catch { if (player === current) error(); }
   }
-  return <View style={{ gap: 10 }}>
-    <Text style={{ color: props.ink, numberOfLines: 1 }}>{(name() || t("本地音景", "Local audio")) + " · " + elapsed() + " s"}</Text>
-    <View style={{ flexDirection: "row", gap: 10 }}>
+  return <View style={css.stack}>
+    <Text style={{ ...css.label, color: props.ink }}>{(name() || t("本地音景", "Local audio")) + " · " + elapsed() + " s"}</Text>
+    <View style={css.row}>
       <Button label={t("选择音频", "Choose audio")} appearance="secondary" onPress={choose} />
       <Button label={playing() ? t("暂停", "Pause") : t("播放", "Play")} disabled={!name()} onPress={toggle} />
     </View>
@@ -119,11 +120,10 @@ function Assistant(props: { native: boolean }) {
         <WindowTitleBar systemControls title="Maomi Glass" testID="assistant-chrome" />
       </View>
     </If>
-    <View style={{ padding: 18, flex: 1, backgroundColor: contrast() ? theme.tokens.base : "transparent",
-      backgroundImage: contrast() ? "none" : "linear-gradient(145deg,#222859d9,#642e73a0)" }}>
+    <View style={{ ...css.inset, backgroundColor: contrast() ? theme.tokens.base : "transparent", backgroundImage: contrast() ? "none" : "linear-gradient(145deg,#222859d9,#642e73a0)" }}>
     <GlassFrame testID="assistant-frame" settings={{ fillOpacity: .62 }} toolbar={
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Text style={{ color: theme.tokens.text, flex: 1, fontSize: 16, fontWeight: "600" }}>{t("独立助手", "Assistant")}</Text>
+      <View style={css.assistantHeader}>
+        <Text style={css.assistantTitle(theme)}>{t("独立助手", "Assistant")}</Text>
         <Tooltip label={t("仅控制此窗口", "Only this window")} delay={100} testID="assistant-tip">
           <Menu placement="bottom" align="end" trigger={<Button size="small" label={t("选项", "Options")} testID="assistant-menu" />}
             items={[{ id: "notice", testID: "assistant-notice", label: t("发送本窗通知", "Notify this window") },
@@ -133,7 +133,7 @@ function Assistant(props: { native: boolean }) {
         </Tooltip>
       </View>}>
       <ThemeProvider excludeKits={local() ? [] : ["liquid-glass"]}>
-        <View style={{ gap: 14, padding: 16 }}>
+        <View style={css.assistantBody}>
           <TextField testID="assistant-draft" placeholder={t("输入草稿", "Write a draft")} />
           <Button label={t("打开弹窗", "Open dialog")} testID="assistant-open" onPress={() => open.set(true)} />
           <Dialog testID="assistant-dialog" open={open()} title={t("玻璃预览", "Glass preview")}
@@ -159,10 +159,10 @@ function Palette(props: { native: boolean; move: (id: string) => void }) {
     macos={{ backdrop: native() ? { material: "hudWindow", blending: "behindWindow" } : undefined }}
     windows={{ backdrop: native() ? { material: "blur" } : undefined }}
     settings={{ tint: dark() ? "#1a1730" : "#eff2ff", blur: props.native ? 0 : 12, radius: 22, shadow: .06 }}
-    fillOpacity={.84} style={{ height: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 11 }}>
+    fillOpacity={.84} style={css.paletteSurface}>
     <If when={props.native}>
       <FloatingHandle label={t("移动工具条", "Move toolbar")} testID="palette-grip">
-        <Text style={{ color: theme.tokens.text, fontSize: 18, padding: 5 }}>⠿</Text>
+        <Text style={css.dragHandle(theme)}>⠿</Text>
       </FloatingHandle>
     </If>
     <Button testID="palette-back" size="small" label={t("上一张", "Previous")} onPress={() => props.move("previous")} />
@@ -204,11 +204,11 @@ export function GlassStudio() {
   const presets: GlassPreset[] = ["liquid", "mist", "smoke", "amber", "prism"];
   const cards = computed(() => scenes.map(s => ({
     key: s.key, label: t(s.title[0], s.title[1]), color: s.water,
-    artwork: () => <Image src={s.image} alt="" fadeDuration={0} objectFit="cover" style={{ width: "100%", height: "100%" }} />,
+    artwork: () => <Image src={s.image} alt="" fadeDuration={0} objectFit="cover" style={css.image} />,
   })));
   const items = computed(() => ["album", "clock", "audio"].map((key, i) => ({
     key, label: [t("图集", "Album"), t("时钟", "Clock"), t("音景", "Audio")][i], testID: "studio-" + key,
-    icon: (color: string) => <Text style={{ color, fontSize: 16 }}>{["▧", "◷", "♫"][i]}</Text>,
+    icon: (color: string) => <Text style={{ ...css.icon, color }}>{["▧", "◷", "♫"][i]}</Text>,
   })));
   const center = () => position.set({ x: 0, y: 0 });
   function navigate(id: string) {
@@ -218,30 +218,30 @@ export function GlassStudio() {
     const index = scenes.indexOf(scene()) + (id === "next" ? 1 : -1);
     current.set(scenes[(index + scenes.length) % scenes.length].key);
   }
-  return <View testID="glass-studio" style={{ gap: 12 }}>
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+  return <View testID="glass-studio" style={css.glassStudio}>
+    <View style={css.actions}>
       {presets.map((item, i) => <Button label={t(titles[i][0], titles[i][1])} selected={preset() === item}
         testID={"material-" + item} variant={preset() === item ? "solid" : "outlined"} onPress={() => {
           preset.set(item); opacity.set(Math.round(createGlassMaterial(item).fillOpacity * 100));
         }} />)}
     </View>
     <GlassProvider preset={preset()} value={{ fillOpacity: opacity() / 100 }}>
-      <View style={{ height: 434, borderRadius: 20, overflow: "hidden", backgroundColor: "#393981", alignItems: "center" }}>
-        <Image src={scene().image} alt="" fadeDuration={0} objectFit="cover" style={{ position: "absolute", width: "100%", height: "100%" }} />
-        <View style={{ width: "100%", maxWidth: 490, padding: 20, flex: 1, justifyContent: "space-between" }}>
+      <View style={css.surface}>
+        <Image src={scene().image} alt="" fadeDuration={0} objectFit="cover" style={css.backdrop} />
+        <View style={css.overlay}>
           <GlassPanel testID="studio-panel" title={t("山海之间  ·  拖动标题", "Vista  ·  Drag the title")} tone={tone()}
             settings={{ tint: tint(), blur: expanded() ? material().blur : Math.min(64, material().blur + 14) }}
             renderBackdrop={advanced() ? value => <GlassLens value={value} /> : undefined}
             position={position()} expanded={expanded()} onExpandedChange={expanded.set}
-            style={{ padding: 24 }}
+            style={css.panel}
             onMove={p => position.set({ x: Math.min(75, Math.max(-75, p.x)), y: Math.min(72, Math.max(-16, p.y)) })}>
             <If when={section() === "album"}><GlassFan items={cards()} testID="vista" value={current()}
               onValueChange={current.set} accessibilityLabel={t("切换风景", "Choose a scene")} /></If>
             <If when={section() === "clock"}><Clock ink={ink()} /></If>
             <If when={section() === "audio"}><Soundscape ink={ink()} /></If>
           </GlassPanel>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={{ flex: 1 }}><GlassDock tone={tone()} items={items()} value={section()} onValueChange={section.set}
+          <View style={css.controls}>
+            <View style={css.fill}><GlassDock tone={tone()} items={items()} value={section()} onValueChange={section.set}
               material={tools() ? "solid" : undefined} settings={{ tint: tone() === "dark" ? "#19162f" : "#edf3ff" }} fillOpacity={Math.max(.74, opacity() / 100)}
               accessibilityLabel={t("桌面组件", "Widgets")} /></View>
             <Menu placement="top" trigger={<Button testID="studio-more" label="···" accessibilityLabel={t("更多", "More")} />}
@@ -255,7 +255,7 @@ export function GlassStudio() {
         <If when={tools()}>
           <GlassSurface testID="scene-tools" interactive settings={{ radius: 22, blur: 14, material: "frosted",
             tint: theme.appearance === "dark" ? "#161a27" : "#f7f9ff", fillOpacity: .88 }}
-            style={{ position: "absolute", bottom: 84, maxWidth: "96%", padding: 5 }}>
+            style={css.sceneTools}>
             <Toolbar accessibilityLabel={t("画面操作", "Scene controls")} size="small" variant="text" onAction={navigate}
               items={[{ id: "previous", label: t("上一张", "Previous") }, { id: "next", label: t("下一张", "Next") },
                 { id: "reset", label: t("居中", "Center") }, { id: "toolbar", label: t("收起工具栏", "Hide") }]} />
@@ -267,17 +267,17 @@ export function GlassStudio() {
         fallback={<Palette native={false} move={navigate} />}>
         <Palette native move={navigate} />
       </FloatingWindow>
-      <Text style={{ color: theme.tokens.text }}>{t("填充不透明度", "Tint opacity") + "   " + opacity() + "%"}</Text>
+      <Text style={css.foreground(theme)}>{t("填充不透明度", "Tint opacity") + "   " + opacity() + "%"}</Text>
       <Slider testID="studio-opacity" value={opacity()} min={0} max={100} step={1} accessibilityLabel={t("不透明度", "Opacity")}
         onChange={value => { if (typeof value === "number") opacity.set(value); }} />
-      <View style={{ flexDirection: "row", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+      <View style={css.sceneOptions}>
         <Button testID="studio-optics" label={t("光学采样", "Optical effects")} disabled={!canMountShader()}
           variant={advanced() ? "solid" : "outlined"} onPress={() => optics.set(!optics())} />
-        <Text style={{ color: theme.tokens.textSecondary }}>{advanced()
+        <Text style={css.muted(theme)}>{advanced()
           ? t("面板使用 Shader 折射与色散，导航共用原生材质。", "Panel uses shader refraction. Dock shares a native material.")
           : t("光学采样未启用，回退为宿主材质、磨砂或实色。", "Optical effects off. Native, frost or solid fallback.")}</Text>
       </View>
-      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+      <View style={css.windowActions}>
         <Button testID="studio-single" variant="outlined" label={t("仅面板", "Panel only")} onPress={() => { local.set(false); global?.set(false); }} />
         <Button testID="studio-scope" variant={local() ? "solid" : "outlined"} label={t("局部套件", "Local kit")} onPress={() => { local.set(!local()); global?.set(false); }} />
         <Button testID="studio-window" label={t("独立玻璃窗", "Glass window")} onPress={() => manager.open(assistant, undefined, { backdrop: theme.appearance === "highContrast" ? "none" : "sidebar" })} />
@@ -287,7 +287,7 @@ export function GlassStudio() {
       </View>
       <ThemeProvider kits={local() ? [softFade, liquidGlass] : []}>
         <TextField testID="studio-draft" placeholder={t("切换作用域时保留草稿", "Draft survives kit changes")} />
-        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+        <View style={css.windowActions}>
           <Button testID="studio-open" label={t("打开弹窗", "Open dialog")} onPress={() => show.set(true)} />
           <Button testID="studio-notice" appearance="secondary" label={t("本窗通知", "Notify here")}
             onPress={() => feedback.notify.info({ key: "preview", duration: 6, title: t("主窗口通知", "Main window notice") })} />

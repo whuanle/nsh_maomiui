@@ -1,0 +1,19 @@
+// Use the headless test clipboard only. Run from apps/editor-studio.
+await app.waitFor("山谷的第一束光");
+await app.press("id:editor-reference-toggle");
+await app.waitFor("id:reference-code");
+const files = [
+  "Source.tsx", "Note.tsx", "Reader.tsx", "Review.tsx", "Documents.ts", "FindBar.tsx", "Tools.tsx", "ToolbarSettings.tsx",
+  "Samples.ts", "Workspace.tsx", "Sidebar.tsx", "Reference.tsx", "App.tsx",
+  "Note.css.ts", "Source.css.ts", "FindBar.css.ts", "Tools.css.ts", "theme.json", "nsh.json",
+];
+for (const name of files) {
+  const prev = app.value("id:reference-code");
+  await app.press("id:reference-file");
+  await app.press("role:option[" + name + "]");
+  await app.waitUntil(() => app.value("id:reference-code") && app.value("id:reference-code") !== prev);
+  const text = app.value("id:reference-code");
+  await app.press("id:reference-copy");
+  await app.waitUntil(() => app.clipboard() === text);
+  console.log("COPY", name, text.length);
+}

@@ -1,0 +1,51 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+.card {
+  width: 100%;
+  padding: var(--metric-panel);
+  gap: 12px;
+  background-color: var(--theme-base);
+  border-width: 1px;
+  border-color: var(--theme-border);
+  border-radius: 10px;
+}
+
+.title {
+  font-size: var(--type-subtitle-font-size);
+  line-height: var(--type-subtitle-line-height);
+  font-weight: 600;
+  color: var(--theme-text);
+}
+
+.note {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--theme-text-secondary);
+}
+
+.section { width: 100%; flex-direction: column; align-items: stretch; gap: 12px; }
+
+.grow { flex-grow: 1; }
+
+.device-name { flex: 1; min-width: 180px; }
+
+.tool-card { padding: 12px; border-radius: 10px; gap: 14px; background-color: var(--muted); }
+
+.content { flex: 1; min-width: 168px; gap: 6px; }
+
+.field { min-width: 140px; gap: 4px; }
+
+.preview { min-height: 172px; }
+
+.overlay {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px;
+  max-width: 98%;
+  border-radius: 10px;
+  background-color: var(--card);
+  border-color: var(--border);
+  border-width: 1px;
+  box-shadow: 0 4px 16px #10204024;
+}

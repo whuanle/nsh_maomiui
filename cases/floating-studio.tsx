@@ -1,11 +1,12 @@
+import * as css from "./floating-studio.css.ts";
 import { batch, effect, signal, Text, token, untracked, View } from "nsh";
-import { Button, Switch, TextField, typography, useI18n, useTheme } from "maomi-ui";
+import { Button, Switch, TextField, useI18n, useTheme } from "maomi-ui";
 import { canMount, FloatingHandle, FloatingWindow, type FloatingAnchor } from "maomi-ui/platform";
 import { NoticeBubble, PetBar, PetNoticeWindow, PixelCat, type PetNotice } from "./floating-pet";
 
-const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 10 } as const;
-const heading = () => ({ ...typography.subtitle, fontWeight: "600" as const, color: token("foreground") });
-const note = () => ({ ...typography.body, color: token("muted-foreground") });
+const row = css.row;
+const heading = () => css.heading();
+const note = () => css.note();
 function useCopy() {
   const locale = useI18n();
   return (zh: string, en: string) => locale.locale().startsWith("zh") ? zh : en;
@@ -61,20 +62,18 @@ export function createFloatingDemo() {
 
 function Orb() {
   return (
-    <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: "#235c59",
-      alignItems: "center", justifyContent: "center" }}>
-      <View style={{ width: 41, height: 32, borderRadius: 14, borderBottomLeftRadius: 4, backgroundColor: "#e8fff2",
-        flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }}>
+    <View style={css.assistantOrb}>
+      <View style={css.voiceTrack}>
         {[7, 15, 11, 6].map(height =>
-          <View style={{ width: 4, height, backgroundColor: "#23635d", borderRadius: 2 }} />)}
+          <View style={{ ...css.voiceBar, height }} />)}
       </View>
     </View>
   );
 }
 
 function Grip() {
-  return <View style={{ gap: 4, padding: 6 }}>
-    {[0, 1, 2].map(() => <View style={{ width: 12, height: 2, backgroundColor: token("muted-foreground") }} />)}
+  return <View style={css.pet}>
+    {[0, 1, 2].map(() => <View style={css.background()} />)}
   </View>;
 }
 
@@ -174,9 +173,9 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
     }
   };
   const entry = (mode: Mode, preview = false) => (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+    <View style={css.center}>
       {mode === "pet" ? (
-        <View style={{ alignItems: "center", gap: 2 }}>
+        <View style={css.petCaption}>
           {preview ? <PixelCat size={120} awake={false} happy /> : (
             <FloatingHandle testID="floating-cat" label={t("摸摸蓝莓", "Pet Blueberry")} onPress={pat}>
               <PixelCat size={120} awake={petMotion() && c.visible()} happy={reaction() > 0} />
@@ -185,12 +184,11 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
           <PetBar seconds={seconds()} labels={petLabels()} onAction={preview ? undefined : petAction} />
         </View>
       ) : mode === "tools" ? (
-        <View style={{ ...row, gap: 5, flexWrap: "nowrap", backgroundColor: token("card"), borderColor: token("border"),
-          borderWidth: 1, borderRadius: 14, padding: 8 }}>
+        <View style={{ ...row, ...css.toolStrip() }}>
           {preview ? <Grip /> : <FloatingHandle testID="floating-grip" label={t("拖动工具栏", "Move toolbar")}><Grip /></FloatingHandle>}
           <Button size="small" testID={preview ? undefined : "floating-minus"} label="−" appearance="secondary"
             onPress={() => count.set(Math.max(0, count() - 1))} />
-          <Text style={{ ...heading(), width: 34, textAlign: "center" }}>{count()}</Text>
+          <Text style={{ ...heading(), ...css.counterValue }}>{count()}</Text>
           <Button size="small" testID={preview ? undefined : "floating-add"} label="+" onPress={() => count.set(Math.min(999, count() + 1))} />
           <Button size="small" label="↺" accessibilityLabel={t("归零", "Reset")} appearance="subtle" onPress={() => count.set(0)} />
         </View>
@@ -202,20 +200,19 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
     </View>
   );
   const conversation = () => (
-    <View testID="floating-dialog" style={{ flex: 1, gap: 12, padding: 16, borderRadius: 18,
-      backgroundColor: token("card"), borderWidth: 1, borderColor: token("border") }}>
+    <View testID="floating-dialog" style={css.floatingDialog()}>
       <View style={row}>
-        <View style={{ flex: 1 }}><Text style={heading()}>{t("随手记", "Quick note")}</Text></View>
+        <View style={css.fill}><Text style={heading()}>{t("随手记", "Quick note")}</Text></View>
         <Button testID="floating-fold" size="small" appearance="secondary" label={t("收起", "Collapse")} onPress={() => c.expanded.set(false)} />
       </View>
-      <View style={{ flex: 1, borderRadius: 10, backgroundColor: token("muted"), padding: 12 }}>
-        <Text style={{ ...note(), numberOfLines: 3 }}>
+      <View style={css.message()}>
+        <Text style={{ ...note(), ...css.messageText }}>
           {message() ? t("已记下 · ", "Noted · ") + message() : t("想记下什么？我会在本次会话保留最后一条笔记。", "I’ll keep your latest note for this session.")}
         </Text>
       </View>
       <TextField autoFocus testID="floating-draft" value={draft()} onChange={draft.set} onSubmit={submit}
         maxLength={120} placeholder={t("输入笔记，回车保存", "Type a note and press Enter")} />
-      <View style={{ ...row, justifyContent: "space-between" }}>
+      <View style={{ ...row, ...css.footer }}>
         <Text style={note()}>{t("本地会话", "Local session")}</Text>
         <Button size="small" label={t("记下", "Save")} testID="floating-send" disabled={!draft().trim()} onPress={submit} />
       </View>
@@ -226,20 +223,18 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
     : !c.visible() ? t("已隐藏", "Hidden") : c.through() ? t("鼠标穿透中", "Click-through")
     : panel() ? t("输入面板", "Editing") : t("待机", "Idle");
   return (
-    <View style={{ gap: 16 }}>
+    <View style={css.workspace}>
       <Text style={heading()}>{t("桌面悬浮窗", "Desktop widgets")}</Text>
       <Text style={note()}>{native
         ? t("选择一个入口。拖动可调整位置，点击小猫或助手试试。", "Pick a widget. Drag to move it, or click the cat or assistant.")
         : t("此宿主不支持独立窗口，以下操作在页内预览。", "This host has no native windows. Try an inline preview below.")}</Text>
-      <View style={{ ...row, alignItems: "stretch" }}>
+      <View style={{ ...row, ...css.itemsStretch }}>
         {modes.map(mode => (
           <View testID={"floating-" + mode.id} accessibilityLabel={t(mode.name[0], mode.name[1])} role="button" onPress={() => c.show(mode.id)}
-            style={{ flex: 1, minWidth: 154, backgroundColor: token("card"), borderWidth: 1, borderRadius: 14,
-              borderColor: c.mode() === mode.id && c.open() ? token("primary") : token("border"), alignItems: "center",
-              padding: 14, gap: 8 }} hoverStyle={{ backgroundColor: token("muted") }}>
-            <View style={{ height: 80, alignItems: "center", justifyContent: "center" }}>
+            style={{ ...css.modeCard(), borderColor: c.mode() === mode.id && c.open() ? token("primary") : token("border") }} hoverStyle={css.viewHover()}>
+            <View style={css.modePreview}>
               {mode.id === "pet" ? <PixelCat size={72} awake={false} happy={reaction() > 0} /> : mode.id === "agent" ? <Orb /> : (
-                <View style={{ ...row, gap: 5, padding: 6, borderWidth: 1, borderRadius: 10, borderColor: token("border") }}>
+                <View style={{ ...row, ...css.previewBar() }}>
                   <Grip /><Text style={heading()}>−　{count()}　+</Text>
                 </View>
               )}
@@ -248,7 +243,7 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
           </View>
         ))}
       </View>
-      <View style={{ backgroundColor: token("card"), borderWidth: 1, borderColor: token("border"), borderRadius: 14, gap: 14, padding: 16 }}>
+      <View style={css.settings()}>
         <View style={row}>
           <Text testID="floating-status" style={heading()}>{status()}</Text>
           <If when={!!surface()}>
@@ -263,7 +258,7 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
           <Button testID="floating-close" label={t("关闭", "Close")} appearance="secondary" disabled={!c.open()} onPress={c.close} />
         </View>
         <If when={petOpen()}>
-          <View style={{ ...row, borderTopWidth: 1, borderColor: token("border"), paddingTop: 12 }}>
+          <View style={{ ...row, ...css.settingsRow() }}>
             <Switch testID="pet-motion" label={t("桌宠动画", "Pet animation")} checked={petMotion()} disabled={still()} onChange={animate.set} />
             <Button testID="pet-test-notice" size="small" label={t("发送测试通知", "Test notification")} appearance="secondary"
               disabled={!c.visible() || panel()}
@@ -300,7 +295,7 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
           onAnchorChange={c.anchor.set} onPersistenceError={() => failed.set(true)}
           onOpenChange={event => { if (!event.open && c.mode() === mode.id) c.close(); }}
           panel={conversation()}
-          fallback={<View style={{ height: panel() ? 252 : Math.max(100, mode.size.height), maxWidth: 358 }}>
+          fallback={<View style={{ ...css.fallback, height: panel() ? 252 : Math.max(100, mode.size.height) }}>
             {panel() ? conversation() : entry(mode.id)}
           </View>}>
           {entry(mode.id)}

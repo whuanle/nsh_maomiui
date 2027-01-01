@@ -1,0 +1,66 @@
+.rounded {
+  height: 170px;
+  border-radius: 18px;
+  overflow: hidden;
+  justify-content: space-between;
+  padding: 17px;
+}
+
+.svg { position: absolute; right: -8px; bottom: 0; height: 161px; width: 54%; }
+
+.title { font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+
+.stack { gap: 2px; }
+
+.destination { font-size: 30px; font-weight: 700; color: #ffffff; }
+
+.detail { font-size: 13px; font-weight: 600; }
+
+.row { flex-direction: row; gap: 5px; }
+
+.progress { height: 4px; border-radius: 2px; }
+
+.motion { padding: 14px; gap: 12px; background-color: var(--card); border-radius: 12px; }
+
+.actions { flex-direction: row; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.column { width: 184px; }
+
+.muted { color: var(--muted-foreground); font-size: 13px; }
+
+.surface {
+  height: 224px;
+  justify-content: center;
+  align-items: center;
+  border-radius: 16px;
+  overflow: hidden;
+  background-color: #101629;
+}
+
+.motion-card { width: 80%; max-width: 400px; }
+
+.playback { flex-direction: row; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.background { height: 1px; background-color: var(--border); }
+
+.list-actions { flex-direction: row; gap: 8px; flex-wrap: wrap; }
+
+.motion-group { gap: 7px; min-height: 122px; }
+
+.item {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 12px;
+  height: 36px;
+  background-color: var(--secondary);
+  border-radius: 9px;
+}
+
+.dot { width: 10px; height: 10px; border-radius: 5px; }
+
+.foreground { color: var(--foreground); }
+
+.item-title { flex: 1; font-weight: 600; color: var(--foreground); }
+
+.item-detail { color: var(--muted-foreground); }

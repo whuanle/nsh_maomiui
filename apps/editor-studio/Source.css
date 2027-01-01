@@ -1,0 +1,15 @@
+.content { flex: 1; gap: 10px; }
+
+.fill { flex: 1; }
+
+.muted {
+  font-size: var(--type-caption-font-size);
+  line-height: var(--type-caption-line-height);
+  color: var(--muted-foreground);
+}
+
+.selection { background-color: #818cf866; }
+
+.code-content { padding-block: 14px; }
+
+.cursor { background-color: var(--primary); }

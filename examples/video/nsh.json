@@ -9,6 +9,7 @@
     "windows": true,
     "audio": true,
     "picker": true,
+    "clipboard": true,
     "network": { "hosts": ["*"] },
     "process": { "execute": ["ffmpeg", "ffprobe"], "env": ["MAOMI_VIDEO_TEMP", "MAOMI_VIDEO_URL", "MAOMI_VIDEO_FIXTURES", "MAOMI_VIDEO_TEST_TOKEN"] }
   },

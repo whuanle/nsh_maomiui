@@ -447,7 +447,7 @@ export function RadioGroup<T extends string>(source: RadioGroupProps<T>) {
 
 export interface TextFieldProps extends FieldProps, FieldAppearance, FocusItemOptions, Pick<InputHostProps,
   "autoFocus" | "submitBehavior" | "pasteBehavior" | "onPaste" | "selectedRange" | "onSelectionChange" |
-  "onCompositionChange" | "returnKeyType" | "keyboardType" | "autoComplete" | "selectTextOnFocus"> {
+  "onCompositionChange" | "onContentSizeChange" | "returnKeyType" | "keyboardType" | "autoComplete" | "selectTextOnFocus"> {
   inputAccessoryViewID?: string;
   pasteMaxSize?: number;
   labelClass?: string;
@@ -513,6 +513,7 @@ export function TextField(source: TextFieldProps) {
         selectTextOnFocus={props.selectTextOnFocus}
         ios={{ inputAccessoryViewID: props.inputAccessoryViewID }}
         multiline={props.multiline}
+        onContentSizeChange={props.onContentSizeChange}
         submitBehavior={props.submitBehavior}
         selectedRange={props.selectedRange}
         onSelectionChange={props.onSelectionChange}

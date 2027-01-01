@@ -1,25 +1,25 @@
+import * as css from "./plot-studio.css.ts";
 import { PlotWall } from "./plot-wall";
 import { PlotExport } from "./plot-export";
 import { PlotController } from "./plot-controller";
 import { PlotExplorer } from "./plot-explorer";
-import { batch, cleanup, computed, effect, lifecycle, signal, Text, token, View, type JSX } from "nsh";
-import { Button, DataTable, Progress, Select, Toggle, typography, useI18n, useLayoutWidth, usePageActive, useTheme, useWindowInfo } from "maomi-ui";
+import { batch, cleanup, computed, effect, lifecycle, signal, Text, View, type JSX } from "nsh";
+import { Button, DataTable, Progress, Select, Toggle, useI18n, useLayoutWidth, usePageActive, useTheme, useWindowInfo } from "maomi-ui";
 import {
   PlotMetric, PlotNavigator, SignalPlot, TrendPlot, compareCalendar, createPlotRefresh, createSampleBuffer, groupSummary,
   movingAverage, plotViewport, quantile, relativeChange, summarize, type PlotRange, type PlotSample,
 } from "maomi-ui-plot";
 
-const row = { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" } as const;
+const row = css.row;
 function usePanel() {
   const i18n = useI18n();
   const theme = useTheme();
   return {
     copy: (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en,
     number: (n: number) => i18n.formatNumber(n),
-    card: () => ({ padding: theme.metrics.panel, gap: 10, borderWidth: 1, borderColor: theme.tokens.border,
-      backgroundColor: theme.tokens.base, borderRadius: 10 }),
-    title: () => ({ ...typography.subtitle, fontWeight: "600" as const, color: theme.tokens.text }),
-    note: () => ({ ...typography.body, color: theme.tokens.textSecondary }),
+    card: () => css.card(theme),
+    title: () => css.title(theme),
+    note: () => css.note(theme),
   };
 }
 
@@ -86,11 +86,11 @@ function Business(props: DemoProps) {
   const details = computed(() => currentRows().map(item =>
     [item.date, name(item.region), number(item.units), number(item.price), number(revenue(item))]));
   return (
-    <View testID="plot-business" onLayout={layout.onLayout} style={{ gap: 12 }}>
+    <View testID="plot-business" onLayout={layout.onLayout} style={css.plotBusiness}>
       <View style={row}>
         {[0, 1].map(index => <Toggle size="small" testID={"plot-week-" + index} label={period(index)}
           pressed={week() === index} onPressedChange={() => changeWeek(index)} />)}
-        <View style={{ width: 6 }} />
+        <View style={css.marker} />
         {[-1, 0, 1, 2].map(id => <Toggle size="small" testID={"plot-region-" + id} label={name(id)}
           pressed={region() === id} onPressedChange={() => changeArea(id)} />)}
         <Select testID="plot-day-filter" accessibilityLabel={copy("统计日", "Reporting day")} value={day() ?? "all"}
@@ -99,7 +99,7 @@ function Business(props: DemoProps) {
         <Text style={note()}>UTC+8</Text>
       </View>
       {/* @demo */}
-      <View style={{ ...row, alignItems: "stretch" }}>
+      <View style={{ ...row, ...css.itemsStretch }}>
         <PlotMetric testID="plot-revenue" label={copy("销售额 · 元", "Revenue · CNY")} value={number(total().sum)} detail={delta()} />
         <PlotMetric label={copy("销量 · 件", "Units sold")} value={number(summarize(rows().map(r => r.units)).sum)}
           detail={name(region())} />
@@ -111,12 +111,12 @@ function Business(props: DemoProps) {
           detail={ratio(prior(), copy("同比 ", "YoY "), copy("基期不可比", "No comparable baseline"))} />
       </View>
       {props.footer?.("PlotMetric")}
-      <View style={{ flexDirection: layout.width() >= 770 ? "row" : "column", gap: 12 }}>
+      <View style={{ ...css.plotBusiness, flexDirection: layout.width() >= 770 ? "row" : "column" }}>
         <View style={{ ...card(), ...(layout.width() >= 770 ? { flex: 1 } : {}) }}>
           {/* @demo */}
           <View style={row}>
             <Text style={title()}>{copy("销售趋势", "Sales trend")}</Text>
-            <Text style={{ ...note(), color: token("chart-1") }}>{copy("■ 销售额", "■ Revenue")}</Text>
+            <Text style={{ ...note(), ...css.seriesValue() }}>{copy("■ 销售额", "■ Revenue")}</Text>
             <Toggle testID="plot-average" label={copy("三日均线", "3-day average")} size="small" pressed={overlay() === "average"}
               onPressedChange={next => overlay.set(next ? "average" : "none")} />
             <Toggle testID="plot-yoy-line" label={copy("去年同期", "Prior year")} size="small" pressed={overlay() === "year"}
@@ -131,10 +131,10 @@ function Business(props: DemoProps) {
           {/* @demo */}
           <Text style={title()}>{copy("区域销售排名", "Regional sales")}</Text>
           {ranking().map(([id, entry], index) => (
-            <View style={{ gap: 5, marginTop: 10 }}>
+            <View style={css.stack}>
               <View style={row}>
                 <Text style={note()}>{"0" + (index + 1)}</Text>
-                <Text style={{ ...title(), flex: 1 }}>{name(id)}</Text>
+                <Text style={{ ...title(), ...css.fill }}>{name(id)}</Text>
                 <Button testID={"plot-rank-" + id} size="small" variant="text"
                   label={"¥" + number(entry.sum) + (region() === id ? copy(" · 全部", " · All") : "")}
                   onPress={() => changeArea(region() === id ? -1 : id)} />
@@ -159,7 +159,7 @@ function Business(props: DemoProps) {
           <Text style={note()}>{copy("点击柱形或选择日期查看当日明细", "Select a bar or a date to inspect a day")}</Text>
         </View>
         <DataTable testID="plot-table" accessibilityLabel={copy("销售明细", "Sales details")} rows={details()} size="small"
-          style={{ height: 160 }} columns={[
+          style={css.plotTable} columns={[
             { key: "date", title: copy("日期", "Day"), width: 98, grow: 1 },
             { key: "region", title: copy("区域", "Region"), width: 98, grow: 1 },
             { key: "units", title: copy("销量", "Units"), width: 84, grow: 1, align: "end" },
@@ -176,7 +176,7 @@ function Business(props: DemoProps) {
 
 const clock = (time: number) => new Date(time).toISOString().slice(11, 23);
 
-function Monitor(props: DemoProps) {
+export function Monitor(props: DemoProps) {
   const { copy, card, title, note, number } = usePanel();
   const theme = useTheme();
   const layout = useLayoutWidth();
@@ -300,7 +300,7 @@ function Monitor(props: DemoProps) {
     draw(plotViewport(bounds(), ms, mode() === "live" ? bounds().to : viewport().to));
   };
   return (
-    <View testID="plot-monitor" onLayout={layout.onLayout} style={{ gap: 12 }}>
+    <View testID="plot-monitor" onLayout={layout.onLayout} style={css.plotBusiness}>
       <View style={row}>
         <Text style={note()}>{copy("本地模拟器 · 每路", "Local simulator · per channel")}</Text>
         {[20, 200, 2000].map(hz => <Toggle testID={"plot-rate-" + hz} size="small" label={hz + " Hz"}
@@ -320,7 +320,7 @@ function Monitor(props: DemoProps) {
       </View>
       <PlotController visible={control()} online={online()} measurement={measured()} onReadback={n => { baseline = n; }} />
       {/* @demo */}
-      <View style={{ ...row, alignItems: "stretch" }}>
+      <View style={{ ...row, ...css.itemsStretch }}>
         <PlotMetric testID="plot-connection" label={copy("设备状态", "Connection")} alert={!online() || stale()}
           value={online() ? copy("在线", "Online") : copy("已断开", "Offline")}
           detail={stale() ? copy("数据已过期", "Stale data") : copy("本地模拟设备", "Simulated device")} />
@@ -343,7 +343,7 @@ function Monitor(props: DemoProps) {
           <Text testID="plot-state" style={title()}>{mode() === "live" ? copy("跟踪中", "Live") :
             mode() === "paused" ? copy("已暂停", "Paused") : copy("回放 2×", "Replay 2×")}</Text>
           <If when={gaps() > 0}>
-            <Text testID="plot-gaps" style={{ ...note(), color: theme.tokens.danger }}>
+            <Text testID="plot-gaps" style={{ ...note(), ...css.plotGaps(theme) }}>
               {copy("数据缺口 ", "Gaps ") + gaps()}
             </Text>
           </If>
@@ -416,7 +416,7 @@ export function PlotStudio(props: DemoProps = {}) {
   const { copy, note } = usePanel();
   const page = signal("sales");
   return (
-    <View testID="plot-studio" style={{ gap: 14 }}>
+    <View testID="plot-studio" style={css.plotStudio}>
       <View style={row}>
         <Toggle testID="plot-tab-sales" label={copy("业务统计", "Business")} pressed={page() === "sales"} onPressedChange={() => page.set("sales")} />
         <Toggle testID="plot-tab-monitor" label={copy("工业监控", "Monitoring")} pressed={page() === "monitor"} onPressedChange={() => page.set("monitor")} />

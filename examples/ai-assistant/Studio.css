@@ -1,0 +1,81 @@
+.panel { @apply gap-3 rounded-xl border border-border bg-card p-5; }
+
+.panel-title { @apply flex-row items-center justify-between; }
+
+.emphasis { @apply font-semibold; }
+
+.muted-class { @apply text-muted-foreground; }
+
+.plot { height: 130px; margin-left: 38px; margin-bottom: 20px; }
+
+.plot-axis-label { @apply text-muted-foreground text-xs; }
+
+.area-background { @apply bg-linear-to-b from-chart-2/35 to-transparent; }
+
+.line { @apply stroke-chart-2; }
+
+.histogram { @apply flex-row items-end gap-2; }
+
+.histogram-height { height: 124px; }
+
+.bar-column { @apply flex-1 gap-1 items-center; }
+
+.bar { width: 85%; border-radius: 5px; background-color: var(--primary); }
+
+.prompt { @apply flex-1 gap-2; }
+
+.prompt-actions { @apply flex-row items-center gap-2; }
+
+.fill-class { @apply flex-1; }
+
+.suggestions { @apply gap-3 py-6; }
+
+.choices { @apply flex-row gap-1; }
+
+.workspace { @apply flex-1 bg-background; }
+
+.toolbar { @apply flex-row items-center border-b border-border bg-card px-4 py-3 gap-2; }
+
+.logo { @apply rounded-lg bg-primary items-center justify-center; }
+
+.logo-size { width: 30px; height: 30px; }
+
+.logo-letter { @apply font-bold text-primary-foreground; }
+
+.status-strip { @apply gap-1 bg-secondary px-4 py-3; }
+
+.columns { @apply flex-1 flex-row; }
+
+.fill { flex: 1; }
+
+.dashboard { @apply gap-4 p-6; }
+
+.cards { @apply flex-row gap-3; }
+
+.statistic { @apply flex-1 bg-card border border-border rounded-xl p-4 gap-2; }
+
+.placeholder { @apply rounded-xl border border-border items-center justify-center p-5 gap-2; }
+
+.sidebar { @apply gap-2 bg-card border-l border-border p-4; }
+
+.hidden { display: none; }
+
+.desktop-sidebar { width: 458px; }
+
+.empty-chat { @apply flex-1 items-start justify-center gap-3 px-4; }
+
+.actions { @apply flex-row gap-2; }
+
+.conversation { @apply flex-1 p-4 rounded-xl border border-border bg-card; }
+
+.chat-bubble {
+  flex: 1;
+  background-color: var(--primary);
+  border-radius: 22px;
+  align-items: center;
+  justify-content: center;
+}
+
+.bubble-title { @apply font-semibold text-primary-foreground; }
+
+.bubble-body { @apply text-primary-foreground; }

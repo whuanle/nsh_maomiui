@@ -17,7 +17,7 @@ test("a global kit follows Gallery navigation and content isolation preserves an
   await click("frame-solid");
   expect(label().includes("北区")).toBe(true);
   await click("gallery-category-layout");
-  await click("gallery-nav-layout");
+  await click("gallery-nav-grid");
   await app.waitFor("id:frame-solid");
   expect(app.accessibility("id:frame-solid")?.selected).toBe(true);
   await click("gallery-category-content");

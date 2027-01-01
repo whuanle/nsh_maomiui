@@ -1,0 +1,11 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.scale { gap: 8px; }
+
+.role { width: 86px; color: var(--muted-foreground); font-size: 12px; }
+
+.preview { max-width: 320px; gap: 10px; align-items: flex-start; }
+
+.truncated { --nsh-number-of-lines: 1; text-overflow: ellipsis; }

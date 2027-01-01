@@ -1,21 +1,21 @@
-import { batch, cleanup, effect, lifecycle, perfStats, signal, Text, token, untracked, View } from "nsh";
+import * as css from "./desktop-tools.css.ts";
+import { batch, cleanup, effect, lifecycle, perfStats, signal, Text, untracked, View } from "nsh";
 import {
   Button, DatePicker, OtpInput, Progress, Slider, TextField, Toggle, Toolbar,
-  typography, useI18n, usePageActive, useTheme, useWindowInfo,
+  useI18n, usePageActive, useTheme, useWindowInfo,
 } from "maomi-ui";
 import { MotionSwitch } from "maomi-ui-designs";
 import { DesktopConnectionPanel, DesktopGauge, type DesktopSource } from "maomi-ui-designs/desktop";
 
-export const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 } as const;
+export const row = css.row;
 export function panel() {
   const theme = useTheme();
   const i18n = useI18n();
   return {
     t: (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en,
-    card: () => ({ width: "100%" as const, padding: theme.metrics.panel, gap: 12, backgroundColor: theme.tokens.base,
-      borderWidth: 1, borderColor: theme.tokens.border, borderRadius: 10 }),
-    title: () => ({ ...typography.subtitle, fontWeight: "600" as const, color: theme.tokens.text }),
-    note: () => ({ ...typography.body, color: theme.tokens.textSecondary }),
+    card: () => css.card(theme),
+    title: () => css.title(theme),
+    note: () => css.note(theme),
   };
 }
 
@@ -28,8 +28,7 @@ function useVisible(visible: () => boolean) {
   };
 }
 
-const section = (visible: boolean) => ({ display: visible ? "flex" as const : "none" as const,
-  width: "100%" as const, flexDirection: "column" as const, alignItems: "stretch" as const, gap: 12 });
+const section = (visible: boolean) => ({ ...css.section, display: visible ? "flex" as const : "none" as const });
 
 /** Controlled fixtures only. No Bluetooth discovery or serial device access. */
 export function DeviceSetup(props: { visible: boolean; selected: number; alertMs: number }) {
@@ -125,7 +124,7 @@ export function DeviceSetup(props: { visible: boolean; selected: number; alertMs
       <View style={section(props.selected === 3)}>
         <View style={card()}>
           <View style={row}>
-            <Text style={{ ...title(), flexGrow: 1 }}>Beacon 01</Text>
+            <Text style={{ ...title(), ...css.grow }}>Beacon 01</Text>
             <Toggle testID="pair-power" label={t("蓝牙可用", "Bluetooth enabled")} pressed={radio()}
               onPressedChange={next => { radio.set(next); if (!next) clear(); }} />
             <Button testID="pair-request" label={paired() ? t("取消配对", "Forget device") : challenge()
@@ -156,7 +155,7 @@ export function DeviceSetup(props: { visible: boolean; selected: number; alertMs
       <View style={section(props.selected === 4)}>
         <View style={card()}>
           <View style={row}>
-            <Text style={{ ...title(), flexGrow: 1 }}>{t("模拟串口", "Simulated serial port")}</Text>
+            <Text style={{ ...title(), ...css.grow }}>{t("模拟串口", "Simulated serial port")}</Text>
             {[9600, 115200].map(speed => <Toggle label={speed + " baud"} testID={"port-" + speed}
               pressed={baud() === speed} onPressedChange={() => baud.set(speed)} disabled={openPort()} />)}
             <Toggle label={t("已插入", "Plugged in")} testID="port-plug" pressed={plugged()} onPressedChange={plugged.set} />
@@ -187,7 +186,7 @@ export function PassphraseDemo() {
   };
   return <View style={card()}>
     <View style={row}>
-      <View style={{ flex: 1, minWidth: 180 }}>
+      <View style={css.deviceName}>
         <TextField type={show() ? "text" : "password"} testID="sample-phrase" value={phrase()} maxLength={96} onChange={phrase.set}
           label={t("示例口令强度", "Sample passphrase strength")} placeholder={t("请勿输入真实密码", "Do not use a real password")} />
       </View>
@@ -290,15 +289,15 @@ export function DesktopTools(props: { visible: boolean }) {
     <View style={section(props.visible)}>
       <View style={card()}>
         <View style={row}>
-          <Text style={{ ...title(), flexGrow: 1 }}>{t("麦克风与回放模拟", "Microphone and playback simulation")}</Text>
+          <Text style={{ ...title(), ...css.grow }}>{t("麦克风与回放模拟", "Microphone and playback simulation")}</Text>
           <Toggle label={t("设备在线", "Device online")} testID="meter-live" pressed={live()} onPressedChange={live.set} />
           <Toggle label={t("静音", "Mute")} testID="meter-mute" pressed={muted()} disabled={!live()} onPressedChange={muted.set} />
         </View>
         <Text style={note()}>{t("仅模拟电平和播放时序，不采集声音、不产生录音文件。切页或断开设备自动暂停。",
           "Simulated levels and playback timing. No audio capture or recording. Leaving the page pauses the session.")}</Text>
-        <View style={{ ...row, padding: 12, borderRadius: 10, gap: 14, backgroundColor: token("muted") }}>
+        <View style={{ ...row, ...css.toolCard() }}>
           <DesktopGauge testID="meter-level" variant="meter" value={reading()} active={visible()} label={t("输出电平", "Output level")} />
-          <View style={{ flex: 1, minWidth: 168, gap: 6 }}>
+          <View style={css.content}>
             <View style={row}>
               <Text style={note()}>{t("输入电平", "Input level")}</Text>
               <MotionSwitch value={level()} preset="rise" exitPreset="drop" appear={false} duration={120}
@@ -308,7 +307,7 @@ export function DesktopTools(props: { visible: boolean }) {
             <Slider testID="meter-input" value={gain()} min={0} max={100} step={1} disabled={!live()}
               accessibilityLabel={t("输入电平", "Input level")} onChange={v => { if (typeof v === "number") input(v); }} />
           </View>
-          <View style={{ minWidth: 140, gap: 4 }}>
+          <View style={css.field}>
             <Text style={title()} testID="meter-clock">{playing() ? time(cursor()) + " / " + time(length()) : time(length())}</Text>
             <Text style={note()} testID="meter-mode" accessibilityLiveRegion="polite">
               {state() + (muted() ? t("  ·  已静音", "  ·  Muted") : "")}
@@ -330,9 +329,9 @@ export function DesktopTools(props: { visible: boolean }) {
           <Progress value={progress()} status="running" indeterminate={mode() === "buffer"} />
         </If>
       </View>
-      <View style={{ ...card(), minHeight: 172 }}>
+      <View style={{ ...card(), ...css.preview }}>
         <View style={row}>
-          <Text style={{ ...title(), flexGrow: 1 }}>{t("性能与日历", "Performance and calendar")}</Text>
+          <Text style={{ ...title(), ...css.grow }}>{t("性能与日历", "Performance and calendar")}</Text>
           <Button label={t("悬浮工具栏", "Floating toolbar")} testID="meter-tools" expanded={tools()}
             appearance="secondary" onPress={() => tools.set(!tools())} />
         </View>
@@ -343,8 +342,7 @@ export function DesktopTools(props: { visible: boolean }) {
             onChange={next => { if (typeof next === "string") date.set(next); }} />
         </View>
         <If when={tools()}>
-          <View style={{ position: "absolute", right: 12, bottom: 12, padding: 6, maxWidth: "98%", borderRadius: 10,
-            backgroundColor: token("card"), borderColor: token("border"), borderWidth: 1, boxShadow: "0 4px 16px #10204024" }}>
+          <View style={css.overlay()}>
             <Toolbar testID="meter-toolbar" accessibilityLabel={t("快速工具", "Quick tools")} size="small" variant="text" onAction={toolbar}
               items={[{ id: "today", label: t("今天", "Today") }, { id: "reset", label: t("重置模拟", "Reset demo") },
                 { id: "close", label: t("收起", "Collapse") }]} />

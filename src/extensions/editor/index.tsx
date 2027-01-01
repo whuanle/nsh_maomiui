@@ -1,10 +1,36 @@
 import { useComponentStyles } from "maomi-ui";
-import { effect, signal, split, token, untracked } from "nsh";
+import { cleanup, effect, signal, split, token, untracked } from "nsh";
 import {
   DiffView as BaseDiffView, Editor as BaseEditor,
   type DiffLineRange, type DiffStats, type DiffViewProps as BaseDiffViewProps, type DiffViewRef,
-  type EditorProps as BaseEditorProps, type EditorSelection,
+  type EditorProps as BaseEditorProps, type EditorSelection, type EditorRef, type EditorCommand,
 } from "nsh/base";
+import { useToolFactory, type EditorToolbarOptions } from "./commands";
+
+export { EditorToolbar, type EditorToolbarProps } from "./toolbar";
+export {
+  parseEditorToolbarLayout, resolveEditorToolbarItems, useEditorToolbarLayout,
+  type EditorToolbarItem, type EditorToolbarLayout, type EditorToolbarLayoutOptions,
+} from "./toolbar-layout";
+export type { EditorToolDefinition, EditorToolbarOptions } from "./commands";
+
+/** Attach ref to one Editor. Use command() to add application-specific actions to the same surface. */
+export function useEditorToolbar(options: EditorToolbarOptions = {}) {
+  const editor = signal<EditorRef | undefined>(undefined);
+  cleanup(() => editor.set(undefined));
+  const { command, label } = useToolFactory(editor, options);
+  const tool = (id: EditorCommand, zh: string, en: string) =>
+    command({ id, label: label(zh, en), execute: view => view.run(id) });
+  return {
+    ref: (view: EditorRef) => editor.set(view), editor: () => editor(), command,
+    undo: tool("undo", "撤销", "Undo"),
+    redo: tool("redo", "重做", "Redo"),
+    indent: tool("indent", "缩进", "Indent"),
+    outdent: tool("outdent", "减少缩进", "Outdent"),
+    toggleComment: tool("toggleComment", "切换注释", "Toggle comment"),
+    duplicateLinesDown: tool("duplicateLinesDown", "复制到下一行", "Duplicate lines"),
+  };
+}
 
 export type {
   DiffLayout, DiffLineRange, DiffStats, EditorCommand, EditorDiagnostic, EditorRef, EditorSelection,

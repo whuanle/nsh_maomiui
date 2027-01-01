@@ -1,0 +1,27 @@
+// Generated from ControlExamples.css by node scripts/check-gallery.mjs --write.
+import { token } from "nsh";
+import { typography, type useTheme } from "maomi-ui";
+export const panel = (theme: ReturnType<typeof useTheme>) => ({ padding: theme.metrics.panel, gap: 12, backgroundColor: theme.tokens.base, borderWidth: 1, borderColor: theme.tokens.border, borderRadius: 8 } as const);
+export const tailwindButton = "h-10 rounded-full border-0 bg-indigo-600 px-6 hover:bg-indigo-700 active:bg-indigo-800";
+export const variantRow = { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" } as const;
+export const buttonActions = { flexDirection: "row", flexWrap: "wrap", gap: 12, alignItems: "center", paddingTop: 8 } as const;
+export const colorName = () => ({ fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight, width: 70, color: token("muted-foreground") } as const);
+export const palette = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 10 } as const;
+export const heading = () => ({ fontSize: typography.subtitle.fontSize, lineHeight: typography.subtitle.lineHeight, fontWeight: "600", color: token("foreground") } as const);
+export const description = () => ({ fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight, color: token("muted-foreground") } as const);
+export const buttonVariants = { gap: 8 } as const;
+export const tailwindLabel = "text-white font-bold";
+export const selection = () => ({ fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight, color: token("foreground") } as const);
+export const fileActions = { flexDirection: "row", flexWrap: "wrap", gap: 6 } as const;
+export const uploadActions = { flexDirection: "row", flexWrap: "wrap", gap: 10, alignItems: "center" } as const;
+export const subtitle = () => ({ fontSize: typography.subtitle.fontSize, lineHeight: typography.subtitle.lineHeight, color: token("foreground") } as const);
+export const form = { gap: 12, maxWidth: 420 } as const;
+export const row = { flexDirection: "row", gap: 8 } as const;
+export const navigationActions = { flexDirection: "row", flexWrap: "wrap", gap: 8 } as const;
+export const phone = () => ({ maxWidth: 430, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: token("border"), backgroundColor: token("background") } as const);
+export const phoneContent = { padding: 18, gap: 8, minHeight: 104, alignItems: "flex-start" } as const;
+export const previewPage = () => ({ fontSize: typography.title.fontSize, lineHeight: typography.title.lineHeight, color: token("foreground"), fontWeight: "700" } as const);
+export const foreground = () => ({ color: token("foreground") } as const);
+export const sampleText = (theme: ReturnType<typeof useTheme>) => ({ fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight, color: theme.tokens.text } as const);
+export const environmentActions = { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 } as const;
+export const resultPreview = { gap: 12 } as const;

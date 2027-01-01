@@ -1,0 +1,7 @@
+.picker { height: 350px; width: 292px; max-width: 100%; gap: 10px; }
+
+.search { padding-inline: 8px; height: 34px; border-width: 1px; border-color: var(--border); border-radius: 6px; color: var(--foreground); }
+
+.icon { width: 36px; height: 36px; font-size: 22px; }
+
+.heading { height: 28px; color: var(--foreground); }

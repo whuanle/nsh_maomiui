@@ -86,8 +86,9 @@ test("high contrast and solid windows cover the native backdrop", async () => {
 test("the transparent preview can be closed and opened again", async () => {
   const app = await start();
   await app.press("id:nav-showcase");
-  await app.type("id:playground-search", "WindowTitleBar");
-  await app.press("id:playground-match-WindowTitleBar");
+  await app.press("id:playground-group");
+  await app.type("id:gallery-filter", "平台 · 画布与窗体");
+  await app.press("role:option[平台 · 画布与窗体]");
   if (app.shows("id:main-fallback")) {
     expect(app.shows("id:window-preview-open")).toBe(false);
     return;

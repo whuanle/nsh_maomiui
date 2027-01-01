@@ -1,0 +1,7 @@
+.field { width: 100%; max-width: 420px; gap: 12px; }
+
+.tile { padding: 12px; align-items: center; justify-content: center; background-color: var(--secondary); border-radius: 8px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.disabled { @apply disabled:opacity-50; }

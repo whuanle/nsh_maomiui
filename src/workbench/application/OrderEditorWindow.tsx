@@ -1,3 +1,4 @@
+import * as css from "./OrderEditorWindow.css.ts";
 import { cleanup, signal, View } from "nsh";
 import { Dialog, useTheme, useI18n, Button, TextField } from "maomi-ui";
 import { CustomWindow, type WindowCloseCause } from "maomi-ui/platform";
@@ -57,7 +58,7 @@ function OrderEditorSession(props: Pick<OrderEditorWindowProps, "onClose"> & { o
       defaultPosition="parentCenter"
       restoreBounds
     >
-      <View testID="order-editor-window" style={{ flex: 1, padding: theme.metrics.gutter, gap: 12, backgroundColor: theme.tokens.canvas }}>
+      <View testID="order-editor-window" style={css.orderEditorWindow(theme)}>
         <TextField
           autoFocus
           value={draftCustomer()}
@@ -65,7 +66,7 @@ function OrderEditorSession(props: Pick<OrderEditorWindowProps, "onClose"> & { o
           label={i18n.t("orders.customer")}
           testID="order-editor-customer"
         />
-        <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: "auto" }}>
+        <View style={css.row}>
           <Button
             label={i18n.t("common.cancel")}
             appearance="secondary"

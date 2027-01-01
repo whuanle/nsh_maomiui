@@ -1,0 +1,13 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.viewport { height: 162px; border-width: 1px; border-color: var(--border); border-radius: 8px; }
+
+.line { height: 40px; justify-content: center; padding-inline: 14px; }
+
+.strip { height: 82px; }
+
+.items { flex-direction: row; gap: 10px; }
+
+.tile { width: 144px; height: 72px; background-color: var(--secondary); border-radius: 8px; justify-content: center; align-items: center; }

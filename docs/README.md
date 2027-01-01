@@ -9,6 +9,8 @@
 
 ## 文档导航
 
+- [Maomi Studio 桌面案例库与独立工程](../apps/README.md)
+
 - [框架分层、应用装配与窗口生命周期](./adr/006-application-framework-layers.md)
 - [Maomi AI 预览版接入指南与可运行示例](./ai-runtime.md)
 - [AI 应用运行时、前端工具和执行引擎](./31-ai-conversation.md)

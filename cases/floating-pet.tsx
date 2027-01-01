@@ -1,3 +1,4 @@
+import * as css from "./floating-pet.css.ts";
 import { effect, signal, Text, View, type CanvasRenderingContext2D } from "nsh";
 import { MotionView, Svg } from "maomi-ui";
 import { Canvas, currentWindow, Window, type FloatingAnchor } from "maomi-ui/platform";
@@ -48,7 +49,7 @@ export function PixelCat(props: { size: number; awake: boolean; happy?: boolean 
     return () => clearInterval(timer);
   });
   return (
-    <Canvas style={{ width: props.size, height: props.size, pointerEvents: "none" }} draw={(cx, box) => {
+    <Canvas style={{ ...css.canvas, width: props.size, height: props.size }} draw={(cx, box) => {
       const f = frame();
       const happy = !!props.happy;
       const bob = [0, 0, -1, -1, -2, -2, -2, -1, -1, 0][f % 10];
@@ -114,7 +115,7 @@ const paths = {
 };
 
 function Icon(props: { name: keyof typeof paths; color: string; size: number }) {
-  return <Svg alt="" fadeDuration={0} style={{ width: props.size, height: props.size, pointerEvents: "none" }}
+  return <Svg alt="" fadeDuration={0} style={{ ...css.canvas, width: props.size, height: props.size }}
     xml={'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="' + paths[props.name] +
       '" fill="none" stroke="' + props.color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'} />;
 }
@@ -123,17 +124,16 @@ export function PetBar(props: {
   seconds: number; labels: Record<Action, string>; onAction?: (action: Action) => void;
 }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 4, height: 39,
-      backgroundColor: "#18191e", borderRadius: 22, borderWidth: 1, borderColor: "#44454b" }}>
+    <View style={css.row}>
       {(["note", "timer", "bell"] as const).map((name, i) => (
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          {i > 0 && <View style={{ width: 1, height: 16, backgroundColor: "#3c3d44" }} />}
+        <View style={css.actions}>
+          {i > 0 && <View style={css.background} />}
           <View role="button" accessibilityLabel={props.labels[name]} testID={props.onAction ? "pet-" + name : undefined}
-            onPress={() => props.onAction?.(name)} hoverStyle={{ backgroundColor: "#373940" }}
-            activeStyle={{ backgroundColor: "#494d5a" }}
-            style={{ width: 38, height: 31, borderRadius: 16, alignItems: "center", justifyContent: "center" }}>
+            onPress={() => props.onAction?.(name)} hoverStyle={css.viewHover}
+            activeStyle={css.viewActive}
+            style={css.rounded}>
             {name === "timer" && props.seconds > 0
-              ? <Text style={{ fontWeight: "700", fontSize: 13, color: "#a2eedc" }}>{props.seconds}s</Text>
+              ? <Text style={css.title}>{props.seconds}s</Text>
               : <Icon name={name} size={18} color="#fafafa" />}
           </View>
         </View>
@@ -145,19 +145,18 @@ export function PetBar(props: {
 export function NoticeBubble(props: { notice: PetNotice; dismiss(): void; still: boolean; dismissLabel: string }) {
   const color = () => props.notice.kind === "done" ? "#56e2a2" : props.notice.kind === "timer" ? "#ffce76" : "#a0c0ff";
   return (
-    <MotionView preset={props.still ? "none" : "rise"} style={{ width: "100%", maxWidth: 318 }}>
-      <View testID="pet-notice" accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", height: 62,
-        paddingLeft: 15, paddingRight: 9, gap: 10, borderRadius: 28, backgroundColor: "#18191e", borderWidth: 1, borderColor: "#44454b" }}>
-        <View style={{ width: 22, height: 22, backgroundColor: color(), borderRadius: 11, alignItems: "center", justifyContent: "center" }}>
+    <MotionView preset={props.still ? "none" : "rise"} style={css.motionView}>
+      <View testID="pet-notice" accessibilityLiveRegion="polite" style={css.petNotice}>
+        <View style={{ ...css.noticeIcon, backgroundColor: color() }}>
           <Icon name={props.notice.kind} size={16} color="#0d1a28" />
         </View>
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={{ fontSize: 14, fontWeight: "600", color: "#fafafa", numberOfLines: 1 }}>{props.notice.title}</Text>
-          <Text style={{ fontSize: 13, color: "#c5c6cd", numberOfLines: 1 }}>{props.notice.body}</Text>
+        <View style={css.content}>
+          <Text style={css.noticeTitle}>{props.notice.title}</Text>
+          <Text style={css.noticeBody}>{props.notice.body}</Text>
         </View>
         <View role="button" accessibilityLabel={props.dismissLabel} onPress={props.dismiss} testID="pet-dismiss"
-          style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" }}
-          hoverStyle={{ backgroundColor: "#383a42" }}>
+          style={css.petDismiss}
+          hoverStyle={css.dismissHover}>
           <Icon name="close" size={15} color="#c5c6cd" />
         </View>
       </View>

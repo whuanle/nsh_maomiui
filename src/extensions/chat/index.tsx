@@ -111,6 +111,8 @@ type Display = {
   copy?: (value: string) => Promise<"written" | "failed" | "requested">;
   labels?: ChatLabels;
   renderPart?: (part: Part, task: Task) => JSX.Element | undefined;
+  /** Add citations or verified receipts once the turn settles, without replacing the streaming text view. */
+  renderResult?: (task: Task) => JSX.Element;
   toolLabel?: (name: string) => string;
   onLink?: (url: string) => void;
 };
@@ -485,7 +487,15 @@ export function ChatMessage(
     <View class="gap-2 py-4">
       <View class="self-end rounded-2xl bg-secondary px-4 py-3 gap-2" style={{ maxWidth: "88%" }}>
         {p.task.extras?.files.map((file) => {
-          const src = p.view?.composer().options.files?.thumbnail?.(file);
+          const options = p.view?.composer().options.files;
+          const src = options?.thumbnail?.(file);
+          if (src && options?.onPreview) return (
+            <View role="button" testID="chat-preview-sent" accessibilityLabel={"预览 " + file.name}
+              focusable class="gap-1" style={{ cursor: "pointer" }} onPress={() => options.onPreview?.(file)}>
+              <Image src={src} alt={file.name} objectFit="contain" style={{ width: 142, height: 92, borderRadius: 8 }} />
+              <Text variant="caption" class="text-muted-foreground" style={{ numberOfLines: 1 }}>{file.name}</Text>
+            </View>
+          );
           return (
             <View class="flex-row gap-2 items-center">
               {src ? <Image src={src} alt={file.name} style={{ width: 40, height: 40 }} /> : null}
@@ -546,6 +556,7 @@ export function ChatMessage(
         />
       ) : null}
       {slots().map((slot) => content(slot.i))}
+      {!running() && p.renderResult ? p.renderResult(p.task) : null}
       {p.task.error && p.task.error !== "cancelled" ? (
         <Text variant="caption" color="danger">
           {p.task.error === "denied" ? labels().denied : labels().errors?.[p.task.error] ?? p.task.error}
@@ -604,6 +615,7 @@ export function ChatTimeline(
         }}
         testID="chat-timeline"
         style={{ flex: 1 }}
+        contentStyle={{ paddingHorizontal: 10 }}
         initialScrollAtEnd
         keyExtractor={(row) => row.id}
         estimatedItemSize={160}
@@ -620,6 +632,7 @@ export function ChatTimeline(
             copy={p.copy}
             labels={p.labels}
             renderPart={p.renderPart}
+            renderResult={p.renderResult}
             toolLabel={p.toolLabel}
             onLink={p.onLink}
             onRetry={p.onRetry}
@@ -680,6 +693,7 @@ export type ChatPanelProps = TailwindProps & Display &
     Pick<
       EditorProps,
       "footerStart" | "footerEnd" | "aboveInput" | "placeholder" | "renderSuggestion" | "renderSubmit"
+      | "composerStyle" | "composerFocusStyle" | "minRows"
     > & { view: ChatView; empty?: JSX.Element; actions?: JSX.Element; approval?: JSX.Element; toolbarClass?: string };
 
 /** The frame and contextual bars can be styled without recoloring the conversation. */
@@ -705,6 +719,7 @@ export const ChatPanel = /* @__PURE__ */ defineStyledComponent<ChatPanelProps>("
         empty={p.empty}
         labels={p.labels}
         renderPart={p.renderPart}
+        renderResult={p.renderResult}
         onLink={p.onLink}
         toolLabel={p.toolLabel}
         view={p.view}
@@ -736,6 +751,9 @@ export const ChatPanel = /* @__PURE__ */ defineStyledComponent<ChatPanelProps>("
       ) : null}
       <ChatComposer
         controller={p.view.composer()}
+        composerStyle={p.composerStyle}
+        composerFocusStyle={p.composerFocusStyle}
+        minRows={p.minRows}
         renderSubmit={p.renderSubmit}
         footerStart={p.footerStart}
         footerEnd={p.footerEnd}
@@ -764,6 +782,7 @@ export function ConversationList(props: {
   onSelectedKeyChange: (id: string) => void;
   onLoadMore?: () => void;
   disabled?: boolean;
+  itemClass?: string;
 }) {
   return (
     <List
@@ -777,6 +796,8 @@ export function ConversationList(props: {
       {(item) => (
         <View class="gap-1 py-1">
           <Button
+            class={props.itemClass}
+            testID={"chat-conversation-" + item().id}
             selected={props.selectedKey === item().id}
             disabled={props.disabled}
             label={item().title}
@@ -784,7 +805,7 @@ export function ConversationList(props: {
             onPress={() => props.onSelectedKeyChange(item().id)}
           />
           {item().hint ? (
-            <Text variant="caption" class="text-muted-foreground">
+            <Text variant="caption" class="text-muted-foreground px-3">
               {item().hint}
             </Text>
           ) : null}

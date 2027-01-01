@@ -1,0 +1,5 @@
+.tile { padding: 12px; align-items: center; justify-content: center; background-color: var(--secondary); border-radius: 8px; }
+
+.accent { color: var(--primary); font-weight: 600; }
+
+.feature { padding: 12px; border-radius: 8px; border-width: 1px; border-color: var(--primary); }

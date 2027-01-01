@@ -1,16 +1,28 @@
-import { cleanup, computed, keymap, signal, Text, token, View } from "nsh";
+import * as css from "./media-desk.css.ts";
+import { cleanup, computed, keymap, signal, Text, View } from "nsh";
 import { currentWindow, FileDialog } from "nsh/desktop";
 import { readFile, stat } from "fs/promises";
 import { fileURLToPath } from "url";
-import { Button, Select, Slider, TextField, typography, useI18n } from "maomi-ui";
+import { Button, Select, Slider, TextField, useI18n } from "maomi-ui";
 import { canMount, PlatformGate } from "maomi-ui/platform";
 import {
   canMountVideo, mediaItem, mediaPath, parseMediaPlaylist, parseSubtitles, subtitleAt, Video,
   type MediaDecoder, type MediaItem, type MediaTrack, type MediaTracks, type SubtitleCue, type VideoRef,
 } from "maomi-ui-video";
 
+/** Read the existing transport from an optional companion panel without mounting a second Video. */
+export interface Playback {
+  item(): MediaItem;
+  position(): number;
+  canSeek(): boolean;
+  seek(seconds: number): void;
+  fullscreen(): boolean;
+}
+
 interface StudioProps {
   dawn: string;
+  onPlayback?: (playback: Playback) => void;
+  aspectRatio?: number;
   decoder?: MediaDecoder;
   samples?: { label: string; src: string }[];
   onMetric?: (event: "loaded" | "advanced" | "buffering" | "resumed", elapsedMs: number, seconds: number) => void;
@@ -150,6 +162,7 @@ export function MediaDesk(props: StudioProps) {
     playhead.set(target);
     phase.set("ready");
   }
+  props.onPlayback?.({ item, position: playhead, canSeek: () => ready() && !live() && duration() > 0, seek, fullscreen: full });
   function toggle() {
     if (!ready()) return;
     if (phase() === "ended") seek(0);
@@ -305,19 +318,19 @@ export function MediaDesk(props: StudioProps) {
   }
 
   const trackLabel = (track: MediaTrack) => (track.preferred ? "★ " : "") + track.language + " · " + track.title;
-  const row = { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" } as const;
-  const textStyle = () => ({ ...typography.body, color: token("foreground") });
+  const row = css.row;
+  const textStyle = () => css.textStyle();
   const state = () => phase() === "error" ? t("无法播放", "Unavailable") : phase() === "loading" ? t("正在连接", "Connecting")
     : phase() === "stopped" ? t("已停止", "Stopped") : phase() === "ended" ? t("已结束", "Ended")
     : buffering() ? t("缓冲中", "Buffering") : paused() ? t("已暂停", "Paused") : t("播放中", "Playing");
 
   function screen() {
     const src = source();
-    if (!src) return <Text style={{ color: "#ebf5ff", ...typography.title }}>{item().title}</Text>;
+    if (!src) return <Text style={css.title}>{item().title}</Text>;
     const stamp = generation;
     return <Video testID="media-video" accessibilityLabel={item().title} ref={ref => { video = ref; }}
       src={src} paused={paused()} volume={volume() / 100} muted={muted()} rate={live() ? 1 : rate()}
-      controls={false} progressUpdateInterval={150} style={{ width: "100%", height: "100%" }}
+      controls={false} progressUpdateInterval={150} style={css.mediaVideo}
       onLoad={event => {
         if (stamp !== generation) return;
         loadingTime.set(Date.now() - started);
@@ -356,14 +369,14 @@ export function MediaDesk(props: StudioProps) {
           : t("解码失败。检查文件或网络。本地 MKV、WebM、AVI 请运行 node examples/video/launch.mjs", "Cannot decode. For local MKV, WebM or AVI run node examples/video/launch.mjs"));
       }} />;
   }
-  return <View testID="media-studio" style={{ width: "100%", gap: 12, maxWidth: full() ? 1500 : 920, alignSelf: "center" }}
+  return <View testID="media-studio" style={{ ...css.mediaStudio, maxWidth: full() ? 1500 : 920 }}
     onFileDrop={e => {
       const file = e.uris.find(uri => /\.m3u8?$/i.test(uri)) || e.uris[0] || e.links[0];
       if (file) void open(file);
     }}>
     <View style={row}>
       <Button testID="media-file" label={t("打开文件", "Open file")} onPress={() => void pick()} />
-      <View style={{ flex: 1, minWidth: 150 }}>
+      <View style={css.address}>
         <TextField testID="media-address" type={/[@?#]|^(?:rtsps?|https?):\/\/[^/]+:/i.test(input()) ? "password" : "text"} value={input()} onChange={input.set}
           accessibilityLabel={t("媒体地址", "Source URL")} placeholder={t("拖入文件或输入地址 · RTSP / M3U / HTTPS", "Drop a file or enter RTSP / M3U / HTTPS")}
           onSubmit={value => void open(value)} submitBehavior="submit" />
@@ -373,31 +386,30 @@ export function MediaDesk(props: StudioProps) {
     </View>
     {props.samples?.length ? <View style={row}>{props.samples.map((sample, i) =>
       <Button testID={"media-sample-" + i} size="small" appearance="secondary" label={sample.label} onPress={() => void open(sample.src)} />)}</View> : null}
-    <View style={{ ...row, justifyContent: "space-between" }}>
-      <Text testID="media-title" style={{ ...textStyle(), fontWeight: "600" }}>{item().title}</Text>
+    <View style={{ ...row, ...css.header }}>
+      <Text testID="media-title" style={{ ...textStyle(), ...css.semibold }}>{item().title}</Text>
       <Text testID="media-phase" style={textStyle()} accessibilityLiveRegion="polite">{state()}</Text>
       {loadingTime() > 0 ? <Text style={textStyle()}>{t("载入 ", "Load ") + loadingTime() + " ms"}</Text> : null}
     </View>
-    <View style={{ backgroundColor: "#101925", width: "100%", aspectRatio: full() ? 16 / 9 : 2.55,
-      alignItems: "center", justifyContent: "center", borderRadius: 10, overflow: "hidden" }}>
-      <PlatformGate feature={canMountVideo} fallback={<Text style={{ color: "#ffffff" }}>{t("宿主缺少 media 支持", "Host lacks media support")}</Text>}
+    <View style={{ ...css.player, aspectRatio: full() ? 16 / 9 : props.aspectRatio ?? 2.55 }}>
+      <PlatformGate feature={canMountVideo} fallback={<Text style={css.overlayText}>{t("宿主缺少 media 支持", "Host lacks media support")}</Text>}
         render={() => screen} />
-      {item().kind === "audio" && ready() ? <View style={{ position: "absolute", gap: 6, alignItems: "center" }}>
-        <Text style={{ color: "#a7ceff", ...typography.subtitle }}>AUDIO</Text>
-        <Text style={{ color: "#ffffff", ...typography.heading }}>{item().title}</Text></View> : null}
-      {caption() && ready() ? <View style={{ position: "absolute", bottom: 16, maxWidth: "92%", backgroundColor: "#000000cc", padding: 6 }}>
-        <Text testID="media-caption" style={{ color: "#ffffff", textAlign: "center", fontSize: large() ? 24 : 17 }}>{caption()}</Text></View> : null}
+      {item().kind === "audio" && ready() ? <View style={css.overlay}>
+        <Text style={css.subtitle}>AUDIO</Text>
+        <Text style={css.heading}>{item().title}</Text></View> : null}
+      {caption() && ready() ? <View style={css.captions}>
+        <Text testID="media-caption" style={{ ...css.mediaCaption, fontSize: large() ? 24 : 17 }}>{caption()}</Text></View> : null}
     </View>
     {message() ? <Text testID="media-notice" accessibilityLiveRegion="polite" style={textStyle()}>{message()}</Text> : null}
     <View style={row}>
       <Text testID="media-time" style={textStyle()}>{live() ? "LIVE" : clock(playhead()) + " / " + clock(duration())}</Text>
-      {!live() ? <View style={{ flex: 1, minWidth: 120 }}>
+      {!live() ? <View style={css.timeline}>
         <Slider testID="media-timeline" value={playhead()} min={0} max={duration() || 1} step={0.1} showValue={false}
           disabled={!ready()} accessibilityLabel={t("播放进度", "Position")} onChange={value => { if (typeof value === "number") seek(value); }} />
       </View> : null}
       <Button testID="media-mute" size="small" appearance="secondary" label={muted() ? t("取消静音", "Unmute") : t("静音", "Mute")}
         onPress={() => muted.set(!muted())} />
-      <View style={{ width: 112 }}>
+      <View style={css.volume}>
         <Slider testID="media-volume" value={volume()} min={0} max={100} step={1} showValue={false}
           accessibilityLabel={t("音量", "Volume")} onChange={v => { if (typeof v === "number") volume.set(v); }} />
       </View>

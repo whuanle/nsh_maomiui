@@ -1,0 +1,13 @@
+{
+  "name": "Maomi Player",
+  "cssVars": {
+    "theme": { "radius": "7px" },
+    "dark": {
+      "background": "#101419", "foreground": "#f3f7fd", "card": "#181e25", "card-foreground": "#f3f7fd",
+      "popover": "#242b33", "popover-foreground": "#f3f7fd", "primary": "#66e5c3", "primary-foreground": "#052923",
+      "secondary": "#282f38", "secondary-foreground": "#f3f7fd", "muted": "#222a33", "muted-foreground": "#a1adbd",
+      "accent": "#1c3837", "accent-foreground": "#86f4d6", "destructive": "#ff8590", "destructive-foreground": "#171113",
+      "border": "#303843", "input": "#424b56", "ring": "#73ebd3"
+    }
+  }
+}

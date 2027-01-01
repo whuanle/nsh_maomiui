@@ -1,5 +1,6 @@
+import * as css from "./theme-studio.css.ts";
 import { computed, reduceMotion, signal, Text, token, View } from "nsh";
-import { Button, Select, Switch, TextField, ThemeProvider, Toggle, typography, useI18n, useTheme,
+import { Button, Select, Switch, TextField, ThemeProvider, Toggle, useI18n, useTheme,
   type ThemeAppearance, type ThemePreset } from "maomi-ui";
 import { CopyButton } from "maomi-ui-designs";
 import { canMountShader } from "maomi-ui-shader";
@@ -12,7 +13,7 @@ import { help, label, Measure, row, Swatches } from "./theme-inputs";
 
 type Section = "color" | "shape" | "override" | "glass" | "gradient" | "motion" | "file";
 const items = (names: readonly string[]) => names.map(value => ({ value, title: value }));
-const card = () => ({ padding: 16, borderWidth: 1, borderColor: token("border"), backgroundColor: token("card"), borderRadius: 14, gap: 12 });
+const card = () => css.card();
 
 export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
   const i18n = useI18n();
@@ -110,9 +111,9 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
     } finally { busy.set(false); }
   }
   function Colors() {
-    return <View style={{ gap: 12 }}>
+    return <View style={css.controls}>
       <View style={row}>
-        <View style={{ flex: 1 }}>
+        <View style={css.fill}>
           <Select value={color()} items={items(colors)} onChange={v => v && color.set(v)} accessibilityLabel={t("色彩变量", "Color token")} />
         </View>
         <Button size="small" appearance="secondary" label={t("重置", "Reset")}
@@ -126,7 +127,7 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
     </View>;
   }
   function Shape() {
-    return <View style={{ gap: 10 }}>
+    return <View style={css.options}>
       <View style={row}>
         <Select value={design().density} items={items(["compact", "standard", "comfortable"])} accessibilityLabel={t("密度", "Density")}
           onChange={v => v && patch({ density: v as Design["density"] })} />
@@ -144,7 +145,7 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
     </View>;
   }
   function Overrides() {
-    return <View style={{ gap: 12 }}>
+    return <View style={css.controls}>
       <View style={row}>
         {targets.map(name => <Toggle label={name} testID={"theme-target-" + name} size="small" pressed={target() === name}
           onPressedChange={() => { target.set(name); slot.set("background"); }} />)}
@@ -164,7 +165,7 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
     </View>;
   }
   function Glass() {
-    return <View style={{ gap: 9 }}>
+    return <View style={css.gradientControls}>
       <View style={row}>
         <Switch testID="theme-glass-dialog" label={t("弹窗玻璃", "Glass dialog")} checked={design().glassDialog}
           onChange={value => patch({ glassDialog: value })} />
@@ -181,8 +182,8 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
     </View>;
   }
   function Gradient() {
-    return <View style={{ gap: 10 }}>
-      <View style={{ height: 44, borderRadius: 8, backgroundColor: token("secondary"), backgroundImage: gradient(design()) }} />
+    return <View style={css.options}>
+      <View style={{ ...css.gradientPreview(), backgroundImage: gradient(design()) }} />
       <View style={row}>
         {(["linear", "radial", "none"] as const).map(value => <Toggle size="small" label={value} testID={"theme-" + value}
           pressed={design().gradient === value} onPressedChange={() => patch({ gradient: value })} />)}
@@ -211,7 +212,7 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
     </View>;
   }
   function Motion() {
-    return <View style={{ gap: 12 }}>
+    return <View style={css.controls}>
       <View style={row}>
         <Select accessibilityLabel={t("过渡", "Transition")} value={design().transition} items={items(["slide", "fade", "none"])}
           onChange={v => v && patch({ transition: v as Design["transition"] })} />
@@ -229,7 +230,7 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
     </View>;
   }
   function Files() {
-    return <View style={{ gap: 10 }}>
+    return <View style={css.options}>
       <View style={row}>
         {(["patch", "full", "native"] as const).map((key, i) => <Toggle testID={"theme-output-" + key} pressed={format() === key}
           size="small" label={[t("增量", "Patch"), t("完整", "Full"), "theme.json"][i]} onPressedChange={() => format.set(key)} />)}
@@ -272,16 +273,16 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
 
   // A neutral outer provider also scopes the preview in the standalone app.
   return <ThemeProvider>
-    <View testID="theme-studio" style={{ gap: 12 }}>
+    <View testID="theme-studio" style={css.controls}>
       <View style={row}>
-        <Text style={{ ...typography.heading, fontWeight: "700", color: token("foreground"), flexGrow: 1 }}>{t("主题设计器", "Theme studio")}</Text>
+        <Text style={css.title()}>{t("主题设计器", "Theme studio")}</Text>
         {(["fluent", "macos", "material", "minimal"] as const).map((preset, i) =>
           <Button label={["Fluent", "macOS", "Material", "Minimal"][i]} testID={"theme-new-" + preset} size="small"
             appearance="secondary" onPress={() => load(preset)} />)}
       </View>
       <If when={state.ready()}>
         <View style={row}>
-          <View style={{ flex: 1, minWidth: 146, maxWidth: 280 }}>
+          <View style={css.toolbarField}>
             <TextField testID="theme-name" accessibilityLabel={t("主题名称", "Theme name")} value={project().theme.name}
               onChange={name => rename(name)} maxLength={80} />
           </View>
@@ -301,15 +302,15 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
             {state.error() ? t("草稿存储不可用，请导出文件", "Storage unavailable. Export a file.") : status()}
           </Text>
         </If>
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 14, flexWrap: "wrap" }}>
-          <View style={{ ...card(), width: 424, maxWidth: "100%" }}>
+        <View style={css.actions}>
+          <View style={{ ...card(), ...css.settings }}>
             <View style={row}>
               {fields().map(([key, title]) => <Toggle testID={"theme-section-" + key} label={title} pressed={section() === key}
                 size="small" onPressedChange={() => { section.set(key); status.set(""); }} />)}
             </View>
             <Active />
           </View>
-          <View style={{ flex: 1, minWidth: 300, gap: 12 }}>
+          <View style={css.content}>
             <View style={row}>
               {(["light", "dark", "highContrast"] as const).map((value, i) => <Toggle testID={"theme-mode-" + value}
                 size="small" pressed={mode() === value} label={[t("浅色", "Light"), t("深色", "Dark"), t("高对比度", "Contrast")][i]}

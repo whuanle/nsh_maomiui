@@ -1,0 +1,32 @@
+{
+  "name": "Maomi Insights",
+  "cssVars": {
+    "theme": { "radius": "7px" },
+    "light": {
+      "background": "#f3f6fb", "foreground": "#152643",
+      "card": "#ffffff", "card-foreground": "var(--foreground)",
+      "popover": "#ffffff", "popover-foreground": "var(--foreground)",
+      "primary": "#245dd5", "primary-foreground": "#ffffff",
+      "secondary": "#f1f5fb", "secondary-foreground": "var(--foreground)",
+      "muted": "#eef2f8", "muted-foreground": "#596b85",
+      "accent": "#e8f0ff", "accent-foreground": "#1f51c4",
+      "border": "#dfe6f0", "input": "#d5dfed", "ring": "#245dd5",
+      "destructive": "#c43a4a", "destructive-foreground": "#ffffff",
+      "chart-1": "#3475ea", "chart-2": "#29b8a2", "chart-3": "#dd8a28",
+      "chart-4": "#705dc9", "chart-5": "#b54674"
+    },
+    "dark": {
+      "background": "#101825", "foreground": "#e7eef9",
+      "card": "#192437", "card-foreground": "var(--foreground)",
+      "popover": "#202d43", "popover-foreground": "var(--foreground)",
+      "primary": "#90b7ff", "primary-foreground": "#0b1d41",
+      "secondary": "#24334b", "secondary-foreground": "var(--foreground)",
+      "muted": "#25354f", "muted-foreground": "#acbbd2",
+      "accent": "#223f70", "accent-foreground": "#bad1ff",
+      "border": "#33435d", "input": "#475879", "ring": "#90b7ff",
+      "destructive": "#ff8492", "destructive-foreground": "#241016",
+      "chart-1": "#74a5ff", "chart-2": "#40d2ba", "chart-3": "#ffc275",
+      "chart-4": "#b8a8ff", "chart-5": "#f291bb"
+    }
+  }
+}

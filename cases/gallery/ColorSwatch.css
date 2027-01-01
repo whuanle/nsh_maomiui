@@ -1,0 +1,7 @@
+.field { width: 100%; max-width: 420px; gap: 12px; }
+
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.swatch { width: 42px; height: 42px; border-radius: 8px; }
+
+.selected { border-width: 3px; border-color: var(--foreground); }

@@ -1,4 +1,5 @@
-import { cleanup, Clipboard, computed, platform, Scroll, signal, Text, View } from "nsh";
+import * as css from "./terminal-studio.css.ts";
+import { cleanup, Clipboard, computed, platform, Scroll, signal, Text, View, type JSX } from "nsh";
 import { Input } from "nsh/base";
 import { Button, ContextMenu, Dialog, TextField, typography, useI18n, useTheme } from "maomi-ui";
 import { PlatformGate } from "maomi-ui/platform";
@@ -7,15 +8,30 @@ import {
   type TerminalRef, type TerminalSession, type TerminalSize, type TerminalTransport,
 } from "maomi-ui-terminal";
 
+/** Output only. The log toolbar never gets a TerminalRef or access to a PTY. */
+export interface TerminalLogPane {
+  id: string;
+  ready: () => boolean;
+  visible: () => boolean;
+  write: (data: string) => void;
+  clear: () => void;
+  /** Read the displayed log again when resizing changes the number of columns. */
+  redraw?: () => string;
+  onClear?: () => void;
+}
 interface StudioProps {
   create?: (size: TerminalSize) => TerminalTransport;
+  logToolbar?: (pane: TerminalLogPane) => JSX.Element;
+  screenHeight?: number;
+  logHint?: string;
+  ansi?: (dark: boolean) => string[];
 }
 
 export function TerminalStudio(props: StudioProps = {}) {
   const i18n = useI18n();
   return <PlatformGate feature={canMountTerminal}
     fallback={<Text>{i18n.locale().startsWith("zh") ? "当前宿主未提供终端，请用桌面版本。" : "Use a desktop host with terminal support."}</Text>}
-    render={() => <Desk create={props.create} />} />;
+    render={() => <Desk {...props} />} />;
 }
 
 function Desk(props: StudioProps) {
@@ -29,10 +45,10 @@ function Desk(props: StudioProps) {
   const roomy = signal(false);
   const night = signal(true);
   const current = signal(0);
-  const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 } as const;
+  const row = css.row;
   const ink = () => theme.appearance === "highContrast" ? theme.tokens.text : night() ? "#d8ede9" : "#163139";
   const paper = () => theme.appearance === "highContrast" ? theme.tokens.base : night() ? "#10252c" : "#f3f9f9";
-  const caption = () => ({ ...typography.body, color: theme.tokens.textSecondary });
+  const caption = () => css.caption(theme);
   function pane(index: number) {
     const id = String(index + 1);
     const selected = () => index === current();
@@ -49,7 +65,7 @@ function Desk(props: StudioProps) {
     let session: TerminalSession | undefined;
     let generation = 0;
     let logs = 0;
-    let initialized = false;
+    const ready = signal(false);
     let composing = false;
     const editing = signal(false);
     const menuOpen = signal(false);
@@ -163,42 +179,44 @@ function Desk(props: StudioProps) {
       submit(draft(), true);
       if (!approve()) ref?.focus();
     };
+    const output: TerminalLogPane = { id, ready, visible, write, clear };
+    const logToolbar = !props.create && props.logToolbar?.(output);
+    const clearBuffer = () => { output.onClear?.(); clear(); };
     return {
       tab: () => <Button testID={"terminal-tab-" + id} label={t("会话 ", "Session ") + id + (unread() ? " •" : "")}
         selected={selected()} appearance={selected() ? "primary" : "secondary"}
         onPress={() => { activate(); if (snapshot() === null) ref?.focus(); }} />,
       view: () => (
-        <View style={{ display: visible() ? "flex" : "none", flexDirection: "column", flex: 1, minWidth: 0, padding: 12, gap: 10,
-          borderRadius: 12, backgroundColor: theme.tokens.base, borderWidth: 1,
-          borderColor: selected() ? theme.tokens.accent : theme.tokens.border }} onFocusIn={activate}>
+        <View style={{ ...css.panel(theme), display: visible() ? "flex" : "none", borderColor: selected() ? theme.tokens.accent : theme.tokens.border }} onFocusIn={activate}>
           <View style={row}>
             <ContextMenu testID={"terminal-menu-" + id} open={menuOpen()} onOpenChange={menuOpen.set}
               items={[
                 { id: "search", label: t("查找与复制", "Find and copy"), testID: "terminal-search-action-" + id },
                 { id: "clear", label: t("清空缓冲区", "Clear buffer"), testID: "terminal-clear-action-" + id },
-              ]} onSelect={key => key === "search" ? void inspect() : clear()}
+              ]} onSelect={key => key === "search" ? void inspect() : clearBuffer()}
               trigger={<Button testID={"terminal-menu-trigger-" + id} appearance="subtle" size="small"
                 label={id + "   " + (running() ? "Shell" : t("只读终端", "Read only")) + "   ⋯"}
                 onPress={() => menuOpen.set(true)} />} />
             <Text testID={"terminal-size-" + id} style={caption()}>{grid().cols + " × " + grid().rows}</Text>
-            <View style={{ flex: 1 }} />
+            <View style={css.fill} />
             {running() ? <>
               <Button testID={"terminal-break-" + id} label="Ctrl+C" size="small" appearance="secondary"
                 onPress={() => { session?.interrupt(); ref?.focus(); }} />
               <Button testID={"terminal-close-" + id} label={t("关闭", "Close")} size="small" appearance="secondary"
                 onPress={() => approve.set({ action: "close" })} />
-            </> : <>
+            </> : logToolbar ? null : <>
               <Button label={t("追加日志", "Append log")} size="small" appearance="secondary"
                 testID={"terminal-log-" + id} onPress={() => append(32)} />
               {props.create ? <Button testID={"terminal-start-" + id} label={t("启动 Shell", "Start shell")} size="small"
                 onPress={start} /> : null}
             </>}
           </View>
-          <View style={{ backgroundColor: paper(), padding: 10, borderRadius: 8, height: 318, overflow: "hidden" }}
+          {logToolbar}
+          <View style={{ ...css.rounded, height: props.screenHeight ?? css.rounded.height, backgroundColor: paper() }}
             onContextMenu={() => menuOpen.set(true)}>
-            <Terminal testID={"terminal-screen-" + id} style={{ flex: 1 }}
+            <Terminal testID={"terminal-screen-" + id} style={css.fill}
               accessibilityLabel={t("终端会话 ", "Terminal session ") + id}
-              palette={{ background: paper(), foreground: ink() }}
+              palette={{ background: paper(), foreground: ink(), ansi: props.ansi?.(night()) }}
               cursorBlink={theme.motion !== "reduced"} cursorStyle={{ backgroundColor: ink() }}
               scrollback={2048} fontFamily={customFont() ? family : null} fontSize={font()} lineHeight={font() + (roomy() ? 11 : 6)}
               readOnly={!running() || snapshot() !== null || !visible()}
@@ -206,10 +224,14 @@ function Desk(props: StudioProps) {
               onData={({ data }) => { if (visible()) submit(data); }}
               onResize={size => {
                 if (!visible() || size.cols < 2 || size.rows < 2) return;
+                if (ready() && size.cols !== grid().cols && output.redraw && ref) {
+                  ref.reset();
+                  ref.write(output.redraw());
+                }
                 grid.set(size);
-                if (!initialized && ref) {
-                  initialized = true;
-                  if (!running() && !logs) {
+                if (!ready() && ref) {
+                  ready.set(true);
+                  if (!logToolbar && !running() && !logs) {
                     ref.write("\x1b[1mMaomi  /  " + t("本地日志", "Local log") + "  0" + id + "\x1b[0m\r\n\r\n");
                     append(6);
                     unread.set(false);
@@ -217,8 +239,7 @@ function Desk(props: StudioProps) {
                 }
                 session?.resize(size);
               }} />
-            {snapshot() !== null ? <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0,
-              backgroundColor: theme.tokens.base, gap: 8 }}>
+            {snapshot() !== null ? <View style={css.overlay(theme)}>
               <TextField testID={"terminal-query-" + id} type="search" value={query()} onChange={query.set}
                 placeholder={t("搜索缓冲区，显示最后 100 条匹配", "Search buffer · last 100 matches")}
                 accessibilityLabel={t("搜索历史", "Find in history")} />
@@ -227,23 +248,20 @@ function Desk(props: StudioProps) {
                   {matches().length + t(" 条匹配", " matches") + (matches().length > 100 ? t("，显示最后 100 条", ", last 100 shown") : "")}
                 </Text>
               </View>
-              <Scroll testID={"terminal-history-" + id} style={{ flex: 1 }}>
-                <View selectable><Text testID={"terminal-results-" + id} style={{ ...typography.body, color: theme.tokens.text }}>
+              <Scroll testID={"terminal-history-" + id} style={css.fill}>
+                <View selectable><Text testID={"terminal-results-" + id} style={css.body(theme)}>
                   {shown() || t("未找到内容", "No results")}
                 </Text></View>
               </Scroll>
             </View> : null}
           </View>
           {running() && snapshot() === null ? <View style={row}>
-            <View style={{ flex: 1, minWidth: 120 }}>
+            <View style={css.commandField}>
               <Input testID={"terminal-command-" + id} value={draft()} onChange={({ value }) => draft.set(value)}
                 autoCapitalize="none" autoCorrect={false} autoComplete="off" multiline
                 onCompositionChange={event => { composing = event.composing; }}
                 onFocus={() => editing.set(true)} onBlur={() => { composing = false; editing.set(false); }}
-                style={{ ...typography.body, color: theme.tokens.text, placeholderColor: theme.tokens.textSecondary,
-                  borderWidth: 1, borderColor: editing() ? theme.tokens.accent : theme.tokens.border,
-                  borderRadius: theme.tokens.radiusControl, paddingHorizontal: 8, paddingVertical: 6,
-                  height: 14 + typography.body.lineHeight * Math.min(3, draft().split(/\r\n?|\n/).length) }}
+                style={{ ...css.input(theme), borderColor: editing() ? theme.tokens.accent : theme.tokens.border, height: 14 + typography.body.lineHeight * Math.min(3, draft().split(/\r\n?|\n/).length) }}
                 placeholder={t("输入命令，按 Enter 执行", "Command · Enter to run")}
                 accessibilityLabel={t("命令 ", "Command ") + id} submitBehavior="submit" onSubmit={send} />
             </View>
@@ -256,7 +274,7 @@ function Desk(props: StudioProps) {
               appearance="secondary" disabled={!shown()} onPress={() => void copy()} /> : null}
             {snapshot() !== null ? <Button testID={"terminal-resume-" + id} label={t("返回实时", "Back to live")}
               size="small" onPress={resume} /> : <Button testID={"terminal-clear-" + id} label={t("清屏", "Clear")}
-              size="small" appearance="subtle" onPress={clear} />}
+              size="small" appearance="subtle" onPress={clearBuffer} />}
             <Text testID={"terminal-state-" + id} accessibilityLiveRegion="polite" style={caption()}>
               {unread() ? t("有新输出", "New output") : status() || (running() ? t("正在运行", "Running") : "2,048 " + t("行历史", "lines"))}
             </Text>
@@ -281,12 +299,12 @@ function Desk(props: StudioProps) {
     };
   }
   const panes = [pane(0), pane(1)];
-  return <View testID="terminal-studio" style={{ gap: 12 }}>
+  return <View testID="terminal-studio" style={css.terminalStudio}>
     <View style={row}>
       {panes.map(item => item.tab())}
       <Button testID="terminal-split" label={split() ? t("单栏", "Single") : t("并排", "Split")}
         appearance="secondary" onPress={() => split.set(!split())} />
-      <View style={{ flex: 1 }} />
+      <View style={css.fill} />
       <Button label={customFont() ? family : t("默认等宽", "Default mono")} testID="terminal-font" size="small"
         appearance="secondary" selected={customFont()} onPress={() => customFont.set(!customFont())} />
       <Button label={roomy() ? t("标准行距", "Normal spacing") : t("宽行距", "Wide spacing")} testID="terminal-leading"
@@ -298,10 +316,10 @@ function Desk(props: StudioProps) {
       <Button testID="terminal-palette" label={night() ? t("浅色终端", "Light") : t("深色终端", "Dark")}
         size="small" appearance="secondary" onPress={() => night.set(!night())} />
     </View>
-    <View style={{ flexDirection: "row", gap: 10 }}>{panes.map(item => item.view())}</View>
+    <View style={css.terminalBody}>{panes.map(item => item.view())}</View>
     <View selectable><Text style={caption()}>{props.create
       ? t("Shell 以当前用户权限运行。仅执行信任的命令。Ctrl+C 中断，查找模式可选中复制。",
         "Local shell runs as you. Use trusted commands only. Ctrl+C interrupts. Select and copy in Find.")
-      : t("只读演示不启动进程。真实终端请从仓库运行 ", "Read-only demo. For a real shell run ") + "node examples/terminal/launch.mjs"}</Text></View>
+      : props.logHint ?? t("只读演示不启动进程。真实终端请从仓库运行 ", "Read-only demo. For a real shell run ") + "node examples/terminal/launch.mjs"}</Text></View>
   </View>;
 }

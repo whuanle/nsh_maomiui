@@ -1,0 +1,7 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.sample { align-items: center; justify-content: center; gap: 6px; min-width: 72px; min-height: 72px; }
+
+.icon { align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 10px; background-color: var(--secondary); }

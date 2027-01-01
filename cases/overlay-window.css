@@ -1,0 +1,11 @@
+.overlay-window-case { flex: 1; padding: 16px; gap: 12px; }
+
+.foreground-class { @apply text-foreground; }
+
+.title { font-size: 20px; font-weight: 600; }
+
+.actions { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+
+.close-log { align-self: flex-start; }
+
+.inset { flex: 1; padding: 16px; }

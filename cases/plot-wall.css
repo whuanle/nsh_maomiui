@@ -1,0 +1,42 @@
+.row { flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.card {
+  gap: 8px;
+  border-width: 1px;
+  border-color: var(--theme-border);
+  background-color: var(--theme-base);
+  border-radius: 10px;
+}
+
+.heading {
+  font-size: var(--type-subtitle-font-size);
+  line-height: var(--type-subtitle-line-height);
+  font-weight: 600;
+  color: var(--theme-text);
+}
+
+.note {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--theme-text-secondary);
+}
+
+.grid { gap: 10px; }
+
+.pair { align-items: stretch; flex-grow: 1; flex-basis: 340px; }
+
+.grow { flex-grow: 1; }
+
+.items-stretch { align-items: stretch; }
+
+.primary-value { color: var(--chart-1); }
+
+.secondary-value { color: var(--chart-2); }
+
+.actions { flex-direction: row; flex-wrap: wrap; }
+
+.stack { flex-grow: 1; gap: 4px; }
+
+.scroll-content { gap: 8px; }
+
+.title { font-weight: 600; color: var(--theme-text); }

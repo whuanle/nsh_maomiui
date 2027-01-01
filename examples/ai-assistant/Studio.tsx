@@ -1,4 +1,5 @@
-import { cleanup, signal, token } from "nsh";
+import * as css from "./Studio.css.ts";
+import { cleanup, signal } from "nsh";
 import { Badge, Button, Scroll, Text, View, useLayoutWidth } from "maomi-ui";
 import { canMount, FloatingHandle, FloatingWindow } from "maomi-ui/platform";
 import { Area, Line, Plot, PlotAxis } from "maomi-ui-plot";
@@ -41,12 +42,12 @@ function Chart(p: { values: number[]; name: string; unit: string }) {
   const max = () => Math.max(...p.values);
   const daily = () => p.values === weekly;
   return (
-    <View class="gap-3 rounded-xl border border-border bg-card p-5">
-      <View class="flex-row items-center justify-between">
-        <Text color="default" variant="subtitle" class="font-semibold">
+    <View class={css.panel}>
+      <View class={css.panelTitle}>
+        <Text color="default" variant="subtitle" class={css.emphasis}>
           {p.name}
         </Text>
-        <Text variant="caption" class="text-muted-foreground">
+        <Text variant="caption" class={css.mutedClass}>
           {p.unit}
         </Text>
       </View>
@@ -55,41 +56,35 @@ function Chart(p: { values: number[]; name: string; unit: string }) {
           data={p.values.map((rate, i) => ({ rate, time: i + (daily() ? 25 : 8) }))}
           x="time"
           y="rate"
-          style={{ height: 130, marginLeft: 38, marginBottom: 20 }}
+          style={css.plot}
           summary={(daily() ? "12 月 28 日" : "14 时") + "错误率达到 " + max().toFixed(2) + "%"}
           xScale={{ type: "band" }}
         >
           <PlotAxis
             placement="bottom"
-            labelClass="text-muted-foreground text-xs"
+            labelClass={css.plotAxisLabel}
             format={(i) => daily() ? "12/" + (i + 25) : String(i + 8).padStart(2, "0")}
           />
           <PlotAxis
             placement="left"
             ticks={4}
-            labelClass="text-muted-foreground text-xs"
+            labelClass={css.plotAxisLabel}
             format={(v) => v.toFixed(1) + "%"}
           />
-          <Area curve="linear" backgroundClass="bg-linear-to-b from-chart-2/35 to-transparent" />
-          <Line curve="linear" class="stroke-chart-2" />
+          <Area curve="linear" backgroundClass={css.areaBackground} />
+          <Line curve="linear" class={css.line} />
         </Plot>
       ) : (
-        <View class="flex-row items-end gap-2" style={{ height: 124 }}>
+        <View class={css.histogram} style={css.histogramHeight}>
           {p.values.map((n, i) => (
-            <View class="flex-1 gap-1 items-center">
+            <View class={css.barColumn}>
               <Text variant="caption" color={n === max() ? "primary" : "default"}>
                 {n === max() ? (n < 10 ? n.toFixed(2) + "%" : String(n)) : ""}
               </Text>
               <View
-                style={{
-                  width: "85%",
-                  borderRadius: 5,
-                  height: (92 * n) / max(),
-                  backgroundColor: token("primary"),
-                  opacity: n === max() ? 1 : 0.38,
-                }}
+                style={{ ...css.bar(), height: (92 * n) / max(), opacity: n === max() ? 1 : 0.38 }}
               />
-              <Text variant="caption" class="text-muted-foreground">
+              <Text variant="caption" class={css.mutedClass}>
                 {String(i + 8).padStart(2, "0")}
               </Text>
             </View>
@@ -299,13 +294,13 @@ export function Studio(props: { live?: Profile; serviceName?: string; floating?:
   }
   function Conversation(panel: { detached?: boolean }) {
     return (
-      <View class="flex-1 gap-2">
-        <View class="flex-row items-center gap-2">
-          <Text color="default" variant="title" class="font-semibold">
+      <View class={css.prompt}>
+        <View class={css.promptActions}>
+          <Text color="default" variant="title" class={css.emphasis}>
             {useLive() ? "设备端助手" : "分析助手"}
           </Text>
-          <View class="flex-1" />
-          <Text variant="caption" class="text-muted-foreground">
+          <View class={css.fillClass} />
+          <Text variant="caption" class={css.mutedClass}>
             {view().busy() ? "正在处理" : "草稿 v" + version()}
           </Text>
           <If when={canFloat}>
@@ -318,7 +313,7 @@ export function Studio(props: { live?: Profile; serviceName?: string; floating?:
           </If>
         </View>
         <If when={useLive() && metrics()?.outcome === "ok" && metrics()?.firstTextMs !== undefined && !view().busy()}>
-          <Text testID="chat-timing" variant="caption" class="text-muted-foreground">
+          <Text testID="chat-timing" variant="caption" class={css.mutedClass}>
             {"选工具 " + planMs() + " ms · 核验 " + (toolMs() || "<1") + " ms · 回答首字 " +
               Math.round(metrics()?.firstTextMs ?? 0) + " ms · " + metrics()?.chunks + " 段"}
           </Text>
@@ -343,17 +338,17 @@ export function Studio(props: { live?: Profile; serviceName?: string; floating?:
           }
           toolLabel={(n) => toolNames[n] ?? n}
           empty={
-            <View class="gap-3 py-6">
-              <Text color="default" variant="heading" class="font-semibold">
+            <View class={css.suggestions}>
+              <Text color="default" variant="heading" class={css.emphasis}>
                 检查当前仪表盘
               </Text>
-              <Text variant="body" class="text-muted-foreground">
+              <Text variant="body" class={css.mutedClass}>
                 {useLive() ? "仅在本机推理。可以问“哪些指标异常？”，再追问“最近七天呢？”。修改草稿前需授权。" : "选择一个操作。所有修改只作用于本地草稿，提交前会请你确认。"}
               </Text>
             </View>
           }
           footerStart={
-            <View class="flex-row gap-1">
+            <View class={css.choices}>
               <Button
                 label={useLive() ? "异常指标" : "检查数据"}
                 testID="validate"
@@ -394,10 +389,10 @@ export function Studio(props: { live?: Profile; serviceName?: string; floating?:
     );
   }
   return (
-    <View onLayout={layout.onLayout} class="flex-1 bg-background">
-      <View class="flex-row items-center border-b border-border bg-card px-4 py-3 gap-2">
-        <View class="rounded-lg bg-primary items-center justify-center" style={{ width: 30, height: 30 }}>
-          <Text variant="title" class="font-bold text-primary-foreground">
+    <View onLayout={layout.onLayout} class={css.workspace}>
+      <View class={css.toolbar}>
+        <View class={css.logo} style={css.logoSize}>
+          <Text variant="title" class={css.logoLetter}>
             M
           </Text>
         </View>
@@ -406,9 +401,9 @@ export function Studio(props: { live?: Profile; serviceName?: string; floating?:
             onPress={() => dashboard.set(!dashboard())} />
         </If>
         <If when={!compact()}>
-          <Text variant="subtitle" class="text-muted-foreground">Maomi　/　运行监控</Text>
+          <Text variant="subtitle" class={css.mutedClass}>Maomi　/　运行监控</Text>
         </If>
-        <View class="flex-1" />
+        <View class={css.fillClass} />
         <Badge label={useLive() ? props.serviceName ?? "系统模型" : "离线样本"} variant="outlined" />
         <Button testID="chat-service" size="small" appearance="secondary"
           disabled={view().busy() || view().editing()}
@@ -416,33 +411,33 @@ export function Studio(props: { live?: Profile; serviceName?: string; floating?:
           onPress={() => live ? useLive.set(!useLive()) : help.set(!help())} />
       </View>
       <If when={help()}>
-        <View class="gap-1 bg-secondary px-4 py-3">
+        <View class={css.statusStrip}>
           <Text color="default" variant="body">macOS 系统模型 · 仅使用测试数据</Text>
-          <Text variant="caption" class="text-muted-foreground">
+          <Text variant="caption" class={css.mutedClass}>
             {"在仓库运行 node examples/ai-assistant/run-foundation.mjs，启动后点“启用模型”。需可用的 Apple Intelligence 和 Swift。"}
           </Text>
         </View>
       </If>
-      <View class="flex-1 flex-row">
+      <View class={css.columns}>
         {!compact() || dashboard() ? (
-          <Scroll style={{ flex: 1 }}>
-            <View class="gap-4 p-6">
-              <View class="flex-row items-center justify-between">
-                <Text color="default" variant="heading" class="font-semibold">
+          <Scroll style={css.fill}>
+            <View class={css.dashboard}>
+              <View class={css.panelTitle}>
+                <Text color="default" variant="heading" class={css.emphasis}>
                   {identity.resource}
                 </Text>
                 <Badge label={"草稿 v" + version()} color="primary" variant="filled" />
               </View>
-              <Text variant="body" class="text-muted-foreground">
+              <Text variant="body" class={css.mutedClass}>
                 最近 12 小时　 /　 每小时采样　 /　 示例数据
               </Text>
-              <View class="flex-row gap-3">
+              <View class={css.cards}>
                 {["请求总量", "平均错误率", compact() ? "峰值时段" : "错误率峰值时段"].map((label, i) => (
-                  <View class="flex-1 bg-card border border-border rounded-xl p-4 gap-2">
-                    <Text variant="body" class="text-muted-foreground">
+                  <View class={css.statistic}>
+                    <Text variant="body" class={css.mutedClass}>
                       {label}
                     </Text>
-                    <Text color="default" variant="heading" class="font-semibold">
+                    <Text color="default" variant="heading" class={css.emphasis}>
                       {
                         [
                           String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ","),
@@ -458,8 +453,8 @@ export function Studio(props: { live?: Profile; serviceName?: string; floating?:
               {trend() ? (
                 <Chart values={trend() === "7d" ? weekly : rates} name={trend() === "7d" ? "最近七天错误率趋势" : "错误率趋势"} unit="%" />
               ) : (
-                <View class="rounded-xl border border-border items-center justify-center p-5 gap-2">
-                  <Text variant="body" class="text-muted-foreground">
+                <View class={css.placeholder}>
+                  <Text variant="body" class={css.mutedClass}>
                     可将错误率与请求量按时段对照
                   </Text>
                   <Button
@@ -474,16 +469,16 @@ export function Studio(props: { live?: Profile; serviceName?: string; floating?:
             </View>
           </Scroll>
         ) : null}
-        <View class="gap-2 bg-card border-l border-border p-4"
-          style={compact() ? dashboard() ? { display: "none" } : { flex: 1 } : { width: 458 }}>
+        <View class={css.sidebar}
+          style={compact() ? dashboard() ? css.hidden : css.fill : css.desktopSidebar}>
           {detached() ? (
-            <View class="flex-1 items-start justify-center gap-3 px-4">
+            <View class={css.emptyChat}>
               <Badge label={expanded() ? "悬浮窗已展开" : "悬浮窗已收起"} variant="outlined" />
               <Text variant="heading" color="default" testID="chat-float-state">{summary()}</Text>
-              <Text class="text-muted-foreground" variant="body">
+              <Text class={css.mutedClass} variant="body">
                 收起后会继续生成。请展开对话确认修改，或移回这里继续。
               </Text>
-              <View class="flex-row gap-2">
+              <View class={css.actions}>
                 <Button testID="chat-toggle-float" label={expanded() ? "收起对话" : "展开对话"}
                   onPress={() => expanded.set(!expanded())} />
                 <Button testID="chat-restore" appearance="secondary" label="移回主窗" onPress={dock} />
@@ -497,14 +492,14 @@ export function Studio(props: { live?: Profile; serviceName?: string; floating?:
           snap defaultSize={{ width: 92, height: 68 }} panelSize={{ width: 450, height: 660 }}
           onOpenChange={event => { if (!event.open) dock(); }}
           panel={
-            <View class="flex-1 p-4 rounded-xl border border-border bg-card">
+            <View class={css.conversation}>
               <Conversation detached />
             </View>
           }>
           <FloatingHandle label="打开 Maomi 对话" testID="chat-bubble" onPress={() => expanded.set(true)}
-            style={{ flex: 1, backgroundColor: token("primary"), borderRadius: 22, alignItems: "center", justifyContent: "center" }}>
-            <Text variant="subtitle" class="font-semibold text-primary-foreground">Maomi</Text>
-            <Text variant="caption" class="text-primary-foreground">{summary()}</Text>
+            style={css.chatBubble()}>
+            <Text variant="subtitle" class={css.bubbleTitle}>Maomi</Text>
+            <Text variant="caption" class={css.bubbleBody}>{summary()}</Text>
           </FloatingHandle>
         </FloatingWindow>
       </If>

@@ -1,9 +1,10 @@
-import { signal, Text, token, View, type JSX } from "nsh";
+import * as css from "./ControlExamples.css.ts";
+import { signal, Text, View, type JSX } from "nsh";
 import { macStyles } from "../../../examples/consumer/mac.styles";
 import {
-  captureContext, ContextBridge, TextField, ThemeProvider,
+  captureContext, ContextBridge, Icon, TextField, ThemeProvider,
   Accordion, BottomNavigation, Button, Combobox, createForm, EmptyState, FileUpload, Form, FormField, NumberInput, RadioGroup,
-  Select, Skeleton, Switch, Tabs, Toolbar, typography, useI18n, usePlatform, useTheme, type ButtonColor, type ButtonVariant,
+  Select, Skeleton, Switch, Tabs, Toolbar, useI18n, usePlatform, useTheme, type ButtonColor, type ButtonVariant,
 } from "maomi-ui";
 export function exampleCopy() {
   const i18n = useI18n();
@@ -13,8 +14,7 @@ export function exampleCopy() {
 function Panel(props: { children?: JSX.Element }) {
   const theme = useTheme();
   return (
-    <View style={{ padding: theme.metrics.panel, gap: 12, backgroundColor: theme.tokens.base,
-      borderWidth: 1, borderColor: theme.tokens.border, borderRadius: 8 }}>
+    <View style={css.panel(theme)}>
       {props.children}
     </View>
   );
@@ -24,13 +24,14 @@ type DemoProps = { footer?: (name: string, snippet?: () => string) => JSX.Elemen
 
 export function ButtonExample(props: DemoProps = {}) {
   const copy = exampleCopy();
-  /* @demo */
   const colors = ["default", "primary", "danger", "pink", "purple"] as const;
   const extra = ["cyan", "red", "volcano", "orange", "gold", "yellow", "lime", "green", "blue", "geekblue", "magenta"] as const;
   const variants = ["solid", "outlined", "dashed", "filled", "text", "link"] as const;
   const last = signal<ButtonColor>("cyan");
   const selected = signal<{ color: ButtonColor; variant: ButtonVariant }>({ color: "primary", variant: "solid" });
   const showTailwind = signal(false);
+  const presses = signal(0);
+  const saving = signal(false);
   const label = (variant: ButtonVariant) => variant[0].toUpperCase() + variant.slice(1);
   const code = () => {
     const { color, variant } = selected();
@@ -40,11 +41,11 @@ export function ButtonExample(props: DemoProps = {}) {
     if (selected().color === last()) selected.set({ ...selected(), color });
     last.set(color);
   };
-  const tailwind = "h-10 rounded-full border-0 bg-indigo-600 px-6 hover:bg-indigo-700 active:bg-indigo-800";
-  const styled = () => `<Button label="Tailwind CSS" class="${tailwind}" labelClass="text-white font-bold" />`;
+  const tailwind = css.tailwindButton;
+  const styled = () => `<Button label="Tailwind CSS" class="${tailwind}" labelClass="${css.tailwindLabel}" />`;
   const row = (color: ButtonColor) => (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-      <Text style={{ ...typography.body, width: 70, color: token("muted-foreground") }}>{color}</Text>
+    <View style={css.variantRow}>
+      <Text style={css.colorName()}>{color}</Text>
       {variants.map(variant => (
         <Button color={color} variant={variant} label={label(variant)}
           accessibilityLabel={color + " " + variant} testID={"button-" + color + "-" + variant}
@@ -54,30 +55,51 @@ export function ButtonExample(props: DemoProps = {}) {
   );
   return (
     <Panel>
-      <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-        <Text style={{ ...typography.subtitle, fontWeight: "600", color: token("foreground") }}>
+      {/* @demo */}
+      <View style={css.palette}>
+        <Text style={css.heading()}>
           {copy("颜色与变体", "Colors and variants")}
         </Text>
-        <Text style={{ ...typography.body, color: token("muted-foreground") }}>{copy("末行颜色", "Last row")}</Text>
+        <Text style={css.description()}>{copy("末行颜色", "Last row")}</Text>
         <Select testID="button-palette" accessibilityLabel={copy("末行颜色", "Last row")} value={last()}
           items={extra.map(value => ({ value, title: value }))}
           onChange={value => { if (value) changeColor(value as ButtonColor); }} />
         <Text testID="button-selection" accessibilityLiveRegion="polite"
-          style={{ ...typography.body, color: token("muted-foreground") }}>
+          style={css.description()}>
           {showTailwind() ? "Tailwind CSS" : selected().color + " · " + selected().variant}
         </Text>
       </View>
-      <View testID="button-variants" style={{ gap: 8 }}>
+      <View testID="button-variants" style={css.buttonVariants}>
         {colors.map(row)}
         {row(last())}
       </View>
       {props.footer?.("Button", code)}
       {/* @demo */}
-      <Button label="Tailwind CSS" testID="button-tailwind" class={tailwind} labelClass="text-white font-bold"
+      <Button label="Tailwind CSS" testID="button-tailwind" class={tailwind} labelClass={css.tailwindLabel}
         onPress={() => showTailwind.set(true)} />
       {props.footer?.("Tailwind", styled)}
+      {/* @demo */}
+      <View style={css.buttonActions}>
+        <Text style={css.heading()}>{copy("尺寸与禁用状态", "Sizes and disabled state")}</Text>
+        {(["small", "medium", "large"] as const).map(size =>
+          <Button testID={"button-size-" + size} size={size} label={size} onPress={() => presses.set(presses() + 1)} />
+        )}
+        <Button label={copy("禁用", "Disabled")} disabled />
+        <Text testID="button-presses" style={css.description()}>{copy("点击次数", "Presses")} · {presses()}</Text>
+      </View>
+      {props.footer?.("ButtonSizes")}
+      {/* @demo */}
+      <View style={css.buttonActions}>
+        <Text style={css.heading()}>{copy("图标与加载状态", "Icons and loading")}</Text>
+        <Button testID="button-save" iconStart={<Icon glyph="↓" size={16} />} variant="outlined"
+          label={saving() ? copy("保存中", "Saving") : copy("保存", "Save")}
+          loading={saving()} onPress={() => saving.set(true)} />
+        <Button testID="button-finish" iconEnd={<Icon glyph="✓" size={16} tone="green" />} appearance="secondary"
+          label={copy("完成保存", "Finish saving")} disabled={!saving()} onPress={() => saving.set(false)} />
+      </View>
+      {props.footer?.("ButtonLoading")}
       <If when={!props.footer}>
-        <Text testID="button-code" style={{ ...typography.body, color: token("foreground") }}>
+        <Text testID="button-code" style={css.selection()}>
           {showTailwind() ? styled() : code()}
         </Text>
       </If>
@@ -96,7 +118,7 @@ export function FileUploadExample(props: DemoProps = {}) {
   return (
     <Panel>
       {/* @demo */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+      <View style={css.fileActions}>
         {(["text", "picture", "picture-card", "picture-circle"] as const).map((type, index) => (
           <Button size="small" label={copy(["文件列表", "缩略图", "照片墙", "圆形照片"][index], type)}
             variant={mode() === type ? "solid" : "outlined"} selected={mode() === type} onPress={() => mode.set(type)} />
@@ -108,26 +130,26 @@ export function FileUploadExample(props: DemoProps = {}) {
         compress={compress() && { maxDimension: 1280, maxBytes: 512 * 1024 }}
         value={files()}
         onChange={next => { files.set(next); count.set(0); }} />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+      <View style={css.uploadActions}>
         <Button label={copy("生成上传表单", "Build upload form")} disabled={!files().length} onPress={() => {
           const body = new FormData();
           for (const file of files()) body.append("files", file);
           count.set(body.getAll("files").length);
         }} />
-        <Text accessibilityLiveRegion="polite" style={{ ...typography.body, color: token("muted-foreground") }}>
+        <Text accessibilityLiveRegion="polite" style={css.description()}>
           {count() ? copy("已加入表单 ", "Added to form · ") + count() : copy("已选择 ", "Selected · ") + files().length + " / 3"}
         </Text>
         {compress() && files().length ? (
-          <Text style={{ ...typography.body, color: token("muted-foreground") }}>
+          <Text style={css.description()}>
             {copy("合计 ", "Total · ") + totalBytes() + " B"}
           </Text>
         ) : null}
       </View>
       {props.footer?.("FileUpload")}
-      <Text style={{ ...typography.subtitle, color: token("foreground") }}>
+      {/* @demo */}
+      <Text style={css.subtitle()}>
         {copy("模拟上传 · 首次失败后重试", "Simulated upload · retry after the first failure")}
       </Text>
-      {/* @demo */}
       <FileUpload testID="file-retry" defaultValue={[new File(["Maomi UI"], "notes.txt")]}
         progress={{ variant: "steps", steps: 10 }} onUpload={async (_, { signal, reportProgress }) => {
           for (let n = 1; n <= 10; n++) {
@@ -154,7 +176,7 @@ export function FormExample() {
     <Panel>
       <Form form={form} accessibilityLabel={copy("配送信息", "Delivery")} testID="delivery-form"
         onFinish={values => receipt.set([values.mode, values.city, values.count].join(" · "))}>
-        <View style={{ gap: 12, maxWidth: 420 }}>
+        <View style={css.form}>
           <FormField name="mode" label={copy("配送方式", "Delivery method")}>
             <RadioGroup orientation="horizontal"
               options={[{ value: "pickup", label: copy("自提", "Pick up") }, { value: "ship", label: copy("快递", "Ship") }]} />
@@ -170,13 +192,13 @@ export function FormExample() {
           ]}>
             <NumberInput testID="delivery-count" />
           </FormField>
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={css.row}>
             <Button label={copy("提交配送信息", "Submit delivery")} testID="delivery-submit"
               loading={form.submitting()} onPress={form.submit} />
             <Button label={copy("重置", "Reset")} variant="outlined" testID="delivery-reset"
               onPress={() => { form.resetFields(); receipt.set(""); }} />
           </View>
-          <Text accessibilityLiveRegion="polite" style={{ ...typography.body, color: token("foreground") }}>
+          <Text accessibilityLiveRegion="polite" style={css.selection()}>
             {copy("提交结果 · ", "Submitted · ") + (receipt() || "—")}
           </Text>
         </View>
@@ -197,7 +219,7 @@ export function BottomNavigationExample() {
   const active = signal<Page>("home");
   return (
     <Panel>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      <View style={css.navigationActions}>
         {(["ios", "android", "standard"] as const).map(style => (
           <Button testID={"preview-" + style} size="small"
             label={style === "ios" ? "iOS" : style === "android" ? "Android" : copy("通用", "Standard")}
@@ -205,10 +227,9 @@ export function BottomNavigationExample() {
             selected={appearance() === style} onPress={() => appearance.set(style)} />
         ))}
       </View>
-      <View style={{ maxWidth: 430, borderRadius: 16, overflow: "hidden", borderWidth: 1,
-        borderColor: token("border"), backgroundColor: token("background") }}>
-        <View style={{ padding: 18, gap: 8, minHeight: 104, alignItems: "flex-start" }}>
-          <Text testID="preview-page" style={{ ...typography.title, color: token("foreground"), fontWeight: "700" }}>
+      <View style={css.phone()}>
+        <View style={css.phoneContent}>
+          <Text testID="preview-page" style={css.previewPage()}>
             {labels()[active()]}
           </Text>
           <Button testID="preview-read" size="small" appearance="secondary"
@@ -236,13 +257,15 @@ export function NavigationExample(props: DemoProps = {}) {
   return (
     <Panel>
       {/* @demo */}
-      <Tabs testID="result-tabs" value={loading()} onValueChange={loading.set}
-        accessibilityLabel={copy("结果状态", "Result state")}
-        options={[{ key: "empty", label: copy("空结果", "Empty results") }, { key: "busy", label: copy("加载预览", "Loading preview") }]} />
-      {loading() === "busy"
-        ? <Skeleton testID="result-loading" count={3} shape="row" />
-        : <EmptyState testID="result-empty" title={copy("无匹配记录", "No matches")}
-            actionLabel={copy("预览加载状态", "Preview loading")} onAction={() => loading.set("busy")} />}
+      <View style={css.resultPreview}>
+        <Tabs testID="result-tabs" value={loading()} onValueChange={loading.set}
+          accessibilityLabel={copy("结果状态", "Result state")}
+          options={[{ key: "empty", label: copy("空结果", "Empty results") }, { key: "busy", label: copy("加载预览", "Loading preview") }]} />
+        {loading() === "busy"
+          ? <Skeleton testID="result-loading" count={3} shape="row" />
+          : <EmptyState testID="result-empty" title={copy("无匹配记录", "No matches")}
+              actionLabel={copy("预览加载状态", "Preview loading")} onAction={() => loading.set("busy")} />}
+      </View>
       {props.footer?.("Tabs")}
       {/* @demo */}
       <Toolbar testID="details-bar" accessibilityLabel={copy("说明操作", "Details actions")}
@@ -251,8 +274,8 @@ export function NavigationExample(props: DemoProps = {}) {
           { id: "collapse", label: copy("全部收起", "Collapse all"), disabled: !open().length },
         ]} onAction={id => open.set(id === "expand" ? ["empty", "busy"] : [])} />
       <Accordion multiple openKeys={open()} onOpenChange={open.set} testID="result-details" options={[
-        { key: "empty", title: "EmptyState", content: <Text style={{ color: token("foreground") }}>{copy("搜索完成，未找到记录。", "Search finished without matches.")}</Text> },
-        { key: "busy", title: "Skeleton", content: <Text style={{ color: token("foreground") }}>{copy("请求处理期间显示占位行。", "Placeholder rows appear during the request.")}</Text> },
+        { key: "empty", title: "EmptyState", content: <Text style={css.foreground()}>{copy("搜索完成，未找到记录。", "Search finished without matches.")}</Text> },
+        { key: "busy", title: "Skeleton", content: <Text style={css.foreground()}>{copy("请求处理期间显示占位行。", "Placeholder rows appear during the request.")}</Text> },
       ]} />
       {props.footer?.("Accordion")}
     </Panel>
@@ -267,7 +290,7 @@ export function EnvironmentExample() {
   const theme = useTheme();
   const i18n = useI18n();
   const platform = usePlatform();
-  const style = () => ({ ...typography.body, color: theme.tokens.text });
+  const style = () => css.sampleText(theme);
   return (
     <Panel>
       <Text testID="environment-example" style={style()}>{"PlatformProvider · " + platform.os + " · " + platform.scaleFactor + "×"}</Text>
@@ -275,7 +298,7 @@ export function EnvironmentExample() {
       <Text style={style()}>{"I18nProvider · " + i18n.locale() + " · " + i18n.formatNumber(12345.67)}</Text>
       <ThemeProvider components={mac() && theme.appearance !== "highContrast" ? macStyles : {}}>
         <TextField testID="theme-draft" label={copy("项目名称", "Project name")} value={draft()} onChange={draft.set} />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+        <View style={css.environmentActions}>
           <Button testID="theme-local" label={mac() ? copy("恢复应用样式", "Use app styles") : copy("应用 macOS 样式", "Use macOS styles")}
             onPress={() => mac.set(!mac())} />
           <ContextBridge snapshot={inherited}>

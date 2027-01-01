@@ -1,0 +1,9 @@
+.kits { padding: 20px; gap: 18px; border-radius: 20px; background-color: var(--card); }
+
+.title { color: var(--foreground); font-weight: 600; font-size: 20px; }
+
+.surface { padding: 16px; background-color: var(--secondary); border-radius: 12px; }
+
+.label { font-size: 16px; color: var(--foreground); }
+
+.foreground { color: var(--foreground); }

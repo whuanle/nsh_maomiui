@@ -1,0 +1,20 @@
+// Generated from media-desk.css by node scripts/check-gallery.mjs --write.
+import { token } from "nsh";
+import { typography } from "maomi-ui";
+export const row = { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" } as const;
+export const textStyle = () => ({ fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight, color: token("foreground") } as const);
+export const title = { color: "#ebf5ff", fontSize: typography.title.fontSize, lineHeight: typography.title.lineHeight } as const;
+export const mediaVideo = { width: "100%", height: "100%" } as const;
+export const mediaStudio = { width: "100%", gap: 12, alignSelf: "center" } as const;
+export const address = { flex: 1, minWidth: 150 } as const;
+export const header = { justifyContent: "space-between" } as const;
+export const semibold = { fontWeight: "600" } as const;
+export const player = { backgroundColor: "#101925", width: "100%", alignItems: "center", justifyContent: "center", borderRadius: 10, overflow: "hidden" } as const;
+export const overlayText = { color: "#ffffff" } as const;
+export const overlay = { position: "absolute", gap: 6, alignItems: "center" } as const;
+export const subtitle = { color: "#a7ceff", fontSize: typography.subtitle.fontSize, lineHeight: typography.subtitle.lineHeight } as const;
+export const heading = { color: "#ffffff", fontSize: typography.heading.fontSize, lineHeight: typography.heading.lineHeight } as const;
+export const captions = { position: "absolute", bottom: 16, maxWidth: "92%", backgroundColor: "#000000cc", padding: 6 } as const;
+export const mediaCaption = { color: "#ffffff", textAlign: "center" } as const;
+export const timeline = { flex: 1, minWidth: 120 } as const;
+export const volume = { width: 112 } as const;

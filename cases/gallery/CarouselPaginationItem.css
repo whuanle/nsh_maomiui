@@ -1,0 +1,13 @@
+.gallery { max-width: 520px; gap: 14px; }
+
+.slides { height: 92px; }
+
+.item { width: 100%; }
+
+.tile { flex: 1; gap: 8px; padding: 14px; background-color: var(--secondary); border-radius: 10px; justify-content: center; align-items: center; }
+
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.step { min-width: 38px; height: 36px; padding-inline: 10px; justify-content: center; align-items: center; border-radius: 8px; background-color: var(--secondary); }
+
+.selected { border-width: 2px; border-color: var(--primary); }

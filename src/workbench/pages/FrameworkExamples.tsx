@@ -1,3 +1,4 @@
+import * as css from "./FrameworkExamples.css.ts";
 import { resource, signal, type JSX } from "nsh";
 import {
   ActionSheet, AdaptiveLayout, ApplicationProvider, AspectRatio, AsyncBoundary, Button, Center, CommandScope,
@@ -19,21 +20,21 @@ export function AdaptiveExample() {
   const detail = signal(false);
   return (
     <Container testID="adaptive-example" maxWidth={720}>
-      <Scaffold style={{ height: 235, flexGrow: 0, flexBasis: 235 }}
-        header={<Wrap gap={8}>
+      <Scaffold style={css.scaffold}
+        header={<Wrap gap={css.stack.gap}>
           <Button label={compact() ? copy("展开", "Expand") : copy("窄屏预览", "Compact")}
             onPress={() => compact.set(!compact())} />
         </Wrap>}>
-        <SafeArea edges={["left", "right"]} class="pt-3">
-          <MasterDetail style={{ width: compact() ? 300 : "100%", maxWidth: "100%" }}
-            breakpoint={480} masterWidth={200} gap={16} showDetail={detail()}
-            master={<VStack gap={8}>
+        <SafeArea edges={["left", "right"]} class={css.safeArea}>
+          <MasterDetail style={{ ...css.masterDetail, width: compact() ? 300 : "100%" }}
+            breakpoint={480} masterWidth={200} gap={css.paneSpacing.gap} showDetail={detail()}
+            master={<VStack gap={css.stack.gap}>
               <TextField placeholder={copy("备注", "Notes")} />
               <Button appearance="secondary" label={copy("打开详情", "Details")} onPress={() => detail.set(true)} />
             </VStack>}
-            detail={<Stack gap={8}>
-              <Grid columns={[40, "1fr"]} gap={8}>
-                <AspectRatio ratio={1}><Center class="bg-secondary h-full rounded"><Text>42</Text></Center></AspectRatio>
+            detail={<Stack gap={css.stack.gap}>
+              <Grid columns={[40, "1fr"]} gap={css.stack.gap}>
+                <AspectRatio ratio={1}><Center class={css.center}><Text>42</Text></Center></AspectRatio>
                 <GridItem><Text>MO-1042</Text></GridItem>
                 <GridItem columnSpan={2}>
                   <UniformGrid columns={2}><Text>12 × 25</Text><Text>300.00</Text></UniformGrid>
@@ -55,8 +56,8 @@ export function GridExample() {
   const data = createLocalDataSource({ rows, key: "id" });
   let grid: DataGridRef;
   return (
-    <VStack testID="grid-example" gap={8}>
-      <DataGrid dataSource={data} style={{ height: 165 }} rowHeader={false} movableColumns resizableColumns
+    <VStack testID="grid-example" gap={css.stack.gap}>
+      <DataGrid dataSource={data} style={css.dataGrid} rowHeader={false} movableColumns resizableColumns
         gridRef={ref => { grid = ref; }}
         columns={[
           { key: "id", title: "ID", fixed: true, width: 72 },
@@ -68,7 +69,7 @@ export function GridExample() {
           for (const edit of changes) Object.assign(edit.row, { [edit.field]: edit.text });
           await data.reload();
         }} />
-      <HStack gap={8}>
+      <HStack gap={css.stack.gap}>
         <Button label={copy("编辑", "Edit")} disabled={!data.selectedKeys().length} onPress={() => { grid.edit(); }} />
         <Button label={copy("还原列布局", "Reset columns")} appearance="secondary" onPress={() => grid.resetLayout()} />
       </HStack>
@@ -96,9 +97,9 @@ function DraftEditor() {
   return (
     <CommandScope commands={[clear, undo, redo]} whenFocused>
       <FocusScope testID="actions-example">
-        <VStack gap={8}>
+        <VStack gap={css.stack.gap}>
           <TextField focusId="draft" value={draft()} onChange={value => { history.clear(); draft.set(value); }} />
-          <Wrap gap={8}>
+          <Wrap gap={css.stack.gap}>
             <Button command={clear} /><Button command={undo} /><Button command={redo} />
           </Wrap>
         </VStack>
@@ -123,22 +124,22 @@ export function TouchExample(props: { footer?: (name: string) => JSX.Element } =
   const move = () => items.set(moveItem(items(), 0, items().length - 1));
   return (
     <DragDropProvider>
-      <VStack testID="touch-example" gap={8}>
+      <VStack testID="touch-example" gap={css.stack.gap}>
         {/* @demo */}
-        <PullToRefresh style={{ height: 160 }} showButton buttonLabel={copy("恢复顺序", "Reset order")}
+        <PullToRefresh style={css.pullToRefresh} showButton buttonLabel={copy("恢复顺序", "Reset order")}
           onRefresh={() => { items.set(initial); }}>
-          <Draggable type="order" value={items()[0]} label={items()[0]} class="p-3 rounded bg-secondary">
+          <Draggable type="order" value={items()[0]} label={items()[0]} class={css.draggable}>
             <Text>{items()[0]}</Text>
           </Draggable>
-          <Text class="py-2">{items().slice(1).join("   ·   ")}</Text>
+          <Text class={css.text}>{items().slice(1).join("   ·   ")}</Text>
           <DropZone id="end" accept="order" label={copy("队尾", "End")} onDrop={move}
-            class="border border-border rounded p-2" overClass="bg-accent">
+            class={css.dropZone} overClass={css.dropZoneOver}>
             <Text>{copy("放到队尾", "Move to end")}</Text>
           </DropZone>
         </PullToRefresh>
         {props.footer?.("Draggable")}
         {/* @demo */}
-        <Button label={copy("更多操作", "More actions")} onPress={() => open.set(true)} />
+        <Button class={css.moreActions} label={copy("更多操作", "More actions")} onPress={() => open.set(true)} />
         <ActionSheet title={items()[0]} open={open()} onOpenChange={open.set}
           items={[{ id: "move", label: copy("移到队尾", "Move to end") }]} onSelect={move} />
         {props.footer?.("ActionSheet")}
@@ -166,7 +167,7 @@ function ExportQueue() {
   }
   const duration = () => diagnostics.events().filter(event => event.name === "report.export").at(-1)?.durationMs;
   return (
-    <VStack testID="tasks-example" gap={8}>
+    <VStack testID="tasks-example" gap={css.stack.gap}>
       <ErrorBoundary>
         <AsyncBoundary resource={preview} render={name => <Text>{name}</Text>} />
         <Button label={copy("模拟导出", "Simulate export")} onPress={run} />

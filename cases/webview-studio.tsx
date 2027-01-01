@@ -1,3 +1,4 @@
+import * as css from "./webview-studio.css.ts";
 import { cleanup, computed, effect, keymap, openUrl, Picker, signal } from "nsh";
 import {
   Badge, Button, FocusScope, type FocusManager, Progress, Scroll, Text, TextField, useLayoutWidth, usePageActive, View,
@@ -38,14 +39,14 @@ interface AddressProps {
 export function WebAddressBar(props: AddressProps) {
   const state = () => props.page.state();
   return (
-    <View class="flex-row items-center gap-1 px-3 py-2 bg-card" role="toolbar">
+    <View class={css.toolbar} role="toolbar">
       <Button testID="web-back" label="←" appearance="subtle" disabled={!state().canGoBack}
         accessibilityLabel="后退" onPress={() => props.page.back()} />
       <Button testID="web-forward" label="→" appearance="subtle" disabled={!state().canGoForward}
         accessibilityLabel="前进" onPress={() => props.page.forward()} />
       <Button testID="web-refresh" appearance="subtle" label={state().phase === "loading" ? "停止" : "刷新"}
         size="small" onPress={() => state().phase === "loading" ? props.page.stop() : props.reload()} />
-      <View class="flex-1 px-1">
+      <View class={css.address}>
         <FocusScope managerRef={props.managerRef}>
           <TextField focusId="url" testID="web-address" type="url" accessibilityLabel="网页地址" value={props.value}
             placeholder={props.compact ? "输入网址" : "输入网址，例如 docs.python.org"} maxLength={4096}
@@ -58,9 +59,17 @@ export function WebAddressBar(props: AddressProps) {
   );
 }
 
+export interface BrowserActions {
+  open: (url: string) => void;
+  home: () => void;
+}
 export interface WebViewStudioProps {
   /** A host may observe the active tab. Do not expose a native ref to page scripts. */
   onActivePage?: (page?: WebPage) => void;
+  /** Only a bundled, trusted page can replace the new-tab document. */
+  startPage?: { title: string; create: typeof sampleDocument };
+  /** Native shortcuts and bookmarks use the same tab limit and URL validation as the address bar. */
+  onActions?: (actions?: BrowserActions) => void;
 }
 
 export function WebViewStudio(props: WebViewStudioProps = {}) {
@@ -78,8 +87,8 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
   function tab(source?: WebSource): Tab {
     const id = ++next;
     const note = signal("");
-    const local = source ? undefined : sampleDocument(value => note.set("收到便签　" + value));
-    const page = createWebPage(source ?? { kind: "document", title: "通信示例", document: local! }, {
+    const local = source ? undefined : (props.startPage?.create ?? sampleDocument)(value => note.set("收到便签　" + value));
+    const page = createWebPage(source ?? { kind: "document", title: props.startPage?.title ?? "通信示例", document: local! }, {
       verifyHistory: source?.kind === "url" && webAddress(source.url)?.origin === "https://docs.python.org",
     });
     let sent = 0;
@@ -160,9 +169,22 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
     }
     editing = false;
     message.set("");
-    address.set(next.href);
-    if (!current().load(next.href)) add({ kind: "url", url: next.href });
+    if (current().load(next.href)) address.set(next.href);
+    else add({ kind: "url", url: next.href });
   }
+  props.onActions?.({
+    open(input) {
+      const url = webAddress(input);
+      const existing = url && tabs().find(item => item.page.state().url === url.href);
+      if (existing) select(existing);
+      else { external.set(""); submit(input); }
+    },
+    home() {
+      const existing = tabs().find(item => item.page.source.kind === "document");
+      if (existing) select(existing);
+      else add();
+    },
+  });
   function reload() {
     const source = current().source;
     if (remote() && state().phase === "ready" && current().reload()) return;
@@ -208,6 +230,7 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
     alive = false;
     for (const item of tabs()) item.page.dispose();
     props.onActivePage?.(undefined);
+    props.onActions?.(undefined);
   });
 
   const mode = () => local() ? "本机通信" : remote() ? "独立会话" : "只读文件";
@@ -215,14 +238,14 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
     state().phase === "stopped" ? "加载已停止，可重新载入。" :
     state().phase === "failed" ? errors[state().error ?? ""] ?? "页面无法加载，请检查网址和网络连接。" : "";
   return (
-    <View class="flex-1 bg-background" onLayout={layout.onLayout}>
-      <View class="flex-row items-center gap-1 px-2 pt-2 pb-1 border-b border-border">
-        <Scroll direction="horizontal" style={{ flex: 1, height: 38 }}>
-          <View class="flex-row gap-1 items-center">
+    <View class={css.browser} onLayout={layout.onLayout}>
+      <View class={css.tabStrip}>
+        <Scroll direction="horizontal" style={css.scroll}>
+          <View class={css.tabs}>
             <Each of={tabs()}>
               {item => (
-                <View class={selected() === item() ? "flex-row items-center rounded-lg bg-card border border-border" :
-                  "flex-row items-center rounded-lg"}>
+                <View class={selected() === item() ? css.activeTab :
+                  css.inactiveTab}>
                   <Button label={item().page.state().title.slice(0, 21)} size="small" testID={"web-tab-" + item().id}
                     appearance="subtle" selected={selected() === item()} onPress={() => select(item())} />
                   <Button label="×" size="small" appearance="subtle" accessibilityLabel="关闭标签"
@@ -238,7 +261,7 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
       <WebAddressBar page={current()} compact={compact()} value={address()} managerRef={m => focus = m}
         onChange={value => { editing = true; address.set(value); message.set(""); external.set(""); }}
         submit={submit} reload={reload} />
-      <View class="flex-row items-center gap-1 flex-wrap bg-card px-3 pb-2 border-b border-border">
+      <View class={css.commands}>
         <Button label="Python 文档" testID="web-docs" appearance="subtle" size="small"
           onPress={() => add({ kind: "url", url: docs })} />
         <Button label="本地 HTML" testID="web-file" appearance="subtle" size="small" onPress={() => void openFile()} />
@@ -249,31 +272,31 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
         </If>
         <Button testID="web-external" size="small" label="外部打开" appearance="subtle"
           disabled={!address().trim()} onPress={confirmExternal} />
-        <If when={!compact()}><View class="flex-1" /></If>
+        <If when={!compact()}><View class={css.fillClass} /></If>
         <If when={local() && available()}>
           <Button label="向网页发送" size="small" testID="web-send" appearance="secondary"
             disabled={state().phase !== "ready"} onPress={() => selected().send()} />
         </If>
       </View>
       <If when={message()}>
-        <Text testID="web-alert" color="danger" variant="body" class="px-4 py-2">{message()}</Text>
+        <Text testID="web-alert" color="danger" variant="body" class={css.webAlert}>{message()}</Text>
       </If>
       <If when={external()}>
-        <View class="flex-1 p-6 gap-4 justify-center items-start">
-          <Text color="default" variant="title" class="font-semibold">使用系统浏览器打开？</Text>
+        <View class={css.errorPage}>
+          <Text color="default" variant="title" class={css.emphasis}>使用系统浏览器打开？</Text>
           <Text color="default" variant="body">{external()}</Text>
-          <Text variant="body" class="text-muted-foreground">外部浏览器将使用自己的登录状态和浏览记录。</Text>
-          <View class="flex-row gap-2">
+          <Text variant="body" class={css.mutedClass}>外部浏览器将使用自己的登录状态和浏览记录。</Text>
+          <View class={css.recoveryActions}>
             <Button label="取消" testID="web-cancel" appearance="secondary" onPress={() => external.set("")} />
             <Button label="继续打开" testID="web-confirm" onPress={() => void leave()} />
           </View>
         </View>
       </If>
       <If when={!external() && error()}>
-        <View class="flex-1 justify-center items-center gap-3 px-6">
-          <Text color="default" variant="title" class="font-semibold">暂时无法显示网页</Text>
+        <View class={css.emptyState}>
+          <Text color="default" variant="title" class={css.emphasis}>暂时无法显示网页</Text>
           <Text color="default" variant="body" testID="web-error">{error()}</Text>
-          <View class="flex-row items-center gap-2">
+          <View class={css.links}>
             <Button label="重试" testID="web-retry" onPress={() => available() === false ? void check() : reload()} />
             <If when={available()}>
               <Button label="回到示例" appearance="secondary" onPress={() => add()} />
@@ -281,30 +304,30 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
           </View>
         </View>
       </If>
-      <If when={available() === undefined}><Text color="default" class="p-4">正在检查浏览器引擎…</Text></If>
+      <If when={available() === undefined}><Text color="default" class={css.message}>正在检查浏览器引擎…</Text></If>
       <If when={available()}>
         <Each of={tabs()}>
           {item => (
-            <View style={item() === selected() && !external() && !error() ? { flex: 1 } : { display: "none" }}>
-              <WebView {...item().page.props} testID={"web-page-" + item().id} style={{ flex: 1 }} />
+            <View style={item() === selected() && !external() && !error() ? css.fill : css.hidden}>
+              <WebView {...item().page.props} testID={"web-page-" + item().id} style={css.fill} />
             </View>
           )}
         </Each>
       </If>
-      <View class="flex-row items-center gap-2 border-t border-border bg-card px-4 py-2">
+      <View class={css.statusBar}>
         <Badge variant="outlined" label={mode()} />
         <Text testID="web-status" variant="caption" color="default">
           {available() === false ? "不可用" : labels[state().phase]}
         </Text>
-        <View class="flex-1">
+        <View class={css.fillClass}>
           {state().phase === "loading" ? <Progress size="small" indeterminate /> : (
-            <Text testID="web-note" variant="caption" class="text-muted-foreground">
+            <Text testID="web-note" variant="caption" class={css.mutedClass}>
               {selected().note() || (remote() ? state().title.slice(0, compact() ? 12 : 48) : local() ? "" : "脚本已禁用")}
             </Text>
           )}
         </View>
         <If when={state().elapsedMs !== undefined}>
-          <Text testID="web-time" variant="caption" class="text-muted-foreground">{state().elapsedMs + " ms"}</Text>
+          <Text testID="web-time" variant="caption" class={css.mutedClass}>{state().elapsedMs + " ms"}</Text>
         </If>
       </View>
     </View>

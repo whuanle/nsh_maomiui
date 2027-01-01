@@ -1,3 +1,4 @@
+import * as css from "./dialog-gallery.css.ts";
 import { signal, View } from "nsh";
 import { Button, Dialog, Switch, Text, ThemeProvider, useI18n } from "maomi-ui";
 import { liquidGlass } from "maomi-ui-designs/glass";
@@ -9,15 +10,15 @@ export function DialogGallery() {
   const open = signal(false);
   const disabled = signal(false);
   const result = signal("");
-  return <View testID="dialog-gallery" style={{ gap: 16, padding: 20 }} class="bg-card border border-border rounded-xl">
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18 }}>
+  return <View testID="dialog-gallery" style={css.dialogPanel} class={css.dialogSurface}>
+    <View style={css.actions}>
       <Switch testID="demo-glass" checked={glass()} onChange={glass.set} label={t("液态玻璃", "Liquid glass")} />
       <Switch checked={disabled()} onChange={disabled.set} label={t("禁用确认", "Disable confirmation")} />
     </View>
     <ThemeProvider kits={glass() ? [liquidGlass] : []}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+      <View style={css.dialogStatus}>
         <Button testID="demo-open" label={t("打开弹窗", "Open dialog")} onPress={() => open.set(true)} />
-        <Text testID="demo-event" accessibilityLiveRegion="polite" class="text-muted-foreground">
+        <Text testID="demo-event" accessibilityLiveRegion="polite" class={css.event}>
           {result() ? "onOpenChange · " + result() : t("按 Esc 也可关闭", "Esc also dismisses the dialog")}
         </Text>
       </View>

@@ -1,0 +1,5 @@
+.paper { gap: 10px; padding: 16px; background-color: var(--secondary); border-radius: 8px; }
+
+.center { align-items: center; justify-content: center; gap: 10px; padding: 12px; }
+
+.stage { height: 212px; }

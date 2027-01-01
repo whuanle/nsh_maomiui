@@ -1,6 +1,7 @@
+import * as css from "./BasicsExample.css.ts";
 import { signal, token, type JSX } from "nsh";
 import {
-  Avatar, Badge, Icon, MotionView as CoreMotionView, Separator, Spacer, Text, View, Dialog, Tooltip, useTheme, typography,
+  Avatar, Badge, Icon, MotionView as CoreMotionView, Separator, Spacer, Text, View, Dialog, Tooltip, useTheme,
   formatCalendarDate, useI18n, Button, Checkbox, Radio, Switch, TextField,
 } from "maomi-ui";
 
@@ -16,41 +17,38 @@ export function useBasicsExample() {
   const text = signal("");
   const email = signal("name@");
   const invalid = () => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email());
-  const panel = () => ({
-    minWidth: 240, flex: 1, gap: 12, padding: theme.metrics.panel,
-    borderWidth: 1, borderRadius: 8, borderColor: theme.tokens.border, backgroundColor: theme.tokens.base,
-  });
+  const panel = () => css.panel(theme);
 
   const render = (props: { footer?: (name: string) => JSX.Element } = {}) => (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+    <View style={css.cards}>
       <View testID="playground-primitives" style={panel()}>
-        <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.primitives")}</Text>
+        <Text style={css.cardTitle(theme)}>{i18n.t("playground.primitives")}</Text>
         {/* @demo */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={css.identity}>
           <Avatar name="Alex Lee" testID="playground-avatar" />
-          <Text style={{ ...typography.body, color: theme.tokens.text }}>Alex Lee</Text>
+          <Text style={css.body(theme)}>Alex Lee</Text>
           <Spacer testID="playground-spacer" />
           <Icon glyph="✓" color={token("chart-2")} testID="playground-icon" />
           <Badge label={i18n.t("app.live")} tone="success" testID="playground-badge" />
         </View>
         <Separator orientation="horizontal" />
-        <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>{i18n.t("playground.textSample")}</Text>
-        <Text style={{ ...typography.body, color: theme.tokens.text }}>
+        <Text style={css.muted(theme)}>{i18n.t("playground.textSample")}</Text>
+        <Text style={css.body(theme)}>
           {formatCalendarDate(i18n, sampleDate)}
         </Text>
-        <Text style={{ ...typography.body, color: theme.tokens.text }}>
+        <Text style={css.body(theme)}>
           {i18n.formatNumber(12345.67, { style: "currency", currency: "CNY" })} · {i18n.formatPercent(0.75)}
         </Text>
-        <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>{i18n.t("playground.rtl")}</Text>
-        <View testID="playground-rtl" style={{ direction: "rtl", flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Text style={css.muted(theme)}>{i18n.t("playground.rtl")}</Text>
+        <View testID="playground-rtl" style={css.rtl}>
           <Icon glyph="←" color={theme.tokens.accent} />
-          <Text style={{ ...typography.body, color: theme.tokens.text }}>مرحبا بالعالم</Text>
+          <Text style={css.body(theme)}>مرحبا بالعالم</Text>
         </View>
         {props.footer?.("Avatar")}
       </View>
 
       <View testID="playground-controls" style={panel()}>
-        <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.controls")}</Text>
+        <Text style={css.cardTitle(theme)}>{i18n.t("playground.controls")}</Text>
         {/* @demo */}
         <Button
           label={i18n.t("playground.primaryAction")}
@@ -59,10 +57,10 @@ export function useBasicsExample() {
           onPress={() => dialogOpen.set(true)}
           testID="playground-primary"
         />
-        <Text style={{ ...typography.caption, color: theme.tokens.textSecondary }}>{i18n.t("playground.focus")}</Text>
+        <Text style={css.focusHint(theme)}>{i18n.t("playground.focus")}</Text>
         <Checkbox checked={checked()} onChange={checked.set} label={i18n.t("playground.checkbox")} testID="playground-checkbox" />
         <Switch checked={switched()} onChange={switched.set} label={i18n.t("playground.switch")} testID="playground-switch" />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
+        <View style={css.contactMethods}>
           <Radio name="playground-contact" value="email" checked={radioValue() === "email"}
             testID="playground-radio-email" label={zh() ? "邮件通知" : "Email alerts"} onChange={radioValue.set} />
           <Radio name="playground-contact" value="sms" checked={radioValue() === "sms"}
@@ -73,7 +71,7 @@ export function useBasicsExample() {
       </View>
 
       <View testID="playground-composites" style={panel()}>
-        <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.composites")}</Text>
+        <Text style={css.cardTitle(theme)}>{i18n.t("playground.composites")}</Text>
         {/* @demo */}
         <Button label={i18n.t("playground.openDialog")} appearance="secondary"
           testID="playground-dialog-entry" onPress={() => dialogOpen.set(true)} />
@@ -82,9 +80,9 @@ export function useBasicsExample() {
         <TextField label={i18n.t("playground.email")} type="email" value={email()} onChange={email.set}
           invalid={invalid()} errorMessage={invalid() ? i18n.t("playground.error") : undefined} testID="playground-error" />
         <CoreMotionView preset="rise" visible={!invalid()} testID="playground-valid">
-          <Text style={{ ...typography.body, color: theme.tokens.accent }}>{zh() ? "邮箱格式有效" : "Valid address"}</Text>
+          <Text style={css.validMessage(theme)}>{zh() ? "邮箱格式有效" : "Valid address"}</Text>
         </CoreMotionView>
-        <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>{i18n.t("playground.long")}</Text>
+        <Text style={css.muted(theme)}>{i18n.t("playground.long")}</Text>
         <Dialog open={dialogOpen()} role="dialog" title={i18n.t("playground.composites")}
           testID="playground-dialog" onOpenChange={(open) => dialogOpen.set(open)}>
           <Button label={i18n.t("common.cancel")} testID="playground-dialog-close"

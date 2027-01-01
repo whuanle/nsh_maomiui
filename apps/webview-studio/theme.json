@@ -1,0 +1,28 @@
+{
+  "name": "Maomi Browser",
+  "cssVars": {
+    "theme": { "radius": "8px" },
+    "light": {
+      "background": "#f2f6f6", "foreground": "#172e36",
+      "card": "#ffffff", "card-foreground": "var(--foreground)",
+      "popover": "#ffffff", "popover-foreground": "var(--foreground)",
+      "primary": "#096b65", "primary-foreground": "#ffffff",
+      "secondary": "#e9f2f1", "secondary-foreground": "#154943",
+      "muted": "#eef3f2", "muted-foreground": "#536974",
+      "accent": "#d9f0ea", "accent-foreground": "#09514c",
+      "border": "#dce6e5", "input": "#cfdddc", "ring": "#098478",
+      "destructive": "#b43140", "destructive-foreground": "#ffffff"
+    },
+    "dark": {
+      "background": "#121e22", "foreground": "#e3efef",
+      "card": "#1b282e", "card-foreground": "var(--foreground)",
+      "popover": "#23343a", "popover-foreground": "var(--foreground)",
+      "primary": "#7ee0c4", "primary-foreground": "#102822",
+      "secondary": "#273d42", "secondary-foreground": "#d5ede9",
+      "muted": "#25373c", "muted-foreground": "#a3b8bd",
+      "accent": "#194944", "accent-foreground": "#cde7db",
+      "border": "#314449", "input": "#496169", "ring": "#82e0c6",
+      "destructive": "#ff8b9a", "destructive-foreground": "#111111"
+    }
+  }
+}

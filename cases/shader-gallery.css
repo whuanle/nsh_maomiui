@@ -1,0 +1,39 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+.frame { height: 240px; border-radius: 12px; overflow: hidden; }
+
+.body {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--foreground);
+}
+
+.shader-gallery { gap: var(--metric-panel); }
+
+.heading {
+  font-size: var(--type-heading-font-size);
+  line-height: var(--type-heading-line-height);
+  color: var(--foreground);
+  flex: 1;
+}
+
+.overlay-text { padding: 18px; color: #ffffff; }
+
+.fill { flex: 1; }
+
+.panel {
+  gap: 12px;
+  padding: var(--metric-panel);
+  background-color: var(--card);
+  border-width: 1px;
+  border-color: var(--border);
+  border-radius: 10px;
+}
+
+.search { flex: 1; min-width: 140px; }
+
+.shader-note {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--muted-foreground);
+}

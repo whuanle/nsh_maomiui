@@ -1,6 +1,6 @@
 // Build a separate, opt-in macOS consumer. The offline example never receives process access.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, rmSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,6 +30,8 @@ manifest.id += ".device";
 manifest.capabilities = { windows: true, picker: true, process: { execute: [executable] } };
 writeFileSync(join(dir, "nsh.json"), JSON.stringify(manifest, null, 2));
 for (const file of ["Studio.tsx", "fixture.ts", "foundation.ts", "tsconfig.json"]) copyFileSync(join(here, file), join(dir, file));
+const styles = join(here, "Studio.css.ts");
+if (existsSync(styles)) copyFileSync(styles, join(dir, "Studio.css.ts"));
 writeFileSync(join(dir, "App.tsx"), `
 import { mount } from "nsh";
 import { Window } from "maomi-ui/platform";

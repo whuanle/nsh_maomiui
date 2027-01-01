@@ -5,10 +5,12 @@ interface Input {
   prompt: string;
   history: string[];
   evidence?: string;
+  chat?: boolean;
+  report?: boolean;
 }
 
 /** The host grants execution of this exact binary. No prompt passes through a shell or argv. */
-function request(path: string, input: Input, signal: AbortSignal, emit: (delta: string) => void) {
+export function requestFoundation(path: string, input: Input, signal: AbortSignal, emit: (delta: string) => void) {
   return new Promise<{ action?: string; days?: string; text: string }>((resolve, reject) => {
     signal.throwIfAborted();
     const child = spawn(path, [], { stdin: "pipe", lines: true, timeoutMs: 45000 });
@@ -32,11 +34,11 @@ function request(path: string, input: Input, signal: AbortSignal, emit: (delta: 
         const event = JSON.parse(line);
         if (ended) throw Error();
         if (event.type === "end") ended = true;
-        else if (event.type === "tool" && !input.evidence && !action &&
+        else if (event.type === "tool" && !input.chat && !input.evidence && !action &&
           ["inspect", "addTrend", "undo"].includes(event.action) && ["current", "sevenDays"].includes(event.days)) {
           action = event.action;
           days = event.days;
-        } else if (event.type === "text" && input.evidence && typeof event.delta === "string" && text.length < 8192) {
+        } else if (event.type === "text" && (input.chat || input.evidence) && typeof event.delta === "string" && text.length < 8192) {
           text += event.delta;
           emit(event.delta);
         } else {
@@ -73,7 +75,7 @@ export function foundationProfile(path: string): Profile {
       };
       const last = req.rounds.at(-1)?.results[0];
       if (!last) {
-        const choice = await request(path, input, req.signal, () => {});
+        const choice = await requestFoundation(path, input, req.signal, () => {});
         const tool = choice.action === "undo" ? "fe_undo_design" :
           choice.action === "addTrend" ? "fe_apply_design" : "fe_validate_design";
         const args: Dict = tool === "fe_undo_design" ? {} : { window: choice.days === "sevenDays" ? "7d" : "12h" };
@@ -87,7 +89,7 @@ export function foundationProfile(path: string): Profile {
       const edit = req.rounds[0].results[0];
       const operation = edit.name === "fe_apply_design" ? "已添加" + last.value.period + "错误率趋势图。" :
         edit.name === "fe_undo_design" ? "已撤销上次修改。" : "";
-      const answer = await request(path, { ...input, evidence: operation || evidence }, req.signal,
+      const answer = await requestFoundation(path, { ...input, evidence: operation || evidence }, req.signal,
         delta => req.emit({ type: "text", id: "answer", delta }));
       // Keep page state authoritative. If percentages disagree, show only the exact validated result.
       const known = new Set(evidence.match(/\d+(?:\.\d+)?%/g) ?? []);

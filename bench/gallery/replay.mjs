@@ -6,6 +6,9 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { descriptor } from "../../scripts/gallery/catalog.mjs";
+import { stylesheet } from "../../scripts/gallery/styles.mjs";
+import { exampleText } from "../../src/workbench/pages/galleryExample.ts";
 import { launcher } from "../../scripts/gallery-examples.mjs";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
@@ -14,15 +17,25 @@ assert.ok(target, "Run on a desktop NSH host");
 const samples = [
   { group: "dialogDemo", query: "弹窗", component: "Dialog", files: ["cases/dialog-gallery.tsx"] },
   { group: "buttons", query: "Button", component: "Button",
-    files: ["src/workbench/pages/ControlExamples.tsx", "examples/consumer/mac.styles.ts"],
+    files: ["src/workbench/pages/ControlExamples.tsx"],
     support: ["src/workbench/application/ApplicationI18n.tsx"] },
+  { group: "Icon", query: "图标", component: "Icon", section: "IconRotation",
+    entry: { name: "IconRotationExample" }, files: ["cases/gallery/Icon.tsx"] },
+  { group: "CarouselPaginationItem", query: "轮播页码", component: "CarouselPaginationItem",
+    files: ["cases/gallery/CarouselPaginationItem.tsx"] },
   { group: "kits", query: "ToolLauncher", component: "ToolLauncher", files: ["cases/kits.tsx"] },
-  { group: "explorer", query: "ComboPlot", component: "ComboPlot", files: ["cases/plot-explorer.tsx", "cases/plot-export.tsx"] },
+  { group: "explorer", query: "ComboPlot", component: "ComboPlot", entry: { name: "ComboPlotExample" }, files: ["cases/plot-explorer.tsx"] },
   { group: "desktopStudio", query: "TransferItem", component: "TransferItem",
-    files: ["cases/desktop-studio.tsx", "cases/desktop-motion.tsx", "cases/desktop-sources.ts",
-      "cases/desktop-tools.tsx", "cases/desktop-workspace.tsx"] },
-  { group: "editorStudio", query: "富文本", component: "RichEditor", files: ["cases/editor-studio.tsx"] },
+    section: "Transfers", entry: { name: "Transfers", props: " visible" },
+    files: ["cases/desktop-studio.tsx", "cases/desktop-tools.tsx"] },
+  { group: "editorStudio", query: "富文本", component: "RichEditor", files: [
+    "cases/editor-studio.tsx", "apps/editor-studio/Documents.ts", "apps/editor-studio/Note.tsx",
+    "apps/editor-studio/Source.tsx", "apps/editor-studio/FindBar.tsx", "apps/editor-studio/Tools.tsx",
+  ] },
 ];
+for (const sample of samples) {
+  sample.files = sample.files.flatMap(file => file.endsWith(".tsx") ? [file, file.slice(0, -4) + ".css"] : [file]);
+}
 const groups = process.argv.slice(2);
 for (const group of groups) assert.ok(samples.some(sample => sample.group === group), "Unknown example " + group);
 const output = join(repo, "output");
@@ -83,6 +96,21 @@ async function interact(group, screenshot) {
     await requireText("button-selection", "pink · dashed");
     await picture();
     console.log("GALLERY_EVENT Button primary outlined -> pink dashed");
+  } else if (group === "Icon") {
+    await press("icon-rotate");
+    await requireText("icon-angle", "90°");
+    await press("icon-rotate");
+    await requireText("icon-angle", "180°");
+    await picture();
+    console.log("GALLERY_EVENT Icon rotation 90 -> 180");
+  } else if (group === "CarouselPaginationItem") {
+    await requireText("slide-index", "1 / 3");
+    await press("page-2");
+    await requireText("slide-index", "3 / 3");
+    await press("page-1");
+    await requireText("slide-index", "2 / 3");
+    await picture();
+    console.log("GALLERY_EVENT CarouselPaginationItem 1 -> 3 -> 2");
   } else if (group === "kits") {
     await press("tools-item-upper");
     await app.waitFor("  HELLO, MAOMI!  ");
@@ -98,10 +126,17 @@ async function interact(group, screenshot) {
     if (app.value("id:source") !== "  Hello, Maomi!  ") throw Error("Tool changed the source");
     console.log("GALLERY_EVENT ToolLauncher uppercase, trim, glass result");
   } else if (group === "explorer") {
-    await requireText("plot-volume", "1,115");
+    const gallery = app.shows("id:playground-search");
+    if (gallery) await requireText("plot-volume", "1,115");
     await press("plot-legend-speed");
     await press("plot-stack");
     await app.drag("id:plot-combo", { x: 170 });
+    if (!gallery) {
+      if (app.accessibility("id:plot-legend-speed")?.pressed !== "false" || app.accessibility("id:plot-stack")?.pressed !== "false") throw Error("Chart toggles lost");
+      await picture();
+      console.log("GALLERY_EVENT ComboPlot hide, stack, brush");
+      return;
+    }
     await app.waitUntil(() => app.enabled("id:plot-brush-zoom"));
     await press("plot-brush-zoom");
     if (!app.enabled("id:plot-brush-reset")) throw Error("No active chart interval");
@@ -130,6 +165,11 @@ async function interact(group, screenshot) {
     await requireText("transfer-summary", "2 / 2");
     await press("transfer-undo");
     await requireText("transfer-summary", "3 / 3");
+    if (!app.shows("id:playground-search")) {
+      await picture();
+      console.log("GALLERY_EVENT TransferItem pause, retry failed, resume, collapse, remove, undo");
+      return;
+    }
     const motion = "id:playground-reduced-motion";
     const gallery = app.shows(motion);
     if (gallery && app.accessibility(motion)?.checked !== "true") await app.press(motion);
@@ -178,17 +218,18 @@ async function browse(sample, screenshot, capture) {
     if (!screenshot) await capture();
     await app.press("id:desktop-tab-0");
   }
-  const section = "id:gallery-code-" + (sample.group === "desktopStudio" ? "Transfers" : sample.component);
+  const section = "id:gallery-code-" + (sample.section ?? sample.component);
   await app.press(app.shows(section) ? section : "id:gallery-code");
   await app.waitFor("id:gallery-source");
   await app.waitUntil(() => app.value("id:gallery-source")?.includes(sample.component) === true);
   let previous = "";
-  if (app.count("id:gallery-tabs >> role:tab") !== sample.files.length) throw Error("Unexpected tabs for " + sample.group);
+  if (app.count("id:gallery-tabs >> role:tab") !== (sample.files.length > 1 ? sample.files.length : 0)) throw Error("Unexpected tabs for " + sample.group);
   for (const file of sample.files) {
-    if (app.texts("id:gallery-file").join("") !== file) {
-      await app.press("id:gallery-tabs >> role:tab[" + file.split("/").pop() + "]");
+    const label = file.split("/").pop();
+    if (app.texts("id:gallery-file").join("") !== label) {
+      await app.press("id:gallery-tabs >> role:tab[" + label + "]");
     }
-    await app.waitUntil(() => app.texts("id:gallery-file").join("") === file
+    await app.waitUntil(() => app.texts("id:gallery-file").join("") === label
       && !!app.value("id:gallery-source") && app.value("id:gallery-source") !== previous);
     const shown = app.value("id:gallery-source");
     const text = await capture(shown);
@@ -255,9 +296,13 @@ function project(sample) {
   const { files: native } = capture(sample, true);
   const cwd = join(dir, group);
   const sources = [];
+  const data = descriptor(group);
+  const section = data.demos[sample.section ?? sample.component] ?? data.demos[""];
   const packages = new Set();
   for (const [file, text] of clipboard) {
-    const reference = read(join(repo, file));
+    const tab = section.files.find(item => data.sources[item.file] === file);
+    assert.ok(tab, "Missing example tab " + file);
+    const reference = exampleText(read(join(repo, file)), tab);
     assert.equal(lf(native.get(file)), lf(text), file + " differs from native Gallery");
     assert.equal(lf(text), lf(reference), file + " differs from source");
     for (const [, spec] of text.matchAll(/\bfrom\s+["'](maomi-[^"']+)["']/g)) {
@@ -268,6 +313,7 @@ function project(sample) {
     }
     mkdirSync(dirname(join(cwd, file)), { recursive: true });
     writeFileSync(join(cwd, file), text);
+    if (tab.native) writeFileSync(join(cwd, file + ".ts"), stylesheet(file, lf(text)).code);
     sources.push({ file, bytes: Buffer.byteLength(text), sha256: createHash("sha256").update(text).digest("hex"),
       exactNative: native.get(file) === text, exactReference: reference === text });
   }
@@ -276,8 +322,8 @@ function project(sample) {
     return [name, { ...dep, path: unix(relative(cwd, join(repo, dep.path))) }];
   }));
   prepare(cwd, group, sample.component, dependencies);
-  // Only the host is supplied by the runner. Every example file above comes from the clipboard.
-  writeFileSync(join(cwd, "App.tsx"), launcher(group));
+  // The NSH bindings are compiled from the CSS captured from the Gallery.
+  writeFileSync(join(cwd, "App.tsx"), launcher(group, sample.entry));
   for (const file of sample.support ?? []) {
     mkdirSync(dirname(join(cwd, file)), { recursive: true });
     copyFileSync(join(repo, file), join(cwd, file));

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `maomi-ui` | 0.1.0-preview.6 | 根入口提供默认 UI 和主题。`/app` 负责装配，`/runtime` 提供无界面运行时，`/platform` 对接宿主，`/emoji` 提供表情选择器，`/experimental` 收纳实验 API |
 | `maomi-ui-designs` | 0.1.0-preview.6 | 根入口提供通用复合组件、交互和过渡。`/desktop`、`/glass`、`/fade`、`/aurora`、`/paper` 按系列选用 |
-| `maomi-ui-editor` | 0.1.0-preview.6 | 根入口负责代码编辑与差异对比，`/rich` 编辑富文本，`/view` 阅读文档 |
+| `maomi-ui-editor` | 0.1.0-preview.6 | 根入口负责代码编辑、[工具栏](editor-toolbar.md)与差异对比，`/rich` 编辑富文本，`/view` 阅读文档 |
 | `maomi-ui-chat` | 0.1.0-preview.6 | 根入口提供默认聊天界面，`/runtime` 绑定 NSH 会话，`/ai`、`/protocols`、`/storage` 供自定义界面使用 |
 | `maomi-ui-plot` | 0.1.0-preview.6 | 图表，共享应用的主题和语言 |
 | `maomi-ui-video` | 0.1.0-preview.6 | 视频播放 |

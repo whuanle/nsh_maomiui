@@ -1,0 +1,9 @@
+.field { width: 100%; max-width: 420px; gap: 12px; }
+
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.tile { padding: 12px; align-items: center; justify-content: center; background-color: var(--secondary); border-radius: 8px; }
+
+.frame { gap: 12px; padding: 12px; border-width: 1px; border-color: var(--border); border-radius: 8px; }
+
+.accent { color: var(--primary); font-weight: 600; }

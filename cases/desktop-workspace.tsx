@@ -1,4 +1,5 @@
-import { batch, cleanup, effect, keymap, signal, Storage, Text, token, View } from "nsh";
+import * as css from "./desktop-workspace.css.ts";
+import { batch, cleanup, effect, keymap, signal, Storage, Text, View } from "nsh";
 import { AlertDialog } from "nsh/base";
 import {
   Button, ResizablePanel, ResizablePanelGroup, TextField, Toggle,
@@ -57,7 +58,7 @@ export function DesktopSettings(props: { preferences: Preferences }) {
   return (
     <View style={card()}>
       <View style={row}>
-        <Text style={{ ...title(), flexGrow: 1 }}>{t("本机偏好", "Local settings")}</Text>
+        <Text style={{ ...title(), ...css.grow }}>{t("本机偏好", "Local settings")}</Text>
         <Toggle testID="pref-fail" label={t("模拟写入失败", "Reject writes")} pressed={fault()} onPressedChange={fault.set} />
       </View>
       <View style={row}>
@@ -66,7 +67,7 @@ export function DesktopSettings(props: { preferences: Preferences }) {
         <Text style={note()}>{t("开关立即生效。保存失败时回到原值。", "This switch applies immediately and rolls back on failure.")}</Text>
       </View>
       <View style={row}>
-        <View style={{ width: 220 }}>
+        <View style={css.settingsField}>
           <TextField testID="pref-delay" label={t("保存延迟 (ms)", "Autosave delay (ms)")} value={delay() ?? String(values().delay)}
             onChange={delay.set} disabled={busy()} errorMessage={delayOK() ? undefined : t("请输入 200 至 5000 的整数", "Enter 200 to 5000")} />
         </View>
@@ -76,7 +77,7 @@ export function DesktopSettings(props: { preferences: Preferences }) {
           onPress={() => delay.set(String(Math.min(5000, next().delay + 100)))} />
       </View>
       <View style={row}>
-        <View style={{ width: 220 }}>
+        <View style={css.settingsField}>
           <TextField testID="pref-alert" label={t("连接告警阈值 (ms)", "Latency threshold (ms)")} value={alert() ?? String(values().alert)}
             onChange={alert.set} disabled={busy()} errorMessage={alertOK() ? undefined : t("请输入 50 至 2000 的整数", "Enter 50 to 2000")} />
         </View>
@@ -270,7 +271,7 @@ export function DesktopWorkspace(props: WorkspaceProps) {
   return (
     <View style={card()} onLayout={width.onLayout}>
       <View style={row}>
-        <Text style={{ ...title(), flexGrow: 1 }}>{remote ? t("服务便笺 · ", "Service notes · ") + remote.name : t("本地便笺", "Local notes")}</Text>
+        <Text style={{ ...title(), ...css.grow }}>{remote ? t("服务便笺 · ", "Service notes · ") + remote.name : t("本地便笺", "Local notes")}</Text>
         <Toggle testID="desktop-sidebar" label={t("侧栏", "Sidebar")} size="small" pressed={sidebar()} onPressedChange={sidebar.set} />
         <Toggle testID="desktop-save-failure" label={t("模拟保存失败", "Simulate failure")} size="small"
           pressed={fault()} onPressedChange={fault.set} />
@@ -291,17 +292,17 @@ export function DesktopWorkspace(props: WorkspaceProps) {
         <Button testID="desktop-restore" appearance="secondary" label={t("恢复标签 ", "Restore ") + keymap.label("mod+shift+t")}
           disabled={!closed().length} onPress={restore} />
       </View>
-      <ResizablePanelGroup testID="desktop-split" style={{ height: 218 }} handleVariant="grip"
+      <ResizablePanelGroup testID="desktop-split" style={css.desktopSplit} handleVariant="grip"
         handleAccessibilityLabel={t("调整侧栏", "Resize sidebar")}>
         <ResizablePanel testID="desktop-side" visible={sidebar() && width.width() >= 570} defaultSize={175} minSize={128} maxSize={260}>
-          <View style={{ gap: 8, padding: 10, backgroundColor: token("muted"), height: "100%" }}>
+          <View style={css.preview()}>
             <Text style={title()}>{t("全部便笺", "All notes")}</Text>
             {tabs.map((tab, i) => <Button testID={"desktop-side-" + i} variant="text" label={tab.name + (closed().includes(i) ? " ↶" : "")}
               onPress={() => show(i)} />)}
           </View>
         </ResizablePanel>
         <ResizablePanel minSize={186}>
-          {tabs.map((tab, i) => <View style={{ display: current() === i ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch", gap: 6, paddingHorizontal: 8 }}>
+          {tabs.map((tab, i) => <View style={{ ...css.workspace, display: current() === i ? "flex" : "none" }}>
             <TextField testID={"desktop-draft-" + i} label={tab.name} multiline rows={6} maxLength={4000}
               placeholder={t("输入测试内容…", "Type sample text…")} value={tab.draft()} onChange={tab.edit}
               onSelectionChange={range => { if (current() === i) tab.selection.set(range); }}
@@ -316,7 +317,7 @@ export function DesktopWorkspace(props: WorkspaceProps) {
         <View style={row}>
           <AsyncActionButton testID="desktop-save" label={t("保存", "Save")} status={active().status()}
             disabled={active().composing() || active().conflict() !== undefined} labels={{ completed: t("已保存", "Saved") }} onPress={() => void active().save()} />
-          <Text style={{ ...note(), flexShrink: 1 }} accessibilityLiveRegion="polite">{active().conflict() !== undefined
+          <Text style={{ ...note(), ...css.noteName }} accessibilityLiveRegion="polite">{active().conflict() !== undefined
             ? t("草稿保留，请先选择保留的版本。", "Draft retained. Choose a version first.")
             : active().status() === "failed"
             ? t("保存失败，草稿保留。恢复连接或关闭故障模拟后重试。", "Save failed. Draft retained. Reconnect or disable the fault and retry.")
@@ -328,7 +329,7 @@ export function DesktopWorkspace(props: WorkspaceProps) {
           <View style={row}>
             <Text role="alert" style={note()}>{remote ? t("服务端已有新版本。", "There is a newer server version.")
               : t("其他窗口已更改此便笺。", "Another window changed this note.")}</Text>
-            <Text testID="desktop-other-preview" style={{ ...note(), flex: 1, minWidth: 110, numberOfLines: 2 }}>
+            <Text testID="desktop-other-preview" style={{ ...note(), ...css.desktopOtherPreview }}>
               {active().conflict() || t("（空白）", "(empty)")}
             </Text>
             <Button label={t("采用存储版本", "Load stored copy")} testID="desktop-load-other"

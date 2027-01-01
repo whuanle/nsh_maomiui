@@ -1,0 +1,5 @@
+.field { width: 100%; max-width: 420px; gap: 12px; }
+
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.input { width: 156px; height: 36px; border-width: 1px; border-color: var(--border); border-radius: 8px; padding-inline: 10px; color: var(--foreground); }

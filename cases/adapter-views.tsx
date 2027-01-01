@@ -1,5 +1,6 @@
+import * as css from "./adapter-views.css.ts";
 import { signal, Text, token, View, type Size, type JSX } from "nsh";
-import { Button, Slider, Toggle, typography, useI18n, useTheme, useWindowInfo } from "maomi-ui";
+import { Button, Slider, Toggle, useI18n, useTheme, useWindowInfo } from "maomi-ui";
 import { DiffView, Editor, type DiffStats } from "maomi-ui-editor";
 import { TextView } from "maomi-ui-editor/view";
 import { ColorPicker, ColorSwatch } from "maomi-ui/experimental";
@@ -10,12 +11,9 @@ function exampleStyles() {
   const theme = useTheme();
   const i18n = useI18n();
   const copy = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
-  const panel = () => ({
-    gap: 10, padding: theme.metrics.panel, borderWidth: 1, borderColor: theme.tokens.border,
-    borderRadius: theme.tokens.radiusControl, backgroundColor: theme.tokens.base,
-  });
-  const row = { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 } as const;
-  const body = () => ({ ...typography.body, color: theme.tokens.text });
+  const panel = () => css.panel(theme);
+  const row = css.row;
+  const body = () => css.body(theme);
   return { copy, panel, body, row };
 }
 
@@ -41,7 +39,7 @@ export function EditingExample(props: DemoProps = {}) {
       </View>
       <Editor value={draft()} readOnly={locked()} onChange={draft.set} testID="adapter-editor"
         accessibilityLabel={copy("草稿", "Draft")} placeholder={copy("输入草稿", "Enter a draft")}
-        style={{ height: 108, borderWidth: 1, borderColor: token("border") }}
+        style={css.adapterEditor()}
         onSelectionChange={([first]) => {
           if (first) caret.set((first.head.line + 1) + ", " + (first.head.column + 1));
         }} />
@@ -55,7 +53,7 @@ export function EditingExample(props: DemoProps = {}) {
       {/* @demo */}
       <Text style={body()}>{summary()}</Text>
       <DiffView testID="adapter-diff" accessibilityLabel={summary()} before={original} after={draft()}
-        onStatsChange={changes.set} style={{ height: 130 }} />
+        onStatsChange={changes.set} style={css.adapterDiff} />
       {props.footer?.("DiffView")}
     </View>
   );
@@ -77,11 +75,11 @@ export function PlotExample() {
       </View>
       <Plot data={empty() ? [] : points} x="name" y="count" xScale={{ type: "band", paddingInner: 0.3 }}
         summary={copy("订单数", "Orders") + " · " + points.map((_, index) => describe(index)).join(", ")}
-        loading={loading()} testID="adapter-plot" style={{ height: 126, marginBottom: 24 }}
+        loading={loading()} testID="adapter-plot" style={css.adapterPlot}
         onHoverChange={({ index }) => current.set(index)}
         accessibilityValue={current() === null ? null : { text: describe(current()!) }}>
         <PlotAxis placement="bottom" format={(index) => points[index]?.name ?? ""} />
-        <Bar value="count" class="fill-chart-1" />
+        <Bar value="count" class={css.bar} />
       </Plot>
     </View>
   );
@@ -123,8 +121,8 @@ function WindowPreview() {
         defaultPosition="parentCenter" defaultSize={previewSize} minSize={{ width: 380, height: 240 }}
         open={open()} onOpenChange={event => open.set(event.open)} tintOpacity={opacity() / 100}
         borderColor={token("primary")} borderWidth={border() ? 2 : 0} cornerRadius={rounded() ? 18 : 0}>
-        <View style={{ flex: 1, padding: 18, justifyContent: "flex-end" }}>
-          <View style={{ gap: 12, padding: 16, backgroundColor: token("card"), borderRadius: 10 }}>
+        <View style={css.inset}>
+          <View style={css.surface()}>
             <PreviewSizeControl />
             <Text style={body()}>{tintLabel() + " · " + opacity() + "%"}</Text>
             <Slider testID="preview-opacity" accessibilityLabel={tintLabel()} value={opacity()}
@@ -165,7 +163,7 @@ export function PlatformExample(props: DemoProps = {}) {
           fallback={<Text testID="canvas-text" style={body()}>{summary()}</Text>}
           render={() => (
             <Canvas testID="canvas-progress" accessible role="image" accessibilityLabel={summary()}
-              style={{ width: 160, height: 16 }} draw={(cx, { width, height }) => {
+              style={css.canvasProgress} draw={(cx, { width, height }) => {
                 cx.fillStyle = token("muted");
                 cx.fillRect(0, 0, width, height);
                 cx.fillStyle = token("primary");
@@ -187,8 +185,8 @@ export function ExperimentalExample() {
         <Text style={body()}>{copy("标记色 · ", "Marker · ") + color()}</Text>
         {["#0284c7", "#be123c", "#15803d"].map((value) => (
           <ColorSwatch color={value} testID={"swatch-" + value.slice(1)} accessibilityLabel={value}
-            style={{ width: 30, height: 30, borderRadius: 6 }}
-            selectedStyle={{ borderWidth: 3, borderColor: token("foreground") }} />
+            style={css.colorSwatch}
+            selectedStyle={css.colorSwatchSelected()} />
         ))}
       </ColorPicker>
     </View>

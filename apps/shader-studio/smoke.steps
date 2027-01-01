@@ -1,0 +1,35 @@
+// Keep the host clipboard and save dialogs untouched.
+await app.setViewport(1150, 820);
+const press = id => app.press("id:" + id);
+await app.waitFor("id:prism-frame");
+await app.waitFor("2560 × 1440");
+await press("preset-1");
+await app.waitFor("35%");
+await press("format-2");
+await app.waitFor("1440 × 2560");
+await press("prism-frame");
+await app.waitFor("50%");
+await press("back");
+await app.waitFor("35%");
+await press("forward");
+await app.waitFor("50%");
+await press("sail");
+await press("stars");
+await press("seed");
+await press("view-code");
+await app.waitFor("id:source");
+const code = app.texts().join("\n");
+for (const item of ["PrismLandscape", "fn shade(uv: vec2f)", "1440 / 2560", "#17516b"]) {
+  if (!code.includes(item)) throw Error("Missing scene setting in code: " + item);
+}
+await press("view-code");
+if (app.shows("id:prism-shader")) await press("gpu");
+await app.waitFor("id:prism-still");
+if (app.enabled("id:motion")) throw Error("Static renderer should disable animation");
+await press("reset");
+await app.waitFor("66%");
+await app.waitFor("2560 × 1440");
+if (app.enabled("id:gpu")) {
+  await press("gpu");
+  await app.waitFor("text:/WGSL|静态 SVG/");
+}

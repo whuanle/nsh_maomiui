@@ -1,0 +1,13 @@
+.examples { gap: 14px; }
+
+.card {
+  padding: var(--metric-panel);
+  gap: 14px;
+  min-width: 0;
+  border-radius: 10px;
+  border-width: 1px;
+  border-color: var(--theme-border);
+  background-color: var(--theme-base);
+}
+
+.heading { color: var(--theme-text); font-weight: 600; }

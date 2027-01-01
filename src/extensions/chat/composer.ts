@@ -23,13 +23,20 @@ export interface UploadContext {
   progress: (percent: number) => void;
 }
 export interface UploadOptions {
-  upload(file: File, ctx: UploadContext): Promise<{ id: string }>;
+  /** Optional disposal releases a newly prepared file when removed before submission. */
+  upload(file: File, ctx: UploadContext): Promise<{ id: string; discard?: () => void }>;
+  /** An application-specific rejection message, checked before creating a preview. */
+  validate?: (file: File) => string | undefined;
   pick?: (kind: "file" | "image", limit: number) => Promise<readonly File[]>;
   candidates?: () => readonly FileReference[];
   thumbnail?: (file: FileReference) => string | undefined;
+  /** Lets the host open its local preview from both a draft and a sent message. */
+  onPreview?: (file: FileReference) => void;
   maxFiles?: number;
   maxBytes?: number;
   accept?: readonly string[];
+  /** Hide the separate photo picker for text-only providers. */
+  images?: boolean;
 }
 export interface ComposerOptions {
   files?: UploadOptions;
@@ -79,6 +86,7 @@ export function createComposer(options: ComposerOptions = {}, initial?: MessageE
   const issue = signal("");
   const pending = new Map<string, { file: File; abort: AbortController }>();
   const previews = new Map<string, { url: string; file: File }>();
+  const discards = new Map<string, () => void>();
   const picking = signal(false);
   let revision = 0,
     disposed = false;
@@ -86,6 +94,8 @@ export function createComposer(options: ComposerOptions = {}, initial?: MessageE
     files.update((all) => all.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }
   function remove(key: string) {
+    discards.get(key)?.();
+    discards.delete(key);
     pending.get(key)?.abort.abort();
     pending.delete(key);
     const url = previews.get(key);
@@ -116,15 +126,16 @@ export function createComposer(options: ComposerOptions = {}, initial?: MessageE
     }
     if (!current()) return;
     try {
-      const { id } = await opts.upload(file, {
+      const { id, discard } = await opts.upload(file, {
         signal,
         thumbnail,
         progress: (n) => {
           if (current() && Number.isFinite(n)) update(key, { percent: Math.round(Math.max(0, Math.min(n, 100))) });
         },
       });
-      if (!current()) return;
+      if (!current()) { discard?.(); return; }
       if (typeof id !== "string" || !id.trim() || id.length > 1024) throw Error("invalid_upload_id");
+      if (discard) discards.set(key, discard);
       pending.delete(key);
       update(key, { state: "ready", percent: 100, ref: { id, name: file.name, mime: file.type, size: file.size } });
     } catch (error) {
@@ -147,6 +158,11 @@ export function createComposer(options: ComposerOptions = {}, initial?: MessageE
       }
       if (!accepted(file.name)) {
         issue.set("不支持此文件类型");
+        continue;
+      }
+      const rejection = opts.validate?.(file);
+      if (rejection) {
+        issue.set(rejection);
         continue;
       }
       const key = crypto.randomUUID();
@@ -280,10 +296,12 @@ export function createComposer(options: ComposerOptions = {}, initial?: MessageE
       references: selected.filter((s) => s.token && present(s.token)),
     };
   }
-  function reset() {
+  function clear(submitted: boolean) {
     revision++;
     picking.set(false);
     close();
+    // A submitted (including edited) message owns its files after the editor clears.
+    if (submitted) discards.clear();
     for (const file of files()) remove(file.key);
     issue.set("");
     selected = [];
@@ -319,10 +337,10 @@ export function createComposer(options: ComposerOptions = {}, initial?: MessageE
     suggest,
     close,
     choose,
-    reset,
-    dispose() {
+    reset: () => clear(true),
+    dispose(submitted = false) {
       disposed = true;
-      reset();
+      clear(submitted);
     },
   };
 }

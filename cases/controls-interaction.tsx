@@ -1,7 +1,8 @@
-import { signal, Text, token, View, type ViewRef, type JSX } from "nsh";
+import * as css from "./controls-interaction.css.ts";
+import { signal, Text, View, type ViewRef, type JSX } from "nsh";
 import {
   AvatarGroup, Button, Collapsible, Command, HoverCard, Image, Link, Overlay, Scroll, Svg, Toggle,
-  typography, useI18n, useTheme, type ImageProps, type ImageStatus, type ScrollRef,
+  useI18n, useTheme, type ImageProps, type ImageStatus, type ScrollRef,
 } from "maomi-ui";
 import picture from "./media/dawn.png";
 import timer from "./media/tray-timer.svg";
@@ -10,12 +11,9 @@ function exampleStyles() {
   const theme = useTheme();
   const i18n = useI18n();
   const copy = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
-  const panel = () => ({
-    padding: theme.metrics.panel, gap: 10, borderWidth: 1, borderColor: token("border"),
-    backgroundColor: token("card"), borderRadius: token("radius"),
-  });
-  const body = () => ({ ...typography.body, color: token("foreground") });
-  const row = { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 } as const;
+  const panel = () => css.panel(theme);
+  const body = () => css.body();
+  const row = css.row;
   return { copy, panel, body, row };
 }
 
@@ -125,9 +123,9 @@ export function SvgExample() {
   return (
     <View style={panel()} testID="svg-example">
       <View style={row}>
-        <Svg src={timer} style={{ width: 52, backgroundColor: "#e0f2fe" }} shape="rounded"
+        <Svg src={timer} style={css.svg} shape="rounded"
           alt={copy("计时器", "Timer")} onStatusChange={clock.set} />
-        <Svg xml={xml()} style={{ width: "70%", maxWidth: 240 }} aspectRatio={2.4}
+        <Svg xml={xml()} style={css.responsiveSvg} aspectRatio={2.4}
           alt={sunset() ? copy("山间日落", "Sunset") : copy("山间晴天", "Daylight")}
           onStatusChange={status.set} />
       </View>
@@ -159,7 +157,7 @@ export function MediaControlsExample(props: DemoProps = {}) {
       {/* @demo */}
       <Image testID="landscape" src={src()} alt={copy("山间日出", "Sunrise in the mountains")}
         objectFit={full() ? "contain" : "cover"}
-        aspectRatio={2.4} style={{ width: "100%" }} onStatusChange={status.set}
+        aspectRatio={2.4} style={css.landscape} onStatusChange={status.set}
         loading={<Text style={body()}>{copy("图片加载中", "Loading image")}</Text>}
         fallback={<Text style={body()}>{copy("暂无预览", "No preview")}</Text>} />
       <View style={row}>
@@ -173,8 +171,8 @@ export function MediaControlsExample(props: DemoProps = {}) {
       {props.footer?.("Image")}
       {/* @demo */}
       <Scroll testID="activity" accessibilityLabel={copy("历史记录", "History")} focusable scrollRef={(ref) => { scroll = ref; }}
-        onScroll={({ offset }) => scrolled.set(offset.y > 0)} style={{ height: 148 }}
-        contentStyle={{ gap: 6 }}>
+        onScroll={({ offset }) => scrolled.set(offset.y > 0)} style={css.activity}
+        contentStyle={css.scrollContent}>
         {Array.from({ length: 24 }, (_, i) => (
           <Text style={body()}>{copy("记录 ", "Record ") + (i + 1)}</Text>
         ))}

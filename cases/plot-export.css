@@ -1,0 +1,19 @@
+.stack { gap: 6px; }
+
+.actions { flex-direction: row; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.muted {
+  font-size: var(--type-caption-font-size);
+  line-height: var(--type-caption-line-height);
+  color: var(--muted-foreground);
+}
+
+.caption {
+  font-size: var(--type-caption-font-size);
+  line-height: var(--type-caption-line-height);
+  color: var(--foreground);
+  font-family: monospace;
+  padding: 10px;
+  background-color: var(--muted);
+  border-radius: 6px;
+}

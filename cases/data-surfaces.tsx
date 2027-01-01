@@ -1,3 +1,4 @@
+import * as css from "./data-surfaces.css.ts";
 import { computed, List as NativeList, platform, signal, Text, View, type JSX } from "nsh";
 import {
   DataTable, ResizablePanel as NativePanel, ResizablePanelGroup as NativeGroup,
@@ -14,9 +15,9 @@ function OrderLine(props: { order: OrderRow; index: number; mountNumber: () => n
   // A serial assigned on construction, independent of both record ID and position.
   const instance = props.mountNumber();
   return (
-    <View testID={`recent-${props.order.id}`} style={{ height: 40, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8 }}>
-      <Text class="text-foreground" testID={`instance-${instance}`}>{`行实例 ${instance}`}</Text>
-      <Text class="text-foreground">{`${props.index + 1} · ${props.order.id} · ${props.order.customer}`}</Text>
+    <View testID={`recent-${props.order.id}`} style={css.row}>
+      <Text class={css.foregroundClass} testID={`instance-${instance}`}>{`行实例 ${instance}`}</Text>
+      <Text class={css.foregroundClass}>{`${props.index + 1} · ${props.order.id} · ${props.order.customer}`}</Text>
     </View>
   );
 }
@@ -27,16 +28,16 @@ function Summary(props: { native: boolean }) {
   const paid = ordersFixture.filter(row => row.status === "paid").length;
   if (props.native) return (
     <NativeTable testID="summary" accessibilityLabel={caption}>
-      <TableCaption><Text class="text-foreground">{caption}</Text></TableCaption>
+      <TableCaption><Text class={css.foregroundClass}>{caption}</Text></TableCaption>
       <TableHeader><TableRow>
-        <TableHead style={{ flex: 1 }}><Text class="text-foreground">状态</Text></TableHead>
-        <TableHead style={{ flex: 1 }}><Text class="text-foreground">数量</Text></TableHead>
+        <TableHead style={css.fill}><Text class={css.foregroundClass}>状态</Text></TableHead>
+        <TableHead style={css.fill}><Text class={css.foregroundClass}>数量</Text></TableHead>
       </TableRow></TableHeader>
       <TableBody><TableRow accessibilityLabel="已支付">
-        <TableCell style={{ flex: 1 }}><Text class="text-foreground">已支付</Text></TableCell>
-        <TableCell style={{ flex: 1 }}><Text class="text-foreground">{paid}</Text></TableCell>
+        <TableCell style={css.fill}><Text class={css.foregroundClass}>已支付</Text></TableCell>
+        <TableCell style={css.fill}><Text class={css.foregroundClass}>{paid}</Text></TableCell>
       </TableRow></TableBody>
-      <TableFooter><TableRow><TableCell><Text class="text-foreground">{footer}</Text></TableCell></TableRow></TableFooter>
+      <TableFooter><TableRow><TableCell><Text class={css.foregroundClass}>{footer}</Text></TableCell></TableRow></TableFooter>
     </NativeTable>
   );
   return (
@@ -74,54 +75,54 @@ function OrderPanels(props: { native: boolean }) {
     recent.set([ordersFixture[1], { ...ordersFixture[0], customer: "Northwind Pro" }, ...ordersFixture.slice(2)]);
   }
   const table = () => (
-    <View testID="table-pane" style={{ flex: 1, padding: 8 }}>
+    <View testID="table-pane" style={css.tablePane}>
       <DataTable
-        testID="orders-table" style={{ flex: 1 }} styles={dataTableStyles()} columns={columns()}
+        testID="orders-table" style={css.fill} styles={dataTableStyles()} columns={columns()}
         data={rows()} rowCount={rows().length} rowHeight={32} rowSelectable
       />
     </View>
   );
   const history = () => (
-    <View testID="history-pane" style={{ flex: 1, padding: 8, gap: 8 }}>
+    <View testID="history-pane" style={css.historyPane}>
       <Summary native={props.native} />
       {props.native ? (
         <NativeList
           testID="recent-orders" each={recent()} estimatedItemSize={40}
-          keyExtractor={order => order.id} style={{ flex: 1 }}
+          keyExtractor={order => order.id} style={css.fill}
         >
           {renderCell}
         </NativeList>
       ) : byValue() ? (
         <List
           testID="recent-orders" items={recent()} estimatedItemSize={40}
-          getItemKey={order => order.id} style={{ flex: 1 }}
+          getItemKey={order => order.id} style={css.fill}
           renderItem={(order, index) => <OrderLine order={order} index={index} mountNumber={mountNumber} />}
         />
       ) : (
         <List
           testID="recent-orders" items={recent()} estimatedItemSize={40}
-          getItemKey={order => order.id} style={{ flex: 1 }}
+          getItemKey={order => order.id} style={css.fill}
           renderCell={renderCell}
         />
       )}
     </View>
   );
   return (
-    <View testID="orders-detail" style={{ flex: 1 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, padding: 8 }}>
+    <View testID="orders-detail" style={css.fill}>
+      <View style={css.tableActions}>
         <Button testID="toggle-history" label={zh() ? "切换汇总" : "Toggle summary"} onPress={() => toggle()} />
         <Button testID="refresh-history" label={zh() ? "更新最近订单" : "Refresh recent"} onPress={refresh} />
         {!props.native ? <Button testID="preset" label={zh() ? "应用预设" : "Apply preset"} onPress={() => preset.set([420, 220])} /> : null}
         {!props.native ? <Button testID="list-mode" label={byValue() ? "renderCell" : "renderItem"} onPress={() => byValue.update(value => !value)} /> : null}
       </View>
       {props.native ? (
-        <NativeGroup axis="vertical" style={{ flex: 1 }} handleAccessibilityLabel={zh() ? "调整汇总高度" : "Resize summary"}>
+        <NativeGroup axis="vertical" style={css.fill} handleAccessibilityLabel={zh() ? "调整汇总高度" : "Resize summary"}>
           <NativePanel minSize={180}>{table()}</NativePanel>
           <NativePanel fixed size={260} minSize={200} maxSize={360} visible={!hidden()}>{history()}</NativePanel>
         </NativeGroup>
       ) : (
         <ResizablePanelGroup
-          direction="vertical" persistKey="case.history" style={{ flex: 1 }}
+          direction="vertical" persistKey="case.history" style={css.fill}
           handleAccessibilityLabel={zh() ? "调整汇总高度" : "Resize summary"} layout={preset()}
           groupRef={group => { toggle = () => group.toggle(1); }}
         >
@@ -140,22 +141,22 @@ function ControlledColumns() {
   const layout = signal<readonly number[]>([220, 200, 860]);
   const order = ordersFixture[0];
   return (
-    <View style={{ flex: 1 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", padding: 8, gap: 12, alignItems: "center" }}>
+    <View style={css.fill}>
+      <View style={css.treeActions}>
         <Button testID="toggle-middle" label={zh() ? "切换客户栏" : "Toggle customer"} onPress={() => showCustomer.update(value => !value)} />
-        <Text class="text-foreground">{zh() ? "首选宽度" : "Preferred widths"}</Text>
-        <Text class="text-foreground">{layout().join(" / ")}</Text>
+        <Text class={css.foregroundClass}>{zh() ? "首选宽度" : "Preferred widths"}</Text>
+        <Text class={css.foregroundClass}>{layout().join(" / ")}</Text>
       </View>
       <ResizablePanelGroup layout={layout()} onLayoutChange={layout.set}
-        style={{ flex: 1 }} handleAccessibilityLabel={zh() ? "调整订单分栏" : "Resize order panels"}>
+        style={css.fill} handleAccessibilityLabel={zh() ? "调整订单分栏" : "Resize order panels"}>
         <ResizablePanel fixed minSize={160} maxSize={300}>
-          <View testID="order-left" style={{ flex: 1, padding: 12 }}><Text class="text-foreground">{order.id}</Text></View>
+          <View testID="order-left" style={css.orderLeft}><Text class={css.foregroundClass}>{order.id}</Text></View>
         </ResizablePanel>
         <ResizablePanel fixed visible={showCustomer()}>
-          <View testID="order-middle" style={{ flex: 1, padding: 12 }}><Text class="text-foreground">{order.customer}</Text></View>
+          <View testID="order-middle" style={css.orderLeft}><Text class={css.foregroundClass}>{order.customer}</Text></View>
         </ResizablePanel>
         <ResizablePanel>
-          <View testID="order-right" style={{ flex: 1, padding: 12 }}><Summary native={false} /></View>
+          <View testID="order-right" style={css.orderLeft}><Summary native={false} /></View>
         </ResizablePanel>
       </ResizablePanelGroup>
     </View>
@@ -183,10 +184,10 @@ export function DataSurfacesCase(props: { initialMode?: "native" | "framework" }
     ] },
   ]);
   const sidebar = (tree: JSX.Element) => (
-    <View testID="sidebar" style={{ flex: 1, padding: 8, gap: 8 }}>
-      <Text class="text-foreground" style={{ fontWeight: "600" }}>{i18n.t("nav.primary")}</Text>
+    <View testID="sidebar" style={css.historyPane}>
+      <Text class={css.foregroundClass} style={css.semibold}>{i18n.t("nav.primary")}</Text>
       {tree}
-      <Text class="text-foreground">{zh() ? `已打开 ${activations()} 次` : "Opened · " + activations()}</Text>
+      <Text class={css.foregroundClass}>{zh() ? `已打开 ${activations()} 次` : "Opened · " + activations()}</Text>
       <Button testID="clear-selection" label={zh() ? "清空选择" : "Clear selection"} onPress={() => selected.set(null)} />
     </View>
   );
@@ -197,9 +198,9 @@ export function DataSurfacesCase(props: { initialMode?: "native" | "framework" }
     else split.setVisibility(next);
   };
   return (
-    <View testID={`surfaces-${platform.os}`} style={{ flex: 1 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", padding: 8, gap: 8 }}>
-        <Text class="text-foreground" style={{ fontSize: 18, fontWeight: "600" }}>{i18n.t("case.dataSurfaces")}</Text>
+    <View testID={`surfaces-${platform.os}`} style={css.fill}>
+      <View style={css.gridActions}>
+        <Text class={css.foregroundClass} style={css.title}>{i18n.t("case.dataSurfaces")}</Text>
         <Button testID="native" label="NSH" selected={native()} onPress={() => mode.set("native")} />
         <Button testID="framework" label="Maomi" selected={mode() === "framework"} onPress={() => mode.set("framework")} />
         <Button testID="three-columns" label={zh() ? "三栏" : "Three columns"} selected={mode() === "columns"} onPress={() => mode.set("columns")} />
@@ -207,12 +208,12 @@ export function DataSurfacesCase(props: { initialMode?: "native" | "framework" }
       </View>
       {mode() === "columns" ? <ControlledColumns /> : native() ? (
         <NativeSplit
-          testID="data-surfaces-case" style={{ flex: 1 }}
+          testID="data-surfaces-case" style={css.fill}
           sidebarWidth={{ min: 100, ideal: 320 }}
           columnVisibility={visibility()} onColumnVisibilityChange={event => visibility.set(event.columnVisibility)}
           sidebar={sidebar(
             <NativeTree
-              testID="navigation" style={{ flex: 1 }} items={treeItems()} itemStyle={{ height: 36 }}
+              testID="navigation" style={css.fill} items={treeItems()} itemStyle={css.nativeTreeItem}
               expanded={[...expanded()]} selected={selected()} accessibilityLabel={i18n.t("case.navigation")}
               onSelectedChange={event => selected.set(event.selected)}
               onExpandedChange={event => expanded.set(event.expanded)}
@@ -223,13 +224,13 @@ export function DataSurfacesCase(props: { initialMode?: "native" | "framework" }
         />
       ) : (
         <SplitView
-          testID="framework-split" style={{ flex: 1 }} persistKey="case.orders"
+          testID="framework-split" style={css.fill} persistKey="case.orders"
           sidebarWidth={{ min: 180, ideal: 280, max: 400 }} detailMinWidth={420}
           handleAccessibilityLabel={zh() ? "调整侧栏宽度" : "Resize sidebar"}
           splitRef={ref => { split = ref; }}
           sidebar={sidebar(
             <Tree
-              testID="navigation" style={{ flex: 1 }} items={treeItems()}
+              testID="navigation" style={css.fill} items={treeItems()}
               expandedKeys={expanded()} selectedKey={selected()} defaultSelectedKey="settings"
               accessibilityLabel={i18n.t("case.navigation")}
               onSelectionChange={selected.set} onExpandedChange={expanded.set}

@@ -1,0 +1,49 @@
+.panel {
+  min-width: 240px;
+  flex: 1;
+  gap: 12px;
+  padding: var(--metric-panel);
+  border-width: 1px;
+  border-radius: 8px;
+  border-color: var(--theme-border);
+  background-color: var(--theme-base);
+}
+
+.cards { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+
+.card-title {
+  font-size: var(--type-subtitle-font-size);
+  line-height: var(--type-subtitle-line-height);
+  font-weight: 600;
+  color: var(--theme-text);
+}
+
+.identity { flex-direction: row; align-items: center; gap: 8px; }
+
+.body {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--theme-text);
+}
+
+.muted {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--theme-text-secondary);
+}
+
+.rtl { direction: rtl; flex-direction: row; align-items: center; gap: 8px; }
+
+.focus-hint {
+  font-size: var(--type-caption-font-size);
+  line-height: var(--type-caption-line-height);
+  color: var(--theme-text-secondary);
+}
+
+.contact-methods { flex-direction: row; flex-wrap: wrap; gap: 16px; }
+
+.valid-message {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--theme-accent);
+}

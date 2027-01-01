@@ -1,0 +1,30 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+.plot-control {
+  gap: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 14px;
+  border-radius: 10px;
+  border-width: 1px;
+  background-color: var(--card);
+}
+
+.title {
+  font-size: var(--type-subtitle-font-size);
+  line-height: var(--type-subtitle-line-height);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.muted {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--muted-foreground);
+}
+
+.items-stretch { align-items: stretch; }
+
+.field { flex-grow: 1; min-width: 138px; }
+
+.body { font-size: var(--type-body-font-size); line-height: var(--type-body-line-height); }

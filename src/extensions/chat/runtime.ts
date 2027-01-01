@@ -259,10 +259,10 @@ export function bindChatView(engine: AgentRuntime, source: ViewOptions) {
       revision.set({ task, value: task.prompt });
     });
   }
-  async function change(id: string) {
+  async function change(id: string, submittedEdit = false) {
     current().dispose();
     editor().close();
-    if (revision()) editor().dispose();
+    if (revision()) editor().dispose(submittedEdit);
     const next = bindThread(engine, { ...config, threadId: id });
     batch(() => {
       revision.set(undefined);
@@ -293,7 +293,7 @@ export function bindChatView(engine: AgentRuntime, source: ViewOptions) {
         await change(id);
       });
   }
-  function branch(task: Task, prompt?: string, extras = task.extras) {
+  function branch(task: Task, prompt?: string, extras = task.extras, submittedEdit = false) {
     if (
       !supported ||
       !canRevise(task) ||
@@ -309,7 +309,7 @@ export function bindChatView(engine: AgentRuntime, source: ViewOptions) {
         prompt === undefined ? "continue" : "revise"
       );
       if (disposed) return;
-      const next = await change(id);
+      const next = await change(id, submittedEdit);
       if (!disposed && prompt !== undefined) next.send(prompt, true, extras);
     });
   }
@@ -320,7 +320,7 @@ export function bindChatView(engine: AgentRuntime, source: ViewOptions) {
     if (editor().blocked()) return;
     const extras = editor().extras(value);
     if (form) {
-      if (form.task.id === last()?.id) void branch(form.task, value, extras);
+      if (form.task.id === last()?.id) void branch(form.task, value, extras, true);
       return;
     }
     failure.set("");

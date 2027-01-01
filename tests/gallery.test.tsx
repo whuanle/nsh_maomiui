@@ -1,15 +1,5 @@
-import { expect, open, test, type App } from "nsh/test";
+import { expect, open, test } from "nsh/test";
 import { findComponents, galleryMenu, showcaseGroups } from "../src/workbench/pages/showcaseCatalog";
-
-// The editor holds an unmodified file. Check the bounds shown to the reader
-// independently of the generator so neighboring cards cannot share a target.
-function focusedCode(app: App) {
-  const label = app.texts("id:gallery-location").join("");
-  const match = /^L(\d+)–(\d+)$/.exec(label);
-  if (!match) throw Error("Missing example location: " + label);
-  const lines = app.value("id:gallery-source")!.split(/\r?\n/);
-  return lines.slice(Number(match[1]) - 1, Number(match[2])).join("\n").trim();
-}
 
 test("Gallery builds a collapsible sidebar from all examples and keeps search out of the content", async () => {
   const ids = galleryMenu.flatMap(section => section.groups.map(group => group.id));
@@ -23,70 +13,72 @@ test("Gallery builds a collapsible sidebar from all examples and keeps search ou
     expect(app.shows("id:gallery-category-" + section.id)).toBe(true);
     expect(app.shows("id:gallery-nav-" + section.groups[0].id)).toBe(section.id === "controls");
   }
-  await app.type("id:playground-input", "draft");
+  await app.type("id:playground-search", "TextField");
+  await app.press("id:playground-match-TextField");
+  await app.type("id:field-name", "draft");
   await app.press("id:gallery-category-controls");
-  expect(app.shows("id:gallery-nav-basics")).toBe(false);
+  expect(app.shows("id:gallery-nav-buttons")).toBe(false);
   await app.press("id:gallery-category-charts");
   expect(app.shows("id:gallery-nav-explorer")).toBe(true);
-  expect(app.value("id:playground-input")).toBe("draft");
+  expect(app.value("id:field-name")).toBe("draft");
   await app.type("id:playground-search", "图表与监控");
   expect(app.shows("id:gallery-results >> id:gallery-nav-plot")).toBe(true);
-  expect(app.shows("id:gallery-nav-basics")).toBe(false);
+  expect(app.shows("id:gallery-nav-buttons")).toBe(false);
   await app.press("id:playground-clear");
   expect(app.shows("id:gallery-nav-explorer")).toBe(true);
-  await app.type("id:playground-search", "基础与状态");
-  await app.press("id:gallery-nav-basics");
-  expect(app.accessibility("id:gallery-nav-basics")?.selected).toBe(true);
-  expect(app.value("id:playground-input")).toBe("draft");
+  expect(app.accessibility("id:gallery-nav-TextField")?.selected).toBe(true);
+  expect(app.count("id:gallery-nav-basics")).toBe(0);
+  expect(app.value("id:field-name")).toBe("draft");
   await app.type("id:playground-search", "滑块");
   await app.keyboard.press("enter");
-  await app.waitFor("id:gallery-tree >> id:gallery-nav-input");
-  expect(app.accessibility("id:gallery-nav-input")?.selected).toBe(true);
+  await app.waitFor("id:gallery-tree >> id:gallery-nav-Slider");
+  expect(app.accessibility("id:gallery-nav-Slider")?.selected).toBe(true);
   expect(app.value("id:playground-search")).toBe("");
   await app.press("id:gallery-code-Slider");
   await app.waitFor("id:gallery-source");
   expect(app.count("id:playground-components")).toBe(0);
-  expect(focusedCode(app)).toContain("<Slider");
-  expect(focusedCode(app)).toContain("<Progress");
-  expect(focusedCode(app).includes("<OtpInput")).toBe(false);
+  expect(app.value("id:gallery-source")!).toContain("<Slider");
+  expect(app.value("id:gallery-source")!.includes("<Progress")).toBe(false);
+  expect(app.value("id:gallery-source")!.includes("<OtpInput")).toBe(false);
   expect(app.value("id:gallery-source")).toContain("const committed = signal(");
-  expect(app.value("id:gallery-source")).toContain("function exampleState(");
+  expect(app.shows("role:tab[Slider.css]")).toBe(true);
 });
 
 test("each card has its own code and docs below the example and the reader preserves drafts", async () => {
   const app = await open("../Gallery.tsx", { width: 1200, height: 760 });
-  const cards = [["primitives", "Avatar"], ["controls", "Checkbox"], ["composites", "Dialog"]];
+  const cards = [["TextField", "field-name"], ["TextFieldValidation", "field-email"]];
   expect(app.count("id:gallery-code")).toBe(0);
   expect(app.count("id:component-showcase >> id:gallery-reset")).toBe(0);
   expect(app.count("id:component-showcase >> id:playground-styles")).toBe(0);
   expect(app.texts("id:app-root").some(text => /\d+\.\d+\.\d+/.test(text))).toBe(false);
-  await app.type("id:playground-input", "draft");
-  const before = app.layout("id:playground-input");
-  for (const [id, name] of cards) {
-    const card = "id:playground-" + id + " >> ";
+  await app.type("id:playground-search", "TextField");
+  await app.press("id:playground-match-TextField");
+  await app.type("id:field-name", "draft");
+  for (const [name, input] of cards) {
+    const card = "id:demo-TextField >> ";
     expect(app.count(card + "id:gallery-docs-" + name)).toBe(1);
     await app.press(card + "id:gallery-code-" + name);
     await app.waitFor("id:gallery-source");
-    expect(app.accessibility("role:tab[BasicsExample.tsx]")?.selected).toBe(true);
-    expect(app.value("id:gallery-source")).toContain("function useBasicsExample");
-    expect(app.value("id:gallery-source")).toContain("const dialogOpen = signal(false)");
-    const code = focusedCode(app);
-    for (const [, component] of cards) expect(code.includes("<" + component + " ")).toBe(component === name);
+    expect(app.count("id:component-showcase >> id:gallery-reader")).toBe(1);
+    expect(app.layout("id:gallery-source")!.y > app.layout(card + "id:gallery-code-" + name)!.y).toBe(true);
+    expect(app.texts(card + "id:gallery-code-" + name)).toEqual(["收起代码"]);
+    expect(app.count("id:gallery-tabs >> role:tab")).toBe(2);
+    expect(app.shows("role:tab[TextField.css]")).toBe(true);
+    const code = app.value("id:gallery-source")!;
+    expect(code).toContain("export function " + name + "Example()");
+    expect(code).toContain("<TextField");
+    expect(code).toContain(input);
+    expect(code.includes("const email = signal")).toBe(name === "TextFieldValidation");
+    expect(code.includes("const name = signal")).toBe(name === "TextField");
+    for (const [, id] of cards) expect(code.includes(id)).toBe(input === id);
     expect(code.includes("props.footer")).toBe(false);
-    expect(app.layout("id:playground-input")).toEqual(before);
-    if (name === "Checkbox") {
-      expect(app.count("id:gallery-tabs >> role:tab")).toBe(1);
-      expect(app.count("role:tab[ApplicationI18n.tsx]")).toBe(0);
-      expect(app.count("role:tab[App.tsx]")).toBe(0);
-      expect(app.layout("id:gallery-tabs")?.y).toBe(app.layout("id:gallery-close-code")?.y);
-      await app.keyboard.press("escape");
-    } else await app.press("id:gallery-close-code");
+    await app.press(card + "id:gallery-code-" + name);
     await app.waitFor("id:gallery-reader", { state: "gone" });
-    expect(app.value("id:playground-input")).toBe("draft");
+    expect(app.value("id:field-name")).toBe("draft");
   }
   await app.press("id:gallery-tools");
   await app.press("id:gallery-reset");
-  expect(app.value("id:playground-input")).toBe("");
+  expect(app.value("id:field-name")).toBe("Maomi UI");
 });
 
 test("the button matrix opens its full implementation and keeps single-button copy separate", async () => {
@@ -101,32 +93,51 @@ test("the button matrix opens its full implementation and keeps single-button co
   await app.press("id:gallery-code-Button");
   await app.waitFor("id:gallery-source");
   expect(app.count("id:gallery-tabs >> role:tab")).toBe(2);
-  expect(app.accessibility("role:tab[ControlExamples.tsx]")?.selected).toBe(true);
-  const full = app.value("id:gallery-source")!;
-  expect(full).toContain("export function ButtonExample(");
-  const code = focusedCode(app);
+  const code = app.value("id:gallery-source")!;
   for (const part of ["const colors", "const variants", "variants.map", "colors.map(row)", "row(last())",
     "button-palette", "changeColor", "selected.set", "onPress"]) expect(code).toContain(part);
   expect(code.includes("button-tailwind")).toBe(false);
-  await app.press("id:gallery-location");
+  expect(code).toContain("export function ButtonExample(");
+  expect(code.includes("FileUploadExample")).toBe(false);
+  expect(code.includes("macStyles")).toBe(false);
+  expect(code).toContain("style={css.variantRow}");
+  expect(code.includes("flexDirection:")).toBe(false);
   await app.press("id:gallery-copy");
-  await app.waitUntil(() => app.clipboard() === full);
-  await app.press("id:gallery-close-code");
+  await app.waitUntil(() => app.clipboard() === code);
+  await app.press("role:tab[ControlExamples.css]");
+  await app.waitUntil(() => !!app.value("id:gallery-source")?.includes(".variant-row"));
+  const styles = app.value("id:gallery-source")!;
+  expect(styles).toContain("flex-direction: row");
+  expect(styles).toContain(".button-variants");
+  expect(styles.includes("tailwind-button")).toBe(false);
+  expect(styles.includes(".phone")).toBe(false);
+  await app.press("id:gallery-copy");
+  await app.waitUntil(() => app.clipboard() === styles);
+  await app.press("id:gallery-copy-native");
+  await app.waitUntil(() => !!app.clipboard()?.includes("export const variantRow"));
+  expect(app.clipboard()!.includes("tailwindButton")).toBe(false);
   await app.press("id:gallery-code-Tailwind");
-  await app.waitFor("id:gallery-source");
-  expect(app.value("id:gallery-source")).toBe(full);
-  expect(focusedCode(app)).toContain('testID="button-tailwind"');
-  expect(focusedCode(app).includes("button-palette")).toBe(false);
+  await app.waitUntil(() => !!app.value("id:gallery-source")?.includes("function TailwindExample"));
+  expect(app.count("id:gallery-source")).toBe(1);
+  expect(app.value("id:gallery-source")).toContain("css.tailwindButton");
+  expect(app.value("id:gallery-source")!).toContain('testID="button-tailwind"');
+  expect(app.value("id:gallery-source")!.includes("button-palette")).toBe(false);
+  await app.press("role:tab[ControlExamples.css]");
+  await app.waitUntil(() => !!app.value("id:gallery-source")?.includes("rounded-full"));
+  expect(app.value("id:gallery-source")!.includes(".variant-row")).toBe(false);
 });
 
 test("the narrow Gallery keeps example actions beside the menu and preserves the draft", async () => {
   const app = await open("../Gallery.tsx", { width: 650, height: 720 });
-  await app.type("id:playground-input", "draft");
-  expect(app.count("id:gallery-docs-Dialog")).toBe(1);
+  await app.press("id:gallery-open-navigation");
+  await app.type("id:playground-search", "TextField");
+  await app.press("id:playground-match-TextField");
+  await app.type("id:field-name", "draft");
+  expect(app.count("id:gallery-docs-TextField")).toBe(1);
   await app.press("id:gallery-tools");
   await app.press("id:playground-styles");
   await app.waitFor("id:style-lab");
-  expect(app.value("id:playground-input")).toBe("draft");
+  expect(app.value("id:field-name")).toBe("draft");
 });
 
 test("nested chart examples load their own source file and preserve the selected tab", async () => {
@@ -136,23 +147,49 @@ test("nested chart examples load their own source file and preserve the selected
   await app.press("id:plot-tab-explore");
   await app.press("id:gallery-code-GaugePlot");
   await app.waitFor("id:gallery-source");
+  const gauge = app.value("id:gallery-source")!;
+  expect(gauge).toContain("<GaugePlot ");
+  expect(gauge).toContain("const ratio =");
+  expect(gauge.includes("ComboPlot")).toBe(false);
+  expect(gauge.includes("function PlotExplorer(")).toBe(false);
+  expect(app.count("id:gallery-tabs >> role:tab")).toBe(2);
+  await app.press("id:gallery-code-GaugePlot");
+  await app.press("id:gallery-code-DataTable");
+  await app.waitFor("id:gallery-source");
+  const table = app.value("id:gallery-source")!;
+  expect(table).toContain("<DataTable");
+  expect(table).toContain("<PlotExport");
+  expect(table.includes("GaugePlot")).toBe(false);
+  expect(app.count("id:gallery-tabs >> role:tab")).toBe(4);
+  expect(app.shows("role:tab[plot-explorer.css]")).toBe(true);
+  expect(app.shows("role:tab[plot-export.css]")).toBe(true);
   expect(app.accessibility("role:tab[plot-explorer.tsx]")?.selected).toBe(true);
-  const gauge = focusedCode(app);
-  expect(gauge.startsWith("<GaugePlot ")).toBe(true);
-  expect(gauge.includes("<ComboPlot")).toBe(false);
-  expect(app.value("id:gallery-source")).toContain("function PlotExplorer(");
   await app.press("role:tab[plot-export.tsx]");
   await app.waitUntil(() => !!app.value("id:gallery-source")?.includes("function PlotExport("));
-  expect(app.texts("id:gallery-file")).toEqual(["cases/plot-export.tsx"]);
-  expect(app.count("id:gallery-location")).toBe(0);
+  expect(app.texts("id:gallery-file")).toEqual(["plot-export.tsx"]);
   await app.press("role:tab[plot-explorer.tsx]");
-  await app.waitFor("id:gallery-location");
-  expect(focusedCode(app)).toBe(gauge);
-  await app.press("id:gallery-close-code");
+  await app.waitUntil(() => app.value("id:gallery-source") === table);
+  await app.press("id:gallery-code-DataTable");
   await app.press("id:gallery-code-ComboPlot");
   await app.waitFor("id:gallery-source");
-  expect(focusedCode(app)).toContain("<ComboPlot");
-  expect(focusedCode(app).includes("<GaugePlot")).toBe(false);
+  expect(app.value("id:gallery-source")!).toContain("<ComboPlot");
+  expect(app.value("id:gallery-source")!.includes("<GaugePlot")).toBe(false);
+});
+
+test("a shared dependency tab only includes the functions used by this example", async () => {
+  const app = await open("../Gallery.tsx", { width: 1200, height: 760 });
+  await app.press("id:gallery-category-desktop");
+  await app.press("id:gallery-nav-desktopStudio");
+  await app.press("id:gallery-code-Transfers");
+  await app.waitFor("id:gallery-source");
+  expect(app.value("id:gallery-source")).toContain("function Transfers(");
+  expect(app.value("id:gallery-source")!.includes("function Connections(")).toBe(false);
+  await app.press("role:tab[desktop-tools.tsx]");
+  await app.waitUntil(() => !!app.value("id:gallery-source")?.includes("function panel("));
+  const helpers = app.value("id:gallery-source")!;
+  expect(helpers).toContain("export const row");
+  expect(helpers.includes("DeviceSetup")).toBe(false);
+  expect(helpers.includes("PassphraseDemo")).toBe(false);
 });
 
 test("dynamic desktop cards open the matching renderer in the motion file", async () => {
@@ -163,16 +200,16 @@ test("dynamic desktop cards open the matching renderer in the motion file", asyn
   await app.type("id:effect-search", "battery");
   await app.press("id:gallery-code-battery");
   await app.waitFor("id:gallery-source");
-  expect(app.accessibility("role:tab[desktop-motion.tsx]")?.selected).toBe(true);
-  expect(app.value("id:gallery-source")).toContain("function DesktopMotionTile(");
-  expect(focusedCode(app)).toContain("<DesktopGauge");
-  await app.press("id:gallery-close-code");
+  expect(app.value("id:gallery-source")).toContain("function BatteryExample(");
+  expect(app.value("id:gallery-source")?.includes("DesktopMotionTile")).toBe(false);
+  expect(app.value("id:gallery-source")!).toContain("<DesktopGauge");
+  await app.press("id:gallery-code-battery");
   await app.clear("id:effect-search");
   await app.type("id:effect-search", "like");
   await app.press("id:gallery-code-like");
   await app.waitFor("id:gallery-source");
-  expect(focusedCode(app)).toContain("<LikeButton");
-  expect(focusedCode(app).includes("<FavoriteButton")).toBe(false);
+  expect(app.value("id:gallery-source")!).toContain("<LikeButton");
+  expect(app.value("id:gallery-source")!.includes("<FavoriteButton")).toBe(false);
 });
 
 test("Gallery keeps category selection and search usable in a narrow window", async () => {
@@ -182,9 +219,9 @@ test("Gallery keeps category selection and search usable in a narrow window", as
   await app.press("id:gallery-open-navigation");
   await app.waitFor("id:gallery-results");
   expect(app.value("id:playground-search")).toBe("Dates & time");
-  await app.press("id:gallery-nav-dates");
+  await app.press("id:gallery-nav-DatePicker");
   await app.waitFor("id:gallery-sidebar", { state: "gone" });
-  await app.waitFor("id:date-example");
+  await app.waitFor("id:demo-DatePicker");
   await app.press("id:gallery-open-navigation");
   await app.type("id:playground-search", "not-a-result");
   await app.waitFor("没有匹配的菜单或组件");
@@ -208,7 +245,7 @@ test("Gallery filters both result types by package and preserves a cancelled edi
   await app.waitFor("没有匹配的菜单或组件");
   await app.press("id:gallery-package");
   await app.press("role:option[全部包]");
-  expect(app.shows("id:gallery-nav-dialogDemo")).toBe(true);
+  expect(app.count("id:gallery-results >> id:gallery-nav-dialogDemo")).toBe(0);
   expect(app.shows("id:playground-match-Dialog")).toBe(true);
   await app.press("id:studio-new");
   await app.type("id:studio-code", "保留内容");
@@ -217,7 +254,7 @@ test("Gallery filters both result types by package and preserves a cancelled edi
   expect(app.value("id:studio-code")).toBe("保留内容");
   expect(app.value("id:playground-search")).toBe("弹窗");
   app.onDialog(() => "放弃");
-  await app.press("id:gallery-nav-dialogDemo");
+  await app.press("id:playground-match-Dialog");
   await app.waitFor("id:demo-open");
   expect(app.value("id:playground-search")).toBe("");
 });
@@ -231,7 +268,9 @@ test("Gallery keeps display settings in the title bar and preserves edits across
     expect(app.shows("id:main-titlebar >> " + id)).toBe(true);
     expect(app.layout(id)?.clipped).toBe(false);
   }
-  await app.type("id:playground-input", "draft");
+  await app.type("id:playground-search", "TextField");
+  await app.press("id:playground-match-TextField");
+  await app.type("id:field-name", "draft");
   await app.press("id:playground-appearance");
   await app.press("深色");
   expect(app.viewStyle("id:app-root")?.backgroundColor).toBe("#16191fff");
@@ -250,7 +289,7 @@ test("Gallery keeps display settings in the title bar and preserves edits across
   await app.waitFor("id:playground-settings");
   expect(app.shows("id:playground-density >> text:Compact")).toBe(true);
   expect(app.accessibility("id:playground-reduced-motion")?.checked).toBe("true");
-  expect(app.value("id:playground-input")).toBe("draft");
+  expect(app.value("id:field-name")).toBe("draft");
 });
 
 for (const reducedMotion of [false, true]) {
@@ -285,12 +324,12 @@ test("gallery finds Dialog in Chinese, toggles glass and copies actual packaged 
   await app.waitUntil(() => !!app.clipboard());
   expect(app.clipboard()?.includes("function DialogGallery()")).toBe(true);
   expect(app.clipboard()?.includes('from "maomi-ui-designs/glass"')).toBe(true);
-  await app.press("id:gallery-close-code");
+  await app.press("id:gallery-code");
   await app.press("id:gallery-category-design");
   await app.press("id:gallery-nav-glassStudio");
   await app.press("id:gallery-code");
   await app.waitUntil(() => app.shows("id:gallery-source") && app.value("id:gallery-source")?.includes("function GlassStudio()") === true);
-  await app.press("id:gallery-close-code");
+  await app.press("id:gallery-code");
   await app.press("id:gallery-category-services");
   await app.press("id:gallery-nav-terminalStudio");
   await app.press("id:gallery-code");

@@ -1,0 +1,21 @@
+// Generated from theme-inputs.css by node scripts/check-gallery.mjs --write.
+import { token } from "nsh";
+import { typography } from "maomi-ui";
+export const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 } as const;
+export const label = () => ({ fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight, color: token("foreground") } as const);
+export const help = () => ({ fontSize: typography.caption.fontSize, lineHeight: typography.caption.lineHeight, color: token("muted-foreground") } as const);
+export const stack = { gap: 4 } as const;
+export const grow = { flexGrow: 1 } as const;
+export const measureRow = { flexWrap: "nowrap" } as const;
+export const fill = { flex: 1 } as const;
+export const measureField = { width: 112 } as const;
+export const thumb = { width: 14, height: 14, borderWidth: 2, borderRadius: 7, borderColor: "#fff" } as const;
+export const colorPicker = { gap: 9 } as const;
+export const colorArea = { height: 105 } as const;
+export const colorAreaPanel = { borderRadius: 9 } as const;
+export const colorSlider = { height: 18 } as const;
+export const colorSliderTrack = { height: 10, borderRadius: 6 } as const;
+export const foregroundClass = "text-foreground";
+export const colorField = () => ({ height: 32, minWidth: 96, flex: 1, borderWidth: 1, borderColor: token("border"), paddingHorizontal: 8, borderRadius: 6 } as const);
+export const colorSwatch = { width: 24, height: 24, borderRadius: 6 } as const;
+export const colorSwatchSelected = () => ({ borderWidth: 2, borderColor: token("foreground") } as const);

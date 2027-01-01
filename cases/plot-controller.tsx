@@ -1,12 +1,13 @@
+import * as css from "./plot-controller.css.ts";
 import { cleanup, effect, signal, Text, token, View } from "nsh";
-import { Button, Slider, Toggle, typography, useI18n } from "maomi-ui";
+import { Button, Slider, Toggle, useI18n } from "maomi-ui";
 import { PlotMetric } from "maomi-ui-plot";
 import {
   confirmDeviceRequest, resolveDeviceRequest, startDeviceRequest,
   type DeviceOutcome, type DevicePhase, type DeviceRequest,
 } from "./plot-device";
 
-const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 } as const;
+const row = css.row;
 const messages: Record<DevicePhase, [string, string]> = {
   idle: ["仿真就绪", "Simulator ready"],
   confirmation: ["待操作员确认", "Operator confirmation required"],
@@ -68,19 +69,18 @@ export function PlotController(props: {
     }, 520);
   }
   return (
-    <View testID="plot-control" style={{ gap: 10, flexDirection: "column", alignItems: "stretch", display: props.visible ? "flex" : "none", padding: 14, borderRadius: 10,
-      borderWidth: 1, borderColor: warning() ? token("destructive") : token("border"), backgroundColor: token("card") }}>
+    <View testID="plot-control" style={{ ...css.plotControl(), display: props.visible ? "flex" : "none", borderColor: warning() ? token("destructive") : token("border") }}>
       <View style={row}>
-        <Text style={{ ...typography.subtitle, color: token("foreground"), fontWeight: "600" }}>
+        <Text style={css.title()}>
           {t("接收基准 · 本地模拟器", "Inbound baseline · local simulator")}
         </Text>
         <Toggle testID="plot-permission" size="small" label={t("允许模拟操作", "Allow requests")} pressed={permission()}
           onPressedChange={permission.set} />
-        <Text style={{ ...typography.body, color: token("muted-foreground") }}>
+        <Text style={css.muted()}>
           {t("实时实测与历史视窗独立，修改基准不会改写历史。", "Live measurement is independent of the historical viewport.")}
         </Text>
       </View>
-      <View style={{ ...row, alignItems: "stretch" }}>
+      <View style={{ ...row, ...css.itemsStretch }}>
         <PlotMetric testID="plot-measured" label={t("最新采样 · MB/s", "Latest sample · MB/s")}
           value={props.online ? props.measurement.toFixed(2) : "—"} />
         <PlotMetric testID="plot-target" label={t("目标基准 · MB/s", "Target · MB/s")} value={String(draft())} />
@@ -89,7 +89,7 @@ export function PlotController(props: {
         <PlotMetric label={t("请求编号", "Request")} value={"#" + request().id} />
       </View>
       <View style={row}>
-        <View style={{ flexGrow: 1, minWidth: 138 }}>
+        <View style={css.field}>
           <Slider testID="plot-target-slider" accessibilityLabel={t("调整基准值", "Set baseline")} disabled={locked()}
             value={draft()} min={36} max={60} step={1} onChange={n => { if (typeof n === "number") draft.set(n); }} />
         </View>
@@ -97,7 +97,7 @@ export function PlotController(props: {
           disabled={locked()} pressed={draft() === n} onPressedChange={() => draft.set(n)} />)}
       </View>
       <View style={row}>
-        <Text style={{ ...typography.body, color: token("muted-foreground") }}>{t("模拟结果", "Simulate")}</Text>
+        <Text style={css.muted()}>{t("模拟结果", "Simulate")}</Text>
         {(["accepted", "rejected", "timeout", "mismatch"] as const).map((value, i) => <Toggle size="small"
           label={t(["正常", "拒绝", "超时", "回读偏差"][i], ["Accepted", "Reject", "Timeout", "Mismatch"][i])}
           testID={"plot-outcome-" + value} pressed={outcome() === value} disabled={locked()}
@@ -107,7 +107,7 @@ export function PlotController(props: {
       </View>
       <View style={row}>
         <Text testID={"plot-response-" + request().phase} accessibilityLiveRegion="polite"
-          style={{ ...typography.body, color: warning() ? token("destructive") : token("foreground") }}>
+          style={{ ...css.body, color: warning() ? token("destructive") : token("foreground") }}>
           {text() + (request().id ? " · #" + request().id + " → " + request().target + " MB/s" : "")}
         </Text>
         {confirming() ? <>

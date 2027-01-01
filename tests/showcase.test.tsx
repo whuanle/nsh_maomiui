@@ -1,5 +1,5 @@
 import { expect, open, test, type App } from "nsh/test";
-import { findComponents, showcaseGroups, showcaseIndex } from "../src/workbench/pages/showcaseCatalog";
+import { basicPages, findComponents, showcaseGroups, showcaseIndex, workbenchGroups } from "../src/workbench/pages/showcaseCatalog";
 
 async function playground() {
   const app = await open("../App.tsx", { platform: "windows", width: 1280, height: 800 });
@@ -25,7 +25,7 @@ test("each public component and editing adapter resolves to one group by name", 
   expect(new Set(showcaseGroups.map(group => group.id)).size).toBe(showcaseGroups.length);
   expect(findComponents("上传")[0]?.name).toBe("FileUpload");
   expect(findComponents("系统弹窗")[0]?.name).toBe("systemDialog");
-  expect(findComponents("AlertDialog")[0]?.group.id).toBe("overlays");
+  expect(findComponents("AlertDialog")[0]?.group.id).toBe("SystemDialog");
   expect(findComponents("图片")[0]?.name).toBe("Image");
   expect(findComponents("图片压缩")[0]?.name).toBe("FileUpload");
   expect(findComponents("compressImage")[0]?.name).toBe("FileUpload");
@@ -41,9 +41,9 @@ test("each family mounts on demand and the previous example leaves the tree", as
   const cases = [
     ["TransferItem", "desktop-studio"],
     ["ChatPanel", "chat-send"],
-    ["Carousel", "experimental-gallery"],
-    ["NavStack", "native-gallery"],
-    ["FloatingWindow", "floating-agent"],
+    ["lab", "experimental-gallery"],
+    ["native", "native-gallery"],
+    ["floating", "floating-agent"],
     ["Shader", "shader-gallery"],
     ["Arc", "plot-marks"], ["ComboPlot", "plot-explorer"],
     ["WebView", "web-address"],
@@ -51,23 +51,26 @@ test("each family mounts on demand and the previous example leaves the tree", as
     ["Dialog", "dialog-gallery"], ["RichEditor", "studio-open"], ["PlotMetric", "plot-studio"], ["Terminal", "terminal-studio"],
     ["LikeButton", "widgets-example"], ["ToolLauncher", "kits-example"],
     ["GlassDock", "glass-example"], ["GlassFan", "glass-studio"],
-    ["GridItem", "adaptive-example"], ["DataGrid", "grid-example"], ["CommandScope", "actions-example"],
-    ["Draggable", "touch-example"], ["TaskCenterView", "tasks-example"],
+    ["adaptive", "adaptive-example"], ["DataGrid", "grid-example"], ["actions", "actions-example"],
+    ["touch", "touch-example"], ["tasks", "tasks-example"],
     ["Button", "button-variants"],
-    ["Combobox", "delivery-form"], ["FileUpload", "file-example"], ["ToggleGroup", "input-example"], ["Calendar", "date-example"],
-    ["Accordion", "result-tabs"], ["Link", "interaction-example"], ["Command", "command-example"],
+    ["form", "delivery-form"], ["FileUpload", "file-example"], ["input", "input-example"], ["dates", "date-example"],
+    ["navigation", "result-tabs"], ["interaction", "interaction-example"], ["Command", "command-example"],
     ["BottomNavigation", "preview-bottom"], ["RouterView", "router-example"], ["MotionView", "motion-example"],
-    ["Menu", "overlay-window-case"], ["Image", "media-example"], ["Svg", "svg-example"],
-    ["Video", "media-studio"], ["Tree", "framework-split"],
-    ["Inspector", "playground-open-orders"], ["ThemeProvider", "environment-example"], ["Editor", "editing-example"],
-    ["Plot", "plot-example"], ["Canvas", "platform-example"], ["ColorPicker", "experimental-example"],
-    ["View", "playground-controls"],
+    ["overlays", "overlay-window-case"], ["media", "media-example"], ["Svg", "svg-example"],
+    ["Video", "media-studio"], ["layout", "framework-split"],
+    ["orders", "playground-open-orders"], ["environment", "environment-example"], ["Editor", "editing-example"],
+    ["Plot", "plot-example"], ["platform", "platform-example"], ["experimental", "experimental-example"],
+    ["basics", "playground-controls"],
   ];
-  expect(cases.length).toBe(showcaseGroups.length);
+  // Individual component pages are mounted through the real Gallery menu in gallery-pages.test.
+  expect(cases.length + basicPages.length).toBe(workbenchGroups.length);
   let previous = "id:playground-controls";
   for (const [name, id] of cases) {
     expect(app.shows("id:" + id)).toBe(false);
-    await find(app, name);
+    const scenario = workbenchGroups.find(item => item.id === name);
+    if (scenario) await select(app, "group", scenario.title[0]);
+    else await find(app, name);
     await app.waitFor("id:" + id);
     const demos = app.count("role:button[查看代码]");
     expect(demos > 0).toBe(true);
@@ -75,7 +78,7 @@ test("each family mounts on demand and the previous example leaves the tree", as
     expect(app.shows(previous)).toBe(false);
     previous = "id:" + id;
   }
-}, 60000);
+}, 120000);
 
 test("button examples show the pressed combination and switch the last color", async () => {
   const app = await playground();
@@ -94,7 +97,8 @@ test("button examples show the pressed combination and switch the last color", a
   expect(app.texts("id:button-selection")).toEqual(["green · link"]);
   expect(app.value("id:gallery-source")).toContain("function ButtonExample(");
   expect(app.value("id:gallery-source")).toContain("variants.map(");
-  expect(app.accessibility("role:tab[ControlExamples.tsx]")?.selected).toBe(true);
+  expect(app.count("id:component-showcase >> id:gallery-source")).toBe(1);
+  expect(app.value("id:gallery-source")?.includes("FileUploadExample")).toBe(false);
 });
 
 test("bottom navigation previews retain selection and clear the unread count", async () => {
@@ -163,7 +167,7 @@ test("form submissions, result tabs, toolbar and accordion use live controls", a
   await app.press("id:delivery-reset");
   expect(app.value("id:delivery-count")).toBe("1");
   expect(app.shows("超过 20 件可能分批配送")).toBe(false);
-  await find(app, "Skeleton");
+  await select(app, "group", "导航与反馈");
   await app.press("加载预览");
   expect(app.shows("id:result-loading")).toBe(true);
   await app.press("空结果");
@@ -176,10 +180,10 @@ test("form submissions, result tabs, toolbar and accordion use live controls", a
 
 test("embedded cases respond to commands and the order example opens the workbench", async () => {
   const app = await playground();
-  await find(app, "Tree");
+  await select(app, "group", "树与分栏");
   await app.press("id:three-columns");
   await app.waitFor("id:order-middle");
-  await find(app, "Toast");
+  await select(app, "group", "浮层与窗口");
   await app.press("id:overlay-toast");
   await app.waitFor("案例已保存");
   await app.press("撤销");
@@ -187,10 +191,10 @@ test("embedded cases respond to commands and the order example opens the workben
   await find(app, "Plot");
   await app.press("id:plot-empty");
   expect(app.accessibility("id:adapter-plot")?.name).toBe("暂无图表数据");
-  await find(app, "ColorPicker");
+  await select(app, "group", "实验 · 选色");
   await app.press("id:swatch-be123c");
   await app.waitFor("标记色 · #be123c");
-  await find(app, "FilterBar");
+  await select(app, "group", "订单工作台");
   await app.press("id:playground-open-orders");
   await app.waitFor("id:orders-data-table");
   await app.waitFor("id:orders-search");
@@ -205,7 +209,7 @@ test("switching locale translates command matches, menus and data without losing
   await app.waitFor("role:option[Save a copy]");
   expect(app.value("label:Search commands")).toBe("save");
   expect(app.count("role:option")).toBe(1);
-  await find(app, "ContextMenu");
+  await select(app, "group", "Overlays & windows");
   await app.waitFor("No close event");
   await app.press("id:overlay-menu");
   await app.waitFor("Edit order");
@@ -215,7 +219,7 @@ test("switching locale translates command matches, menus and data without losing
   await app.press("id:overlay-menu");
   await app.press("编辑订单");
   await app.waitFor("edit × 1");
-  await find(app, "Tree");
+  await select(app, "group", "树与分栏");
   await app.press("role:treeitem[概览]");
   expect(app.layout("id:playground-locale")?.clipped).toBe(false);
   await select(app, "locale", "English");

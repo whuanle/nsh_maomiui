@@ -1,8 +1,9 @@
+import * as css from "./plot-wall.css.ts";
 import { batch, computed, effect, lifecycle, Scroll, signal, Text, token, View, type JSX } from "nsh";
-import { Button, Progress, Toggle, typography, useI18n, useLayoutWidth, usePageActive, useTheme, useWindowInfo } from "maomi-ui";
+import { Button, Progress, Toggle, useI18n, useLayoutWidth, usePageActive, useTheme, useWindowInfo } from "maomi-ui";
 import { createSampleBuffer, GaugePlot, PlotMetric, SignalPlot } from "maomi-ui-plot";
 
-const row = { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" } as const;
+const row = css.row;
 const clock = (time: number) => new Date(time).toISOString().slice(11, 19);
 const label = (id: number) => "GW-0" + (id + 1);
 const devices = Array.from({ length: 8 }, (_, i) => i);
@@ -22,10 +23,9 @@ export function PlotWall(props: { footer?: (name: string) => JSX.Element } = {})
   const dense = () => compact() ?? viewport.size.height < 780;
   const stacked = () => layout.width() < 690;
   const chartHeight = () => dense() ? 148 : Math.max(176, Math.min(490, viewport.size.height - (layout.width() >= 1350 ? 545 : 645)));
-  const card = () => ({ padding: dense() ? 10 : theme.metrics.panel, gap: 8, borderWidth: 1,
-    borderColor: theme.tokens.border, backgroundColor: theme.tokens.base, borderRadius: 10 });
-  const heading = () => ({ ...typography.subtitle, fontWeight: "600" as const, color: theme.tokens.text });
-  const note = () => ({ ...typography.body, color: theme.tokens.textSecondary });
+  const card = () => ({ ...css.card(theme), padding: dense() ? 10 : theme.metrics.panel });
+  const heading = () => css.heading(theme);
+  const note = () => css.note(theme);
   const streams = devices.map(() => ({
     rx: createSampleBuffer({ capacity: 120, upper: 85 }), tx: createSampleBuffer({ capacity: 120 }),
   }));
@@ -75,13 +75,13 @@ export function PlotWall(props: { footer?: (name: string) => JSX.Element } = {})
   const waiting = (id: number) => pending().find(item => item.id === id);
   const eventText = (entry: Event) => entry.kind === "alarm" ? t("越限", "Alarm")
     : entry.kind === "ack" ? t("已确认", "Acknowledged") : t("上线", "Connected");
-  const grid = () => ({ flexDirection: stacked() ? "column" as const : "row" as const, gap: 10 });
-  const pair = { ...row, alignItems: "stretch", flexGrow: 1, flexBasis: 340 } as const;
+  const grid = () => ({ ...css.grid, flexDirection: stacked() ? "column" as const : "row" as const });
+  const pair = { ...row, ...css.pair } as const;
   const grow = (flex: number) => stacked() ? {} : { flex };
   return <View testID="plot-wall" onLayout={layout.onLayout} style={{ gap: dense() ? 8 : 12 }}>
     <View style={row}>
       <Text style={heading()}>{t("园区网关", "Site gateways")}</Text>
-      <Text testID="plot-wall-clock" style={{ ...note(), flexGrow: 1 }}>
+      <Text testID="plot-wall-clock" style={{ ...note(), ...css.grow }}>
         {(paused() ? t("已暂停", "Paused") : t("模拟时钟", "Simulation clock")) + " · " + clock(tick()) + " UTC"}
       </Text>
       <Toggle testID="plot-wall-compact" label={t("紧凑布局", "Compact")} size="small" pressed={dense()} onPressedChange={compact.set} />
@@ -96,7 +96,7 @@ export function PlotWall(props: { footer?: (name: string) => JSX.Element } = {})
         }} />
     </View>
     {/* @demo */}
-    <View style={{ ...row, alignItems: "stretch" }}>
+    <View style={{ ...row, ...css.itemsStretch }}>
       <View style={pair}>
         <PlotMetric label={t("在线网关", "Online gateways")} value="8 / 8" detail={t("本地模拟 · 每路 2 Hz", "Local simulation · 2 Hz")} />
         <PlotMetric label={t("总接收量 · MB/s", "Total inbound · MB/s")} value={total().toFixed(1)}
@@ -115,8 +115,8 @@ export function PlotWall(props: { footer?: (name: string) => JSX.Element } = {})
         {/* @demo */}
         <View style={row}>
           <Text testID="plot-wall-selected" style={heading()}>{label(selected()) + t(" · 双向流量", " · Traffic")}</Text>
-          <Text style={{ ...note(), color: token("chart-1") }}>{t("↑ 接收", "↑ In")}</Text>
-          <Text style={{ ...note(), color: token("chart-2") }}>{t("↓ 发送", "↓ Out")}</Text>
+          <Text style={{ ...note(), ...css.primaryValue() }}>{t("↑ 接收", "↑ In")}</Text>
+          <Text style={{ ...note(), ...css.secondaryValue() }}>{t("↓ 发送", "↓ Out")}</Text>
           <Text style={note()}>MB/s</Text>
         </View>
         <SignalPlot testID="plot-wall-wave" height={chartHeight()} domain={[-120, 120]} limits={[12, 85]}
@@ -140,8 +140,8 @@ export function PlotWall(props: { footer?: (name: string) => JSX.Element } = {})
       <View style={{ ...card(), ...grow(1.45) }}>
         {/* @demo */}
         <Text style={heading()}>{t("切换网关 · 接收量 MB/s", "Select gateway · Inbound MB/s")}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: dense() ? 6 : 10 }}>
-          {devices.map(id => <View style={{ flexBasis: layout.width() >= 1350 ? "22%" : "46%", flexGrow: 1, gap: 4 }}>
+        <View style={{ ...css.actions, gap: dense() ? 6 : 10 }}>
+          {devices.map(id => <View style={{ ...css.stack, flexBasis: layout.width() >= 1350 ? "22%" : "46%" }}>
             <View style={row}>
               <Toggle testID={"plot-wall-device-" + id} size="small" label={label(id)} pressed={selected() === id}
                 onPressedChange={() => selected.set(id)} />
@@ -158,10 +158,10 @@ export function PlotWall(props: { footer?: (name: string) => JSX.Element } = {})
         {/* @demo */}
         <Text style={heading()}>{t("事件记录 · UTC", "Event log · UTC")}</Text>
         <Scroll testID="plot-wall-events" style={{ height: layout.width() >= 1350 ? 96 : dense() ? 150 : 180 }}
-          contentStyle={{ gap: 8 }}>
+          contentStyle={css.scrollContent}>
           {history().map((entry, i) => <View style={row}>
             <Text style={note()}>{clock(entry.time)}</Text>
-            <Text style={{ ...note(), fontWeight: "600", color: theme.tokens.text }}>{label(entry.id)}</Text>
+            <Text style={{ ...note(), ...css.title(theme) }}>{label(entry.id)}</Text>
             <Text testID={"plot-wall-event-" + i} style={{ ...note(), color: entry.kind === "alarm" ? theme.tokens.danger : theme.tokens.textSecondary }}>
               {eventText(entry) + " · " + entry.value.toFixed(1) + " MB/s"}
             </Text>

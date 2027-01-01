@@ -38,7 +38,7 @@ Copy-Item -LiteralPath "$repo/scripts/crates/LICENSE-MIT" -Destination $stage
 Copy-Item -LiteralPath "$repo/CHANGELOG.md" -Destination $stage -Force
 $app = New-Item -ItemType Directory "$stage/tools"
 Copy-Item -LiteralPath "$repo/cases/kits-case.tsx" -Destination "$app/App.tsx"
-Copy-Item -LiteralPath "$repo/cases/kits.tsx","$repo/theme.json","$repo/examples/consumer/tsconfig.json" -Destination $app
+Copy-Item -LiteralPath "$repo/cases/kits.tsx","$repo/cases/kits.css","$repo/cases/kits.css.ts","$repo/theme.json","$repo/examples/consumer/tsconfig.json" -Destination $app
 Copy-Item -LiteralPath "$repo/examples/extensions/suite.spec.tsx" -Destination "$app/tools.test.tsx"
 $manifest = Get-Content -Raw "$stage/consumer/nsh.json" | ConvertFrom-Json -AsHashtable
 $manifest.name = 'Maomi Tools'

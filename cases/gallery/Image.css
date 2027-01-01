@@ -1,0 +1,5 @@
+.stack { gap: 12px; }
+
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.landscape { width: 100%; max-width: 620px; height: 190px; border-radius: 8px; background-color: var(--secondary); }

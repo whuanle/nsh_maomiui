@@ -1,0 +1,13 @@
+.grow { flex-grow: 1; }
+
+.settings-field { width: 220px; }
+
+.desktop-split { height: 218px; }
+
+.preview { gap: 8px; padding: 10px; background-color: var(--muted); height: 100%; }
+
+.workspace { width: 100%; flex-direction: column; align-items: stretch; gap: 6px; padding-inline: 8px; }
+
+.note-name { flex-shrink: 1; }
+
+.desktop-other-preview { flex: 1; min-width: 110px; --nsh-number-of-lines: 2; }

@@ -1,14 +1,15 @@
-import { Scroll, signal, Text, token, View, type ScrollRef } from "nsh";
-import { Button, typography, useI18n, useTheme } from "maomi-ui";
+import * as css from "./native-gallery.css.ts";
+import { Scroll, signal, Text, View, type ScrollRef } from "nsh";
+import { Button, useI18n, useTheme } from "maomi-ui";
 import {
   canMount, createNavStack, defineWindow, Menu, MenuBar, NavPage, NavStack, Scrollbar, TitleBar,
   Window, WindowHost, WindowManagerProvider, PlatformServicesProvider, usePlatformServices,
 } from "maomi-ui/platform";
 
-const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 } as const;
-const text = () => ({ ...typography.body, color: token("foreground") });
-const muted = () => ({ ...typography.body, color: token("muted-foreground") });
-const border = () => ({ borderWidth: 1, borderColor: token("border"), borderRadius: 10, backgroundColor: token("card") });
+const row = css.row;
+const text = () => css.text();
+const muted = () => css.muted();
+const border = () => css.border();
 const entries = [
   ["建立索引", "Build the index"], ["设置快捷键", "Set shortcuts"], ["注册命令", "Register commands"],
   ["加载工作区", "Load the workspace"], ["打开工具面板", "Open tool panels"], ["编辑主题", "Edit a theme"],
@@ -35,7 +36,7 @@ const reader = defineWindow<ReturnType<typeof readingState>>({
   options: { title: "Maomi Reader", titleBar: { style: "hidden" }, defaultSize: { width: 470, height: 260 } },
   preview({ params }) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", padding: 16, gap: 10 }}>
+      <View style={css.content}>
         <Text style={text()}>{params.title(params.selected()) + "   ·   " + params.summary()}</Text>
         <Text testID="native-detached" style={muted()}>{params.t("已独立打开，点击切换窗口", "Open in a separate window. Click to focus.")}</Text>
       </View>
@@ -44,15 +45,15 @@ const reader = defineWindow<ReturnType<typeof readingState>>({
   render(win) {
     const { t, title, selected, markLabel, mark, summary } = win.params;
     return (
-      <View style={{ flex: 1, backgroundColor: token("card") }}>
+      <View style={css.background()}>
         <If when={win.mode === "native" && canMount("TitleBar")}>
-          <TitleBar testID="native-title" style={{ ...row, minHeight: 40, backgroundColor: token("secondary") }}>
-            <Text style={{ ...text(), marginLeft: 12 }}>{t("阅读器 · 拖动标题栏移动窗口", "Reader · Drag the title bar to move")}</Text>
+          <TitleBar testID="native-title" style={{ ...row, ...css.titleBar() }}>
+            <Text style={{ ...text(), ...css.windowLabel }}>{t("阅读器 · 拖动标题栏移动窗口", "Reader · Drag the title bar to move")}</Text>
           </TitleBar>
         </If>
-        <View style={{ flex: 1, justifyContent: "center", gap: 12, padding: 16 }}>
+        <View style={css.windowBody}>
           <Text style={muted()}>{(win.mode === "native" ? t("独立阅读", "Detached") : t("嵌入阅读", "Embedded")) + "   ·   " + summary()}</Text>
-          <Text testID="native-current" style={{ ...typography.heading, color: token("foreground") }}>
+          <Text testID="native-current" style={css.current()}>
             {(selected() + 1) + ".  " + title(selected())}
           </Text>
           <View style={row}>
@@ -87,14 +88,14 @@ export function NativeGallery() {
     stack.popToRoot();
     scroll()?.scrollTo({ y: 0, animated: false });
   };
-  const panel = () => ({ ...border(), gap: 10, padding: theme.metrics.panel });
+  const panel = () => ({ ...border(), ...css.panel(theme) });
   const actions = () => {
     void Menu.popup([{ label: markLabel(), onSelect: mark }, { type: "separator" }, { label: t("重置", "Reset"), onSelect: reset }]);
   };
   return (
-    <View testID="native-gallery" style={{ gap: theme.metrics.panel }}>
+    <View testID="native-gallery" style={css.gallery(theme)}>
       <View style={row}>
-        <Text style={{ ...typography.heading, color: token("foreground"), flex: 1 }}>{t("桌面阅读器", "Desktop reader")}</Text>
+        <Text style={css.heading()}>{t("桌面阅读器", "Desktop reader")}</Text>
         <If when={canMount("Window")}>
           <Button testID="native-window" label={t("章节窗口", "Chapter window")} size="small"
             disabled={detached()} onPress={() => detached.set(true)} />
@@ -103,10 +104,10 @@ export function NativeGallery() {
         <Button testID="native-reset" size="small" appearance="secondary" label={t("重置", "Reset")} onPress={reset} />
       </View>
       <If when={canMount("MenuBar")}>
-        <MenuBar testID="native-menu" class="flex-row rounded-md bg-secondary py-1"
-          titleClass="px-3 py-1 text-foreground rounded hover:bg-accent aria-expanded:bg-accent"
-          popupClass="rounded-md p-1 bg-card border border-border" itemClass="px-3 py-2 text-foreground hover:bg-accent focus:bg-accent"
-          separatorClass="bg-border h-px my-1" shortcutClass="text-muted-foreground pl-4" />
+        <MenuBar testID="native-menu" class={css.menu}
+          titleClass={css.menuBarTitle}
+          popupClass={css.menuBarPopup} itemClass={css.menuBarItem}
+          separatorClass={css.menuBarSeparator} shortcutClass={css.menuBarShortcut} />
       </If>
       <If when={!canMount("MenuBar")}>
         <Text testID="native-menu-note" style={muted()}>
@@ -116,15 +117,15 @@ export function NativeGallery() {
       <If when={canMount("NavStack") && canMount("Scrollbar")}>
         <View style={panel()}>
           <View style={row}>
-            <Text testID="native-route" style={{ ...text(), flex: 1 }}>
+            <Text testID="native-route" style={{ ...text(), ...css.fill }}>
               {stack.routes().length === 1 ? t("章节目录", "Contents") : t("章节目录  /  书签", "Contents  /  Bookmarks")}
             </Text>
             <Text testID="native-progress" style={muted()}>{progress() + "%"}</Text>
           </View>
-          <NavStack testID="native-stack" state={stack} style={{ height: 212 }}>
+          <NavStack testID="native-stack" state={stack} style={css.scrollFrame}>
             {name => (
               <NavPage testID={"native-" + name} header={
-                <View style={{ ...row, paddingBottom: 10 }}>
+                <View style={{ ...row, ...css.scrollEnd }}>
                   {name === "index"
                     ? <Button testID="native-open" label={summary()} size="small" onPress={() => stack.push("saved")} />
                     : <Button testID="native-back" label={t("返回目录", "Back to contents")} size="small" onPress={() => stack.pop()} />}
@@ -134,9 +135,9 @@ export function NativeGallery() {
                   </If>
                 </View>
               }>
-                <View style={{ flex: 1, flexDirection: "row", gap: 10 }}>
-                  <Scroll ref={ref => { if (name === "index") scroll.set(ref); }} style={{ flex: 1 }}
-                    testID={"native-list-" + name} contentStyle={{ gap: 4 }} scrollbar={name !== "index"}
+                <View style={css.scrollLayout}>
+                  <Scroll ref={ref => { if (name === "index") scroll.set(ref); }} style={css.fill}
+                    testID={"native-list-" + name} contentStyle={css.scrollContent} scrollbar={name !== "index"}
                     onScroll={({ offset, size, contentSize }) => {
                       if (name === "index") progress.set(Math.max(0, Math.min(100, Math.round(100 * offset.y / Math.max(1, contentSize.height - size.height)))));
                     }}>
@@ -152,8 +153,8 @@ export function NativeGallery() {
                   </Scroll>
                   <If when={name === "index"}>
                     <Scrollbar testID="native-scrollbar" mode="always" scroll={scroll()} accessibilityLabel={t("章节滚动条", "Chapter scrollbar")}
-                      style={{ width: 10, backgroundColor: token("secondary"), borderRadius: 5 }}
-                      thumbStyle={{ width: 10, borderRadius: 5, backgroundColor: token("primary") }} />
+                      style={css.scrollbar()}
+                      thumbStyle={css.scrollbarThumb()} />
                   </If>
                 </View>
               </NavPage>
@@ -176,7 +177,7 @@ export function NativeGallery() {
       <PlatformServicesProvider services={services}>
         <WindowManagerProvider>
           <WindowHost testID="native-host" window={reader} id="gallery-reader" params={state} mode="embedded"
-            style={{ ...border(), overflow: "hidden", height: 174 }} />
+            style={{ ...border(), ...css.host }} />
         </WindowManagerProvider>
       </PlatformServicesProvider>
       <Text style={muted()}>{canMount("Window")

@@ -6,8 +6,9 @@ const desktop = { platform: "windows", width: 1080, height: 760 } as const;
 test("workbench feedback survives a route change and leaves the navigation usable", async () => {
   const app = await open("../App.tsx", { ...desktop, width: 1280, height: 800, clock: {} });
   await app.press("id:nav-showcase");
-  await app.type("id:playground-search", "Notify");
-  await app.press("id:playground-match-Notify");
+  await app.press("id:playground-group");
+  await app.type("id:gallery-filter", "浮层与窗口");
+  await app.press("role:option[浮层与窗口]");
   await app.press("id:overlay-message");
   await app.press("id:overlay-notify");
   await app.wait(250);

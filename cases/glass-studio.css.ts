@@ -1,0 +1,27 @@
+// Generated from glass-studio.css by node scripts/check-gallery.mjs --write.
+import { type useTheme } from "maomi-ui";
+export const title = { fontSize: 46, fontWeight: "600", textAlign: "center" } as const;
+export const stack = { gap: 10 } as const;
+export const label = { numberOfLines: 1 } as const;
+export const row = { flexDirection: "row", gap: 10 } as const;
+export const inset = { padding: 18, flex: 1 } as const;
+export const assistantHeader = { flexDirection: "row", alignItems: "center", gap: 12 } as const;
+export const assistantTitle = (theme: ReturnType<typeof useTheme>) => ({ color: theme.tokens.text, flex: 1, fontSize: 16, fontWeight: "600" } as const);
+export const assistantBody = { gap: 14, padding: 16 } as const;
+export const paletteSurface = { height: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 11 } as const;
+export const dragHandle = (theme: ReturnType<typeof useTheme>) => ({ color: theme.tokens.text, fontSize: 18, padding: 5 } as const);
+export const image = { width: "100%", height: "100%" } as const;
+export const icon = { fontSize: 16 } as const;
+export const glassStudio = { gap: 12 } as const;
+export const actions = { flexDirection: "row", flexWrap: "wrap", gap: 6 } as const;
+export const surface = { height: 434, borderRadius: 20, overflow: "hidden", backgroundColor: "#393981", alignItems: "center" } as const;
+export const backdrop = { position: "absolute", width: "100%", height: "100%" } as const;
+export const overlay = { width: "100%", maxWidth: 490, padding: 20, flex: 1, justifyContent: "space-between" } as const;
+export const panel = { padding: 24 } as const;
+export const controls = { flexDirection: "row", alignItems: "center", gap: 8 } as const;
+export const fill = { flex: 1 } as const;
+export const sceneTools = { position: "absolute", bottom: 84, maxWidth: "96%", padding: 5 } as const;
+export const foreground = (theme: ReturnType<typeof useTheme>) => ({ color: theme.tokens.text } as const);
+export const sceneOptions = { flexDirection: "row", gap: 10, alignItems: "center", flexWrap: "wrap" } as const;
+export const muted = (theme: ReturnType<typeof useTheme>) => ({ color: theme.tokens.textSecondary } as const);
+export const windowActions = { flexDirection: "row", gap: 8, flexWrap: "wrap" } as const;

@@ -1,0 +1,25 @@
+.stack { gap: 8px; }
+
+.scaffold { height: 235px; flex-grow: 0; flex-basis: 235px; }
+
+.safe-area { @apply pt-3; }
+
+.master-detail { max-width: 100%; }
+
+.pane-spacing { gap: 16px; }
+
+.center { @apply bg-secondary h-full rounded; }
+
+.data-grid { height: 165px; }
+
+.pull-to-refresh { height: 160px; }
+
+.draggable { @apply p-3 rounded bg-secondary; }
+
+.text { @apply py-2; }
+
+.drop-zone { @apply border border-border rounded p-2; }
+
+.drop-zone-over { @apply bg-accent; }
+
+.more-actions { @apply self-stretch; }

@@ -1,0 +1,23 @@
+.row { height: 40px; flex-direction: row; align-items: center; gap: 8px; padding-inline: 8px; }
+
+.foreground-class { @apply text-foreground; }
+
+.fill { flex: 1; }
+
+.table-pane { flex: 1; padding: 8px; }
+
+.history-pane { flex: 1; padding: 8px; gap: 8px; }
+
+.table-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; padding: 8px; }
+
+.tree-actions { flex-direction: row; flex-wrap: wrap; padding: 8px; gap: 12px; align-items: center; }
+
+.order-left { flex: 1; padding: 12px; }
+
+.semibold { font-weight: 600; }
+
+.grid-actions { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 8px; gap: 8px; }
+
+.title { font-size: 18px; font-weight: 600; }
+
+.native-tree-item { height: 36px; }

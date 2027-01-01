@@ -1,4 +1,5 @@
 import { DesktopStudio } from "../../../cases/desktop-studio";
+import * as basicExamples from "../../../cases/gallery/index";
 import { ChatStudio } from "../../../cases/chat-studio";
 import { ExperimentalGallery } from "../../../cases/experimental-gallery";
 import { NativeGallery } from "../../../cases/native-gallery";
@@ -43,6 +44,7 @@ type ExampleProps = {
 };
 
 const examples = {
+  ...basicExamples,
   desktopStudio: DesktopStudio,
   chatStudio: () => <View style={{ height: 650 }}><ChatStudio /></View>,
   lab: ExperimentalGallery,
@@ -101,7 +103,7 @@ const examples = {
 } satisfies Record<Exclude<ShowcaseGroup["id"], "basics">, (props: ExampleProps) => JSX.Element>;
 
 const framed = new Set(["editorStudio", "plotStudio", "marks", "explorer", "video", "terminalStudio", "chatStudio",
-  "browser", "desktopStudio", "layout", "floating"]);
+  "browser", "desktopStudio", "layout", "grid", "floating"]);
 const ink = { name: "paper", components: paper.components };
 
 function ProfessionalFrame(props: { id: string; children?: JSX.Element }) {
@@ -110,7 +112,7 @@ function ProfessionalFrame(props: { id: string; children?: JSX.Element }) {
   const t = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
   const active = () => theme.hasKit("liquid-glass");
   const choice = signal<"glass" | "solid" | "paper">(props.id === "editorStudio" ? "paper" :
-    props.id === "layout" ? "solid" : "glass");
+    (props.id === "layout" || props.id === "grid") ? "solid" : "glass");
   const mode = () => active() ? choice() : "glass";
   // Changes below only update rules and the shared toolbar. Never swap out a
   // running session, a dirty document or a native media child to change style.

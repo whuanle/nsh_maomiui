@@ -1,0 +1,9 @@
+.dialog-panel { gap: 16px; padding: 20px; }
+
+.dialog-surface { @apply bg-card border border-border rounded-xl; }
+
+.actions { flex-direction: row; flex-wrap: wrap; gap: 18px; }
+
+.dialog-status { flex-direction: row; align-items: center; gap: 16px; }
+
+.event { @apply text-muted-foreground; }

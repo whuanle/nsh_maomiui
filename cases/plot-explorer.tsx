@@ -1,5 +1,6 @@
+import * as css from "./plot-explorer.css.ts";
 import { batch, computed, signal, Text, token, View, type JSX } from "nsh";
-import { Button, DataTable, Toggle, typography, useI18n, useLayoutWidth, useTheme } from "maomi-ui";
+import { Button, DataTable, Toggle, useI18n, useLayoutWidth, useTheme } from "maomi-ui";
 import {
   BoxPlot, CandlestickPlot, ComboPlot, Dot, GaugePlot, Grid, NetworkPlot, Plot, PlotAxis, RegionMap, boxSummary,
   type ComboSeries, type MapRegion, type PlotCoordinate, type PlotInterval,
@@ -33,16 +34,14 @@ const routes = [
   { from: "hub", to: "east", weight: 20 }, { from: "south", to: "east", weight: 4 },
   { from: "south", to: "west", weight: 1 },
 ];
-const row = { flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" } as const;
-const ink = () => ({ ...typography.body, color: token("muted-foreground") });
+const row = css.row;
+const ink = () => css.ink();
 
 function Card(props: { title: string; detail: string; children?: JSX.Element; grow?: number; narrow: boolean }) {
   const theme = useTheme();
-  return <View style={{ ...(props.narrow ? {} : { flex: props.grow ?? 1 }), minWidth: 0,
-    backgroundColor: theme.tokens.base, borderColor: theme.tokens.border, borderRadius: 12, borderWidth: 1,
-    padding: Math.min(14, theme.metrics.panel), gap: 5 }}>
+  return <View style={{ ...(props.narrow ? {} : { flex: props.grow ?? 1 }), ...css.panel(theme), padding: Math.min(14, theme.metrics.panel) }}>
     <View style={row}>
-      <Text style={{ ...typography.subtitle, fontWeight: "600", color: token("foreground") }}>{props.title}</Text>
+      <Text style={css.title()}>{props.title}</Text>
       <Text style={ink()}>{props.detail}</Text>
     </View>
     {props.children}
@@ -55,7 +54,7 @@ export function PlotExplorer(props: { footer?: (name: string) => JSX.Element } =
   const t = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
   const layout = useLayoutWidth();
   const narrow = () => layout.width() < 760;
-  const pair = () => ({ flexDirection: narrow() ? "column" as const : "row" as const, gap: 12 });
+  const pair = () => ({ ...css.pair, flexDirection: narrow() ? "column" as const : "row" as const });
   const region = signal("hub");
   const areaCursor = signal<string | null>(null);
   const stacked = signal(true);
@@ -111,12 +110,12 @@ export function PlotExplorer(props: { footer?: (name: string) => JSX.Element } =
     return point ? point.key + " · " + point.speed + " m/min · " + point.accepted + t(" 件", " units")
       : t("悬停或用方向键查看读数", "Hover or use the arrow keys for values");
   };
-  const axisText = () => ({ ...typography.caption, color: token("muted-foreground"), padding: 4 });
-  return <View testID="plot-explorer" onLayout={layout.onLayout} style={{ gap: 12 }}>
+  const axisText = () => css.axisText();
+  return <View testID="plot-explorer" onLayout={layout.onLayout} style={css.pair}>
     <View style={row}>
       {locations.map(([key], i) => <Toggle testID={"plot-area-" + key} size="small" label={areaName(i)}
         pressed={region() === key} onPressedChange={() => region.set(key)} />)}
-      <Text style={{ ...ink(), flexGrow: 1 }}>{t("海湾园区 · 模拟班次", "Bay Park · Simulated shifts")}</Text>
+      <Text style={{ ...ink(), ...css.grow }}>{t("海湾园区 · 模拟班次", "Bay Park · Simulated shifts")}</Text>
       <Button testID="plot-explore-reset" size="small" appearance="secondary" label={t("重置视图", "Reset")}
         onPress={() => batch(() => {
           region.set("hub"); selected.set("06/11"); rescale(null); hidden.set([]); stacked.set(true); areaCursor.set(null);
@@ -127,9 +126,8 @@ export function PlotExplorer(props: { footer?: (name: string) => JSX.Element } =
         narrow={narrow()} grow={2.6}>
         {/* @demo */}
         <View style={row}>
-          {series().map(item => <View style={{ flexDirection: "row", gap: 4, alignItems: "center" }}>
-            <View accessibilityElementsHidden style={{ width: 10, height: item.kind === "bar" ? 10 : 3, borderRadius: 2,
-              backgroundColor: hidden().includes(item.key) ? token("border") : item.color }} />
+          {series().map(item => <View style={css.legendItem}>
+            <View accessibilityElementsHidden style={{ ...css.swatch, height: item.kind === "bar" ? 10 : 3, backgroundColor: hidden().includes(item.key) ? token("border") : item.color }} />
             <Toggle label={item.label} testID={"plot-legend-" + item.key} size="small"
             pressed={!hidden().includes(item.key)}
             disabled={!hidden().includes(item.key) && hidden().length === series().length - 1}
@@ -150,14 +148,14 @@ export function PlotExplorer(props: { footer?: (name: string) => JSX.Element } =
             { from: 0, to: 75, color: token("chart-5") }, { from: 75, to: 90, color: token("chart-4") },
             { from: 90, to: 100, color: token("chart-2") },
           ]} />
-        <Text testID="plot-volume" style={{ ...ink(), textAlign: "center" }}>
+        <Text testID="plot-volume" style={{ ...ink(), ...css.plotVolume }}>
           {regionTitle() + " · " + i18n.formatNumber(total()) + t(" 件", " units")}
         </Text>
         {props.footer?.("GaugePlot")}
       </Card>
     </View>
     <View style={row}>
-      <Text testID="plot-brush-count" style={{ ...typography.body, fontWeight: "600", color: token("foreground") }}>
+      <Text testID="plot-brush-count" style={css.plotBrushCount()}>
         {(choice() ? choice()!.from + " – " + choice()!.to : t("全部日期", "All dates")) + " · " + included().length + t(" 班", " shifts")}
       </Text>
       <Button testID="plot-brush-zoom" label={t("放大选区", "Zoom selection")} size="small" disabled={!interval()}
@@ -170,14 +168,14 @@ export function PlotExplorer(props: { footer?: (name: string) => JSX.Element } =
     <View style={pair()}>
       <Card title={t("线速分布", "Speed distribution")} detail={t("箱线图 · 每班 9 次采样", "Box plot · 9 samples per shift")} narrow={narrow()}>
         {/* @demo */}
-        <BoxPlot testID="plot-box" summary={t("线速五数概括", "Speed distribution")} height={164}
+        <BoxPlot testID="plot-box" summary={t("线速五数概括", "Speed distribution")} height={css.distribution.height}
           data={boxes()} cursor={cursor()} onCursorChange={cursor.set} selected={selected()} onSelect={select}
           interval={interval()} onBrush={brush} />
         {props.footer?.("BoxPlot")}
       </Card>
       <Card title={t("班次首尾", "Open and close")} detail={t("线速 K 线 · 空心上升，实心下降", "Speed OHLC · Hollow rising, filled falling")} narrow={narrow()}>
         {/* @demo */}
-        <CandlestickPlot testID="plot-candles" summary={t("开高低收", "Open, high, low and close")} height={164}
+        <CandlestickPlot testID="plot-candles" summary={t("开高低收", "Open, high, low and close")} height={css.distribution.height}
           data={candles()} cursor={cursor()} onCursorChange={cursor.set} selected={selected()} onSelect={select}
           interval={interval()} onBrush={brush} />
         {props.footer?.("CandlestickPlot")}
@@ -186,14 +184,14 @@ export function PlotExplorer(props: { footer?: (name: string) => JSX.Element } =
     <View style={pair()}>
       <Card title={t("区域协作", "Material flow")} detail={t("箭头表示配送方向", "Arrows show route direction")} narrow={narrow()}>
         {/* @demo */}
-        <NetworkPlot testID="plot-network" summary={t("配送关系，选择区域", "Routes. Select a zone.")} directed
+        <NetworkPlot testID="plot-network" height={css.region.height} summary={t("配送关系，选择区域", "Routes. Select a zone.")} directed
           nodes={nodes()} edges={routes} cursor={areaCursor()} onCursorChange={areaCursor.set}
           selected={region()} onSelect={region.set} describe={node => node.label + t(" · 合格 ", " · Accepted ") + node.value} />
         {props.footer?.("NetworkPlot")}
       </Card>
       <Card title={t("园区分布", "Zone map")} detail={t("虚构地理边界 · 深色代表更多合格件", "Fictional boundaries · Darker indicates higher output")} narrow={narrow()}>
         {/* @demo */}
-        <RegionMap testID="plot-map" summary={t("合格件分布，选择区域", "Accepted units. Select a zone.")}
+        <RegionMap testID="plot-map" height={css.region.height} summary={t("合格件分布，选择区域", "Accepted units. Select a zone.")}
           regions={regions()} cursor={areaCursor()} onCursorChange={areaCursor.set}
           selected={region()} onSelect={region.set} describe={area => area.label + t(" · 合格 ", " · Accepted ") + area.value} />
         {props.footer?.("RegionMap")}
@@ -207,11 +205,11 @@ export function PlotExplorer(props: { footer?: (name: string) => JSX.Element } =
           data={scatter()} x="speed" y="accepted" xScale={{ type: "linear", domain: [40, 60] }}
           yScale={{ type: "linear", domain: [80, 220] }} accessibilityValue={{ text: readout() }}
           onHoverChange={({ index }) => cursor.set(scatter()[index ?? -1]?.key ?? null)}
-          style={{ height: 150, marginLeft: 40, marginTop: 12, marginBottom: 28, marginRight: 14 }}>
-          <Grid ticks={4} class="stroke-border" />
+          style={css.plotScatter}>
+          <Grid ticks={4} class={css.strokeBorder} />
           <PlotAxis placement="bottom" ticks={4} labelStyle={axisText()} />
           <PlotAxis placement="left" ticks={4} labelStyle={axisText()} />
-          <Dot value="accepted" r={6} hitRadius={24} class="fill-chart-1 stroke-card stroke-1" />
+          <Dot value="accepted" r={6} hitRadius={24} class={css.dot} />
         </Plot>
         <Text testID="plot-scatter-readout" style={ink()}>{readout()}</Text>
         {props.footer?.("Dot")}
@@ -220,7 +218,7 @@ export function PlotExplorer(props: { footer?: (name: string) => JSX.Element } =
         {/* @demo */}
         <DataTable testID="plot-shifts" size="small" accessibilityLabel={t("选区内的生产记录", "Selected production shifts")}
           rows={shifts().map(d => [d.key, String(d.accepted), String(d.pending), String(d.speed)])}
-          style={{ height: 158 }} columns={[
+          style={css.plotShifts} columns={[
             { key: "shift", title: t("日期", "Date"), width: 74, grow: 1 },
             { key: "accepted", title: t("合格", "Accepted"), width: 76, grow: 1, align: "end" },
             { key: "pending", title: t("待复检", "Retest"), width: 64, grow: 1, align: "end" },

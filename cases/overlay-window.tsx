@@ -1,3 +1,4 @@
+import * as css from "./overlay-window.css.ts";
 import { platform, signal, Text, View } from "nsh";
 import { Button, ContextMenu, createToastStore, Dialog, Menu, Popover, Sheet, ToastStack, useFeedback, useI18n } from "maomi-ui";
 import { canMount, usePlatformServices, WindowAdapter, type PlatformResult } from "maomi-ui/platform";
@@ -66,20 +67,20 @@ export function OverlayWindowCase() {
   }
 
   return (
-    <View testID="overlay-window-case" style={{ flex: 1, padding: 16, gap: 12 }}>
-      <Text class="text-foreground" style={{ fontSize: 20, fontWeight: "600" }}>{i18n.t("case.overlayTitle")}</Text>
+    <View testID="overlay-window-case" style={css.overlayWindowCase}>
+      <Text class={css.foregroundClass} style={css.title}>{i18n.t("case.overlayTitle")}</Text>
       <View
         testID={backgroundFocused() ? "background-focused" : "background-controls"}
         onFocusIn={() => backgroundFocused.set(true)}
         onFocusOut={() => backgroundFocused.set(false)}
-        style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+        style={css.actions}
       >
         <Button testID="overlay-open-dialog" label={i18n.t("case.dialog")} accessibilityLabel={i18n.t("case.openDialog")} onPress={() => confirmOpen.set(true)} />
         <Button testID="overlay-sheet" label="Sheet" onPress={() => sheet.set(true)} />
         <Menu trigger={<Button testID="overlay-menu" label="Menu" />} items={commands()} onSelect={select} onOpenChange={log("Menu")} />
         <ContextMenu trigger={<Button testID="overlay-context" label="ContextMenu" />} items={commands()} onSelect={select} onOpenChange={log("ContextMenu")} />
         <Popover trigger={<Button testID="overlay-popover" label="Popover" />} onOpenChange={log("Popover")}>
-          <Text class="text-foreground" testID="popover-content">{i18n.t("orders.inspector")}</Text>
+          <Text class={css.foregroundClass} testID="popover-content">{i18n.t("orders.inspector")}</Text>
         </Popover>
         <Button testID="overlay-toast" label={i18n.t("case.toast")} accessibilityLabel={i18n.t("case.showToast")} onPress={showToast} />
         <Button testID="overlay-message" label="Message" onPress={() => message.success({
@@ -100,10 +101,10 @@ export function OverlayWindowCase() {
           disabled={!canMount("Window")} onPress={() => windowOpen.set(true)} />
       </View>
 
-      <Text class="text-foreground" testID="close-log" style={{ alignSelf: "flex-start" }}>{closeLog()}</Text>
-      <Text class="text-foreground">{`confirm × ${confirmed()}`}</Text>
-      <Text class="text-foreground">{`edit × ${edited()}`}</Text>
-      <Text class="text-foreground">{`undo × ${undone()}`}</Text>
+      <Text class={css.foregroundClass} testID="close-log" style={css.closeLog}>{closeLog()}</Text>
+      <Text class={css.foregroundClass}>{`confirm × ${confirmed()}`}</Text>
+      <Text class={css.foregroundClass}>{`edit × ${edited()}`}</Text>
+      <Text class={css.foregroundClass}>{`undo × ${undone()}`}</Text>
 
       <Dialog
         open={confirmOpen()}
@@ -140,8 +141,8 @@ export function OverlayWindowCase() {
           onClosed={reason => closed.set({ name: "Window", reason })}
           defaultSize={{ width: 360, height: 240 }}
         >
-          <View style={{ flex: 1, padding: 16 }}>
-            <Text class="text-foreground">{i18n.t("case.windowEnvironment")}</Text>
+          <View style={css.inset}>
+            <Text class={css.foregroundClass}>{i18n.t("case.windowEnvironment")}</Text>
           </View>
         </WindowAdapter>
       </If>

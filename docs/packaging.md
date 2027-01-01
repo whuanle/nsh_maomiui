@@ -299,7 +299,7 @@ nsh add maomi-ui-webview@=0.1.0-preview.6
 | 本地包 | 工作区版本 | 入口与组件 | 宿主特性 |
 | --- | --- | --- | --- |
 | `maomi-ui` | 0.1.0-preview.6 | 根入口提供默认 UI，`/app`、`/runtime`、`/platform`、`/experimental`、`/emoji` 随包提供 | 使用 EmojiPicker 时启用 `emoji-picker` |
-| `maomi-ui-editor` | 0.1.0-preview.6 | 根入口 Editor、DiffView，`/rich` 富文本编辑，`/view` Markdown 和 HTML | 分别使用 `editor`、`rich-editor`，只读无需这两项，可选 `highlight`、`math` |
+| `maomi-ui-editor` | 0.1.0-preview.6 | 根入口 Editor、DiffView、[EditorToolbar](editor-toolbar.md)，`/rich` 富文本编辑，`/view` Markdown 和 HTML | 分别使用 `editor`、`rich-editor`，只读无需这两项，可选 `highlight`、`math` |
 | `maomi-ui-chat` | 0.1.0-preview.6 | 根入口 ChatPanel，`/ai` 引擎，`/protocols` 协议，`/storage` 存储，`/runtime` NSH 集成 | 无额外编辑器特性 |
 | `maomi-ui-plot` | 0.1.0-preview.6 | Plot、Bar、Line | `plot` |
 | `maomi-ui-video` | 0.1.0-preview.6 | Video、canMountVideo | `media` |

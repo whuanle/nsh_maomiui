@@ -1,0 +1,8 @@
+{
+  "name": "maomi-gallery-source-tools",
+  "private": true,
+  "devDependencies": {
+    "postcss": "8.5.32",
+    "typescript": "5.9.3"
+  }
+}

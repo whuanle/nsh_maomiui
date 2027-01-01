@@ -1,0 +1,3 @@
+.field { width: 100%; max-width: 420px; gap: 12px; }
+
+.center { align-items: center; justify-content: center; gap: 10px; padding: 12px; }

@@ -1,4 +1,5 @@
 // One registry for the offline source browser and isolated compile checks.
+import { basicPages } from "../src/workbench/pages/showcaseCatalog.ts";
 const pages = "src/workbench/pages/";
 const controls = pages + "ControlExamples.tsx";
 const framework = pages + "FrameworkExamples.tsx";
@@ -6,8 +7,9 @@ const adapters = "cases/adapter-views.tsx";
 const interaction = "cases/controls-interaction.tsx";
 export const examples = {
   basics: [pages + "BasicsExample.tsx", "BasicsExample"],
+  ...Object.fromEntries(basicPages.map(([name]) => [name, ["cases/gallery/" + name + ".tsx", name + "Example"]])),
   desktopStudio: ["cases/desktop-studio.tsx", "DesktopStudio"],
-  chatStudio: ["cases/chat-studio.tsx", "ChatStudio", 650],
+  chatStudio: ["examples/ai-assistant/Studio.tsx", "Studio", 650],
   lab: ["cases/experimental-gallery.tsx", "ExperimentalGallery"],
   native: ["cases/native-gallery.tsx", "NativeGallery"],
   floating: ["cases/floating-studio.tsx", "FloatingStudio"],
@@ -38,14 +40,14 @@ export const examples = {
   actions: [framework, "ActionsExample"], touch: [framework, "TouchExample"], tasks: [framework, "TasksExample"],
 };
 
-export function launcher(id) {
-  const [path, name, height] = examples[id];
+export function launcher(id, { name = examples[id][1], props = "" } = {}) {
+  const [path, , height] = examples[id];
   const imports = [
     'import { mount, Scroll, View } from "nsh";',
     'import { WindowAdapter, WindowManagerProvider } from "maomi-ui/platform";',
     'import { ' + name + (id === "glassStudio" ? ", GlassWorkspace" : "") + ' } from "./' + path.replace(/\.tsx$/, "") + '";',
   ];
-  let instance = "<" + name + " />";
+  let instance = "<" + name + props + " />";
   if (id === "layout") instance = '<DataSurfacesCase initialMode="framework" />';
   if (id === "orders") {
     imports.push('import { demoOrders } from "./src/workbench/application/demoOrders";',

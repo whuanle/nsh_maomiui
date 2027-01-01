@@ -1,0 +1,28 @@
+{
+  "name": "Maomi Terminal",
+  "cssVars": {
+    "theme": { "radius": "7px" },
+    "light": {
+      "background": "#f0f4f6", "foreground": "#122d35",
+      "card": "#ffffff", "card-foreground": "var(--foreground)",
+      "popover": "#ffffff", "popover-foreground": "var(--foreground)",
+      "primary": "#106560", "primary-foreground": "#ffffff",
+      "secondary": "#e5edee", "secondary-foreground": "#24464b",
+      "muted": "#ebf2f6", "muted-foreground": "#516572",
+      "accent": "#d4eeec", "accent-foreground": "#0b4843",
+      "border": "#d8e3e7", "input": "#cedce0", "ring": "#118075",
+      "destructive": "#b43140", "destructive-foreground": "#ffffff"
+    },
+    "dark": {
+      "background": "#0c191e", "foreground": "#e3efef",
+      "card": "#182831", "card-foreground": "var(--foreground)",
+      "popover": "#1f343a", "popover-foreground": "var(--foreground)",
+      "primary": "#8ae0c2", "primary-foreground": "#102822",
+      "secondary": "#263d44", "secondary-foreground": "#d5ede9",
+      "muted": "#25373c", "muted-foreground": "#a3b8bd",
+      "accent": "#1c4946", "accent-foreground": "#cde7db",
+      "border": "#384b56", "input": "#48616b", "ring": "#82e0c6",
+      "destructive": "#ff8b9a", "destructive-foreground": "#111111"
+    }
+  }
+}

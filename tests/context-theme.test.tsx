@@ -37,8 +37,9 @@ test("component sheets cascade through routes, slots and states without replacin
 test("the workbench switches an imported stylesheet on the example subtree", async () => {
   const app = await open("../App.tsx", { platform: "windows", width: 1280, height: 800 });
   await app.press("id:nav-showcase");
-  await app.type("id:playground-search", "ContextBridge");
-  await app.press("id:playground-match-ContextBridge");
+  await app.press("id:playground-group");
+  await app.type("id:gallery-filter", "环境与上下文");
+  await app.press("role:option[环境与上下文]");
   await app.waitFor("id:theme-local");
   const background = () => app.viewStyle("id:theme-local")?.backgroundColor;
   expect(background()).toBe("#007affff");

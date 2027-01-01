@@ -1,0 +1,37 @@
+.transfer-page { gap: 12px; width: 100%; }
+
+.grow { flex-grow: 1; }
+
+.transfer-rejected { color: var(--destructive); flex: 1; }
+
+.queue-heading { flex: 1; min-width: 100px; }
+
+.drop-hint { padding: 10px; background-color: var(--accent); border-radius: 8px; }
+
+.drop-zone-over { @apply bg-accent rounded-md; }
+
+.queue { border-width: 1px; border-color: var(--border); border-radius: 6px; padding: 8px; }
+
+.transfer-row { padding-block: 7px; border-top-width: 1px; border-color: var(--border); }
+
+.transfer-name { padding: 6px; background-color: var(--muted); border-radius: 6px; }
+
+.transfer-details { flex: 1; min-width: 172px; }
+
+.connections { gap: 12px; }
+
+.device-list { width: 100%; flex-direction: column; align-items: stretch; gap: 8px; }
+
+.device-body { flex-direction: column; width: 100%; align-items: stretch; }
+
+.page { width: 100%; flex-direction: column; align-items: stretch; }
+
+.settings-page { width: 100%; flex-direction: column; align-items: stretch; gap: 12px; }
+
+.body {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--foreground);
+}
+
+.link { font-weight: 700; text-decoration-line: underline; }

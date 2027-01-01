@@ -1,0 +1,3 @@
+.frame { gap: 12px; padding: 12px; border-width: 1px; border-color: var(--border); border-radius: 8px; }
+
+.tile { padding: 12px; align-items: center; justify-content: center; background-color: var(--secondary); border-radius: 8px; }

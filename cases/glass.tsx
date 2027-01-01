@@ -1,3 +1,4 @@
+import * as css from "./glass.css.ts";
 import { computed, signal, Text, token, View } from "nsh";
 import { Select, Slider, Svg, Switch, useI18n, useTheme } from "maomi-ui";
 import { GlassDock, GlassSurface, type GlassMaterial } from "maomi-ui-designs/glass";
@@ -49,29 +50,29 @@ export function GlassExample() {
   const ink = () => theme.appearance === "highContrast" ? token("foreground") : dark() ? "#ffffff" : "#141936";
   const items = computed(() => scenes.map(s => ({
     key: s.key, testID: "glass-" + s.key, label: copy(s.name[0], s.name[1]),
-    icon: (color: string) => <Svg alt="" fadeDuration={0} style={{ width: 21, height: 21 }}
+    icon: (color: string) => <Svg alt="" fadeDuration={0} style={css.svg}
       xml={`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="${s.icon}" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`} />,
   })));
   return (
-    <View testID="glass-example" style={{ padding: 14, backgroundColor: token("card"), gap: 14, borderRadius: 18 }}>
-      <View style={{ height: 380, borderRadius: 24, overflow: "hidden", backgroundColor: "#454a9e", alignItems: "center" }}>
+    <View testID="glass-example" style={css.glass()}>
+      <View style={css.surface}>
         <Svg xml={landscape(scene())} alt="" fadeDuration={0} objectFit="cover"
-          style={{ position: "absolute", width: "100%", height: "100%" }} />
-        <View style={{ width: "100%", maxWidth: 504, padding: 20, flex: 1, justifyContent: "space-between" }}>
-          <Text style={{ letterSpacing: 3, fontSize: 12, fontWeight: "700", color: "#ffffff" }}>MAOMI   /   VISTA</Text>
+          style={css.backdrop} />
+        <View style={css.inset}>
+          <Text style={css.title}>MAOMI   /   VISTA</Text>
           <GlassSurface testID="glass-panel" material={material()} tone={dark() ? "dark" : "light"}
-            fillOpacity={fill() / 100} blur={blur()} style={{ alignSelf: "flex-start", padding: 20, gap: 7, width: "68%", maxWidth: 244 }}>
-            <Text style={{ fontWeight: "600", fontSize: 13, color: ink() }}>{copy("海岸观景台", "Coastal lookout")}</Text>
-            <Text style={{ fontSize: 40, fontWeight: "600", color: ink() }}>{scene().time}</Text>
-            <Text style={{ fontSize: 16, color: ink() }}>{copy(scene().title[0], scene().title[1])}</Text>
+            fillOpacity={fill() / 100} blur={blur()} style={css.glassPanel}>
+            <Text style={{ ...css.eyebrow, color: ink() }}>{copy("海岸观景台", "Coastal lookout")}</Text>
+            <Text style={{ ...css.reading, color: ink() }}>{scene().time}</Text>
+            <Text style={{ ...css.label, color: ink() }}>{copy(scene().title[0], scene().title[1])}</Text>
           </GlassSurface>
           <GlassDock testID="glass-dock" items={items()} value={selected()} onValueChange={selected.set}
             material={material()} tone={dark() ? "dark" : "light"} blur={blur()} fillOpacity={fill() / 100}
             accessibilityLabel={copy("时段", "Time of day")} />
         </View>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-        <View style={{ width: 184 }}>
+      <View style={css.actions}>
+        <View style={css.column}>
           <Select testID="glass-material" accessibilityLabel={copy("材质", "Material")} value={material()}
             onChange={value => {
               if (!value) return;
@@ -88,14 +89,14 @@ export function GlassExample() {
         </View>
         <Switch testID="glass-dark" label={copy("深色", "Dark")} checked={dark()} onChange={dark.set} />
       </View>
-      <View style={{ flexDirection: "row", gap: 20, flexWrap: "wrap" }}>
-        <View style={{ flexGrow: 1, flexBasis: 142 }}>
-          <Text style={{ color: token("foreground") }}>{copy("背景模糊", "Backdrop blur") + "   " + (solid() ? 0 : blur())}</Text>
+      <View style={css.settings}>
+        <View style={css.field}>
+          <Text style={css.foreground()}>{copy("背景模糊", "Backdrop blur") + "   " + (solid() ? 0 : blur())}</Text>
           <Slider testID="glass-blur" accessibilityLabel={copy("背景模糊", "Backdrop blur")} disabled={solid()}
             min={0} max={64} step={1} value={solid() ? 0 : blur()} onChange={n => { if (typeof n === "number") blur.set(n); }} />
         </View>
-        <View style={{ flexGrow: 1, flexBasis: 142 }}>
-          <Text style={{ color: token("foreground") }}>{copy("填充不透明度", "Tint opacity") + "   " + (solid() ? 100 : fill()) + "%"}</Text>
+        <View style={css.field}>
+          <Text style={css.foreground()}>{copy("填充不透明度", "Tint opacity") + "   " + (solid() ? 100 : fill()) + "%"}</Text>
           <Slider testID="glass-fill" accessibilityLabel={copy("填充不透明度", "Tint opacity")} disabled={solid()}
             min={0} max={100} step={1} value={solid() ? 100 : fill()} onChange={n => { if (typeof n === "number") fill.set(n); }} />
         </View>

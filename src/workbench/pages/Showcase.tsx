@@ -6,7 +6,7 @@ import type { createAppStore } from "../stores/appStore";
 import { useBasicsExample } from "./BasicsExample";
 import { DemoLinks, GalleryCode } from "./GalleryCode";
 import { GalleryNavigation } from "./GalleryNavigation";
-import { showcaseGroups, type ShowcaseGroup } from "./showcaseCatalog";
+import { showcaseGroups, workbenchGroups, type ShowcaseGroup } from "./showcaseCatalog";
 import { ShowcaseExamples } from "./ShowcaseExamples";
 import { StyleLab, styleTarget } from "./StyleLab";
 
@@ -24,10 +24,15 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
   const layout = useLayoutWidth();
   const rail = () => !!props.gallery && layout.width() >= 930;
   const revision = signal(0);
-  const group = signal<ShowcaseGroup>(showcaseGroups[0]);
+  const group = signal<ShowcaseGroup>(props.gallery ? showcaseGroups[0] : workbenchGroups[0]);
   const workspace = useGlassWorkspace();
   const lab = signal(false);
   const reader = signal<string | null>(null);
+  const body = useLayoutWidth();
+  // Three 240-point cards share a row with two 12-point gaps. A fixed-height
+  // dock also needs its code outside the panel so the editor isn't clipped.
+  const belowRow = () => group().id === "basics" ? body.width() - 2 * theme.metrics.gutter >= 3 * 240 + 2 * 12
+    : group().id === "lab" && (reader() === "ColorPicker" || reader() === "EmojiPicker");
   const component = signal("");
   let content: ScrollRef | undefined;
   let guard: (() => Promise<boolean>) | undefined;
@@ -88,7 +93,8 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
     </View>
   );
   const footer = (name = "", snippet?: () => string) => (
-    <DemoLinks group={group()} name={name} snippet={snippet} onCode={() => reader.set(name)} />
+    <DemoLinks group={group()} name={name} snippet={snippet} expanded={reader() === name} inline={!belowRow()}
+      onCode={() => reader.update(current => current === name ? null : name)} />
   );
 
   return (
@@ -97,7 +103,7 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
         <GalleryNavigation wide={rail()} group={group()} select={choose} tools={tools} />
       </If>
       <Scroll testID="component-showcase" ref={node => { content = node; }} style={{ flex: 1 }}>
-        <View style={{ padding: theme.metrics.gutter, gap: 12 }}>
+        <View style={{ padding: theme.metrics.gutter, gap: 12 }} onLayout={body.onLayout}>
           <If when={!props.gallery}>
             <Text style={{ ...typography.heading, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.title")}</Text>
             <Text style={{ ...typography.body, color: token("muted-foreground") }}>{i18n.t("playground.description")}</Text>
@@ -115,11 +121,11 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
               <BasicsExample footer={footer} />
             </ShowcaseExamples>
           }</Each>
+          <Each of={reader() !== null && belowRow() ? [reader()!] : []} key={name => name}>{name =>
+            <GalleryCode group={group()} name={name()} close={() => reader.set(null)} />
+          }</Each>
         </View>
       </Scroll>
-      <If when={reader() !== null}>
-        <GalleryCode group={group()} name={reader()!} close={() => reader.set(null)} />
-      </If>
     </View>
   );
 }

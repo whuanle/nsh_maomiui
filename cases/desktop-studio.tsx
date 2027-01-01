@@ -1,8 +1,9 @@
+import * as css from "./desktop-studio.css.ts";
 import { readFile, stat } from "fs/promises";
 import { effect, keymap, lifecycle, signal, Storage, Text, token, View } from "nsh";
 import {
   Button, Checkbox, Command, DragDropProvider, Draggable, DropZone, FileUpload, Progress, Toggle,
-  usePageActive, useWindowInfo, typography,
+  usePageActive, useWindowInfo,
 } from "maomi-ui";
 import { DesktopConnectionPanel, TransferItem, useTransferQueue, type DesktopSource,
   type TransferEntry, type TransferWork } from "maomi-ui-designs/desktop";
@@ -112,10 +113,10 @@ function Transfers(props: { visible: boolean }) {
   const percent = () => summary().total ? summary().bytes / summary().total! * 100 : 0;
   const state = () => t("已完成 ", "Completed ") + summary().completed + " / " + items().length;
   return (
-    <View style={{ gap: 12, width: "100%" }} testID="transfer-page">
+    <View style={css.transferPage} testID="transfer-page">
       <View style={card()}>
         <View style={row}>
-          <Text style={{ ...title(), flexGrow: 1 }}>{t("本地传输校验", "Local transfer verification")}</Text>
+          <Text style={{ ...title(), ...css.grow }}>{t("本地传输校验", "Local transfer verification")}</Text>
           <Button testID="transfer-samples" size="small" label={t("添加三份样本", "Add three samples")}
             disabled={!online() || items().length > limit - 3} onPress={samples} />
           <Button testID="transfer-network" size="small" appearance="secondary"
@@ -130,7 +131,7 @@ function Transfers(props: { visible: boolean }) {
           maxFiles={limit - items().length} maxSize={maxSize} beforeUpload={file => file.size > 0} />
         <If when={rejected() > 0}>
           <View style={row}>
-            <Text testID="transfer-rejected" role="alert" style={{ ...note(), color: token("destructive"), flex: 1 }}>
+            <Text testID="transfer-rejected" role="alert" style={{ ...note(), ...css.transferRejected() }}>
               {t("已跳过 ", "Skipped ") + rejected() + t(" 项。请检查读取权限、文件大小及剩余位置。", " items. Check permissions, file sizes and available slots.")}
             </Text>
             <Button size="small" variant="text" label={t("知道了", "Dismiss")} onPress={() => rejected.set(0)} />
@@ -138,7 +139,7 @@ function Transfers(props: { visible: boolean }) {
         </If>
         <View style={row}>
           <Text testID="transfer-summary" style={title()}>{state()}</Text>
-          <View style={{ flex: 1, minWidth: 100 }}>
+          <View style={css.queueHeading}>
             <Progress value={percent()} size="small" status={summary().failed ? "failed" : "idle"} />
           </View>
           <Text style={note()}>{Math.floor(percent()) + "%  ·  " + (summary().speed / 1024).toFixed(1) + " KiB/s"}</Text>
@@ -158,10 +159,10 @@ function Transfers(props: { visible: boolean }) {
         </If>
       </View>
       {unread() > 0 ? (
-        <View style={{ ...row, padding: 10, backgroundColor: token("accent"), borderRadius: 8 }}
+        <View style={{ ...row, ...css.dropHint() }}
           onMouseEnter={() => hover.set(true)} onMouseLeave={() => hover.set(false)}
           onFocusIn={() => focused.set(true)} onFocusOut={() => focused.set(false)}>
-          <Text style={{ ...title(), flexGrow: 1 }} accessibilityLiveRegion="polite" testID="transfer-notice">
+          <Text style={{ ...title(), ...css.grow }} accessibilityLiveRegion="polite" testID="transfer-notice">
             {t("校验通过 · ", "Verified · ") + unread()}
           </Text>
           <Button label={t("标记已读", "Mark read")} size="small" variant="text" onPress={() => unread.set(0)} />
@@ -170,7 +171,7 @@ function Transfers(props: { visible: boolean }) {
       <If when={!collapsed()}>
         <View style={card()}>
           <View style={row}>
-            <Text style={{ ...title(), flexGrow: 1 }}>{t("队列", "Queue") + " · " + items().length}</Text>
+            <Text style={{ ...title(), ...css.grow }}>{t("队列", "Queue") + " · " + items().length}</Text>
             <Button testID="transfer-select-all" size="small" appearance="secondary" disabled={!eligible().length}
               label={allSelected() ? t("取消全选", "Deselect all") : t("全选已结束项", "Select settled")}
               onPress={() => selected.set(allSelected() ? [] : eligible())} />
@@ -185,9 +186,9 @@ function Transfers(props: { visible: boolean }) {
           <DragDropProvider>
             <If when={eligible().length > 0}>
               <DropZone id="history" testID="transfer-bin" label={t("记录回收站", "Remove history")} accept="record"
-                canDrop={({ value }) => eligible().includes(Number(value))} overClass="bg-accent rounded-md"
+                canDrop={({ value }) => eligible().includes(Number(value))} overClass={css.dropZoneOver}
                 onDrop={({ value }) => remove([Number(value)])}>
-                <View style={{ borderWidth: 1, borderColor: token("border"), borderRadius: 6, padding: 8 }}>
+                <View style={css.queue()}>
                   <Text style={note()}>{t("记录回收站 · 拖入已结束项，可撤销", "Drop a settled record here to remove it. Undo is available.")}</Text>
                 </View>
               </DropZone>
@@ -197,10 +198,10 @@ function Transfers(props: { visible: boolean }) {
               const key = "transfer-" + id;
               return (
                 <DropZone id={key} testID={key + "-target"} label={t("移动至 ", "Move to ") + entry().name}
-                  accept="record" overClass="bg-accent rounded-md" onDrop={({ value }) => queue.move(Number(value), id)}>
-                  <View style={{ ...row, paddingVertical: 7, borderTopWidth: 1, borderColor: token("border") }}>
+                  accept="record" overClass={css.dropZoneOver} onDrop={({ value }) => queue.move(Number(value), id)}>
+                  <View style={{ ...row, ...css.transferRow() }}>
                     <Draggable type="record" value={id} testID={key + "-handle"} label={t("移动 ", "Move ") + entry().name}>
-                      <Text style={{ ...note(), padding: 6, backgroundColor: token("muted"), borderRadius: 6 }}>
+                      <Text style={{ ...note(), ...css.transferName() }}>
                         {"⠿  " + (index() + 1)}
                       </Text>
                     </Draggable>
@@ -213,7 +214,7 @@ function Transfers(props: { visible: boolean }) {
                     <Checkbox testID={key + "-check"} accessibilityLabel={t("选择 ", "Select ") + entry().name}
                       disabled={!settled(entry())} checked={selected().includes(id)}
                       onChange={checked => selected.update(ids => checked ? [...ids, id] : ids.filter(key => key !== id))} />
-                    <View style={{ flex: 1, minWidth: 172 }}>
+                    <View style={css.transferDetails}>
                       <TransferItem name={entry().name} testID={key} status={entry().status()} completed={entry().bytes()}
                         total={entry().total} bytesPerSecond={entry().speed()} onPause={entry().pause} onResume={entry().resume}
                         onCancel={entry().cancel} onRetry={online() ? () => {
@@ -243,7 +244,7 @@ function Connections(props: { visible: boolean; service?: DesktopSource; alertMs
   const current = signal(0);
   const sources = [simulator.source, local, ...(props.service ? [props.service] : [])];
   return (
-    <View style={{ gap: 12 }}>
+    <View style={css.connections}>
       <View style={row}>
         {sources.map((source, i) => (
           <Toggle testID={"source-" + i} pressed={current() === i} onPressedChange={() => current.set(i)}
@@ -253,7 +254,7 @@ function Connections(props: { visible: boolean; service?: DesktopSource; alertMs
         <Toggle testID="source-4" pressed={current() === 4} label={t("模拟串口", "Serial demo")} onPressedChange={() => current.set(4)} />
       </View>
       <DeviceSetup visible={props.visible} selected={current()} alertMs={props.alertMs} />
-      <View style={{ display: current() === 0 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+      <View style={{ ...css.deviceList, display: current() === 0 ? "flex" : "none" }}>
         <Text style={note()}>{t("以下开关只影响模拟设备。暂停采样 2 秒后读数过期。", "These controls affect only the simulation. Samples expire after two seconds.")}</Text>
         <View style={row}>
           <Toggle testID="source-alert" size="small" label={t("高延迟", "Slow link")}
@@ -272,7 +273,7 @@ function Connections(props: { visible: boolean; service?: DesktopSource; alertMs
         <Text style={note()}>{t("测量应用私有存储的写入和读回时间，消息校验后删除。系统网络类型来自宿主，消息不外发。",
           "Measures local storage writes and reads. Messages are checked and removed locally. Network type comes from the host.")}</Text>
       </If>
-      {sources.map((source, i) => <View style={{ display: current() === i ? "flex" : "none", flexDirection: "column", width: "100%", alignItems: "stretch" }}>
+      {sources.map((source, i) => <View style={{ ...css.deviceBody, display: current() === i ? "flex" : "none" }}>
         <DesktopConnectionPanel source={source} visible={props.visible && current() === i} testID={"link-" + i}
           intervalMs={i === 0 ? 400 : 1200} staleAfterMs={i === 0 ? 2000 : 5000} alertMs={props.alertMs} />
       </View>)}
@@ -304,7 +305,7 @@ export function DesktopStudio(props: {
     return keymap.bind("mod+shift+k", () => palette.set(!palette()));
   });
   return (
-    <View style={{ gap: 12 }} testID="desktop-studio">
+    <View style={css.connections} testID="desktop-studio">
       <View style={row}>
         {labels().map((label, i) =>
           <Toggle label={label} testID={"desktop-tab-" + i} pressed={page() === i} onPressedChange={() => choose(i)} />)}
@@ -314,13 +315,13 @@ export function DesktopStudio(props: {
       <If when={palette()}>
         <Commands labels={labels()} recent={recent()} choose={choose} close={() => palette.set(false)} />
       </If>
-      <View style={{ display: page() === 0 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch" }}><Transfers visible={page() === 0} /></View>
-      <View style={{ display: page() === 1 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch" }}><DesktopWorkspace notebook={props.notebook} preferences={preferences} visible={page() === 1} onGuard={props.onGuard} /></View>
+      <View style={{ ...css.page, display: page() === 0 ? "flex" : "none" }}><Transfers visible={page() === 0} /></View>
+      <View style={{ ...css.page, display: page() === 1 ? "flex" : "none" }}><DesktopWorkspace notebook={props.notebook} preferences={preferences} visible={page() === 1} onGuard={props.onGuard} /></View>
       {page() === 2 ? <DesktopMotion footer={props.footer} /> : null}
-      <View style={{ display: page() === 3 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch" }}>
+      <View style={{ ...css.page, display: page() === 3 ? "flex" : "none" }}>
         <Connections visible={page() === 3} service={props.service} alertMs={preferences.values().alert} />
       </View>
-      <View style={{ display: page() === 4 ? "flex" : "none", width: "100%", flexDirection: "column", alignItems: "stretch", gap: 12 }}>
+      <View style={{ ...css.settingsPage, display: page() === 4 ? "flex" : "none" }}>
         <DesktopSettings preferences={preferences} />
         <If when={page() === 4}>{props.footer?.("DesktopSettings")}</If>
         <If when={page() === 4}><PassphraseDemo /></If>
@@ -360,15 +361,15 @@ function Commands(props: { labels: string[]; recent: number[]; choose: (i: numbe
     const text = term && term !== label ? label + "  ·  " + term : label;
     const offset = text.toLowerCase().indexOf(q);
     if (!q || offset < 0) return <Text style={note()}>{text}</Text>;
-    return <Text testID={"match-" + i} style={{ ...typography.body, color: token("foreground") }}>
+    return <Text testID={"match-" + i} style={css.body()}>
       {text.slice(0, offset)}
-      <Text style={{ fontWeight: "700", textDecorationLine: "underline" }}>{text.slice(offset, offset + q.length)}</Text>
+      <Text style={css.link}>{text.slice(offset, offset + q.length)}</Text>
       {text.slice(offset + q.length)}
     </Text>;
   }
   return <View style={card()}>
     <View style={row}>
-      <Text style={{ ...note(), flexGrow: 1 }} testID="desktop-search-status">{busy() ? t("查找中…", "Searching…")
+      <Text style={{ ...note(), ...css.grow }} testID="desktop-search-status">{busy() ? t("查找中…", "Searching…")
         : !results().length ? t("未找到命令", "No matching commands")
         : !settled() && props.recent.length ? t("最近使用", "Recent") : t("上下选择，回车执行", "Navigate ↑↓ and press Return")}</Text>
       <Button size="small" appearance="secondary" testID="desktop-clear" label={t("清空", "Clear")} onPress={() => query.set("")} />

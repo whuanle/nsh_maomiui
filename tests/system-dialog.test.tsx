@@ -50,8 +50,9 @@ const desktop = { platform: "windows", width: 1200, height: 800 } as const;
 test("workbench system error has one button and cannot be dismissed by the backdrop", async () => {
   const app = await open("../App.tsx", desktop);
   await app.press("id:nav-showcase");
-  await app.type("id:playground-search", "systemDialog");
-  await app.press("id:playground-match-systemDialog");
+  await app.press("id:playground-group");
+  await app.type("id:gallery-filter", "浮层与窗口");
+  await app.press("role:option[浮层与窗口]");
   app.onDialog(() => "确认");
   await app.press("id:overlay-system-error");
   await app.waitFor("SystemDialog · 已确认错误，同步已停止");

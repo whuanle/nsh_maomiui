@@ -1,0 +1,5 @@
+.tile { padding: 12px; align-items: center; justify-content: center; background-color: var(--secondary); border-radius: 8px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.outline { border-width: 1px; border-color: var(--primary); }

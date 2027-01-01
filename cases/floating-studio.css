@@ -1,0 +1,115 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+.heading {
+  font-size: var(--type-subtitle-font-size);
+  line-height: var(--type-subtitle-line-height);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.note {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--muted-foreground);
+}
+
+.assistant-orb {
+  width: 68px;
+  height: 68px;
+  border-radius: 34px;
+  background-color: #235c59;
+  align-items: center;
+  justify-content: center;
+}
+
+.voice-track {
+  width: 41px;
+  height: 32px;
+  border-radius: 14px;
+  border-bottom-left-radius: 4px;
+  background-color: #e8fff2;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.voice-bar { width: 4px; background-color: #23635d; border-radius: 2px; }
+
+.pet { gap: 4px; padding: 6px; }
+
+.background { width: 12px; height: 2px; background-color: var(--muted-foreground); }
+
+.center { flex: 1; align-items: center; justify-content: center; }
+
+.pet-caption { align-items: center; gap: 2px; }
+
+.tool-strip {
+  gap: 5px;
+  flex-wrap: nowrap;
+  background-color: var(--card);
+  border-color: var(--border);
+  border-width: 1px;
+  border-radius: 14px;
+  padding: 8px;
+}
+
+.counter-value { width: 34px; text-align: center; }
+
+.floating-dialog {
+  flex: 1;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background-color: var(--card);
+  border-width: 1px;
+  border-color: var(--border);
+}
+
+.fill { flex: 1; }
+
+.message { flex: 1; border-radius: 10px; background-color: var(--muted); padding: 12px; }
+
+.message-text { --nsh-number-of-lines: 3; }
+
+.footer { justify-content: space-between; }
+
+.workspace { gap: 16px; }
+
+.items-stretch { align-items: stretch; }
+
+.mode-card {
+  flex: 1;
+  min-width: 154px;
+  background-color: var(--card);
+  border-width: 1px;
+  border-radius: 14px;
+  align-items: center;
+  padding: 14px;
+  gap: 8px;
+}
+
+.view-hover { background-color: var(--muted); }
+
+.mode-preview { height: 80px; align-items: center; justify-content: center; }
+
+.preview-bar {
+  gap: 5px;
+  padding: 6px;
+  border-width: 1px;
+  border-radius: 10px;
+  border-color: var(--border);
+}
+
+.settings {
+  background-color: var(--card);
+  border-width: 1px;
+  border-color: var(--border);
+  border-radius: 14px;
+  gap: 14px;
+  padding: 16px;
+}
+
+.settings-row { border-top-width: 1px; border-color: var(--border); padding-top: 12px; }
+
+.fallback { max-width: 358px; }

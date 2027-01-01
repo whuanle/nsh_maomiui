@@ -1,10 +1,10 @@
-import type { ShowcaseGroup } from "./showcaseCatalog";
+import type { BasicPage, ShowcaseGroup } from "./showcaseCatalog";
 
 type Group = ShowcaseGroup["id"];
 
 // Paths on the documentation site are case-sensitive. A composite example
 // can link to a guide, with a more specific page for each of its demos.
-const pages: Record<Group, string> = {
+const pages: Record<Exclude<Group, BasicPage>, string> = {
   basics: "overview", buttons: "Button", form: "Form", files: "FileUpload", input: "ToggleGroup", dates: "DatePicker",
   dialogDemo: "Dialog", navigation: "Tabs", interaction: "Link", commands: "Command", overlays: "overlay-manager",
   router: "RouterView", bottom: "BottomNavigation", media: "Image", svg: "Svg", video: "Video",
@@ -18,6 +18,8 @@ const pages: Record<Group, string> = {
 };
 
 const demos: Partial<Record<Group, Record<string, string>>> = {
+  CoreMotionView: { CoreMotionView: "MotionView" },
+  SystemDialog: { SystemDialog: "platform-services" },
   basics: { Avatar: "Avatar", Checkbox: "Checkbox", Dialog: "Dialog" },
   buttons: { Tailwind: "tailwind" },
   input: { TextArea: "TextArea", OtpInput: "OtpInput", Slider: "Slider" },
@@ -44,7 +46,7 @@ export function galleryDocUrl(group: Group, name: string, locale: string) {
   if (language === "zh" && (group === "widgets" || group === "glass" || group === "glassStudio")) {
     return "https://github.com/whuanle/nsh_maomiui/blob/main/docs/" + (group === "widgets" ? "widgets.md" : "glass.md");
   }
-  const page = demos[group]?.[name] ?? pages[group];
+  const page = demos[group]?.[name] ?? (group in pages ? pages[group as keyof typeof pages] : group);
   const section = group === "terminalStudio" ? (language === "zh" ? "#在窗口中显示终端日志" : "#show-a-terminal-log-in-a-window") : "";
   return new URL("https://docs.whuanle.cn/" + language + "/nsh__maomiui/" + page + section).href;
 }

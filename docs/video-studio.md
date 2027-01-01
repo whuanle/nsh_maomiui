@@ -1,5 +1,7 @@
 # 桌面播放器
 
+在仓库根目录运行 `nsh run apps/video-studio` 打开 [Maomi Player](../apps/video-studio)。点击笔记可定位片段，输入文字并按 Enter 可标记当前时刻。使用 `node examples/video/launch.mjs run Player.tsx` 为同一界面启用 FFmpeg。
+
 仓库根目录运行 `nsh run cases/video-studio-case.tsx`。保留[六秒无声样片](local-video.md)。用“打开文件”授权本地文件，拖入媒体或播放列表，也可直接输入媒体地址。播放本地列表时，请把 M3U 和引用的本地文件一同拖入，或在报错后点“授权本地文件”多选所需文件。列表本身不授予其他文件的读取权限，授权后保留选集。播放默认静音，音量滑条和静音独立。空格播放或暂停，Alt + 左右键前后五秒，Alt + M 切换静音，Alt + Enter 切换当前窗口的全屏模式。输入框编辑时不接管快捷键。
 
 ## 多轨 MKV 与 RTSP

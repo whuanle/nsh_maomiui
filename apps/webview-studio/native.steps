@@ -1,0 +1,19 @@
+// Run on a desktop with a real WebView. No external site is contacted.
+await app.setViewport(1180, 820)
+await app.waitFor("已载入")
+await app.press("id:web-send")
+await app.waitFor("text:/网页已确认/")
+await app.onPick(() => [{ name:"说明.html", type:"text/html", data: new TextEncoder().encode("<p>本机只读预览</p>") }])
+await app.press("id:web-file")
+await app.waitFor("脚本已禁用")
+await app.waitFor("已载入")
+if (app.shows("id:web-send")) throw Error("picked HTML cannot use the note channel")
+await app.press("id:browser-home")
+await app.waitFor("text:/网页已确认/")
+for (let i = 3; i <= 6; ++i) {
+  await app.press("id:web-new")
+  await app.waitFor("已载入")
+}
+if (app.enabled("id:web-new")) throw Error("more than six tabs can be created")
+for (let i = 6; i >= 2; --i) await app.press("id:web-close-" + i)
+await app.waitFor("text:/网页已确认/")

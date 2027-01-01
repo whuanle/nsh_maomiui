@@ -1,6 +1,7 @@
+import * as css from "./Orders.css.ts";
 import { Inspector, PageHeader, StatusBadge, WorkbenchPage } from "../application/Workbench";
 import {
-  useLayoutWidth, Button, DataTable, FilterBar, Pagination, SearchBox, Select, typography, useI18n, useTheme,
+  useLayoutWidth, Button, DataTable, FilterBar, Pagination, SearchBox, Select, useI18n, useTheme,
 } from "maomi-ui";
 import { computed, effect, signal, Text, token, untracked, View } from "nsh";
 import { Window } from "nsh/desktop";
@@ -96,18 +97,18 @@ export function OrdersPage(props: OrdersPageProps) {
           testID="orders-status-filter"
         />
       </FilterBar>
-      <View onLayout={panels.onLayout} style={{ flexGrow: 1, flexDirection: stacked() ? "column" : "row", gap: 12 }}>
+      <View onLayout={panels.onLayout} style={{ ...css.stack, flexDirection: stacked() ? "column" : "row" }}>
         <DataTable
           tableRef={(ref) => { table = ref; }}
           testID="orders-data-table"
           semanticRowKey={row => row[0]}
           accessibilityLabel={i18n.t("orders.title")}
-          style={{ flex: 1, minHeight: theme.metrics.row.medium * 6, minWidth: 0 }}
+          style={{ ...css.ordersDataTable, minHeight: theme.metrics.row.medium * 6 }}
           columns={columns()}
           rows={tableRows()}
           loading={store.loading()}
           empty={
-            <Text style={{ ...typography.body, color: store.failed() ? token("destructive") : theme.tokens.textSecondary }}>
+            <Text style={{ ...css.body, color: store.failed() ? token("destructive") : theme.tokens.textSecondary }}>
               {i18n.t(store.failed() ? "orders.loadFailed" : "orders.empty")}
             </Text>
           }
@@ -125,18 +126,18 @@ export function OrdersPage(props: OrdersPageProps) {
         />
         <Inspector testID="orders-inspector" width={stacked() ? "100%" : 260} title={i18n.t("orders.inspector")}>
           <If when={store.selected() !== null}>
-            <Text style={{ ...typography.body, color: theme.tokens.text }}>{store.selected()?.id}</Text>
-            <Text style={{ ...typography.body, color: theme.tokens.text }}>{store.selected()?.customer}</Text>
+            <Text style={css.selection(theme)}>{store.selected()?.id}</Text>
+            <Text style={css.selection(theme)}>{store.selected()?.customer}</Text>
             <StatusBadge label={i18n.t(`orders.status.${store.selected()?.status}`)} />
             <Button label={i18n.t("orders.edit")} appearance="secondary" onPress={() => edit(store.selected())} testID="orders-edit" />
           </If>
           <If when={store.selected() === null}>
-            <Text style={{ ...typography.caption, color: theme.tokens.textSecondary }}>{i18n.t("orders.selectHint")}</Text>
+            <Text style={css.muted(theme)}>{i18n.t("orders.selectHint")}</Text>
           </If>
         </Inspector>
       </View>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-        <Text style={{ ...typography.body, color: theme.tokens.textSecondary }}>
+      <View style={css.splitRow}>
+        <Text style={css.status(theme)}>
           {store.loading() || store.failed() ? "" : summary()}
         </Text>
         <Pagination

@@ -1,0 +1,55 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+.caption {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--theme-text-secondary);
+}
+
+.panel {
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  gap: 10px;
+  border-radius: 12px;
+  background-color: var(--theme-base);
+  border-width: 1px;
+}
+
+.fill { flex: 1; }
+
+.rounded { padding: 10px; border-radius: 8px; height: 318px; overflow: hidden; }
+
+.overlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: var(--theme-base);
+  gap: 8px;
+}
+
+.body {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--theme-text);
+}
+
+.command-field { flex: 1; min-width: 120px; }
+
+.input {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--theme-text);
+  --nsh-placeholder-color: var(--theme-text-secondary);
+  border-width: 1px;
+  border-radius: var(--theme-radius-control);
+  padding-inline: 8px;
+  padding-block: 6px;
+}
+
+.terminal-studio { gap: 12px; }
+
+.terminal-body { flex-direction: row; gap: 10px; }

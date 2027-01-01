@@ -1,0 +1,9 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; }
+
+.muted {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--muted-foreground);
+}
+
+.query-field { min-width: 112px; flex: 1; }

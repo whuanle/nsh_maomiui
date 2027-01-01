@@ -1,0 +1,41 @@
+.row { flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.card {
+  padding: var(--metric-panel);
+  gap: 10px;
+  border-width: 1px;
+  border-color: var(--theme-border);
+  background-color: var(--theme-base);
+  border-radius: 10px;
+}
+
+.title {
+  font-size: var(--type-subtitle-font-size);
+  line-height: var(--type-subtitle-line-height);
+  font-weight: 600;
+  color: var(--theme-text);
+}
+
+.note {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--theme-text-secondary);
+}
+
+.plot-business { gap: 12px; }
+
+.marker { width: 6px; }
+
+.items-stretch { align-items: stretch; }
+
+.series-value { color: var(--chart-1); }
+
+.stack { gap: 5px; margin-top: 10px; }
+
+.fill { flex: 1; }
+
+.plot-table { height: 160px; }
+
+.plot-gaps { color: var(--theme-danger); }
+
+.plot-studio { gap: 14px; }

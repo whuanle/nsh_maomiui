@@ -1,0 +1,7 @@
+.field { width: 100%; max-width: 420px; gap: 12px; }
+
+.area { height: 180px; }
+
+.panel { border-radius: 8px; }
+
+.thumb { width: 16px; height: 16px; border-radius: 8px; border-width: 2px; border-color: #ffffff; }

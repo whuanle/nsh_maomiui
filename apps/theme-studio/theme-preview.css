@@ -1,0 +1,21 @@
+.row { flex-direction: row; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.label { font-size: 13px; color: var(--theme-text); }
+
+.panel { padding: 16px; border-radius: 16px; border-width: 1px; }
+
+.grow { flex-grow: 1; }
+
+.inset { min-height: 172px; padding: 18px; justify-content: center; overflow: hidden; }
+
+.image { position: absolute; width: 100%; height: 100%; }
+
+.glass-surface { padding: 18px; gap: 8px; max-width: 380px; }
+
+.title { font-size: 28px; line-height: 36px; font-weight: 700; }
+
+.motion-view { gap: 5px; }
+
+.help { font-size: 12px; }
+
+.description { font-size: 12px; line-height: 18px; }

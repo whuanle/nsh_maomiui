@@ -1,0 +1,20 @@
+// Generated from desktop-studio.css by node scripts/check-gallery.mjs --write.
+import { token } from "nsh";
+import { typography } from "maomi-ui";
+export const transferPage = { gap: 12, width: "100%" } as const;
+export const grow = { flexGrow: 1 } as const;
+export const transferRejected = () => ({ color: token("destructive"), flex: 1 } as const);
+export const queueHeading = { flex: 1, minWidth: 100 } as const;
+export const dropHint = () => ({ padding: 10, backgroundColor: token("accent"), borderRadius: 8 } as const);
+export const dropZoneOver = "bg-accent rounded-md";
+export const queue = () => ({ borderWidth: 1, borderColor: token("border"), borderRadius: 6, padding: 8 } as const);
+export const transferRow = () => ({ paddingVertical: 7, borderTopWidth: 1, borderColor: token("border") } as const);
+export const transferName = () => ({ padding: 6, backgroundColor: token("muted"), borderRadius: 6 } as const);
+export const transferDetails = { flex: 1, minWidth: 172 } as const;
+export const connections = { gap: 12 } as const;
+export const deviceList = { width: "100%", flexDirection: "column", alignItems: "stretch", gap: 8 } as const;
+export const deviceBody = { flexDirection: "column", width: "100%", alignItems: "stretch" } as const;
+export const page = { width: "100%", flexDirection: "column", alignItems: "stretch" } as const;
+export const settingsPage = { width: "100%", flexDirection: "column", alignItems: "stretch", gap: 12 } as const;
+export const body = () => ({ fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight, color: token("foreground") } as const);
+export const link = { fontWeight: "700", textDecorationLine: "underline" } as const;

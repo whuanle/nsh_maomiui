@@ -1,0 +1,60 @@
+{
+  "name": "Maomi Chat",
+  "cssVars": {
+    "theme": {
+      "radius": "6px"
+    },
+    "light": {
+      "background": "#f6f7f7",
+      "foreground": "#202423",
+      "card": "#ffffff",
+      "card-foreground": "var(--foreground)",
+      "popover": "#ffffff",
+      "popover-foreground": "var(--foreground)",
+      "primary": "#10745e",
+      "primary-foreground": "#ffffff",
+      "secondary": "#eff1f1",
+      "secondary-foreground": "var(--foreground)",
+      "muted": "#eff1f1",
+      "muted-foreground": "#65706d",
+      "accent": "#e6eeea",
+      "accent-foreground": "var(--foreground)",
+      "destructive": "#be3040",
+      "destructive-foreground": "#ffffff",
+      "border": "#e1e6e4",
+      "input": "#cdd7d3",
+      "ring": "#10745e",
+      "chart-1": "#127c65",
+      "chart-2": "#c97332",
+      "chart-3": "#7c5cff",
+      "chart-4": "#8a5200",
+      "chart-5": "#d95c76"
+    },
+    "dark": {
+      "background": "#121212",
+      "foreground": "#f5f5f5",
+      "card": "#191919",
+      "card-foreground": "var(--foreground)",
+      "popover": "#2c2c2c",
+      "popover-foreground": "var(--foreground)",
+      "primary": "#64d5b6",
+      "primary-foreground": "#0e2921",
+      "secondary": "#303030",
+      "secondary-foreground": "var(--foreground)",
+      "muted": "#303030",
+      "muted-foreground": "#a8a8a8",
+      "accent": "#393939",
+      "accent-foreground": "var(--foreground)",
+      "destructive": "#ff8590",
+      "destructive-foreground": "#111111",
+      "border": "#383838",
+      "input": "#4a4a4a",
+      "ring": "#64d5b6",
+      "chart-1": "#6cd6b9",
+      "chart-2": "#f6ad66",
+      "chart-3": "#b6a2ff",
+      "chart-4": "#ffd185",
+      "chart-5": "#ff8899"
+    }
+  }
+}

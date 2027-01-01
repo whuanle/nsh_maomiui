@@ -1,8 +1,9 @@
+import * as css from "./desktop-motion.css.ts";
 import { cleanup, computed, effect, List, signal, Text, token, untracked, View, type JSX } from "nsh";
 import {
   Accordion, AvatarGroup, Badge, Button, DragDropProvider, Draggable, DropZone, Menu, OtpInput,
   Progress, Scroll, Select, Skeleton, Slider, Switch, Tabs, type ScrollRef,
-  TextField, Toggle, ToggleGroup, typography, useI18n, useLayoutWidth, useTheme,
+  TextField, Toggle, ToggleGroup, useI18n, useLayoutWidth, useTheme,
 } from "maomi-ui";
 import {
   CopyButton, FavoriteButton, LikeButton, Loader, MotionGroup, MotionSwitch, ProgressRing, TypingIndicator,
@@ -28,7 +29,7 @@ export const desktopEffects = [
 
 type Example = typeof desktopEffects[number];
 const gauge = (key: string) => ["scan", "pulse", "battery", "signal", "meter", "clock"].includes(key);
-const row = { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" } as const;
+const row = css.row;
 function source(example: Example, value: number) {
   const [key, name, group] = example;
   const code = (module: string, exports: string, jsx: string) => 'import { ' + exports + ' } from "' + module +
@@ -167,19 +168,19 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
     return () => clearInterval(timer);
   });
   cleanup(stop);
-  const ink = () => ({ ...typography.subtitle, color: token("foreground") });
+  const ink = () => css.ink();
   function demo() {
     revision();
-    const basic = () => ({ ...ink(), fontWeight: "600", textAlign: "center" } as const);
+    const basic = () => ({ ...ink(), ...css.basic });
     const next = () => open.set(!open());
     const highContrast = () => theme.appearance === "highContrast";
     // @demo scan pulse battery signal meter clock
     if (gauge(key)) return <DesktopGauge variant={key as DesktopGaugeProps["variant"]} label={label()}
       testID={"meter-" + key} value={offline() ? null : value() / 100} duration={interval()} active={props.inView} format={key === "clock" ? n => Math.round(n * 60) + " s" : undefined} />;
     // @demo orbit morph hourglass arcs cube infinity skeleton
-    if (group === 0) return <View style={{ alignItems: "center" }}>
+    if (group === 0) return <View style={css.itemsCenter}>
       <If when={!open() || active()}>
-        {key === "skeleton" ? <View style={{ width: 142 }}><Skeleton count={2} animated={active()} /></View> :
+        {key === "skeleton" ? <View style={css.skeletonWidth}><Skeleton count={2} animated={active()} /></View> :
           <Loader variant={key as LoaderVariant} active={active()} label={label()} speed={props.slow ? 0.4 : 1} />}
       </If>
       <If when={open() && !active()}><Badge label={t("加载完成", "Loaded")} /></If>
@@ -187,17 +188,17 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
     switch (key) {
       case "like": return <LikeButton liked={open()} count={128 + Number(open())} onChange={open.set} />;
       case "favorite": return <FavoriteButton selected={open()} onChange={open.set} />;
-      case "copy": return <View style={{ alignItems: "center", gap: 4 }}>
+      case "copy": return <View style={css.counter}>
         <CopyButton value={text} onCopied={() => open.set(true)} />
         <If when={open()}><Text style={ink()}>{text}</Text></If>
       </View>;
-      case "cart": return <View style={{ ...row, gap: 20 }}>
+      case "cart": return <View style={{ ...row, ...css.cart }}>
         <Button size="small" testID="cart-add" label={t("加入", "Add")} onPress={() => count.update(n => n + 1)} />
         <MotionSwitch value={count()} duration={interval()} preset={{ translateX: -48, translateY: -12, scale: .6 }}
           render={n => <Badge label={(zh() ? "购物车 " : "Cart ") + n} />} />
       </View>;
-      case "day": return <View style={{ padding: 12, borderRadius: 16, backgroundColor: highContrast()
-        ? theme.tokens.base : open() ? "#23305b" : "#fbe7ad", transitionProperty: "background-color", transitionDuration: interval() }}>
+      case "day": return <View style={{ ...css.dayNight, backgroundColor: highContrast()
+        ? theme.tokens.base : open() ? "#23305b" : "#fbe7ad", transitionDuration: interval() }}>
         <View style={row}>
           <Text style={{ ...basic(), color: highContrast() ? theme.tokens.text : open() ? "#fff" : "#483719" }}>
             {open() ? t("☾ 夜间", "☾ Night") : t("☀ 白天", "☀ Day")}
@@ -207,37 +208,35 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
       </View>;
       case "otp": return <OtpInput length={4} testID="sample-otp" masked value={pin()} onChange={pin.set} accessibilityLabel="PIN" />;
       case "password": return (
-        <View style={{ ...row, width: 178 }}>
-          <View style={{ flex: 1 }}><TextField type={open() ? "text" : "password"} testID="sample-secret" defaultValue="1234" accessibilityLabel="PIN" /></View>
+        <View style={{ ...row, ...css.field }}>
+          <View style={css.fill}><TextField type={open() ? "text" : "password"} testID="sample-secret" defaultValue="1234" accessibilityLabel="PIN" /></View>
           <Toggle testID="sample-reveal" label={open() ? t("隐藏", "Hide") : t("显示", "Show")} size="small" pressed={open()} onPressedChange={open.set} />
         </View>
       );
       case "lock": return <View style={row}>
-        <View style={{ width: 20, alignItems: "center" }} accessibilityElementsHidden>
-          <View style={{ width: 14, height: 12, borderWidth: 2, borderColor: theme.tokens.text, borderRadius: 7,
-            marginBottom: -5, transform: [{ translateY: open() ? -5 : 0 }, { translateX: open() ? 5 : 0 }],
-            transitionProperty: "transform", transitionDuration: interval() }} />
-          <View style={{ width: 20, height: 15, borderRadius: 4, backgroundColor: theme.tokens.accent }} />
+        <View style={css.lock} accessibilityElementsHidden>
+          <View style={{ ...css.shackle(theme), transform: [{ translateY: open() ? -5 : 0 }, { translateX: open() ? 5 : 0 }], transitionDuration: interval() }} />
+          <View style={css.lockBody(theme)} />
         </View>
         <Toggle label={open() ? t("已解锁", "Unlocked") : t("已锁定", "Locked")} pressed={open()} onPressedChange={open.set} />
       </View>;
       case "tags": return <ToggleGroup multiple value={tags()} onValueChange={items => { tags.set(items); open.set(items.includes("b")); }} options={[{ value: "a", label: "JS" }, { value: "b", label: "TS" }]} />;
-      case "slider": return <View style={{ width: 160, transform: [{ rotate: enabled() ? (value() - 50) / 10 + "deg" : "0deg" }] }}>
+      case "slider": return <View style={{ ...css.slider, transform: [{ rotate: enabled() ? (value() - 50) / 10 + "deg" : "0deg" }] }}>
         <Slider value={value()} onChange={n => { if (typeof n === "number") value.set(n); }} accessibilityLabel={label()} />
       </View>;
-      case "accordion": return <View style={{ width: 168 }}><Accordion size="small"
+      case "accordion": return <View style={css.accordion}><Accordion size="small"
         openKeys={open() ? ["a"] : []} onOpenChange={keys => open.set(keys.length > 0)}
         options={[{ key: "a", title: label(), content: <Text style={ink()}>Maomi UI</Text> }]} /></View>;
       case "tabs": return <Tabs variant="line" value={open() ? "b" : "a"} onValueChange={tab => open.set(tab === "b")}
         options={[{ key: "a", label: "A" }, { key: "b", label: "B" }]} />;
-      case "steps": case "upload": return <View style={{ width: 166 }}>
+      case "steps": case "upload": return <View style={css.steps}>
         <Progress value={value()} steps={5} variant={key === "steps" ? "steps" : "line"} showPercent />
       </View>;
       case "typing": return <TypingIndicator active={active()} />;
       case "avatars": return <AvatarGroup items={open() ? [{ name: "Li" }, { name: "Lin" }, { name: "Xia" },
         { name: "Kai" }] : [{ name: "Li" }, { name: "Lin" }]} />;
       case "ring": return <ProgressRing segments={18} value={value()} showPercent />;
-      case "stack": return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      case "stack": return <View style={css.messages}>
         <MotionGroup items={samples()} keyBy={n => n} duration={interval()} stagger={enabled() ? 70 : 0}
           render={item => <Badge label={item() + (zh() ? " · 新消息" : " · New")} />} />
         <Button size="small" variant="text" testID="stack-read" disabled={!samples().length}
@@ -246,9 +245,9 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
       case "remove": return <DragDropProvider>
         <View style={row}>
           <Draggable type="demo" testID="bin-file" label={t("移动草稿", "Move draft")} value="note" disabled={open()}>
-            <Text style={{ ...ink(), padding: 7 }}>{open() ? t("已移除", "Removed") : "⠿  note.md"}</Text>
+            <Text style={{ ...ink(), ...css.draggable }}>{open() ? t("已移除", "Removed") : "⠿  note.md"}</Text>
           </Draggable>
-          <DropZone id="bin" testID="bin" accept="demo" label={t("回收站", "Bin")} overClass="rounded-lg bg-accent"
+          <DropZone id="bin" testID="bin" accept="demo" label={t("回收站", "Bin")} overClass={css.dropZoneOver}
             onDrop={() => open.set(true)}>
             <Button size="small" testID="bin-action" appearance="secondary" onPress={next}
               label={open() ? t("撤销", "Undo") : t("移除", "Remove")} />
@@ -256,22 +255,21 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
         </View>
       </DragDropProvider>;
       case "scroll": return <View style={row}>
-        <Scroll testID="scroll-example" style={{ width: 100, height: 66 }} focusable accessibilityLabel={label()}
+        <Scroll testID="scroll-example" style={css.scroll} focusable accessibilityLabel={label()}
           scrollRef={ref => { list = ref; }} onScroll={event => offset.set(Math.max(0, Math.round(event.offset.y)))}>
-          {Array.from({ length: 10 }, (_, i) => <Text style={{ ...ink(), lineHeight: 22 }}>{t("记录 ", "Item ") + (i + 1)}</Text>)}
+          {Array.from({ length: 10 }, (_, i) => <Text style={{ ...ink(), ...css.logLine }}>{t("记录 ", "Item ") + (i + 1)}</Text>)}
         </Scroll>
         <Button testID="scroll-jump" size="small" variant="text" label={(offset() ? "↑ " : "↓ ") + offset()}
           accessibilityLabel={offset() ? t("回到顶部", "Top") : t("向下滚动", "Scroll down")}
           onPress={() => choose(!offset())} />
       </View>;
       case "decode": return <Text accessible accessibilityLabel={text} testID="decoded"
-        style={{ ...basic(), fontSize: 20, lineHeight: 28, letterSpacing: 1 }}>
+        style={{ ...basic(), ...css.decoded }}>
         {text.slice(0, revealed()) + "·".repeat(text.length - revealed())}
       </Text>;
       case "flip": return <View style={row}>
         <MotionSwitch value={Number(open())} preset="flipY" duration={interval()}
-          render={n => <View style={{ width: 85, height: 58, padding: 7, justifyContent: "center", borderRadius: 9,
-            backgroundColor: highContrast() ? theme.tokens.base : n ? "#234250" : "#393766" }}>
+          render={n => <View style={{ ...css.flipCard, backgroundColor: highContrast() ? theme.tokens.base : n ? "#234250" : "#393766" }}>
             <Text style={{ ...basic(), color: highContrast() ? theme.tokens.text : "#ffffff" }}>{n ? "•• 8042" : "Maomi"}</Text>
           </View>} />
         <Button label={t("翻面", "Flip")} size="small" onPress={next} />
@@ -281,11 +279,11 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
         <MotionSwitch value={day()} preset="flipX" duration={interval()} render={n => {
           const date = new Date();
           date.setDate(date.getDate() + n);
-          return <View style={{ width: 70, borderWidth: 1, borderColor: theme.tokens.border, borderRadius: 10, overflow: "hidden" }}>
-            <Text style={{ ...basic(), backgroundColor: theme.tokens.accent, color: token("primary-foreground") }}>
+          return <View style={css.calendar(theme)}>
+            <Text style={{ ...basic(), ...css.calendarHeading(theme) }}>
               {date.getFullYear() + " / " + (date.getMonth() + 1)}
             </Text>
-            <Text style={{ ...basic(), fontSize: 24, lineHeight: 34 }}>{date.getDate()}</Text>
+            <Text style={{ ...basic(), ...css.calendarDay }}>{date.getDate()}</Text>
           </View>;
         }} />
         <Button label="›" size="small" variant="text" accessibilityLabel={t("后一天", "Next day")} onPress={() => day.update(n => n + 1)} />
@@ -293,11 +291,10 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
     }
   }
   return (
-    <View style={{ margin: 5, padding: compact() ? 8 : 12, gap: 7, borderRadius: 10, borderWidth: 1,
-      borderColor: playing() ? theme.tokens.accent : theme.tokens.border, backgroundColor: theme.tokens.base }}
+    <View style={{ ...css.tile(theme), padding: compact() ? 8 : 12, borderColor: playing() ? theme.tokens.accent : theme.tokens.border }}
       testID={"effect-" + key}>
       <View style={row}>
-        <Text style={{ ...ink(), flexGrow: 1, fontWeight: "600" }}>{label()}</Text>
+        <Text style={{ ...ink(), ...css.title }}>{label()}</Text>
         <Menu placement="bottom" align="end" trigger={<Button testID={"state-" + key}
           size="small" variant="text" accessibilityLabel={label() + t("状态", " state")}
           label={active() ? t("演示中", "Playing") : (offline() ? t("离线", "Offline") : groups[group][zh() ? 0 : 1]) + " ▾"} />}
@@ -305,7 +302,7 @@ export function DesktopMotionTile(props: { example: Example; slow: boolean; inVi
             label: t("变更后", "Updated") }, ...(gauge(key) ? [{ id: "offline", testID: "offline-" + key, label: t("离线", "Offline") }] : [])]}
           onSelect={id => { stop(); if (id === "offline") offline.set(true); else if (id === "initial") reset(); else choose(true); }} />
       </View>
-      <View style={{ minHeight: 86, flexGrow: 1, alignItems: "center", justifyContent: "center" }}>
+      <View style={css.center}>
         {demo}
       </View>
       <View style={row}>
@@ -356,9 +353,9 @@ export function DesktopMotion(props: { footer?: DemoFooter } = {}) {
   const results = computed(() => entries.filter(({ example: [key, name, index] }) =>
     (group() === "all" || index === Number(group())) && (key + " " + name).includes(search().trim().toLowerCase())));
   return (
-    <View testID="desktop-motion" style={{ gap: 12 }}>
+    <View testID="desktop-motion" style={css.desktopMotion}>
       <View style={row}>
-        <View style={{ flexGrow: 1, minWidth: 160 }}>
+        <View style={css.search}>
           <TextField testID="effect-search" type="search" placeholder={zh() ? "搜索效果，如电池或 battery" : "Find an effect"}
             accessibilityLabel={zh() ? "搜索效果" : "Search effects"} value={search()} onChange={search.set} />
         </View>
@@ -372,7 +369,7 @@ export function DesktopMotion(props: { footer?: DemoFooter } = {}) {
           search.set(""); group.set("all");
         }} />
       </View>
-      <Text testID="effect-count" style={{ ...typography.body, color: token("muted-foreground") }}>
+      <Text testID="effect-count" style={css.effectCount()}>
         {results().length + (zh() ? " 项 · 使用演示读数。点击控件体验，循环预览会自动停止。" :
           " effects · Sample readings. Try the controls. Playback stops after a few seconds.")}
       </Text>

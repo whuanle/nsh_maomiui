@@ -1,0 +1,26 @@
+.panel {
+  padding: var(--metric-panel);
+  gap: 10px;
+  border-width: 1px;
+  border-color: var(--border);
+  background-color: var(--card);
+  border-radius: var(--radius);
+}
+
+.body {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--foreground);
+}
+
+.row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.svg { width: 52px; background-color: #e0f2fe; }
+
+.responsive-svg { width: 70%; max-width: 240px; }
+
+.landscape { width: 100%; }
+
+.activity { height: 148px; }
+
+.scroll-content { gap: 6px; }

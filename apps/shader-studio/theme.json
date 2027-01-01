@@ -1,0 +1,32 @@
+{
+  "name": "Maomi Prism",
+  "cssVars": {
+    "theme": { "radius": "7px" },
+    "light": {
+      "background": "#f6f7fb", "foreground": "#222636",
+      "card": "#ffffff", "card-foreground": "var(--foreground)",
+      "popover": "#ffffff", "popover-foreground": "var(--foreground)",
+      "primary": "#6641bf", "primary-foreground": "#ffffff",
+      "secondary": "#f0f1f7", "secondary-foreground": "var(--foreground)",
+      "muted": "#f3f4f8", "muted-foreground": "#677187",
+      "accent": "#e8e9fe", "accent-foreground": "#4548bf",
+      "border": "#e1e4ee", "input": "#d9deea", "ring": "#7778ef",
+      "destructive": "#bc2f43", "destructive-foreground": "#ffffff",
+      "chart-1": "#345cc5", "chart-2": "#127761", "chart-3": "#7850c5",
+      "chart-4": "#ac5c15", "chart-5": "#bc375d"
+    },
+    "dark": {
+      "background": "#131318", "foreground": "#f8f6fa",
+      "card": "#1e1e26", "card-foreground": "var(--foreground)",
+      "popover": "#272a36", "popover-foreground": "var(--foreground)",
+      "primary": "#cfb4ff", "primary-foreground": "#26153f",
+      "secondary": "#2c303e", "secondary-foreground": "var(--foreground)",
+      "muted": "#292c37", "muted-foreground": "#aaa8b9",
+      "accent": "#403451", "accent-foreground": "#c2c4ff",
+      "border": "#34333f", "input": "#53596c", "ring": "#b9baff",
+      "destructive": "#ff8696", "destructive-foreground": "#111111",
+      "chart-1": "#91b2ff", "chart-2": "#60d4b4", "chart-3": "#c6a0ff",
+      "chart-4": "#f9b169", "chart-5": "#ff93b1"
+    }
+  }
+}

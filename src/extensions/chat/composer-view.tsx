@@ -1,5 +1,5 @@
-import { cleanup, effect, keymap, signal, type JSX } from "nsh";
-import { Button, FocusScope, Image, Scroll, Text, TextArea, View, type FocusManager } from "maomi-ui";
+import { cleanup, effect, keymap, signal, type JSX, type ViewStyle } from "nsh";
+import { Button, FocusScope, Image, Scroll, Text, TextArea, View, typography, type FocusManager } from "maomi-ui";
 import type { ComposerController, Suggestion, UploadItem } from "./composer";
 
 export interface EditorProps {
@@ -9,6 +9,10 @@ export interface EditorProps {
   busy: boolean;
   disabled?: boolean;
   actions?: JSX.Element;
+  composerStyle?: ViewStyle;
+  composerFocusStyle?: ViewStyle;
+  /** Opt into native line wrapping with a minimum of this many visible lines, up to five. */
+  minRows?: number;
   footerStart?: JSX.Element;
   renderSubmit?: (control: { busy: boolean; disabled: boolean; label: string; press: () => void }) => JSX.Element;
   footerEnd?: JSX.Element;
@@ -17,10 +21,15 @@ export interface EditorProps {
   renderSuggestion?: (item: Suggestion, active: boolean, choose: () => void) => JSX.Element;
 }
 function UploadTile(p: { item: UploadItem; editor: ComposerController; disabled?: boolean }) {
+  const preview = () => p.item.ref && p.editor.options.files?.onPreview;
   return (
     <View class="flex-row gap-2 items-center bg-secondary rounded-xl px-2 py-1" style={{ width: 226, height: 56 }}>
       {p.item.thumbnail ? (
-        <Image testID="chat-thumbnail" src={p.item.thumbnail} alt={p.item.name} style={{ width: 42, height: 42 }} />
+        <View role={preview() ? "button" : undefined} focusable={!!preview()} testID="chat-preview-draft"
+          accessibilityLabel={"预览 " + p.item.name} style={{ cursor: preview() ? "pointer" : "default" }}
+          onPress={() => { if (p.item.ref) preview()?.(p.item.ref); }}>
+          <Image testID="chat-thumbnail" src={p.item.thumbnail} alt={p.item.name} objectFit="contain" style={{ width: 42, height: 42 }} />
+        </View>
       ) : (
         <View class="bg-card rounded-lg items-center justify-center" style={{ width: 42, height: 42 }}>
           <Text variant="caption" color="primary" class="font-semibold">
@@ -67,6 +76,7 @@ export function ComposerEditor(p: EditorProps & { submit: () => void; sendButton
   const menu = signal(false);
   const focused = signal(false);
   const composing = signal(false);
+  const wrappedRows = signal(1);
   const range = signal<{ start: number; end: number } | undefined>(undefined);
   const enabled = () =>
     p.controller && !!(p.controller.options.items || p.controller.options.search || p.controller.options.onTrigger);
@@ -148,7 +158,8 @@ export function ComposerEditor(p: EditorProps & { submit: () => void; sendButton
   const header = () =>
     editor().query()?.trigger === "@" ? "引用" : editor().query()?.trigger === "$" ? "Skills" : "命令与 Skills";
   return (
-    <View class="bg-card border border-border rounded-2xl shadow-sm gap-2 p-3">
+    <View class="bg-card border border-border rounded-2xl shadow-sm gap-2 p-3"
+      style={p.composerStyle} focusWithinStyle={p.composerFocusStyle}>
       {p.aboveInput}
       {p.controller?.files().length ? (
         <Scroll direction="horizontal" style={{ height: 58, flexShrink: 0 }} keyboardShouldPersistTaps="always">
@@ -178,14 +189,16 @@ export function ComposerEditor(p: EditorProps & { submit: () => void; sendButton
                 disabled={editor().full()}
                 onPress={() => pick("file")}
               />
-              <Button
-                testID="chat-pick-image"
-                size="small"
-                appearance="subtle"
-                label="选择图片"
-                disabled={editor().full()}
-                onPress={() => pick("image")}
-              />
+              {editor().options.files?.images !== false ? (
+                <Button
+                  testID="chat-pick-image"
+                  size="small"
+                  appearance="subtle"
+                  label="选择图片"
+                  disabled={editor().full()}
+                  onPress={() => pick("image")}
+                />
+              ) : null}
             </View>
           ) : null}
           {enabled() ? (
@@ -323,7 +336,10 @@ export function ComposerEditor(p: EditorProps & { submit: () => void; sendButton
           <TextArea
             focusId="composer"
             variant="borderless"
-            rows={2}
+            class={p.composerFocusStyle ? "focus-visible:outline-0! focus-visible:border-transparent!" : undefined}
+            rows={Math.min(5, Math.max(p.value ? wrappedRows() : 1, p.minRows ?? 2, p.value.split("\n", 5).length))}
+            onContentSizeChange={p.minRows === undefined ? undefined : ({ size }) =>
+              wrappedRows.set(Math.min(5, Math.max(1, Math.round(size.height / typography.body.lineHeight))))}
             value={p.value}
             onChange={change}
             disabled={p.disabled}
@@ -332,9 +348,11 @@ export function ComposerEditor(p: EditorProps & { submit: () => void; sendButton
             submitBehavior="submit"
             selectedRange={range()}
             onSelectionChange={(r) => {
+              // Layout changes can resend an unchanged selection after dismissal.
+              const moved = r.start !== caret?.start || r.end !== caret?.end;
               caret = r;
               range.set(undefined);
-              if (!menu()) query(p.value);
+              if (moved && focused() && !menu()) query(p.value);
             }}
             onCompositionChange={(e) => {
               composing.set(e.composing);

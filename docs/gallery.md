@@ -13,9 +13,23 @@ nsh run App.tsx
 
 独立 Gallery 按示例的分类自动生成两级菜单。点击左侧分类可展开或收起子菜单，数字表示该分类下的示例数。顶部可按包筛选，也可以搜索中文、英文菜单名或组件名。选择搜索结果会展开对应分类并高亮当前示例。窗口窄于 930 点时，点击「目录」打开同一侧栏。工作台通过「组件演练」访问这些示例。
 
-每个示例下方提供「查看代码」和「打开文档」。「查看代码」在右侧打开示例所在的完整源文件，包含状态、事件处理和依赖导入。多个案例共用文件时，编辑器会定位到当前案例，行号旁的蓝线标出对应代码。滚动后可点击文件路径旁的行号范围回到该段。顶部标签只列出示例源码及其导入的本地文件，离线也能复制。按 Esc 或点击右上角关闭。
+Gallery 默认打开「Button 按钮」。`maomi-ui` 及其子入口的每个公开组件都有独立菜单和示例页。搜索组件时，中文名和英文名指向同一个页面。像 GridItem、CarouselPaginationItem 这样的子组件，示例会保留运行所需的父容器。要看多个组件配合的完整流程，请在工作台「组件演练」的分组选择器中打开「基础与状态」「表单与选择」等综合示例。
 
-在「按钮颜色与变体」中，「查看代码」展示整个按钮矩阵的实现。点击某个按钮，再点「复制所选按钮」，可单独复制所选颜色和变体的 JSX。
+| 分类 | 可以动手试的案例 |
+| --- | --- |
+| 通用 | 在 Icon 中旋转图标，在 ToggleGroup 中切换对齐方式或多选提醒日期 |
+| 布局与滚动 | 在 Scroll 中定位第 11 项，在 SplitView 中切换列，在 ResizablePanel 中折叠侧栏 |
+| 网格与自适应 | 在 GridItem 中切换首项是否跨两列 |
+| 输入与选择 | 在 Checkbox 中切换全选和半选，在 Select 中分组搜索城市，在 TextField 中验证邮箱 |
+| 展示与反馈 | 在 Badge 中观察未读数超过上限，在 Skeleton 中切换加载状态，在 Pagination 中更改每页条数 |
+| 轮播 | 在 Carousel 中循环翻页，在 CarouselPaginationItem 中选择页码并观察选中样式 |
+| 窗口管理 | 在支持原生窗口的桌面端用 WindowManagerProvider 新建便笺，再关闭便笺，观察窗口数量 |
+
+点击示例下方的「查看代码」，在原位展开该示例的代码。代码包含所选示例用到的导入、状态、事件处理和辅助函数。点击「收起代码」关闭，或直接查看另一个示例。
+
+组件和样式通过文件标签切换。每个 TSX 文件旁边是配套的 CSS，只列出当前案例用到的规则。点击「复制 CSS」可取得样式源文件。在原生 NSH 工程中，点击「复制 NSH 样式」，将生成的样式按提示保存为同目录下的 `*.css.ts`。离线也能查看和复制。
+
+在「Button 按钮」的「颜色与变体」案例中，「查看代码」展示整个按钮矩阵的实现。点击某个按钮，再点「复制所选按钮」，可单独复制所选颜色和变体的 JSX。
 
 「打开文档」使用系统默认浏览器访问[Maomi UI 文档站](https://docs.whuanle.cn/zh/nsh__maomiui/)，根据 Gallery 语言打开对应组件或专题的中文或英文页面。中文的玻璃和设计集示例链接到 GitHub 上的专门指南。文档需要联网。打开文档时，Gallery 保留当前示例和输入内容。
 
@@ -23,11 +37,11 @@ nsh run App.tsx
 
 ## 从弹窗到独立工程
 
-1. 在侧栏搜索框输入「弹窗」、Dialog 或 modal，点击 Dialog。也可以展开「导航与交互」并点击「弹窗」。切换语言、密度和主题时，当前分组仍保留。
+1. 在侧栏搜索框输入「弹窗」、Dialog 或 modal，点击 Dialog。也可以展开「导航与交互」并点击「Dialog 弹窗」。切换语言、密度和主题时，当前分组仍保留。
 2. 打开弹窗，分别试确认、取消和 Esc。切换液态玻璃，再打开一次。侧栏标题旁的「•••」可打开「样式调试」或「重置示例」。窄窗中，该菜单在「目录」同一行。离开有改动的文档前，先决定如何处理草稿。
-3. 点击弹窗示例下方的「查看代码」，点击「复制文件」，按标签下方的路径保存 `cases/dialog-gallery.tsx`。多文件示例可依次切换标签，按提示准备位图等资源。
-4. 在已有的 NSH 工程里，可从该文件导入 `DialogGallery`，在窗口内挂载 `<DialogGallery />`。依赖和主题配置见[本地源码包说明](packaging.md)。
-5. 如需完整独立工程，在仓库根目录运行 `node bench/gallery/replay.mjs dialogDemo`。脚本使用隔离剪贴板复制示例源码，补齐启动入口和工程配置，执行[编译和交互验证](gallery-replay.md)。在输出目录的 `dialogDemo` 子目录中运行 `nsh run App.tsx` 即可打开示例。
+3. 点击弹窗示例下方的「查看代码」，再点击「复制代码」，将内容保存为 `cases/dialog-gallery.tsx`。切换到 `dialog-gallery.css` 标签，点击「复制 NSH 样式」，保存为 `cases/dialog-gallery.css.ts`。多文件示例需要保留相对导入关系，按提示准备位图等资源。
+4. 在已有的 NSH 工程里，可从 `cases/dialog-gallery.tsx` 导入 `DialogGallery`，在窗口内挂载 `<DialogGallery />`。依赖和主题配置见[本地源码包说明](packaging.md)。
+5. 如需完整独立工程，首次使用时在仓库根目录执行 `npm ci --prefix scripts/gallery --ignore-scripts`，再运行 `node bench/gallery/replay.mjs dialogDemo`。脚本使用隔离剪贴板复制示例源码，补齐启动入口和工程配置，执行[编译和交互验证](gallery-replay.md)。在输出目录的 `dialogDemo` 子目录中运行 `nsh run App.tsx` 即可打开示例。
 
 ## 选择示例和宿主
 
@@ -35,52 +49,73 @@ nsh run App.tsx
 | --- | --- | --- |
 | Dialog、GlassDock、玻璃控制中心 | 弹窗、拖动、壁纸、更多菜单中的悬浮工具栏、四种套件作用域 | [玻璃](glass.md)说明原生材质、Shader、Web 回退和窗口限制 |
 | 主题设计器 | 预设、组件覆盖、渐变、动效、完整导出和差异合并 | 用 `nsh run apps/theme-studio` [单独启动设计器](theme-studio.md) |
-| 悬浮窗 | 悬浮球、工具栏、宠物与助手 | [独立示例](floating-window.md)启用托盘和穿透。Web 仅页内体验 |
+| FloatingWindow、FloatingHandle | 在窗口内移动悬浮面板，试用拖动手柄 | [独立示例](floating-window.md)启用托盘和穿透。Web 仅页内体验 |
 | ChatPanel | 离线工具审批、回滚、图表与对话 | [本机模型演示](../examples/ai-assistant/README.md)需支持 Apple Foundation Models 的 Mac |
-| 文档编辑器、RichEditor | 源码、Markdown、查找替换、图文与审阅 | [独立编辑器](editor-studio.md)在桌面端使用系统文件框 |
+| 文档编辑器、RichEditor、EditorToolbar | 源码、Markdown、查找替换、图文、[工具栏](editor-toolbar.md)与审阅 | [独立编辑器](editor-studio.md)在桌面端使用系统文件框 |
 | Plot、PlotGrid | 业务联动、图元、模拟设备、暂停和回放 | [图表与压测](plot-studio.md)使用本地数据 |
 | Video | 选择文件、列表、网址、状态与重试 | [音视频](video-studio.md)按宿主解码能力播放，额外转码使用 `node examples/video/launch.mjs --fixtures` |
 | WebView | 内置文档和在线浏览，支持的桌面端可双向通信 | [网页示例](webview-studio.md)需要宿主网页引擎。Windows 检查 WebView2 |
 | Terminal | 日志、搜索与分屏 | [真实 Shell](terminal-studio.md)在独立工程用 `node examples/terminal/launch.mjs` 启动，需 Rust 与本机终端 |
 | TransferItem、DesktopGauge | 本地分块传输、取消、失败恢复、草稿与动效 | [桌面微交互](desktop-studio.md)区分真实任务和演示读数 |
-| 原生导航、实验、Shader | 阅读器、多窗口、调色、表情、轮播和着色器 | [平台说明](gallery-samples.md)涵盖系统菜单、取色、画布回退 |
+| NavStack、ColorPicker、EmojiPicker、Carousel、Shader | 页面导航、调色、表情、轮播和着色器 | [平台说明](gallery-samples.md)涵盖系统菜单、取色、画布回退 |
 
 终端进程、FFmpeg 转码、外部模型与桌面覆盖分别在独立示例中接入。Gallery 的清单不授予任意命令执行权限。切换页面时只挂载当前分组，独立启动器的进程由相应示例自行管理。
 
-## 命令与焦点
+## 独立组件与综合场景
 
-在输入框中编辑草稿，点击「清空」并确认，再用「撤销」和「重做」切换两次。手动输入新内容会清空这段操作历史。
-
-`CommandScope` 在示例获得焦点时启用命令。`UndoProvider` 提供历史记录，`useUndoManager` 通过 `execute` 和 `undo` 分别保存清空和恢复的动作。快捷键使用 `when: "notEditing"`，编辑文本时由输入框处理撤销。
-
-## 拖放与移动操作
-
-将首个订单拖到「队尾」，或从「更多操作」打开操作面板完成相同操作。使用「恢复顺序」重置列表。
-
-`DragDropProvider` 让 `Draggable` 和 `DropZone` 共享拖放状态。拖动项的 `type` 与目标的 `accept` 都设为 `order`。`DropZone.onDrop` 和 `ActionSheet.onSelect` 调用同一个移动函数，`PullToRefresh.onRefresh` 恢复初始顺序。
-
-## 模块与后台任务
-
-点「模拟导出」观察进度，再点一次查看排队状态。任务结束后，示例会显示最近一次耗时。该示例只模拟进度，不写入磁盘。
-
-`ApplicationProvider` 提供报表模块，`ServiceProvider` 注入报表名。`useTaskCenter({ concurrency: 1 })` 让任务逐个执行，任务回调检查取消信号并调用 `reportProgress`。`TaskCenterView` 读取队列状态，`DiagnosticsProvider` 记录导出耗时。
+| 在 Gallery 中搜索 | 单个组件的操作 | 工作台「组件演练」中的相关分组 |
+| --- | --- | --- |
+| UndoProvider | 点击「+1」再撤销、重做，观察计数 | 「命令与焦点」包含清空草稿、快捷键和输入焦点处理 |
+| DropZone | 分别拖入 CSV 和图片，查看哪些类型可以放入 | 「拖放与移动操作」支持拖动订单、操作面板和下拉刷新 |
+| TaskCenterView | 连续点「模拟导出」查看排队、进度和取消。示例不写入文件 | 「模块与后台任务」同时演示服务注入和耗时记录 |
 
 ## 维护目录与打包
 
-[组件清单](gallery-coverage.md)按包和公开入口列出 208 个不重复的 JSX 组件。包含实验组件和子组件，复合组件共享可操作的示例。主题设计器是应用工具，系统对话框是平台服务，均单列。PlotGrid 和 CoreMotionView 为消除同名冲突使用的展示别名。
+[组件清单](gallery-coverage.md)按包和公开入口列出所有 JSX 组件。基础包的组件逐个对照菜单和案例检查。主题设计器是应用工具，系统对话框是平台服务，两者单列。PlotGrid 和 CoreMotionView 是区分同名导出的展示别名。
 
-用 Node.js 24 或更新版本运行目录脚本。在 [showcaseCatalog.ts](../src/workbench/pages/showcaseCatalog.ts) 维护名称、导入路径、别名和检索词，在 [gallery-examples.mjs](../scripts/gallery-examples.mjs) 绑定代码入口，在 [galleryDocs.ts](../src/workbench/pages/galleryDocs.ts) 配置示例对应的文档链接，并在 [ShowcaseExamples.tsx](../src/workbench/pages/ShowcaseExamples.tsx) 接入交互示例。单个案例自动在末尾显示操作。多个案例共用页面时，在各段 JSX 前放置 `{/* @demo */}`，在段末调用 `{props.footer?.("Slider")}`。要从状态或辅助函数开始定位，可在对应声明前放置 `/* @demo */`。这些标记只控制定位和行号标注，文件正文保持原样。可选回调让独立工程也能直接挂载示例。修改示例后执行以下检查。
+新增基础组件时，在 [showcaseCatalog.ts](../src/workbench/pages/showcaseCatalog.ts) 的 `basicPages` 中填写组件名、中文名、分类和可选的导入路径。在 [cases/gallery](../cases/gallery/) 下创建同名 TSX 和 CSS，参考 [GridItem.tsx](../cases/gallery/GridItem.tsx)。目录脚本会生成示例导出文件和源码索引。文档路径与组件名不同时，在 [galleryDocs.ts](../src/workbench/pages/galleryDocs.ts) 中配置对应指南。
+
+同一个组件有多个案例时，在每段 JSX 前放置 `{/* @demo */}`，在段末调用 `{props.footer?.("Slider")}`，每段使用独立标识。脚本从这段 JSX 引用的符号追踪所需的声明和本地依赖。可选回调让独立工程也能直接挂载示例。已有的独立工程和工作台综合示例在 [gallery-examples.mjs](../scripts/gallery-examples.mjs) 绑定代码入口，在 [ShowcaseExamples.tsx](../src/workbench/pages/ShowcaseExamples.tsx) 接入交互示例。
+
+用 Node.js 24 或更新版本运行目录脚本。首次执行目录检查时，用下面的 npm 命令安装 TypeScript 和 PostCSS。运行 Gallery 无需安装这两个开发工具。
+
+### 编写示例样式
+
+把布局、排版和颜色放到与组件同名的 CSS 文件中，例如 [BasicsExample.css](../src/workbench/pages/BasicsExample.css)。当前 NSH 构建器无法直接导入 CSS。[目录脚本](../scripts/check-gallery.mjs)会把 `*.css` 转换成同目录的 `*.css.ts`。只编辑 CSS，重新生成后将两个文件和索引一同提交。
+
+```css
+.identity { flex-direction: row; align-items: center; gap: 8px; }
+
+.body {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--theme-text);
+}
+```
+
+```tsx
+import * as css from "./BasicsExample.css.ts";
+
+<View style={css.identity}>
+  <Text style={css.body(theme)}>Alex Lee</Text>
+</View>
+```
+
+[转换脚本](../scripts/gallery/styles.mjs)支持单个类选择器。类名用小写短横线，导入时转为小驼峰。每条规则生成一个独立的样式对象，`px` 对应原生布局数值。使用 `var(--theme-text)`、`var(--metric-panel)` 等值时传入 `useTheme()` 返回的 `theme`。引用 `var(--foreground)` 等 NSH 令牌时调用无参样式函数，切换主题时会重新读取令牌。仅含一条 `@apply` 的规则会生成供 `class` 使用的 NSH 工具类字符串。随数据、窗口尺寸或动效变化的值可在 TSX 里合并。
+
+修改示例或 CSS 后重新生成并检查。
 
 ```sh
+npm ci --prefix scripts/gallery --ignore-scripts
 node scripts/check-gallery.mjs --write
 node scripts/check-gallery.mjs --compile
 node scripts/check-layers.mjs
 nsh check
-nsh test tests/gallery.test.tsx tests/gallery-coverage.test.tsx
+nsh test tests/gallery.test.tsx tests/gallery-coverage.test.tsx tests/gallery-pages.test.tsx tests/gallery-basics.test.tsx
 nsh package --target windows --name "Maomi UI Gallery" --id org.maomi.gallery -o output/gallery-win Gallery.tsx
 ```
 
-目录脚本收集示例的相对依赖与静态资源，用 `?url` 将实际源文件随包带上。编译检查另外为每组生成独立工程，补齐启动入口与启动时使用的依赖。覆盖测试对照九包公开入口，发现遗漏时在 CI 失败。Windows 打包需要对应架构的 NSH runtime，交叉打包后的可执行文件仍需在干净的 Windows 机器上实测。
+目录脚本收集示例的相对依赖与静态资源，用 `?url` 将实际源文件随包带上，按索引提取各个案例的代码。编译检查将每个案例的文件标签单独放在一个目录中进行类型检查，并为每组生成带启动入口的独立工程。覆盖测试对照九包公开入口，发现遗漏时在 CI 失败。Windows 打包需要对应架构的 NSH runtime，交叉打包后的可执行文件仍需在干净的 Windows 机器上实测。
 
 ## 连续浏览与宽度切换
 

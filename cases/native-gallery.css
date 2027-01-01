@@ -1,0 +1,75 @@
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+.text {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--foreground);
+}
+
+.muted {
+  font-size: var(--type-body-font-size);
+  line-height: var(--type-body-line-height);
+  color: var(--muted-foreground);
+}
+
+.border {
+  border-width: 1px;
+  border-color: var(--border);
+  border-radius: 10px;
+  background-color: var(--card);
+}
+
+.content { flex: 1; justify-content: center; padding: 16px; gap: 10px; }
+
+.background { flex: 1; background-color: var(--card); }
+
+.title-bar { min-height: 40px; background-color: var(--secondary); }
+
+.window-label { margin-left: 12px; }
+
+.window-body { flex: 1; justify-content: center; gap: 12px; padding: 16px; }
+
+.current {
+  font-size: var(--type-heading-font-size);
+  line-height: var(--type-heading-line-height);
+  color: var(--foreground);
+}
+
+.panel { gap: 10px; padding: var(--metric-panel); }
+
+.gallery { gap: var(--metric-panel); }
+
+.heading {
+  font-size: var(--type-heading-font-size);
+  line-height: var(--type-heading-line-height);
+  color: var(--foreground);
+  flex: 1;
+}
+
+.menu { @apply flex-row rounded-md bg-secondary py-1; }
+
+.menu-bar-title { @apply px-3 py-1 text-foreground rounded hover:bg-accent aria-expanded:bg-accent; }
+
+.menu-bar-popup { @apply rounded-md p-1 bg-card border border-border; }
+
+.menu-bar-item { @apply px-3 py-2 text-foreground hover:bg-accent focus:bg-accent; }
+
+.menu-bar-separator { @apply bg-border h-px my-1; }
+
+.menu-bar-shortcut { @apply text-muted-foreground pl-4; }
+
+.fill { flex: 1; }
+
+.scroll-frame { height: 212px; }
+
+.scroll-end { padding-bottom: 10px; }
+
+.scroll-layout { flex: 1; flex-direction: row; gap: 10px; }
+
+.scroll-content { gap: 4px; }
+
+.scrollbar { width: 10px; background-color: var(--secondary); border-radius: 5px; }
+
+.scrollbar-thumb { width: 10px; border-radius: 5px; background-color: var(--primary); }
+
+.host { overflow: hidden; height: 174px; }

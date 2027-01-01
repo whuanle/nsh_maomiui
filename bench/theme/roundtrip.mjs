@@ -25,6 +25,11 @@ const project = (name, deps) => {
   const files = ["theme.json", "cases/theme-project.ts", "cases/project-theme.tsx"];
   if (name === "studio") files.push("apps/theme-studio/theme-studio.tsx", "apps/theme-studio/theme-session.ts", "apps/theme-studio/theme-preview.tsx",
     "apps/theme-studio/theme-inputs.tsx", "cases/glass-lens.tsx", "apps/theme-studio/media/vista-1.jpg", "apps/theme-studio/media/vista-2.jpg");
+  if (name === "studio") {
+    for (const file of files.filter(file => file.endsWith(".tsx") && file !== "cases/project-theme.tsx")) {
+      files.push(file.replace(/\.tsx$/, ".css"), file.replace(/\.tsx$/, ".css.ts"));
+    }
+  }
   for (const file of files) {
     mkdirSync(dirname(join(cwd, file)), { recursive: true });
     copyFileSync(join(repo, file), join(cwd, file));

@@ -1,23 +1,23 @@
+import * as css from "./plot-marks.css.ts";
 import { computed, signal, Text, token, View, type JSX } from "nsh";
-import { Button, Toggle, typography, useI18n, useLayoutWidth, useTheme } from "maomi-ui";
+import { Button, Toggle, useI18n, useLayoutWidth, useTheme } from "maomi-ui";
 import {
   Arc, Area, Bar, Cell, Dot, Grid, Line, Pie, Plot, PlotAppearScope, PlotAxis, PlotLabel,
   RadialGrid, RadialLine, Rule, Sankey, Treemap,
 } from "maomi-ui-plot";
 
-const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 } as const;
+const row = css.row;
 const columns = ["A", "B", "C", "D", "E", "F"];
 const shifts = ["01", "02", "03", "04"];
 const fills = ["fill-chart-1", "fill-chart-2", "fill-chart-3", "fill-chart-4", "fill-chart-5", "fill-muted-foreground"];
-const caption = () => ({ ...typography.caption, color: token("muted-foreground") });
-const label = () => ({ ...caption(), padding: 4 });
+const caption = () => css.caption();
+const label = () => ({ ...caption(), ...css.label });
 
 function Card(props: { title: string; marks: string; children?: JSX.Element; narrow: boolean }) {
   const theme = useTheme();
   return (
-    <View style={{ flexBasis: props.narrow ? "100%" : "48%", flexGrow: 1, minWidth: 0, padding: theme.metrics.panel,
-      gap: 6, backgroundColor: token("card"), borderColor: token("border"), borderWidth: 1, borderRadius: 12 }}>
-      <Text style={{ ...typography.subtitle, fontWeight: "600", color: token("foreground") }}>{props.title}</Text>
+    <View style={{ ...css.panel(theme), flexBasis: props.narrow ? "100%" : "48%" }}>
+      <Text style={css.title()}>{props.title}</Text>
       <Text style={caption()}>{props.marks}</Text>
       {props.children}
     </View>
@@ -77,13 +77,13 @@ export function PlotMarks(props: { footer?: (name: string) => JSX.Element } = {}
     get appearGeneration() { return generation(); },
     get onHoverChange() { return ({ index }: { index: number | null }) => observe(data(), index); },
     motion: { appear: { duration: 360 }, update: { duration: 220 } },
-    style: { height: 164, marginVertical: 6 },
+    style: css.plot,
   };
   const band = { type: "band", paddingInner: 0.1, paddingOuter: 0.05 } as const;
-  const size = { height: 136, marginTop: 12, marginLeft: 32, marginBottom: 28, marginRight: 6 };
+  const size = css.plotInset;
   const legend = () => t("悬停或用方向键查看读数", "Hover or use the arrow keys for values");
   return (
-    <View testID="plot-marks" onLayout={layout.onLayout} style={{ gap: 12 }}>
+    <View testID="plot-marks" onLayout={layout.onLayout} style={css.plotMarks}>
       <View style={row}>
         <Toggle size="small" label={t("周一", "Monday")} pressed={!second()} testID="marks-mon"
           onPressedChange={() => { second.set(false); status.set(null); }} />
@@ -98,26 +98,26 @@ export function PlotMarks(props: { footer?: (name: string) => JSX.Element } = {}
         <Button size="small" label={t("重置", "Reset")} testID="marks-reset" onPress={reset} />
       </View>
       <View style={row}>
-        <Text style={{ ...typography.subtitle, fontWeight: "600", color: token("foreground") }}>
+        <Text style={css.title()}>
           {t("当日产量 ", "Daily output ") + (loading() ? "—" : total()) + t(" 件", " units")}
         </Text>
-        <Text testID="marks-readout" style={{ ...typography.body, color: token("muted-foreground") }}>{status() ?? legend()}</Text>
+        <Text testID="marks-readout" style={css.marksReadout()}>{status() ?? legend()}</Text>
       </View>
       <PlotAppearScope id="production">
-        <View style={{ ...row, alignItems: "stretch", gap: 12 }}>
+        <View style={{ ...row, ...css.stack }}>
           <Card narrow={narrow()} title={t("产线计划与实际产量", "Planned bars vs actual line")} marks="Grid · PlotAxis · Bar · Rule · Area · Line · Dot · PlotLabel">
             {/* @demo */}
             <Plot {...chart} testID="marks-mixed" summary={t("灰柱为计划，蓝线为实际产量", "Plan shown as bars and output as a blue line")}
               data={data()} x="name" y="value" xScale={{ ...band, paddingInner: 0.45, paddingOuter: 0.22 }}
               yScale={{ type: "linear", domain: [0, 120] }} style={size}>
-              <Grid y={[0, 30, 60, 90, 120]} class="stroke-border" />
+              <Grid y={[0, 30, 60, 90, 120]} class={css.strokeBorder} />
               <PlotAxis placement="left" tickValues={[0, 30, 60, 90, 120]} labelStyle={label()} />
               <PlotAxis placement="bottom" format={n => columns[n]} labelStyle={label()} />
-              <Bar value="plan" class="fill-muted-foreground/25" cornerRadii={4} />
-              <Rule base="plan" value="value" class="stroke-chart-4 stroke-2" />
-              <Area y1="value" y0={0} curve="linear" class="fill-chart-1/10" />
-              <Line y="value" curve="linear" class="stroke-chart-1 stroke-2" />
-              <Dot value="value" r={4} class="fill-chart-1 stroke-card stroke-1" hitRadius={26} />
+              <Bar value="plan" class={css.bar} cornerRadii={4} />
+              <Rule base="plan" value="value" class={css.rule} />
+              <Area y1="value" y0={0} curve="linear" class={css.area} />
+              <Line y="value" curve="linear" class={css.line} />
+              <Dot value="value" r={4} class={css.dot} hitRadius={26} />
               <PlotLabel texts={[{ x: peak(), y: 114, align: "center", text: String(data()[peak()]?.value ?? ""), class: "text-chart-1 font-bold" }]} />
             </Plot>
             {props.footer?.("Line")}
@@ -128,7 +128,7 @@ export function PlotMarks(props: { footer?: (name: string) => JSX.Element } = {}
               data={cells()} xScale={{ ...band, domain: columns }} yScale={{ ...band, domain: shifts }}
               colorScale={{ type: "sequential", domain: [0, 72], range: [token("muted"), token("chart-2")] }}
               style={size} onHoverChange={({ index }) => observe(cells(), index)}>
-              <Cell x="line" y="shift" value="value" cornerRadii={5} label="value" labelStyle={{ ...typography.caption, color: token("foreground") }} inactiveOpacity={0.7} />
+              <Cell x="line" y="shift" value="value" cornerRadii={5} label="value" labelStyle={css.cellLabel()} inactiveOpacity={0.7} />
               <PlotAxis placement="bottom" format={n => columns[n]} labelStyle={label()} />
               <PlotAxis placement="left" format={n => shifts[n]} labelStyle={label()} />
             </Plot>
@@ -137,10 +137,10 @@ export function PlotMarks(props: { footer?: (name: string) => JSX.Element } = {}
           <Card narrow={narrow()} title={t("产量占比", "Output share")} marks="Pie · Arc">
             {/* @demo */}
             <Plot {...chart} testID="marks-pie" data={data()} summary={t("各产线占总产量的比例", "Share by line")}>
-              <Arc innerRadius="36%" outerRadius="42%" class="fill-border" />
+              <Arc innerRadius="36%" outerRadius="42%" class={css.arc} />
               <Pie value="value" padAngle={0.045} innerRadius="49%" outerRadius="80%" cornerRadius={4}
                 sliceClass={(_, i) => fills[i]} label="name" labelStyle={label()} labelGap={8}
-                labelLineClass="stroke-muted-foreground" hoverLift={4} hoverDim={0.5} />
+                labelLineClass={css.pieLabelLine} hoverLift={4} hoverDim={0.5} />
             </Plot>
             {props.footer?.("Pie")}
           </Card>
@@ -148,23 +148,23 @@ export function PlotMarks(props: { footer?: (name: string) => JSX.Element } = {}
             {/* @demo */}
             <Plot {...chart} testID="marks-radar" data={data()} summary={t("计划与产出六维雷达图", "Plan versus output across six lines")}
               yScale={{ type: "linear", domain: [0, 100] }}>
-              <RadialGrid rings={[25, 50, 75, 100]} spokes class="stroke-border" />
-              <RadialLine radius="plan" closed class="stroke-muted-foreground" style={{ strokeDasharray: "3 3" }} />
-              <RadialLine radius="value" closed dot class="stroke-chart-1 stroke-2 fill-chart-1/15" dotClass="size-2 bg-chart-1 rounded-full" />
+              <RadialGrid rings={[25, 50, 75, 100]} spokes class={css.strokeBorder} />
+              <RadialLine radius="plan" closed class={css.pieLabelLine} style={css.radialLine} />
+              <RadialLine radius="value" closed dot class={css.radialArea} dotClass={css.radialLineDot} />
             </Plot>
             {props.footer?.("RadialLine")}
           </Card>
           <Card narrow={narrow()} title={t("质检去向", "Quality control")} marks="Sankey">
             {/* @demo */}
             <Plot {...chart} testID="marks-flow" data={flow()} summary={t("两组产线经质检后入库或复检", "Groups go through QA to stock or review")}
-              style={{ height: 134, marginHorizontal: 52, marginTop: 36, marginBottom: 6 }}
+              style={css.marksFlow}
               onHoverChange={({ index }) => observe(flow(), index)}>
               <Sankey links={[0, 1, 3, 4].map(i => ({
                 source: i < 2 ? i : 2, target: i < 2 ? 2 : i, value: flow()[i]?.value ?? 0,
               }))} nodeWidth={12} nodeCornerRadius={4} nodePadding={22}
                 nodeClass={(_, i) => fills[i]} linkClass={(_, i) => fills[i < 2 ? i : i + 1] + "/25"}
                 nodeLabel="name" valueLabel={(_, value) => String(value)}
-                nodeLabelClass="text-foreground" valueLabelClass="text-muted-foreground" />
+                nodeLabelClass={css.foregroundClass} valueLabelClass={css.mutedClass} />
             </Plot>
             {props.footer?.("Sankey")}
           </Card>
@@ -172,8 +172,8 @@ export function PlotMarks(props: { footer?: (name: string) => JSX.Element } = {}
             {/* @demo */}
             <Plot {...chart} testID="marks-tree" data={data()} summary={t("按产量分配面积", "Area corresponds to units produced")}>
               <Treemap value="value" cornerRadii={6} paddingInner={4} leafClass={(_, i) => fills[i] + "/25"}
-                label="name" valueLabel={(_, value) => String(value)} labelClass="text-foreground font-bold"
-                valueLabelClass="text-foreground" labelPlacement="center" inactiveOpacity={0.65} />
+                label="name" valueLabel={(_, value) => String(value)} labelClass={css.treemapLabel}
+                valueLabelClass={css.foregroundClass} labelPlacement="center" inactiveOpacity={0.65} />
             </Plot>
             {props.footer?.("Treemap")}
           </Card>

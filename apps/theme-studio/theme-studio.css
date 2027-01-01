@@ -1,0 +1,34 @@
+.card {
+  padding: 16px;
+  border-width: 1px;
+  border-color: var(--border);
+  background-color: var(--card);
+  border-radius: 14px;
+  gap: 12px;
+}
+
+.controls { gap: 12px; }
+
+.fill { flex: 1; }
+
+.options { gap: 10px; }
+
+.gradient-controls { gap: 9px; }
+
+.gradient-preview { height: 44px; border-radius: 8px; background-color: var(--secondary); }
+
+.title {
+  font-size: var(--type-heading-font-size);
+  line-height: var(--type-heading-line-height);
+  font-weight: 700;
+  color: var(--foreground);
+  flex-grow: 1;
+}
+
+.toolbar-field { flex: 1; min-width: 146px; max-width: 280px; }
+
+.actions { flex-direction: row; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+
+.settings { width: 424px; max-width: 100%; }
+
+.content { flex: 1; min-width: 300px; gap: 12px; }

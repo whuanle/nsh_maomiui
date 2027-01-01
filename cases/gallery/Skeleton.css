@@ -1,0 +1,7 @@
+.field { width: 100%; max-width: 420px; gap: 12px; }
+
+.profile { flex-direction: row; gap: 14px; align-items: center; min-height: 64px; }
+
+.bio { flex: 1; gap: 8px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }

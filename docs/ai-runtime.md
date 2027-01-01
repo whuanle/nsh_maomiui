@@ -30,6 +30,8 @@ nsh add maomi-ui-chat@=0.1.0-preview.6
 
 ## 运行示例
 
+在源码仓库可以直接试用[独立对话应用 Maomi Chat](../apps/chat-studio/README.md)。`nsh run apps/chat-studio` 默认离线，在「模型连接 → 添加远程 AI」填写兼容服务的地址，获取模型并测试流式回答。Mac 上运行 `node apps/chat-studio/start.mjs --device` 后也可点击「启用本机模型」。选「检查异常指标」进入 Agent 模式。它与下面的仪表盘示例共用聊天组件和设备模型桥接程序。
+
 从仓库或预览包根目录执行。示例本身的依赖路径见 [nsh.json](../examples/ai-assistant/nsh.json)。
 
 ```powershell

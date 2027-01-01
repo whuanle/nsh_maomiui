@@ -1,0 +1,11 @@
+.stack { gap: 12px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.preview { width: 100%; padding: 14px; border-radius: 8px; background-color: var(--secondary); }
+
+.left { text-align: left; }
+
+.center { text-align: center; }
+
+.right { text-align: right; }

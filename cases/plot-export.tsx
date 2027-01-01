@@ -1,5 +1,6 @@
-import { cleanup, Clipboard, computed, signal, Text, token, View } from "nsh";
-import { Button, typography, useI18n } from "maomi-ui";
+import * as css from "./plot-export.css.ts";
+import { cleanup, Clipboard, computed, signal, Text, View } from "nsh";
+import { Button, useI18n } from "maomi-ui";
 
 type Cell = string | number | null;
 function quote(cell: Cell) {
@@ -35,15 +36,14 @@ export function PlotExport(props: { id: string; columns: string[]; rows: Cell[][
       }
     }
   }
-  return <View style={{ gap: 6 }}>
-    <View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+  return <View style={css.stack}>
+    <View style={css.actions}>
       <Button testID={props.id + "-toggle"} size="small" appearance="secondary"
         label={(visible() ? t("收起 CSV", "Hide CSV") : t("导出 CSV", "Export CSV")) + " · " + props.rows.length}
         disabled={!props.rows.length} onPress={() => { revision++; feedback.set(""); visible.set(!visible()); }} />
       {visible() ? <Button testID={props.id + "-copy"} size="small" label={t("复制 CSV", "Copy CSV")} onPress={copy} /> : null}
-      {visible() && feedback() && copied() === selection() ? <Text style={{ ...typography.caption, color: token("muted-foreground") }}>{feedback()}</Text> : null}
+      {visible() && feedback() && copied() === selection() ? <Text style={css.muted()}>{feedback()}</Text> : null}
     </View>
-    {visible() ? <View selectable><Text testID={props.id + "-text"} style={{ ...typography.caption, color: token("foreground"),
-      fontFamily: "monospace", padding: 10, backgroundColor: token("muted"), borderRadius: 6 }}>{selection()}</Text></View> : null}
+    {visible() ? <View selectable><Text testID={props.id + "-text"} style={css.caption()}>{selection()}</Text></View> : null}
   </View>;
 }

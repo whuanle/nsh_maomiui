@@ -1,0 +1,25 @@
+// Generated from motion.css by node scripts/check-gallery.mjs --write.
+import { token } from "nsh";
+export const rounded = { height: 170, borderRadius: 18, overflow: "hidden", justifyContent: "space-between", padding: 17 } as const;
+export const svg = { position: "absolute", right: -8, bottom: 0, height: 161, width: "54%" } as const;
+export const title = { fontSize: 12, fontWeight: "700", letterSpacing: 2 } as const;
+export const stack = { gap: 2 } as const;
+export const destination = { fontSize: 30, fontWeight: "700", color: "#ffffff" } as const;
+export const detail = { fontSize: 13, fontWeight: "600" } as const;
+export const row = { flexDirection: "row", gap: 5 } as const;
+export const progress = { height: 4, borderRadius: 2 } as const;
+export const motion = () => ({ padding: 14, gap: 12, backgroundColor: token("card"), borderRadius: 12 } as const);
+export const actions = { flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" } as const;
+export const column = { width: 184 } as const;
+export const muted = () => ({ color: token("muted-foreground"), fontSize: 13 } as const);
+export const surface = { height: 224, justifyContent: "center", alignItems: "center", borderRadius: 16, overflow: "hidden", backgroundColor: "#101629" } as const;
+export const motionCard = { width: "80%", maxWidth: 400 } as const;
+export const playback = { flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" } as const;
+export const background = () => ({ height: 1, backgroundColor: token("border") } as const);
+export const listActions = { flexDirection: "row", gap: 8, flexWrap: "wrap" } as const;
+export const motionGroup = { gap: 7, minHeight: 122 } as const;
+export const item = () => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, height: 36, backgroundColor: token("secondary"), borderRadius: 9 } as const);
+export const dot = { width: 10, height: 10, borderRadius: 5 } as const;
+export const foreground = () => ({ color: token("foreground") } as const);
+export const itemTitle = () => ({ flex: 1, fontWeight: "600", color: token("foreground") } as const);
+export const itemDetail = () => ({ color: token("muted-foreground") } as const);

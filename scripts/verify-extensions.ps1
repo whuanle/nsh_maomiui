@@ -23,7 +23,7 @@ $probes = @{
     'glass' = @{ package = 'designs'; features = @(); link = 'designs\.GlassSurface'; exclude = '95fcd1|aa3d24|designs\.(MotionView|LikeButton|Loader)'; check = @('id:glass-demo','Boarding') }
     'motion' = @{ package = 'designs'; features = @(); link = 'designs\.MotionView'; exclude = '95fcd1|aa3d24|designs\.(GlassSurface|LikeButton|Loader)'; check = @('id:motion-demo','Flight') }
     'emoji' = @{ features = @('emoji-picker'); link = 'EmojiPicker'; exclude = 'RichEditor|chat-send'; check = 'Recent 🐱' }
-    'rich-editor' = @{ package = 'editor'; features = @('rich-editor'); link = 'RichEditor'; exclude = '\b(Editor|DiffView|TextView)\b'; check = 'Extension note' }
+    'rich-editor' = @{ package = 'editor'; features = @('rich-editor'); link = 'RichEditor'; exclude = '\b(Editor|DiffView|TextView)\b'; check = @('Extension note','id:formatting-signature') }
     'text-view' = @{ package = 'editor'; features = @(); link = 'TextView'; exclude = '\b(Editor|DiffView|RichEditor)\b'; check = 'Extension document' }
     'chat-ai' = @{ package = 'chat'; features = @(); link = 'tool_conflict'; exclude = 'chat-send|chat-timeline|chat-thumbnail|TextView|maomi\.ai'; check = 'id:engine' }
 }
