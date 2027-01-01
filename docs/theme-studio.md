@@ -59,3 +59,9 @@ nsh test --target macos --headless App.tsx < verify.steps
 ```
 
 Windows 可在该示例目录用 PowerShell 执行 `Get-Content -Raw verify.steps | nsh test --target windows --headless App.tsx`。另用前台文件选择器检查取消、只读文件夹和重启后的草稿。
+
+## 桌面控件的响应速度
+
+在「动效」调整「控件响应」和全局速度，点击「更新读数」。预览中的 DesktopGauge 会在 32% 与 91% 之间切换，旁边给出当前生效的毫秒数。可同时打开「原稿对照」检查差异。选择 none 或减少动效时立即呈现新读数。
+
+项目格式在 design 中保存可选的 control，取值为 0 到 2000 毫秒。旧文件省略时用 280 毫秒。ProjectTheme 将它除以 speed 并四舍五入，写入套件 transitions.control。DesktopGauge 继承该值和 easing，显式 duration 优先，系统减少动效和不可见状态优先于动画。完整与增量 JSON 均可保存此设置，原生 theme.json 只保存色板和全局圆角。

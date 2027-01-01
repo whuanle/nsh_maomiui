@@ -1,5 +1,6 @@
 import { effect, signal, Text, View } from "nsh";
 import { Button, Dialog, Image, MotionView, Table, TextField, useI18n, useTheme, type ThemeAppearance } from "maomi-ui";
+import { DesktopGauge } from "maomi-ui-designs/desktop";
 import { GlassSurface } from "maomi-ui-designs/glass";
 import { canMountShader } from "maomi-ui-shader";
 import { GlassLens } from "./glass-lens";
@@ -12,8 +13,20 @@ export type Backdrop = "solid" | "photo" | "cycle";
 const row = { flexDirection: "row", gap: 8, flexWrap: "wrap", alignItems: "center" } as const;
 const lens: Lens = value => <GlassLens value={value} />;
 
+function ControlPreview(props: { id: string; text: string; label: string }) {
+  const value = signal(.32);
+  const theme = useTheme();
+  const time = () => theme.motion === "reduced" ? 0 : theme.transitions.control ?? 280;
+  return <View style={row}>
+    <DesktopGauge testID={props.id + "-gauge"} label={props.label} variant="battery" size={36} value={value()} />
+    <Button size="small" testID={props.id + "-update"} label={props.text}
+      onPress={() => value.update(n => n > .5 ? .32 : .91)} />
+    <Text testID={props.id + "-timing"} style={{ fontSize: 13, color: theme.tokens.text }}>{time() + " ms"}</Text>
+  </View>;
+}
+
 export function ThemePreview(props: {
-  project: Project; mode: ThemeAppearance; reduced: boolean; id: string; background: Backdrop; single: boolean;
+  project: Project; mode: ThemeAppearance; reduced: boolean; id: string; background: Backdrop; single: boolean; controls?: boolean;
 }) {
   const lang = useI18n();
   const t = (zh: string, en: string) => lang.locale().startsWith("zh") ? zh : en;
@@ -47,6 +60,9 @@ export function ThemePreview(props: {
             onPress={() => orders.set(!orders())} />
         </If>
       </View>
+      <If when={props.controls}>
+        <ControlPreview id={props.id} label={t("电池电量", "Battery")} text={t("更新读数", "Update reading")} />
+      </If>
       <Each of={[replay()]} key={key => key}>{() => <MotionView appear style={{ gap: design().gap }}>
         <If when={!props.single}>
           <View style={{ minHeight: 172, padding: 18, justifyContent: "center", overflow: "hidden",

@@ -111,3 +111,37 @@ test("scoped preview inherits radius until a local edit, reset reattaches and dr
   expect(values().includes("Global 7 px")).toBe(true);
   expect(app.value("id:theme-output")?.includes("glassDialog")).toBe(true);
 });
+
+test("control timing round trips without invalidating older projects or accepting unsafe durations", () => {
+  const base = newProject();
+  const current = newProject();
+  delete base.design.control;
+  expect(validDraft({ baseline: base, current: base })).toBe(true);
+  current.design.control = 690;
+  for (const format of ["patch", "full"] as const) {
+    const imported = importProject(exportProject({ baseline: base, current }, format), base, "merge");
+    expect(imported.design.control).toBe(690);
+  }
+  current.design.control = 9000;
+  expect(validDraft({ baseline: base, current })).toBe(false);
+});
+
+test("theme motion updates the live desktop gauge while preserving its last reading", async () => {
+  const app = await open("../cases/theme-studio-case.tsx", { width: 1180, height: 900, reducedMotion: false });
+  await app.press("id:theme-new-macos");
+  await app.press("id:theme-section-motion");
+  await app.waitFor("id:draft-update");
+  await app.press("id:draft-update");
+  await app.waitFor("91%");
+  const timing = () => app.texts("id:draft-timing")[0];
+  expect(timing()).toBe("280 ms");
+  await app.type("id:theme-control-value", "");
+  await app.keyboard.press("up");
+  await app.keyboard.press("enter");
+  expect(timing()).toBe("290 ms");
+  await app.press("id:theme-reduce");
+  expect(timing()).toBe("0 ms");
+  expect(app.shows("91%")).toBe(true);
+  await app.press("id:draft-update");
+  await app.waitFor("32%");
+});

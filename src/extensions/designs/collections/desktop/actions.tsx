@@ -155,11 +155,11 @@ export const DesktopGauge = /* @__PURE__ */ defineStyledComponent<DesktopGaugePr
     : props.format?.(value()!) ?? Math.round(value()! * 100) + "%";
   effect(() => {
     const next = value();
-    const duration = props.duration ?? 280;
+    const duration = props.duration ?? theme.transitions.control ?? 280;
     if (next === null || !active() || props.active === false || !Number.isFinite(duration) || duration <= 0) {
       level.set(next ?? 0);
     } else if (next !== previous) {
-      void level.timing(next, { duration, easing: "easeOut" });
+      void level.timing(next, { duration, easing: theme.transitions.easing ?? "easeOut" });
     }
     previous = next;
   });

@@ -32,6 +32,8 @@ export interface Design {
   enter: number;
   exit: number;
   speed: number;
+  /** Optional for projects written before per-control timing was added. */
+  control?: number;
   transition: "slide" | "fade" | "none";
   easing: "linear" | "easeIn" | "easeOut" | "easeInOut";
   overrides: Record<Target, Override>;
@@ -66,7 +68,7 @@ export function newProject(preset?: ThemePreset): Project {
         { color: "#172558", offset: 0, opacity: 1 }, { color: "#435ed7", offset: 54, opacity: .92 },
         { color: "#139c96", offset: 100, opacity: 1 },
       ],
-      enter: 260, exit: 160, speed: 1, transition: "fade", easing: "easeOut",
+      enter: 260, exit: 160, control: 280, speed: 1, transition: "fade", easing: "easeOut",
       overrides: { Button: {}, TextField: {}, Dialog: {} },
     },
   };
@@ -132,7 +134,8 @@ export function checkProject(value: unknown): asserts value is Project {
   const d = value.design;
   const options = { density: ["compact", "standard", "comfortable"], weight: ["400", "500", "600", "700"],
     gradient: ["linear", "radial", "none"], transition: ["slide", "fade", "none"], easing: ["linear", "easeIn", "easeOut", "easeInOut"] };
-  keys(d, [...Object.keys(ranges), ...Object.keys(options), "glassDialog", "optics", "glass", "overrides", "stops"], "design");
+  keys(d, [...Object.keys(ranges), ...Object.keys(options), "control", "glassDialog", "optics", "glass", "overrides", "stops"], "design");
+  if ("control" in d) requireValue(inRange(d.control, 0, 2000), "control");
   for (const [k, [min, max]] of Object.entries(ranges)) requireValue(inRange(d[k], min, max), k);
   for (const [k, allowed] of Object.entries(options)) requireValue(allowed.includes(d[k] as string), k);
   requireValue((d.lineHeight as number) >= (d.fontSize as number), "lineHeight");

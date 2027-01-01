@@ -73,6 +73,7 @@ export function ProjectTheme(props: {
     const d = design();
     return [{ name: "project", transitions: {
       enter: Math.round(d.enter / d.speed), exit: Math.round(d.exit / d.speed), easing: d.easing,
+      control: d.transition === "none" ? 0 : Math.round((d.control ?? 280) / d.speed),
       page: d.transition, dialog: d.transition, preset: d.transition,
     }, templates: glass() ? templates : standard }];
   });

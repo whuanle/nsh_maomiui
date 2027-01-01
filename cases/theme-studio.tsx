@@ -217,10 +217,12 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
       </View>
       <Measure id="theme-speed" name={t("速度", "Speed")} value={design().speed} min={.25} max={4} step={.25} unit="×"
         set={speed => patch({ speed }, "speed")} reset={() => patch({ speed: defaults().speed })} />
+      <Measure id="theme-control" name={t("控件响应", "Control motion")} value={design().control ?? 280} max={2000} step={10} unit=" ms"
+        set={control => patch({ control }, "control")} reset={() => patch({ control: defaults().control ?? 280 })} />
       {(["enter", "exit"] as const).map(key => <Measure id={"theme-" + key} name={key} value={design()[key]} max={2000} step={10} unit=" ms"
         set={value => patch({ [key]: value }, key)} reset={() => patch({ [key]: defaults()[key] })} />)}
-      <Text style={help()}>{t("用重播和交易明细测试进退场。原生弹窗外框由系统控制时长，内容使用所设动效。",
-        "Use replay and Orders for both directions. Dialog content uses these times. Its native frame uses system timing.")}</Text>
+      <Text style={help()}>{t("点击更新读数，查看控件响应时长和速度的组合效果。原生弹窗外框由系统控制时长，内容使用所设动效。",
+        "Update the reading to preview control timing and speed. Dialog content uses these times. Its native frame uses system timing.")}</Text>
     </View>;
   }
   function Files() {
@@ -319,10 +321,10 @@ export function ThemeStudio(props: { files?: ThemeFiles } = {}) {
               <Switch testID="theme-reduce" checked={host.motion === "reduced" || reduced()} disabled={host.motion === "reduced"} onChange={reduced.set}
                 label={t("减少动效", "Reduced motion")} />
             </View>
-            <ThemePreview project={project()} id="draft" mode={mode()} single={single()} background={background()} reduced={reduced()} />
+            <ThemePreview project={project()} id="draft" mode={mode()} single={single()} controls={section() === "motion"} background={background()} reduced={host.motion === "reduced" || reduced()} />
             <If when={original()}>
               <Text style={label()}>{t("原始主题", "Original")}</Text>
-              <ThemePreview project={initial()} id="original" mode={mode()} single={single()} background={background()} reduced={reduced()} />
+              <ThemePreview project={initial()} id="original" mode={mode()} single={single()} controls={section() === "motion"} background={background()} reduced={host.motion === "reduced" || reduced()} />
             </If>
           </View>
         </View>
