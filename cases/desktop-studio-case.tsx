@@ -1,10 +1,17 @@
-import { mount, Scroll, signal, Text, token, View } from "nsh";
+import { cleanup, mount, Scroll, signal, Text, token, View } from "nsh";
 import { Button, createThemeEnvironment, ThemeProvider, typography } from "maomi-ui";
 import { desktopTools } from "maomi-ui-designs/desktop";
+import { Application } from "nsh/desktop";
 import { Window } from "maomi-ui/platform";
 import { DesktopStudio } from "./desktop-studio";
 
 mount(() => {
+  let guard: (() => Promise<boolean>) | undefined;
+  async function close() {
+    if (!guard || await guard()) Application.quit();
+    else Application.cancelQuitRequest();
+  }
+  cleanup(Application.on("quitRequest", close));
   const dark = signal(false);
   const compact = signal(false);
   const reduced = signal(false);
@@ -13,7 +20,7 @@ mount(() => {
     motion: reduced() ? "reduced" : "normal",
   }));
   return (
-    <Window id="main" title="Maomi Desktop" defaultSize={{ width: 1030, height: 840 }}>
+    <Window id="main" closeOnPress={false} onClosePress={close} title="Maomi Desktop" defaultSize={{ width: 1030, height: 840 }}>
       <ThemeProvider value={theme} kits={[desktopTools]}>
         <Scroll testID="desktop-scroll" style={{ flex: 1, backgroundColor: token("background") }}
           contentStyle={{ padding: 18, gap: 14 }}>
@@ -24,7 +31,7 @@ mount(() => {
             <Button size="small" appearance="secondary" label={compact() ? "标准密度" : "紧凑密度"} onPress={() => compact.set(!compact())} />
             <Button size="small" appearance="secondary" label={reduced() ? "打开动效" : "减少动效"} onPress={() => reduced.set(!reduced())} />
           </View>
-          <DesktopStudio />
+          <DesktopStudio onGuard={next => { guard = next; }} />
         </Scroll>
       </ThemeProvider>
     </Window>

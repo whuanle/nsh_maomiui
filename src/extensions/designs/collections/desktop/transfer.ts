@@ -47,17 +47,22 @@ export function createTransferQueue(options: TransferQueueOptions = {}) {
   let disposed = false;
   const summary = computed(() => {
     let bytes = 0, total = 0, completed = 0, failed = 0, running = 0, unknown = false, speed = 0;
+    let paused = 0, queued = 0, cancelled = 0;
     for (const item of entries()) {
       const state = item.status();
       if (state === "failed") failed++;
       if (state === "completed") completed++;
       if (state === "running") { running++; speed += item.speed(); }
-      if (state === "cancelled") continue;
+      if (state === "cancelled") { cancelled++; continue; }
+      if (state === "queued") queued++;
+      if (state === "paused") paused++;
       if (item.total === undefined && state !== "completed") unknown = true;
       total += item.total ?? item.bytes();
       bytes += item.bytes();
     }
-    return { bytes, total: unknown ? undefined : total, completed, failed, running, speed };
+    const remainingSeconds = !unknown && !paused && !failed && speed > 0
+      ? Math.ceil(Math.max(total - bytes, 0) / speed) : undefined;
+    return { bytes, total: unknown ? undefined : total, completed, failed, running, speed, paused, queued, cancelled, remainingSeconds };
   });
 
   function enqueue(request: TransferRequest) {

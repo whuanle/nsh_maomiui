@@ -20,8 +20,12 @@ test("pause and resume do not duplicate work and cancellation wakes blocked chec
   } });
   const second = queue.enqueue({ name: "b", total: 5, run: async work => { work.report(5); } });
   expect(second.status()).toBe("queued");
+  expect(queue.summary().queued).toBe(1);
+  expect(queue.summary().remainingSeconds! > 0).toBe(true);
   expect(first.pause()).toBe(true);
   expect(first.pause()).toBe(false);
+  expect(queue.summary().paused).toBe(1);
+  expect(queue.summary().remainingSeconds).toBe(undefined);
   gate.resolve();
   await Promise.resolve();
   expect(first.bytes()).toBe(2);
@@ -36,6 +40,7 @@ test("pause and resume do not duplicate work and cancellation wakes blocked chec
   expect((await first.done()).status).toBe("cancelled");
   expect((await second.done()).status).toBe("completed");
   expect(queue.summary().total).toBe(5);
+  expect(queue.summary().cancelled).toBe(1);
   expect(queue.summary().bytes).toBe(5);
   expect(first.retry()).toBe(true);
   expect(first.retry()).toBe(false);
@@ -61,6 +66,7 @@ test("only failed attempts restart, stale reports do not change new totals and u
   } });
   const ok = queue.enqueue({ name: "b", run: async current => { current.report(6); } });
   expect(queue.summary().total).toBe(undefined);
+  expect(queue.summary().remainingSeconds).toBe(undefined);
   await Promise.all([failed.done(), ok.done()]);
   expect(queue.summary().failed).toBe(1);
   expect(queue.retryFailed()).toBe(1);

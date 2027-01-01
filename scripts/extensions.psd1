@@ -11,13 +11,16 @@
                   'transitions/index.ts','transitions/shared.ts','transitions/transitions.tsx','transitions/view.tsx',
                   'collections/glass/surface.tsx','collections/glass/dock.tsx','collections/glass/kit.tsx',
                   'collections/desktop/transfer.ts','collections/desktop/actions.tsx',
+                  'collections/desktop/channel.ts','collections/desktop/connection.tsx',
                   'collections/glass/material.tsx','collections/glass/panels.tsx')
     }
-    'editor'      = @{ files = @('document.ts'); features = @('editor');       link = '\b(Editor|DiffView)\b'; check = @('id:editor','id:diff') }
+    # Design kits may declare unquoted component style keys. Match runtime
+    # imports and component references, excluding only keys of class records.
+    'editor'      = @{ files = @('document.ts'); features = @('editor');       link = '\b(Editor|DiffView)\b(?!\s*:\s*\{\s*class\s*:)'; check = @('id:editor','id:diff') }
     'plot'        = @{ files = @('marks.tsx','charts.tsx','series.ts','analysis.ts','professional.tsx'); features = @('plot');         link = 'nsh/base/plot';         check = @('id:chart') }
     # Match the native element factory. File type labels also contain the word Video.
     'video'       = @{ files = @('media.ts'); features = @('media');        link = '\(\s*["`'']video["`'']\s*\)'; check = @('Clip loaded'); headless = @('id:clip') }
     'shader'      = @{ features = @('shader');       link = '\b(Shader|shader|shadersAvailable)\b'; check = @('label:Blue to green gradient'); web = @('id:gradient-canvas'); headless = @('id:shader') }
-    'webview'     = @{ features = @('webview');      link = '\b(WebView|webview)\b'; check = @('Preview loaded'); headless = @('id:page') }
-    'terminal'    = @{ files = @('session.ts'); features = @('term');         link = '\bTerminal\b';          check = @('id:log') }
+    'webview'     = @{ features = @('webview');      link = '\b(WebView|webview)\b(?!\s*:\s*\{\s*class\s*:)'; check = @('Preview loaded'); headless = @('id:page') }
+    'terminal'    = @{ files = @('session.ts'); features = @('term');         link = '\bTerminal\b(?!\s*:\s*\{\s*class\s*:)';          check = @('id:log') }
 }

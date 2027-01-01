@@ -1,0 +1,121 @@
+import { expect, open, test } from "nsh/test";
+
+const start = () => open("../cases/desktop-studio-case.tsx", { width: 1060, height: 940 });
+
+test("simulated pairing rejects a bad code, reconnects after power loss and forgets a device", async () => {
+  const app = await start();
+  await app.press("id:desktop-tab-3");
+  await app.press("id:source-3");
+  await app.press("id:pair-request");
+  expect(app.enabled("id:pair-request")).toBe(false);
+  const digits = app.texts("id:pair-code")[0].slice(-4);
+  await app.type("id:pair-input", "0000");
+  await app.press("id:pair-verify");
+  await app.waitFor("配对码不符，剩余次数 2");
+  await app.type("id:pair-input", digits);
+  await app.press("id:pair-verify");
+  await app.waitFor("已配对，可连接");
+  await app.press("id:link-3-connect");
+  await app.waitFor("在线  ·  正常");
+  await app.press("id:pair-power");
+  await app.waitFor("连接中断  ·  无实时数据");
+  await app.press("id:pair-power");
+  await app.press("id:link-3-connect");
+  await app.waitFor("在线  ·  正常");
+  await app.press("id:pair-request");
+  expect(app.shows("id:link-3-send")).toBe(false);
+});
+
+test("a serial port can reject a busy request, cancel opening, disconnect and release its settings", async () => {
+  const app = await start();
+  await app.press("id:desktop-tab-3");
+  await app.press("id:source-4");
+  await app.press("id:port-busy");
+  await app.press("id:link-4-connect");
+  await app.waitFor("连接中断  ·  无实时数据");
+  await app.press("id:port-busy");
+  await app.press("id:link-4-connect");
+  await app.press("id:link-4-connect");
+  await app.waitFor("未连接  ·  无实时数据");
+  await app.press("id:port-9600");
+  await app.press("id:link-4-connect");
+  await app.waitFor("text:/9600 baud · 8N1/");
+  expect(app.enabled("id:port-115200")).toBe(false);
+  await app.press("id:port-plug");
+  await app.waitFor("连接中断  ·  无实时数据");
+  expect(app.enabled("id:port-115200")).toBe(true);
+  await app.press("id:port-plug");
+  await app.press("id:port-115200");
+  await app.press("id:link-4-connect");
+  await app.waitFor("text:/115200 baud · 8N1/");
+  await app.press("id:link-4-connect");
+  await app.waitFor("未连接  ·  无实时数据");
+});
+
+test("simulated audio pauses on hiding or losing input and freezes playback while buffering", async () => {
+  const app = await start();
+  await app.press("id:desktop-tab-5");
+  await app.press("id:meter-record");
+  await app.press("id:meter-mute");
+  await app.waitFor("模拟录音中  ·  已静音");
+  await app.waitUntil(() => app.texts("id:meter-clock")[0] !== "00:00");
+  await app.press("id:meter-mute");
+  await app.press("id:desktop-tab-4");
+  await app.press("id:desktop-tab-5");
+  await app.waitFor("录音已暂停");
+  const paused = app.texts("id:meter-clock");
+  await app.wait(1050);
+  expect(app.texts("id:meter-clock")).toEqual(paused);
+  await app.press("id:meter-record");
+  await app.press("id:meter-live");
+  await app.waitFor("设备离线");
+  expect(app.enabled("id:meter-record")).toBe(false);
+  await app.press("id:meter-live");
+  await app.press("id:meter-stop");
+  await app.press("id:meter-play");
+  await app.press("id:meter-buffer");
+  await app.waitFor("等待缓冲");
+  const playback = app.texts("id:meter-clock");
+  await app.wait(1050);
+  expect(app.texts("id:meter-clock")).toEqual(playback);
+  await app.press("id:meter-buffer");
+  await app.waitFor("就绪", { timeout: 7500 });
+  await app.press("id:meter-tools");
+  await app.press("重置模拟");
+  await app.waitFor("00:00");
+  await app.press("收起");
+  expect(app.shows("id:meter-toolbar")).toBe(false);
+}, 34000);
+
+test("the sample strength check clears on leaving and pending latency edits require Apply", async () => {
+  const app = await start();
+  await app.press("id:desktop-tab-4");
+  await app.type("id:sample-phrase", "MaomiDemo_0000");
+  await app.waitFor("text:/较强/");
+  await app.press("id:pref-alert-more");
+  await app.press("id:desktop-tab-3");
+  await app.waitFor("text:/告警阈值 250 ms/");
+  await app.press("id:desktop-tab-4");
+  expect(app.value("id:sample-phrase")).toBe("");
+  await app.press("id:pref-apply");
+  await app.waitFor("已应用");
+  await app.press("id:desktop-tab-3");
+  await app.waitFor("text:/告警阈值 300 ms/");
+  await app.press("id:desktop-tab-4");
+  await app.press("id:pref-reset");
+  await app.waitFor("已应用");
+  expect(app.value("id:pref-alert")).toBe("250");
+});
+
+test("splitter resizing and hiding the sidebar preserve the active note", async () => {
+  const app = await start();
+  await app.press("id:desktop-tab-1");
+  await app.type("id:desktop-draft-0", "保留内容");
+  const initial = app.layout("id:desktop-side")!.width;
+  await app.drag("label:调整侧栏", { x: 55, y: 0 });
+  await app.waitUntil(() => app.layout("id:desktop-side")!.width > initial);
+  await app.press("id:desktop-sidebar");
+  expect(app.shows("id:desktop-side-0")).toBe(false);
+  await app.press("id:desktop-sidebar");
+  expect(app.value("id:desktop-draft-0")).toBe("保留内容");
+});

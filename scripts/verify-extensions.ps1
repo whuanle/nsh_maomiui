@@ -108,7 +108,7 @@ $reports = foreach ($kind in $kinds + 'legacy' + @($probes.Keys)) {
                     throw "Unexpected linkage for $adapter in $kind"
                 }
             }
-            if ($kind -ne 'legacy' -and $bundle -cmatch 'EmojiPicker|RichEditor') {
+            if ($kind -ne 'legacy' -and $bundle -cmatch 'EmojiPicker|RichEditor(?!\s*:\s*\{\s*class\s*:)') {
                 throw "Unexpected optional control in $kind"
             }
         }

@@ -73,3 +73,6 @@ export { createTransferQueue, useTransferQueue, type TransferEntry, type Transfe
   type TransferWork, type TransferRequest, type TransferQueueOptions } from "./desktop/transfer";
 export { AsyncActionButton, TransferItem, DesktopGauge, useDesktopMotionActive, type DesktopGaugeProps, type AsyncActionButtonProps, type AsyncActionStatus,
   type TransferItemProps } from "./desktop/actions";
+export { createDesktopConnection, useDesktopConnection, type DesktopConnectionOptions, type DesktopSource, type DesktopLink, type DesktopMessage,
+  type DesktopSample } from "./desktop/channel";
+export { DesktopConnectionPanel, type DesktopConnectionPanelProps } from "./desktop/connection";
