@@ -90,3 +90,64 @@ node bench/glass.mjs cards-lens cards-adaptive list-lens list-adaptive windows-l
 在同一台 Mac 的 AppKit 隐藏窗口比较显示结果。小面板覆盖区和双弹窗截图的固定取样区与原实现逐通道相同。16 张卡片、长列表截图在排除性能监视浮层后，平均 RGB 通道绝对偏差分别为 1.12 和 1.65，通道范围为 0 到 255。取样区包含前景文字，数据只代表该幅山景与该组参数。隐藏窗口使用 NSH 进程内截屏，外接屏幕和其他系统仍需检查边缘过渡。
 
 也尝试过预先计算 12 个偏移、非边缘只取一次颜色并将大面积模糊减到 6 次采样。16 张卡片平均帧耗时为 53.38 ms，两窗为 82.87 ms，没有稳定提速。缩小采样层再放大能缩短帧时间，但会放大局部后景并错位，未采用。
+
+## 全场景复测与浏览器合成
+
+再次在 M1 Max、32 GB、macOS 27.3.1、NSH 0.11.1、2× 下运行同一组 AppKit 场景。样本含其他后台负载，帧时间和回调按前述方法分别计算。下表按实色、共享磨砂、全幅折射和自适应折射排列。设备读数另从 ioreg 的 IOAccelerator 采样，全机利用率中位数均为 0%，精度不足以区分应用的 GPU 开销。
+
+| 场景与材质 | 平均帧 ms | 下一帧 P95 ms | CPU % | 内存 MB |
+| --- | ---: | ---: | ---: | ---: |
+| drag-plain | 0.03 | 20 | 1 | 45.3 |
+| drag-frosted | 0.03 | 20 | 1 | 45.3 |
+| drag-lens | 10.03 | 40 | 45 | 81.9 |
+| drag-adaptive | 10.04 | 40 | 49.5 | 79.7 |
+| dialogs-plain | 0.09 | 19 | 2 | 46.6 |
+| dialogs-frosted | 0.12 | 19 | 2 | 46.45 |
+| dialogs-lens | 1.52 | 50 | 8 | 86.05 |
+| dialogs-adaptive | 1.43 | 50 | 8 | 87.45 |
+| list-plain | 0.17 | 21 | 3 | 52.15 |
+| list-frosted | 0.24 | 20 | 3 | 51.9 |
+| list-lens | 28.52 | 104 | 91.5 | 126.8 |
+| list-adaptive | 11.06 | 40 | 70 | 75.5 |
+| windows-plain | 0.41 | 18 | 2 | 50.75 |
+| windows-frosted | 0.39 | 19 | 2 | 50.9 |
+| windows-lens | 79.27 | 143 | 141 | 150.7 |
+| windows-adaptive | 34.34 | 52 | 68 | 85.3 |
+| cards-plain | 0.39 | 19 | 2 | 49.8 |
+| cards-frosted | 0.4 | 19 | 2.5 | 49.45 |
+| cards-lens | 52.19 | 77 | 93 | 123.6 |
+| cards-adaptive | 21.18 | 40 | 40 | 74.7 |
+
+这轮自适应渲染在长列表中把平均帧耗时从 28.52 ms 降到 11.06 ms，双窗口从 79.27 ms 降到 34.34 ms，16 张卡片从 52.19 ms 降到 21.18 ms。小面板和弹层基本不变。双窗口仍超过 60 Hz 下每帧约 16.7 ms 的预算，频繁更新时优先共享磨砂。
+
+### 用 Chromium 复测
+
+[浏览器脚本](../bench/glass-web.mjs)需要含 Web 宿主的 NSH SDK。它把同一个场景打包到临时目录，启动回环 HTTP 服务，在每个场景新建页面，结束后清理。Playwright 只供基准使用，不会进入运行包。将 NSH_BROWSER 换成本机 Chromium 或 Chrome Headless Shell 的可执行文件路径。
+
+```sh
+npm install --prefix .nsh/bench-tools --no-save playwright-core
+export NODE_PATH="$PWD/.nsh/bench-tools/node_modules"
+export NSH_BROWSER=/path/to/chromium
+node bench/glass-web.mjs
+GLASS_GPU=1 node bench/glass-web.mjs
+GLASS_GPU=1 node bench/glass-web.mjs drag-frosted cards-lens
+```
+
+记录首行的 renderer 和 compositing。启用浏览器 GPU 合成不会让 NSH Web 获得 ShaderEffect。实测 Chromium 161.0.8219.4 的 SwiftShader 软件合成和 Apple M1 Max 的 ANGLE Metal 路径各完成 12 组，两种配置均将所有 lens 请求降为 frosted。Web 单窗口没有双原生窗口数据。列表使用 80 次 70 点滚轮输入，拖动每段 22 步。浏览器的 requestAnimationFrame 间隔包括空闲帧，不能和 AppKit 的绘制耗时直接比较。
+
+下表为 Metal 这一轮。设备百分比来自整机采样，GPU 进程的 CPU 列为操作期间该进程消耗的 CPU 时间，RSS 是进程结束采样时的总驻留量。它们均包含浏览器共享开销，不能换算成单页 GPU 执行时间或显存占用。JS 堆来自当前页面。拖动和弹层的 P95 很接近 16.7 ms，但个别磨砂帧相隔 250 或 150 ms，仍有长帧。
+
+| 请求 | 实际 | 间隔 P95 / 最大 ms | 设备中位 % | GPU 进程 CPU ms | 进程 RSS MiB | JS 堆 MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| drag-plain | plain | 16.7 / 16.8 | 0 | 204.77 | 85.52 | 8.24 |
+| drag-frosted | frosted | 16.8 / 250 | 0 | 402.78 | 96.2 | 7.13 |
+| drag-lens | frosted | 16.7 / 16.8 | 0 | 328.71 | 96.42 | 8.39 |
+| dialogs-plain | plain | 16.8 / 83.3 | 3 | 307.91 | 98.05 | 9.77 |
+| dialogs-frosted | frosted | 16.8 / 150 | 13 | 893.72 | 101.17 | 9.71 |
+| dialogs-lens | frosted | 16.8 / 16.8 | 14 | 896.93 | 101.61 | 9.75 |
+| list-plain | plain | 16.7 / 16.8 | 0 | 128.69 | 103.55 | 8.81 |
+| list-frosted | frosted | 16.7 / 16.8 | 5 | 246.17 | 104.14 | 9.04 |
+| list-lens | frosted | 16.8 / 16.8 | 6 | 273.43 | 104.28 | 9.06 |
+| cards-plain | plain | 16.8 / 16.8 | 0 | 139.96 | 102.11 | 7.72 |
+| cards-frosted | frosted | 16.7 / 16.8 | 3 | 207.03 | 102.22 | 7.86 |
+| cards-lens | frosted | 16.7 / 16.8 | 3 | 200.56 | 102.34 | 7.8 |
