@@ -4,6 +4,8 @@ export interface MediaItem {
   title: string;
   kind: "audio" | "video" | "rtsp" | "hls";
   duration?: number;
+  /** Known for an inspected media manifest. A master playlist may need native detection. */
+  live?: boolean;
 }
 
 export interface MediaPlaylist {
@@ -19,6 +21,8 @@ export interface MediaTracks { audio: MediaTrack[]; subtitles: MediaTrack[] }
 
 /** A desktop decoder may replace a source while the host keeps control of playback. */
 export interface MediaDecoder {
+  /** Opt in to local formats beyond MKV, WebM and AVI. Respect file grants before reading. */
+  handlesLocal?: (item: MediaItem) => boolean;
   open(item: MediaItem, audioIndex: number | undefined, events: {
     ready(src: string, tracks: MediaTracks, audioIndex?: number): void;
     failed(): void;
@@ -57,7 +61,8 @@ export function mediaItem(src: string, title?: string): MediaItem {
   let name = path.split("/").pop() || "Media";
   try { name = decodeURIComponent(name); } catch { /* retain encoded form */ }
   // Never reflect URL credentials, signed query parameters or raw RTSP paths.
-  const display = title && !title.includes("://") ? title : kind === "rtsp" ? "RTSP" : name;
+  const unsafeLabel = (value: string) => /:\/\/|[^\s/]+:[^\s/]+@|[?&][^\s=]+=/i.test(value);
+  const display = title && !unsafeLabel(title) ? title : kind === "rtsp" ? "RTSP" : unsafeLabel(name) ? "Media" : name;
   return { src, kind, title: display.replace(/[\u0000-\u001f]/g, " ").slice(0, 100) };
 }
 
@@ -68,8 +73,8 @@ export function parseMediaPlaylist(text: string, source: string): MediaPlaylist 
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n|\r/).map(line => line.trim());
   if (lines.some(line => /^#EXT-X-/i.test(line))) {
     const master = lines.some(line => /^#EXT-X-STREAM-INF:/i.test(line));
-    return { kind: "hls", items: [{ ...mediaItem(base), kind: "hls" }], rejected: 0,
-      live: master ? undefined : !lines.some(line => /^#EXT-X-ENDLIST/i.test(line)) };
+    const live = master ? undefined : !lines.some(line => /^#EXT-X-ENDLIST/i.test(line));
+    return { kind: "hls", items: [{ ...mediaItem(base), kind: "hls", live }], rejected: 0, live };
   }
   const items: MediaItem[] = [];
   let rejected = 0;

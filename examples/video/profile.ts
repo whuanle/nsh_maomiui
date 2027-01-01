@@ -34,31 +34,36 @@ test("switch sources and audio tracks, then stop and reopen", async () => {
   await app.wait(2300);
 }, 120000);
 
-test("continuous three-minute playback", async () => {
+test("continuous playback", async () => {
   const app = await start();
   await app.wait(600);
   await app.press("id:media-sample-5");
   await app.waitFor("text:/已暂停|Paused/");
-  const seconds = () => {
-    const [minutes, seconds] = app.texts("id:media-time")[0].split(" / ")[0].split(":");
+  const seconds = (part = 0) => {
+    const [minutes, seconds] = app.texts("id:media-time")[0].split(" / ")[part].split(":");
     return Number(minutes) * 60 + Number(seconds);
   };
   await app.press("id:media-play");
   await app.waitFor("text:/播放中|Playing/");
+  const target = Math.round((seconds(1) - 12) / 60) * 60;
+  expect(target >= 180 && target <= 10800).toBe(true);
+  console.log("TARGET_SECONDS", target);
   const startMs = Date.now();
   let last = seconds();
   let stationary = 0;
   let buffering = 0;
-  for (let sample = 1; sample <= 90; sample++) {
-    await app.wait(2000);
+  for (let sample = 1; sample <= target / 2; sample++) {
+    await app.wait(Math.max(1, startMs + sample * 2000 - Date.now()));
     const current = seconds();
     if (current === last) stationary++;
     if (app.shows("text:/缓冲中|Buffering/")) buffering++;
     if (sample % 10 === 0) console.log("CONTINUOUS", Date.now() - startMs, current, stationary, buffering);
     last = current;
   }
-  expect(last >= 175).toBe(true);
+  expect(last >= target - 5).toBe(true);
+  expect(stationary).toBe(0);
+  expect(buffering).toBe(0);
   await app.press("id:media-stop");
   await app.wait(1500);
   expect(app.shows("id:media-video")).toBe(false);
-}, 235000);
+}, 10900000);

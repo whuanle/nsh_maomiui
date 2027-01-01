@@ -1,10 +1,18 @@
 await app.setViewport(920, 800)
 await app.press("id:media-sample-0")
 await app.waitFor("id:media-retry", {timeout: 8000})
+const privateView = () => {
+  if (app.value("id:media-address") || app.texts().some(label => /rtsp:\/\/|viewer:|@127\./i.test(label))) {
+    throw Error("Private source reflected in player")
+  }
+}
+privateView()
 console.log("UNAUTHORIZED")
 for (let i = 0; i < 3; i++) {
   await app.press("id:media-sample-1")
   await app.waitFor("text:/播放中|Playing/", {timeout: 10000})
+  privateView()
+  if (app.shows("id:media-speed") || app.shows("id:media-timeline")) throw Error("live seek controls visible")
   console.log("READER_ACTIVE")
   await app.wait(400)
   if (i === 0) {

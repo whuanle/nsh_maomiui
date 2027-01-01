@@ -13,6 +13,7 @@ interface StudioProps {
   dawn: string;
   decoder?: MediaDecoder;
   samples?: { label: string; src: string }[];
+  onMetric?: (event: "loaded" | "advanced" | "buffering" | "resumed", elapsedMs: number, seconds: number) => void;
 }
 
 function clock(seconds: number) {
@@ -62,7 +63,7 @@ export function MediaDesk(props: StudioProps) {
   const chain = signal(true);
   const full = signal(window?.state()?.mode === "fullScreen");
   const caption = computed(() => subtitleAt(captions(), playhead(), offset()));
-  const live = () => item().kind === "rtsp" || (item().kind === "hls" && !duration());
+  const live = () => item().kind === "rtsp" || (item().kind === "hls" && (item().live ?? !duration()));
   const ready = () => phase() === "ready" || phase() === "ended";
   let video: VideoRef | undefined;
   let release: (() => void) | undefined;
@@ -70,6 +71,8 @@ export function MediaDesk(props: StudioProps) {
   let generation = 0;
   let captionRevision = 0;
   let started = Date.now();
+  let firstPosition: number | undefined;
+  let advanced = false;
   let resumeAt = 0;
   let disposed = false;
   let retryList: string | undefined;
@@ -153,8 +156,11 @@ export function MediaDesk(props: StudioProps) {
       offset.set(0);
     }
     started = Date.now();
+    firstPosition = undefined;
+    advanced = false;
     const rtsp = next.kind === "rtsp";
-    const localConversion = next.src.startsWith("file:") && /\.(mkv|webm|avi)$/i.test(next.src);
+    const localConversion = next.src.startsWith("file:") &&
+      (/\.(mkv|webm|avi)$/i.test(next.src) || props.decoder?.handlesLocal?.(next));
     if (rtsp && !props.decoder) {
       problem(t("RTSP 需要独立播放器，请运行 node examples/video/launch.mjs", "RTSP needs node examples/video/launch.mjs"));
     } else if ((rtsp || localConversion) && props.decoder) {
@@ -168,7 +174,7 @@ export function MediaDesk(props: StudioProps) {
         failed() {
           if (stamp !== generation) return;
           problem(rtsp ? t("直播连接中断。检查网络或认证后重连。", "Stream disconnected. Check access and retry.")
-            : t("转换失败。检查本地文件及 FFmpeg 安装。", "Conversion failed. Check the file and FFmpeg."));
+            : t("转换失败。请授权本地文件并检查 FFmpeg 安装。", "Conversion failed. Grant file access and check FFmpeg."));
         },
       });
     } else source.set(next.src);
@@ -225,6 +231,18 @@ export function MediaDesk(props: StudioProps) {
       }
     } catch { message.set(t("请输入绝对路径、HTTP(S) 或 RTSP 地址。", "Enter an absolute path, HTTP(S) or RTSP URL.")); }
   }
+  async function authorize() {
+    const request = ++pickerRequest;
+    try {
+      // Explicit selection grants only these files. Retry without losing the playlist.
+      const paths = await FileDialog.openFiles();
+      if (request !== pickerRequest || !paths.length) return;
+      if (retryList) await open(retryList);
+      else choose(queue(), index());
+    } catch {
+      if (request === pickerRequest) message.set(t("请拖入列表和对应的本地文件。", "Drop the playlist and its local files together."));
+    }
+  }
   async function pick(cues = false) {
     const request = ++pickerRequest;
     try {
@@ -252,6 +270,7 @@ export function MediaDesk(props: StudioProps) {
       onLoad={event => {
         if (stamp !== generation) return;
         loadingTime.set(Date.now() - started);
+        props.onMetric?.("loaded", loadingTime(), resumeAt);
         duration.set(Number.isFinite(event.duration) ? event.duration : 0);
         phase.set("ready");
         if (resumeAt > 0) seek(resumeAt);
@@ -259,9 +278,22 @@ export function MediaDesk(props: StudioProps) {
       onProgress={({ currentTime, duration: length }) => {
         if (stamp !== generation || !ready() || phase() === "ended") return;
         if (Number.isFinite(length) && length > 0) duration.set(length);
-        if (Number.isFinite(currentTime)) playhead.set(currentTime);
+        if (!Number.isFinite(currentTime)) return;
+        playhead.set(currentTime);
+        // Require two progressing callbacks. onLoad alone is not a decoded frame.
+        if (props.onMetric && !paused() && !advanced && currentTime >= resumeAt) {
+          firstPosition ??= currentTime;
+          if (currentTime > firstPosition) {
+            advanced = true;
+            props.onMetric("advanced", Date.now() - started, currentTime);
+          }
+        }
       }}
-      onBuffer={event => { if (stamp === generation) buffering.set(event.isBuffering); }}
+      onBuffer={event => {
+        if (stamp !== generation || buffering() === event.isBuffering) return;
+        buffering.set(event.isBuffering);
+        props.onMetric?.(event.isBuffering ? "buffering" : "resumed", Date.now() - started, playhead());
+      }}
       onEnd={() => {
         if (stamp !== generation) return;
         if (chain() && index() + 1 < queue().length) choose(queue(), index() + 1, true);
@@ -274,11 +306,14 @@ export function MediaDesk(props: StudioProps) {
       }} />;
   }
   return <View testID="media-studio" style={{ width: "100%", gap: 12, maxWidth: full() ? 1500 : 920, alignSelf: "center" }}
-    onFileDrop={e => { const file = e.uris[0] || e.links[0]; if (file) void open(file); }}>
+    onFileDrop={e => {
+      const file = e.uris.find(uri => /\.m3u8?$/i.test(uri)) || e.uris[0] || e.links[0];
+      if (file) void open(file);
+    }}>
     <View style={row}>
       <Button testID="media-file" label={t("打开文件", "Open file")} onPress={() => void pick()} />
       <View style={{ flex: 1, minWidth: 150 }}>
-        <TextField testID="media-address" type={input().includes("@") || input().includes("?") ? "password" : "text"} value={input()} onChange={input.set}
+        <TextField testID="media-address" type={/[@?#]|^(?:rtsps?|https?):\/\/[^/]+:/i.test(input()) ? "password" : "text"} value={input()} onChange={input.set}
           accessibilityLabel={t("媒体地址", "Source URL")} placeholder={t("拖入文件或输入地址 · RTSP / M3U / HTTPS", "Drop a file or enter RTSP / M3U / HTTPS")}
           onSubmit={value => void open(value)} submitBehavior="submit" />
       </View>
@@ -319,6 +354,8 @@ export function MediaDesk(props: StudioProps) {
     <View style={row}>
       {phase() === "stopped" || phase() === "error" ? <Button testID="media-retry" label={t("重新连接", "Retry")} onPress={() => retryList ? void open(retryList) : choose(queue(), index(), true)} />
         : <Button testID="media-play" disabled={!ready()} label={paused() ? t("播放", "Play") : t("暂停", "Pause")} onPress={toggle} />}
+      {phase() === "error" && item().src.startsWith("file:") ?
+        <Button testID="media-authorize" label={t("授权本地文件", "Grant file access")} appearance="secondary" onPress={() => void authorize()} /> : null}
       <Button testID="media-stop" label={t("停止", "Stop")} disabled={phase() === "stopped"} appearance="secondary" onPress={stop} />
       {!live() ? <>
         <Button testID="media-forward" label="+5 s" disabled={!ready()} appearance="secondary" onPress={() => seek(playhead() + 5)} />
@@ -337,7 +374,7 @@ export function MediaDesk(props: StudioProps) {
         onChange={value => { if (value !== null) choose(queue(), Number(value), true); }} />
       <Button testID="media-next" appearance="secondary" label={t("下一个", "Next")} disabled={index() + 1 >= queue().length}
         onPress={() => choose(queue(), index() + 1, true)} />
-      <Button label={chain() ? t("连续播放", "Continuous") : t("单项播放", "Single")} appearance="subtle" onPress={() => chain.set(!chain())} />
+      <Button testID="media-continuous" label={chain() ? t("连续播放", "Continuous") : t("单项播放", "Single")} appearance="subtle" onPress={() => chain.set(!chain())} />
     </View> : null}
     {tracks().audio.length ? <View style={row}>
       <Text style={textStyle()}>{t("音轨", "Audio")}</Text>
@@ -351,10 +388,10 @@ export function MediaDesk(props: StudioProps) {
         appearance={String(track.index) === subtitle() ? "primary" : "secondary"}
         onPress={() => void changeCaptions(String(track.index))} />)}
       <Button testID="media-disable-captions" size="small" label={t("关字幕", "Off")} appearance="secondary" onPress={() => void changeCaptions("off")} />
-      <Button size="small" label="−0.5 s" appearance="subtle" onPress={() => offset.set(offset() - 0.5)} />
-      <Text style={textStyle()}>{offset().toFixed(1) + " s"}</Text>
-      <Button size="small" label="+0.5 s" appearance="subtle" onPress={() => offset.set(offset() + 0.5)} />
-      <Button size="small" label={t("调字号", "Text size")} appearance="subtle" onPress={() => large.set(!large())} />
+      <Button testID="media-earlier" size="small" label="−0.5 s" appearance="subtle" onPress={() => offset.set(offset() - 0.5)} />
+      <Text testID="media-offset" style={textStyle()}>{offset().toFixed(1) + " s"}</Text>
+      <Button testID="media-later" size="small" label="+0.5 s" appearance="subtle" onPress={() => offset.set(offset() + 0.5)} />
+      <Button testID="media-font-size" size="small" label={t("调字号", "Text size")} appearance="subtle" onPress={() => large.set(!large())} />
     </View> : null}
   </View>;
 }

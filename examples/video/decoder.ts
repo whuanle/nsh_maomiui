@@ -1,5 +1,6 @@
 import process from "process";
 import { fileURLToPath } from "url";
+import { stat } from "fs/promises";
 import type { MediaDecoder, MediaItem, MediaTrack, MediaTracks } from "maomi-ui-video";
 
 const folder = process.env.MAOMI_VIDEO_TEMP;
@@ -8,9 +9,16 @@ let serial = 0;
 type Stream = { index: number; codec_type: string; codec_name: string;
   disposition?: { default?: number }; tags?: { language?: string; title?: string } };
 
-function localPath(item: MediaItem) {
+const playable = /\.(mkv|webm|avi|mp4|mov|m4v|mp3|m4a|ogg|aac|opus|flac|wav)$/i;
+async function localPath(item: MediaItem) {
   const path = fileURLToPath(item.src);
-  if (!/\.(mkv|webm|avi)$/i.test(path)) throw new TypeError("Expected a local MKV, WebM or AVI");
+  if (!playable.test(path)) throw new TypeError("Unsupported local media");
+  // FFmpeg is an external process. Check the NSH file grant first, including
+  // for paths resolved from local playlists. Only launcher fixtures are exempt.
+  const normalized = path.replace(/\\/g, "/");
+  const generated = folder && ["tracks.mkv", "movie.webm", "movie.avi"].some(name =>
+    normalized === folder.replace(/\\/g, "/") + "/" + name);
+  if (!generated && !(await stat(path)).isFile()) throw new TypeError("Expected an authorized file");
   return path;
 }
 
@@ -31,13 +39,15 @@ async function scan(path: string) {
 
 /** Explicitly enabled by the local demo launcher. No credentials are included in errors. */
 export const decoder: MediaDecoder | undefined = folder && base ? {
+  handlesLocal: item => playable.test(item.src),
   open(item, audioIndex, events) {
     let closed = false;
     let child: ReturnType<typeof process.spawn> | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const name = "media-" + Date.now() + "-" + (++serial);
     const live = item.kind === "rtsp";
-    const output = name + (live ? ".m3u8" : ".mp4");
+    const mp3 = !live && /\.mp3$/i.test(item.src);
+    const output = name + (live ? ".m3u8" : mp3 ? ".mp3" : ".mp4");
     // The launcher owns the cache directory. Release this output only after its last writer exits.
     function releaseFiles() {
       void fetch(base + name, { method: "DELETE" }).catch(() => {
@@ -66,17 +76,18 @@ export const decoder: MediaDecoder | undefined = folder && base ? {
           "-c:a", "aac", "-f", "hls", "-hls_time", "1", "-hls_list_size", "6",
           "-hls_flags", "delete_segments+temp_file+omit_endlist", "-hls_segment_filename", folder + "/" + name + "-%06d.ts");
       } else {
-        const path = localPath(item);
+        const path = await localPath(item);
+        if (closed) return;
         const info = await scan(path);
         if (closed) return;
         tracks = info;
         const selected = info.audio.find(track => track.index === audioIndex)
           ?? info.audio.find(track => track.preferred) ?? info.audio[0];
         audioIndex = selected?.index;
-        args.push("-protocol_whitelist", "file", "-i", path, "-map", "0:v:0",
-          "-c:v", ...(info.copy ? ["copy"] : ["libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"]));
-        if (selected) args.push("-map", "0:" + selected.index, "-c:a", info.aac.includes(selected.index) ? "copy" : "aac");
-        args.push("-movflags", "+faststart");
+        args.push("-protocol_whitelist", "file", "-i", path);
+        if (item.kind !== "audio") args.push("-map", "0:v:0", "-c:v", ...(info.copy ? ["copy"] : ["libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"]));
+        if (selected) args.push("-map", "0:" + selected.index, "-c:a", mp3 || info.aac.includes(selected.index) ? "copy" : "aac");
+        if (!mp3) args.push("-movflags", "+faststart");
       }
       const proc = process.spawn("ffmpeg", [...args, folder + "/" + output]);
       child = proc;
@@ -88,13 +99,16 @@ export const decoder: MediaDecoder | undefined = folder && base ? {
         else events.ready(base + output, tracks, audioIndex);
       });
       if (!live) return;
+      // A third segment cost an extra second of latency on a local live source.
+      // Keep it available only for the scripted before/after measurement.
+      const startupSegments = process.env.MAOMI_VIDEO_FIXTURES === "signals-baseline" ? 3 : 2;
       const deadline = Date.now() + 18000;
       async function poll() {
         if (closed) return;
         if (Date.now() > deadline) return fail();
         try {
           const response = await fetch(base + output);
-          if (response.ok && (await response.text()).split("#EXTINF:").length >= 4) {
+          if (response.ok && (await response.text()).split("#EXTINF:").length > startupSegments) {
             if (!closed) events.ready(base + output, tracks);
             return;
           }
@@ -109,7 +123,7 @@ export const decoder: MediaDecoder | undefined = folder && base ? {
   async captions(item, index) {
     if (!Number.isSafeInteger(index) || index < 0) throw new RangeError("Invalid track");
     const result = await process.run("ffmpeg", ["-nostdin", "-v", "error", "-protocol_whitelist", "file",
-      "-i", localPath(item), "-map", "0:" + index, "-f", "srt", "pipe:1"], { timeoutMs: 15000 });
+      "-i", await localPath(item), "-map", "0:" + index, "-f", "srt", "pipe:1"], { timeoutMs: 15000 });
     if (result.code) throw new Error("No text subtitle");
     return result.stdout;
   },

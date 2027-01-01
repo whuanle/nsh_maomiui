@@ -19,11 +19,18 @@ const samples = testToken ? [
   { label: "M3U", src: server + "queue.m3u" },
   { label: "HLS", src: server + "vod.m3u8" },
   { label: "WebVTT", src: server + "sidecar.vtt" },
+  ...(mode === "matrix" ? [
+    { label: "ASS", src: server + "sidecar.ass" },
+    { label: "SRT", src: server + "zh.srt" },
+    { label: "HLS Live", src: server + "live.m3u8" },
+  ] : []),
   ...(mode === "profile" ? [{ label: "MP4", src: server + "long.mp4" }] : []),
 ] : undefined;
 
 mount(() => <Window id="main" title="Maomi Media Desk" defaultSize={{ width: 920, height: 790 }}>
   <Scroll style={{ flex: 1, backgroundColor: token("background") }} contentStyle={{ padding: 18 }}>
-    <MediaDesk dawn={server ? server + "dawn.mp4" : ""} decoder={decoder} samples={samples} />
+    <MediaDesk dawn={server ? server + "dawn.mp4" : ""} decoder={decoder} samples={samples}
+      onMetric={mode?.startsWith("signals") || mode === "matrix" || mode === "profile"
+        ? (event, ms, position) => console.log("NSH_MEDIA", event, ms, position.toFixed(3)) : undefined} />
   </Scroll>
 </Window>);

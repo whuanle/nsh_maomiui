@@ -60,3 +60,60 @@ test("media studio stops, rejects unsupported RTSP, and recovers without exposin
   await app.press("id:media-sample");
   await app.waitFor("id:media-video");
 });
+
+test("known HLS live state survives playlist selection and unsafe EXTINF labels stay private", () => {
+  const source = "https://media.test/playlist.m3u8";
+  const live = parseMediaPlaylist("#EXT-X-TARGETDURATION:2\nclip.ts", source);
+  const vod = parseMediaPlaylist("#EXT-X-TARGETDURATION:2\nclip.ts\n#EXT-X-ENDLIST", source);
+  expect(live.items[0].live).toBe(true);
+  expect(vod.items[0].live).toBe(false);
+  const queue = parseMediaPlaylist("#EXTINF:-1,viewer:sample@camera\nrtsp://camera/hidden\n" +
+    "#EXTINF:1,video.mp4?key=temporary\nmovie.mp4?key=temporary", source);
+  expect(queue.items.map(item => item.title)).toEqual(["RTSP", "movie.mp4"]);
+  expect(mediaItem("https://media.test/" + encodeURIComponent("rtsp://viewer:sample@camera")).title).toBe("Media");
+});
+
+test("desktop media shortcuts respect editing, muted playback and the window mode", async () => {
+  const app = await open("../cases/video-studio-case.tsx", { platform: "windows", width: 920, height: 760 });
+  const press = (key: string) => app.keyboard.press(key);
+  // Drive fullscreen on a simulated desktop only. Real platform tests run
+  // without activating a Space or changing any user's display configuration.
+  let simulated = false;
+  try {
+    await app.failImages("data:image/x-unused*");
+    simulated = true;
+  } catch (error) {
+    if (!(error instanceof Error && error.message.includes("failImages") && error.message.includes("headless only"))) throw error;
+  }
+  if (simulated) {
+    const window = app.window("main");
+    expect(window.state()?.mode).toBe("normal");
+    await press("alt+enter");
+    expect(window.state()?.mode).toBe("fullScreen");
+    await press("alt+enter");
+    expect(window.state()?.mode).toBe("normal");
+  } else if (app.shows("id:media-video")) {
+    await app.waitFor("已暂停");
+    await press("space");
+    await app.waitFor("播放中");
+    await press("space");
+    await app.waitFor("已暂停");
+    await press("alt+right");
+    await app.waitFor("0:05 / 0:06");
+    await press("alt+left");
+    await app.waitFor("0:00 / 0:06");
+  }
+  expect(app.shows("取消静音")).toBe(true);
+  await press("alt+m");
+  expect(app.shows("静音")).toBe(true);
+  await press("alt+m");
+  await app.type("id:media-address", "local");
+  await press("alt+m");
+  expect(app.shows("取消静音")).toBe(true);
+  // AppKit may insert the printable part of an Alt chord in an active field.
+  const edited = app.value("id:media-address");
+  expect(edited?.startsWith("local")).toBe(true);
+  await press("space");
+  expect(app.value("id:media-address")).toBe(edited + " ");
+  expect(app.shows("播放中")).toBe(false);
+});

@@ -1,0 +1,19 @@
+await app.setViewport(920,800)
+await app.type("id:media-address","rtsp://127.0.0.1:28554/test")
+const start = Date.now()
+await app.submit("id:media-address")
+await app.waitFor("播放中", {timeout:20000})
+if (app.shows("id:media-timeline") || app.shows("id:media-speed")) throw Error("unexpected live controls")
+console.log("NSH_LIVE",app.texts().filter(t=>t.includes(" ms")))
+const capture = __CAPTURE__
+const layout = app.layout("id:media-video")
+for (let i = 0; i < 3; i++) {
+  if (i) await app.wait(1600)
+  const begin = Date.now()
+  await app.screenshot(capture + "/frame-" + i + ".png")
+  console.log("NSH_CAPTURE", i, begin, Date.now(), layout.height, layout.y, start)
+}
+await app.wait(4500)
+if (!app.shows("播放中")) throw Error("stream stopped during sampling")
+await app.press("id:media-stop")
+await app.wait(1000)
