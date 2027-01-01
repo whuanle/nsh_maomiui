@@ -88,7 +88,8 @@ export const TrendPlot = defineStyledComponent<TrendPlotProps>("plot.Trend", [],
         <Bar value="value" cornerRadii={4} inactiveOpacity={0.65}
           color={barColor()} />
         {props.data.some(point => point.comparison !== undefined)
-          ? <Line y="comparison" scale={props.dualAxis ? "y2" : "y"} dot curve="linear" class="stroke-chart-2 stroke-2" />
+          ? <Line y="comparison" scale={props.dualAxis ? "y2" : "y"} dot curve="linear" class="stroke-chart-2 stroke-2"
+              dotClass="size-2 bg-chart-2 border border-card rounded-full" />
           : null}
       </Plot>
     </View>
@@ -99,6 +100,8 @@ export interface SignalPlotProps extends PlotPanelProps {
   summary: string;
   data: PlotSample[];
   secondary?: PlotSample[];
+  hidePrimary?: boolean;
+  alarmTimes?: readonly number[];
   range: PlotRange;
   domain?: [number, number];
   limits?: [number, number];
@@ -124,28 +127,31 @@ export const SignalPlot = defineStyledComponent<SignalPlotProps>("plot.Signal", 
     const base = offset(), formatter = props.formatTime;
     return (n: number) => formatter?.(n + base) ?? String(n + base);
   });
-  const primary = computed(() => splitPlotRuns(props.data));
+  const visible = () => props.hidePrimary ? props.secondary ?? [] : props.data;
+  const markers = computed(() => (props.alarmTimes ?? []).filter(t => t >= offset() && t <= props.range.to).map(t => t - offset()));
+  const primary = computed(() => props.hidePrimary ? [] : splitPlotRuns(props.data));
   const secondary = computed(() => splitPlotRuns(props.secondary ?? []));
   const details = computed(() => {
-    const row = props.data[active() ?? -1];
+    const row = visible()[active() ?? -1];
     if (!row) return "";
     const value = (point: PlotSample) => props.formatValue?.(point.value) ?? point.value.toFixed(1);
     const main = time(row.time) + " · " + value(row);
-    if (!props.secondary) return main;
+    if (props.hidePrimary || !props.secondary) return main;
     const other = nearestPlotSample(props.secondary, row.time);
     const suffix = other && other.time !== row.time ? " (" + time(other.time) + ")" : "";
     return main + " / " + (other ? value(other) + suffix : "—");
   });
   const axis = () => ({ ...typography.caption, color: theme.tokens.textSecondary, padding: 4 });
   return (
-    <Plot testID={props.testID} class={props.class} classList={props.classList} data={props.data} x={x()} y="value"
+    <Plot testID={props.testID} class={props.class} classList={props.classList} data={visible()} x={x()} y="value"
       xScale={{ type: "linear", domain: [0, span()] }} yScale={{ type: "linear", domain: props.domain }}
       onLayout={layout.onLayout} style={{ height: props.height ?? 164, marginLeft: 40, marginRight: 36, marginTop: 8, marginBottom: 24 }}
       summary={props.summary} accessibilityValue={details() ? { text: details() } : null}
       crossLineClass="w-px bg-foreground" dotClass="size-2 bg-foreground rounded-full"
       onHoverChange={({ index }) => active.set(index)} tooltipContent={<Readout text={details()} />}>
       <Grid ticks={4} class="stroke-border" />
-      {props.limits ? <Grid y={props.limits} class="stroke-destructive" style={{ strokeDasharray: "4 4" }} /> : null}
+      {!props.hidePrimary && markers().length ? <Grid x={markers()} class="stroke-destructive" style={{ strokeDasharray: "2 4" }} /> : null}
+      {!props.hidePrimary && props.limits ? <Grid y={props.limits} class="stroke-destructive" style={{ strokeDasharray: "4 4" }} /> : null}
       <PlotAxis placement="left" ticks={4} labelStyle={axis()} />
       <PlotAxis placement="bottom" ticks={Math.max(1, Math.floor(layout.width() / 135))} format={format()} labelStyle={axis()} />
       {Array.from({ length: primary().length }, (_, i) => (

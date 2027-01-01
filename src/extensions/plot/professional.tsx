@@ -1,4 +1,4 @@
-import { Canvas, computed, createAnimatedValue, signal, Text, token, View,
+import { Canvas, cleanup, computed, createAnimatedValue, effect, keymap, signal, Text, token, View,
   type CanvasRenderingContext2D, type CanvasSize, type Point, type ViewRef } from "nsh";
 import { defineStyledComponent, typography, useI18n, type TailwindProps } from "maomi-ui";
 import { categoryInterval, comboLayout, containsRegion, isReading,
@@ -98,6 +98,16 @@ function Interactive(props: InteractiveProps) {
     }
     move(next);
   }
+  effect(() => {
+    if (!focused() || !props.rows.length) return;
+    cleanup(keymap.bind({
+      left: () => step("ArrowLeft"), right: () => step("ArrowRight"),
+      home: () => step("Home"), end: () => step("End"),
+      "shift+left": () => step("ArrowLeft", true), "shift+right": () => step("ArrowRight", true),
+      ...(props.control.interval ? { escape: () => step("Escape") } : {}),
+    }, { forFocus: true, when: "notEditing", repeat: true }));
+  });
+  cleanup(() => { revision++; });
   return (
     <View style={{ gap: 5 }}>
       <View testID={props.control.testID} ref={node => { host = node; }} class={props.control.class}
@@ -108,10 +118,8 @@ function Interactive(props: InteractiveProps) {
         style={{ height: chartHeight(props.control.height), borderWidth: 1, borderRadius: 7,
           borderColor: focused() ? token("ring") : "transparent" }}
         onLayout={e => { size = e.bounds.size; }}
-        onFocusIn={() => { focused.set(true); if (current() < 0) move(0); }}
-        onFocusOut={() => { focused.set(false); anchor = null; move(-1); }}
-        captureKeys={["ArrowLeft", "ArrowRight", "Home", "End", "shift+ArrowLeft", "shift+ArrowRight"]}
-        onKeyDown={e => step(e.key, e.modifiers.shift)}
+        onFocus={() => { focused.set(true); if (current() < 0) move(0); }}
+        onBlur={() => { focused.set(false); anchor = null; move(-1); }}
         onMouseMove={e => {
           if (dragging() !== null) dragging.set(e.position.x);
           move(pick(e.position));
@@ -173,7 +181,7 @@ function scale(lo: number, hi: number) {
   return [Math.floor((lo - pad) / step) * step, Math.ceil((hi + pad) / step) * step];
 }
 function axes(cx: Pen, size: CanvasSize, rows: readonly PlotCategory[], extent: number[], secondary: number[] | null,
-  index: number, brush: PlotInterval | null) {
+  index: number, brush: PlotInterval | null, primary = true, bands: readonly ComboBand[] = []) {
   const b = bounds(size, !!secondary), slot = b.width / rows.length;
   const x = (i: number) => b.left + (i + .5) * slot;
   const left = scale(extent[0], extent[1]);
@@ -182,10 +190,19 @@ function axes(cx: Pen, size: CanvasSize, rows: readonly PlotCategory[], extent: 
     const [min, max] = axis === "right" ? right : left;
     return b.bottom - (n - min) / (max - min) * b.height;
   }
+  for (const { from, to, axis = "left", color } of bands) {
+    if (!isReading(from) || !isReading(to) || from >= to || !(axis === "left" ? primary : secondary)) continue;
+    const top = clamp(y(to, axis), b.top, b.bottom);
+    const bottom = clamp(y(from, axis), b.top, b.bottom);
+    if (bottom <= top) continue;
+    cx.fillStyle = color; cx.globalAlpha = .12;
+    cx.fillRect(b.left, top, b.width, bottom - top);
+    cx.globalAlpha = 1;
+  }
   for (let i = 0; i <= 4; i++) {
     const pos = b.bottom - b.height * i / 4;
     line(cx, b.left, pos, b.left + b.width, pos, token("border"));
-    text(cx, short(left[0] + (left[1] - left[0]) * i / 4), b.left - 5, pos, b.left - 6, "right");
+    if (primary) text(cx, short(left[0] + (left[1] - left[0]) * i / 4), b.left - 5, pos, b.left - 6, "right");
     if (secondary) text(cx, short(right[0] + (right[1] - right[0]) * i / 4), b.left + b.width + 5,
       pos, b.left - 6, "left");
   }
@@ -199,7 +216,7 @@ function axes(cx: Pen, size: CanvasSize, rows: readonly PlotCategory[], extent: 
     cx.fillRect(x(Math.min(from, to)) - slot / 2, b.top, (Math.abs(to - from) + 1) * slot, b.height);
     cx.globalAlpha = 1;
   }
-  if (left[0] < 0 && left[1] > 0) line(cx, b.left, y(0), b.left + b.width, y(0), token("muted-foreground"));
+  if (primary && left[0] < 0 && left[1] > 0) line(cx, b.left, y(0), b.left + b.width, y(0), token("muted-foreground"));
   function crosshair(value?: number, axis?: string) {
     if (index < 0) return;
     cx.setLineDash([3, 3]);
@@ -211,10 +228,19 @@ function axes(cx: Pen, size: CanvasSize, rows: readonly PlotCategory[], extent: 
   return { x, y, slot, crosshair };
 }
 
+export interface ComboBand {
+  from: number;
+  to: number;
+  axis?: "left" | "right";
+  color: string;
+}
+
 export interface ComboPlotProps extends CategoryPlotProps {
   data: readonly ComboDatum[];
   series: readonly ComboSeries[];
   hidden?: readonly string[];
+  /** A band is clipped to the visible axis and never changes its scale. */
+  bands?: readonly ComboBand[];
 }
 
 export const ComboPlot = defineStyledComponent<ComboPlotProps>("plot.Combo", [], props => {
@@ -230,7 +256,8 @@ export const ComboPlot = defineStyledComponent<ComboPlotProps>("plot.Combo", [],
   return <Interactive control={props} rows={data().active.length ? props.data : []} describe={describe}
     pick={(p, s) => categoryAt(p, s, props.data.length, dual())} draw={(cx, box, index, brush) => {
       const { active, domain, groups, points } = data();
-      const { x, y, slot, crosshair } = axes(cx, box, props.data, domain.left, dual() ? domain.right : null, index, brush);
+      const { x, y, slot, crosshair } = axes(cx, box, props.data, domain.left, dual() ? domain.right : null,
+        index, brush, active.some(s => s.axis === "left"), props.bands);
       const width = slot * .7 / Math.max(1, groups);
       for (const kind of ["bar", "line"]) active.forEach(({ item, index: palette, axis, slot: group }, column) => {
         if (item.kind !== kind) return;
@@ -453,7 +480,10 @@ export const RegionMap = defineStyledComponent<RegionMapProps>("plot.RegionMap",
   }
   return <Interactive control={props} rows={rows()} describe={i => props.describe?.(rows()[i]) ??
       rows()[i].label + " · " + (rows()[i].value ?? "—")}
-    pick={(p, box) => rows().findLastIndex(region => containsRegion(region.rings, projection(box).ll(p)))}
+    pick={(p, box) => {
+      const coordinate = projection(box).ll(p);
+      return rows().findLastIndex(region => containsRegion(region.rings, coordinate));
+    }}
     draw={(cx, box, index) => {
       const { xy } = projection(box);
       const { low, high } = domain();

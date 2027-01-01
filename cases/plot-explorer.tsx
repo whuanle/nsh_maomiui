@@ -1,9 +1,11 @@
 import { batch, computed, signal, Text, token, View, type JSX } from "nsh";
-import { Button, Toggle, typography, useI18n, useLayoutWidth, useTheme } from "maomi-ui";
+import { Button, DataTable, Toggle, typography, useI18n, useLayoutWidth, useTheme } from "maomi-ui";
 import {
-  BoxPlot, CandlestickPlot, ComboPlot, GaugePlot, NetworkPlot, RegionMap, boxSummary,
+  BoxPlot, CandlestickPlot, ComboPlot, Dot, GaugePlot, Grid, NetworkPlot, Plot, PlotAxis, RegionMap, boxSummary,
   type ComboSeries, type MapRegion, type PlotCoordinate, type PlotInterval,
 } from "maomi-ui-plot";
+
+import { PlotExport } from "./plot-export";
 
 const locations = [
   ["north", "北区", "North", .50, .03], ["west", "西区", "West", .07, .5],
@@ -97,6 +99,19 @@ export function PlotExplorer() {
   }
   const choice = () => interval() ?? zoom();
   const selectedDay = () => cursor() ?? selected();
+  const bars = () => Number(!hidden().includes("accepted")) + Number(!hidden().includes("pending"));
+  const legend = () => [
+    bars() > 0 && t("左轴 件", "Left units"),
+    !hidden().includes("speed") && t("右轴 m/min · 绿带 45 – 50", "Right m/min · Green band 45 – 50"),
+  ].filter(Boolean).join(" · ");
+  const shifts = computed(() => included().map(d => ({ key: d.key, speed: d.values.speed, accepted: d.accepted, pending: d.pending })));
+  const scatter = computed(() => shifts().slice().sort((a, b) => a.speed - b.speed));
+  const readout = () => {
+    const point = shifts().find(d => d.key === selectedDay());
+    return point ? point.key + " · " + point.speed + " m/min · " + point.accepted + t(" 件", " units")
+      : t("悬停或用方向键查看读数", "Hover or use the arrow keys for values");
+  };
+  const axisText = () => ({ ...typography.caption, color: token("muted-foreground"), padding: 4 });
   return <View testID="plot-explorer" onLayout={layout.onLayout} style={{ gap: 12 }}>
     <View style={row}>
       {locations.map(([key], i) => <Toggle testID={"plot-area-" + key} size="small" label={areaName(i)}
@@ -108,7 +123,7 @@ export function PlotExplorer() {
         })} />
     </View>
     <View style={pair()}>
-      <Card title={t("班次产量", "Shift output")} detail={t("左轴 件 · 右轴 m/min", "Left units · Right m/min")}
+      <Card title={t("班次产量", "Shift output")} detail={legend()}
         narrow={narrow()} grow={2.6}>
         <View style={row}>
           {series().map(item => <View style={{ flexDirection: "row", gap: 4, alignItems: "center" }}>
@@ -118,11 +133,12 @@ export function PlotExplorer() {
             pressed={!hidden().includes(item.key)}
             disabled={!hidden().includes(item.key) && hidden().length === series().length - 1}
             onPressedChange={() => toggle(item.key)} /></View>)}
-          <Toggle label={t("堆叠", "Stack")} testID="plot-stack" size="small" pressed={stacked()}
+          <Toggle label={t("堆叠", "Stack")} testID="plot-stack" size="small" pressed={stacked()} disabled={bars() < 2}
             onPressedChange={stacked.set} />
         </View>
         <ComboPlot testID="plot-combo" summary={t("产量与线速", "Output and line speed")} height={180}
           data={visible()} series={series()} hidden={hidden()} cursor={cursor()} onCursorChange={cursor.set}
+          bands={[{ from: 45, to: 50, axis: "right", color: token("chart-2") }]}
           selected={selected()} onSelect={select} interval={interval()} onBrush={brush} />
       </Card>
       <Card title={t("一次合格率", "First pass yield")} detail={t("目标 90%", "Target 90%")} narrow={narrow()}>
@@ -169,6 +185,34 @@ export function PlotExplorer() {
         <RegionMap testID="plot-map" summary={t("合格件分布，选择区域", "Accepted units. Select a zone.")}
           regions={regions()} cursor={areaCursor()} onCursorChange={areaCursor.set}
           selected={region()} onSelect={region.set} describe={area => area.label + t(" · 合格 ", " · Accepted ") + area.value} />
+      </Card>
+    </View>
+    <View style={pair()}>
+      <Card title={t("线速与产量", "Speed and output")} detail={t("横轴 m/min · 纵轴合格件数", "Speed in m/min vs accepted units")}
+        narrow={narrow()}>
+        <Plot testID="plot-scatter" summary={t("线速与合格件散点图", "Speed and accepted output scatter plot")}
+          data={scatter()} x="speed" y="accepted" xScale={{ type: "linear", domain: [40, 60] }}
+          yScale={{ type: "linear", domain: [80, 220] }} accessibilityValue={{ text: readout() }}
+          onHoverChange={({ index }) => cursor.set(scatter()[index ?? -1]?.key ?? null)}
+          style={{ height: 150, marginLeft: 40, marginTop: 12, marginBottom: 28, marginRight: 14 }}>
+          <Grid ticks={4} class="stroke-border" />
+          <PlotAxis placement="bottom" ticks={4} labelStyle={axisText()} />
+          <PlotAxis placement="left" ticks={4} labelStyle={axisText()} />
+          <Dot value="accepted" r={6} hitRadius={24} class="fill-chart-1 stroke-card stroke-1" />
+        </Plot>
+        <Text testID="plot-scatter-readout" style={ink()}>{readout()}</Text>
+      </Card>
+      <Card title={t("选区明细", "Selected shifts")} detail={regionTitle() + " · " + included().length + t(" 班", " shifts")} narrow={narrow()}>
+        <DataTable testID="plot-shifts" size="small" accessibilityLabel={t("选区内的生产记录", "Selected production shifts")}
+          rows={shifts().map(d => [d.key, String(d.accepted), String(d.pending), String(d.speed)])}
+          style={{ height: 158 }} columns={[
+            { key: "shift", title: t("日期", "Date"), width: 74, grow: 1 },
+            { key: "accepted", title: t("合格", "Accepted"), width: 76, grow: 1, align: "end" },
+            { key: "pending", title: t("待复检", "Retest"), width: 64, grow: 1, align: "end" },
+            { key: "speed", title: "m/min", width: 64, grow: 1, align: "end" },
+          ]} />
+        <PlotExport id="plot-export-shifts" columns={["zone", "date", "accepted", "retest", "speed_m_per_min"]}
+          rows={shifts().map(d => [region(), "2026-" + d.key.replace("/", "-"), d.accepted, d.pending, d.speed])} />
       </Card>
     </View>
   </View>;
