@@ -91,3 +91,20 @@ test("dialog, tooltip, menu, notification and draft belong to the assistant, eve
   await app.press("id:studio-open");
   expect(app.shows("id:studio-dialog-glass")).toBe(false);
 }, 30000);
+
+test("the floating album bar shares selection, follows its host and closes independently", async () => {
+  const app = await open("../cases/glass-studio-case.tsx", { platform: "windows", width: 710, height: 940, reducedMotion: true });
+  await app.press("id:studio-more");
+  await app.press("id:studio-palette");
+  await app.waitFor("id:palette-next");
+  const native = app.windowIds().includes("glass-palette");
+  expect(app.shows("id:palette-grip")).toBe(native);
+  await app.press("id:palette-next");
+  expect(app.accessibility("id:vista-night")?.selected).toBe(true);
+  await app.press("id:material-amber");
+  await app.press("id:palette-back");
+  expect(app.accessibility("id:vista-dawn")?.selected).toBe(true);
+  await app.press("id:palette-close");
+  await app.waitFor("id:palette-next", { state: "gone" });
+  expect(app.shows("id:studio-panel")).toBe(true);
+});

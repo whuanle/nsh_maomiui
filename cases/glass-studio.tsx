@@ -3,7 +3,7 @@ import { FileDialog } from "nsh/desktop";
 import {
   Button, Dialog, Image, Menu, Slider, TextField, ThemeProvider, Toolbar, Tooltip, createContext, useFeedback, useI18n, usePageActive, useTheme,
 } from "maomi-ui";
-import { defineWindow, useWindowManager } from "maomi-ui/platform";
+import { canMount, defineWindow, FloatingHandle, FloatingWindow, useWindowManager, WindowTitleBar } from "maomi-ui/platform";
 import { canMountShader } from "maomi-ui-shader";
 import { GlassLens } from "./glass-lens";
 import { softFade } from "maomi-ui-designs/fade";
@@ -105,14 +105,22 @@ function Soundscape(props: { ink: string }) {
   </View>;
 }
 
-function Assistant() {
+function Assistant(props: { native: boolean }) {
   const t = copy();
   const open = signal(false);
   const theme = useTheme();
   const feedback = useFeedback();
   const local = signal(true);
-  return <GlassProvider preset="prism"><View style={{ padding: 18, flex: 1,
-    backgroundImage: "linear-gradient(145deg,#222859,#642e73)" }}>
+  const contrast = () => theme.appearance === "highContrast";
+  return <GlassProvider preset="prism">
+    <If when={props.native}>
+      <View macos={{ backdrop: contrast() ? undefined : { material: "titlebar", blending: "withinWindow" } }}
+        style={{ backgroundColor: contrast() ? theme.tokens.base : theme.tokens.base.slice(0, 7) + "bb" }}>
+        <WindowTitleBar systemControls title="Maomi Glass" testID="assistant-chrome" />
+      </View>
+    </If>
+    <View style={{ padding: 18, flex: 1, backgroundColor: contrast() ? theme.tokens.base : "transparent",
+      backgroundImage: contrast() ? "none" : "linear-gradient(145deg,#222859d9,#642e73a0)" }}>
     <GlassFrame testID="assistant-frame" settings={{ fillOpacity: .62 }} toolbar={
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Text style={{ color: theme.tokens.text, flex: 1, fontSize: 16, fontWeight: "600" }}>{t("独立助手", "Assistant")}</Text>
@@ -137,9 +145,32 @@ function Assistant() {
 }
 const assistant = defineWindow({
   name: "glass-preview", kitScope: { inheritKits: false, kits: [liquidGlass, softFade] },
-  options: { title: "Maomi Glass", defaultSize: { width: 440, height: 330 } },
-  render: () => <Assistant />,
+  options: { title: "Maomi Glass", titleBar: { style: "hidden", height: 42, controls: "system" },
+    defaultSize: { width: 440, height: 330 }, minSize: { width: 330, height: 265 } },
+  render: ({ mode }) => <Assistant native={mode === "native"} />,
 });
+
+function Palette(props: { native: boolean; move: (id: string) => void }) {
+  const theme = useTheme();
+  const t = copy();
+  const dark = () => theme.appearance === "dark";
+  const native = () => props.native && theme.appearance !== "highContrast";
+  return <GlassSurface testID="palette-surface" material="frosted"
+    macos={{ backdrop: native() ? { material: "hudWindow", blending: "behindWindow" } : undefined }}
+    windows={{ backdrop: native() ? { material: "blur" } : undefined }}
+    settings={{ tint: dark() ? "#1a1730" : "#eff2ff", blur: props.native ? 0 : 12, radius: 22, shadow: .06 }}
+    fillOpacity={.84} style={{ height: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 11 }}>
+    <If when={props.native}>
+      <FloatingHandle label={t("移动工具条", "Move toolbar")} testID="palette-grip">
+        <Text style={{ color: theme.tokens.text, fontSize: 18, padding: 5 }}>⠿</Text>
+      </FloatingHandle>
+    </If>
+    <Button testID="palette-back" size="small" label={t("上一张", "Previous")} onPress={() => props.move("previous")} />
+    <Button testID="palette-next" size="small" label={t("下一张", "Next")} onPress={() => props.move("next")} />
+    <Button testID="palette-close" size="small" variant="text" label="×" accessibilityLabel={t("关闭", "Close")}
+      onPress={() => props.move("palette")} />
+  </GlassSurface>;
+}
 
 export function GlassStudio() {
   const t = copy();
@@ -160,6 +191,7 @@ export function GlassStudio() {
   const local = signal(!global?.enabled());
   const show = signal(false);
   const tools = signal(false);
+  const palette = signal(false);
   const material = computed(() => createGlassMaterial(preset()));
   // Give the outer film a restrained reflection of the selected image.
   const tint = computed(() => "#" + [1, 3, 5].map(offset => {
@@ -182,6 +214,7 @@ export function GlassStudio() {
   function navigate(id: string) {
     if (id === "reset") return center();
     if (id === "toolbar") return tools.set(!tools());
+    if (id === "palette") return palette.set(!palette());
     const index = scenes.indexOf(scene()) + (id === "next" ? 1 : -1);
     current.set(scenes[(index + scenes.length) % scenes.length].key);
   }
@@ -213,6 +246,8 @@ export function GlassStudio() {
               accessibilityLabel={t("桌面组件", "Widgets")} /></View>
             <Menu placement="top" trigger={<Button testID="studio-more" label="···" accessibilityLabel={t("更多", "More")} />}
               items={[{ id: "reset", label: t("回到中央", "Recenter") }, { id: "next", label: t("下一张", "Next scene") },
+                { id: "palette", testID: "studio-palette", label: palette() ? t("关闭桌面工具条", "Close desktop bar") :
+                  canMount("Window") ? t("浮到桌面", "Float on desktop") : t("页内工具条", "Inline bar") },
                 { id: "toolbar", label: tools() ? t("收起工具栏", "Hide toolbar") : t("悬浮工具栏", "Show toolbar") }]}
               onSelect={navigate} />
           </View>
@@ -227,6 +262,11 @@ export function GlassStudio() {
           </GlassSurface>
         </If>
       </View>
+      <FloatingWindow id="glass-palette" title={t("图集工具", "Gallery tools")} open={palette()} snap
+        defaultSize={{ width: 282, height: 60 }} onOpenChange={event => palette.set(event.open)}
+        fallback={<Palette native={false} move={navigate} />}>
+        <Palette native move={navigate} />
+      </FloatingWindow>
       <Text style={{ color: theme.tokens.text }}>{t("填充不透明度", "Tint opacity") + "   " + opacity() + "%"}</Text>
       <Slider testID="studio-opacity" value={opacity()} min={0} max={100} step={1} accessibilityLabel={t("不透明度", "Opacity")}
         onChange={value => { if (typeof value === "number") opacity.set(value); }} />
@@ -240,7 +280,7 @@ export function GlassStudio() {
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
         <Button testID="studio-single" variant="outlined" label={t("仅面板", "Panel only")} onPress={() => { local.set(false); global?.set(false); }} />
         <Button testID="studio-scope" variant={local() ? "solid" : "outlined"} label={t("局部套件", "Local kit")} onPress={() => { local.set(!local()); global?.set(false); }} />
-        <Button testID="studio-window" label={t("独立玻璃窗", "Glass window")} onPress={() => manager.open(assistant, undefined)} />
+        <Button testID="studio-window" label={t("独立玻璃窗", "Glass window")} onPress={() => manager.open(assistant, undefined, { backdrop: theme.appearance === "highContrast" ? "none" : "sidebar" })} />
         {global ? <Button testID="studio-global" variant={global.enabled() ? "solid" : "outlined"}
           label={global.enabled() ? t("关闭全局", "Disable globally") : t("全局启用", "Apply globally")}
           onPress={() => { local.set(false); global.set(!global.enabled()); }} /> : null}
