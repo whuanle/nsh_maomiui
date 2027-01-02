@@ -46,8 +46,9 @@ try {
     capabilities: denied ? { windows: true } : { windows: true, picker: true, webview: { hosts, input: true } },
   }));
   writeFileSync(join(dir, "tsconfig.json"),JSON.stringify({ extends: "./.nsh/tsconfig.json", include: ["*.ts","*.tsx"] }));
-  for (const file of ["webview-studio.tsx","webview-document.ts"]) copyFileSync(join(repo, "cases", file), join(dir, file));
+  for (const file of ["webview-studio.tsx","webview-studio.css.ts","webview-document.ts"]) copyFileSync(join(repo, "cases", file), join(dir, file));
   // The NSH monitor intercepts pointer events at the top right. Reserve room above the real toolbar.
+  copyFileSync(join(here, "BridgeTrial.tsx"), join(dir, "BridgeTrial.tsx"));
   const trial = readFileSync(join(here, "Trial.tsx"),"utf8").replace("../../cases/", "./");
   writeFileSync(join(dir, "App.tsx"), monitor ? trial.replace('class="flex-1 bg-card"', 'class="flex-1 bg-card" style={{ paddingTop: 200 }}') : trial);
   writeFileSync(testFile,readFileSync(join(here, "device.steps.tsx"),"utf8")

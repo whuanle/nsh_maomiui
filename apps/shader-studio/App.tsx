@@ -125,17 +125,17 @@ function Settings(props: { studio: Workspace }) {
     </View>
     <View style={divider()} />
     <View style={row}>
-      <Text style={{ ...heading(), flex: 1 }}>渲染</Text>
-      <Text testID="renderer" style={label()}>{mode.enabled() ? (mode.ready() ? "WGSL" : "准备中") : "静态 SVG"}</Text>
+      <Text style={{ ...heading(), flex: 1 }}>画面效果</Text>
+      <Text testID="renderer" style={label()}>{mode.enabled() ? (mode.ready() ? "实时预览" : "准备中") : "静态预览"}</Text>
     </View>
     <View style={row}>
-      <Switch label="着色器" testID="gpu" checked={mode.enabled()} disabled={!gpu} onChange={mode.select} />
+      <Switch label="实时光影" testID="gpu" checked={mode.enabled()} disabled={!gpu} onChange={mode.select} />
       <Switch label="水面流动" testID="motion" checked={mode.enabled() && !reduceMotion() && mode.animated()}
         disabled={!mode.enabled() || reduceMotion()} onChange={mode.animated.set} />
     </View>
-    <Text style={label()}>{mode.failed() ? "着色器未能绘制。已切换到 SVG，可重新开启着色器。" : !gpu ?
-      "此环境使用静态 SVG，仍可调整参数和导出。" : reduceMotion() ? "系统已启用减少动态效果。" :
-      "导出的 SVG 始终为静态画面，水波细节与着色器略有不同。"}</Text>
+    <Text style={label()}>{mode.failed() ? "已切换到静态预览。可重新开启实时光影。" : !gpu ?
+      "此设备仅支持静态预览，仍可调整和导出壁纸。" : reduceMotion() ? "系统已启用减少动态效果。" :
+      "导出的 SVG 是静态画面。关闭实时光影可预览导出效果。"}</Text>
   </Scroll>;
 }
 

@@ -4,15 +4,7 @@
 
 .browser { @apply flex-1 bg-background; }
 
-.tab-strip { @apply flex-row items-center gap-1 px-2 pt-2 pb-1 border-b border-border; }
-
-.scroll { flex: 1; height: 38px; }
-
-.tabs { @apply flex-row gap-1 items-center; }
-
-.active-tab { @apply flex-row items-center rounded-lg bg-card border border-border; }
-
-.inactive-tab { @apply flex-row items-center rounded-lg; }
+.tab-strip { @apply px-2 pt-2 border-b border-border; }
 
 .commands { @apply flex-row items-center gap-1 flex-wrap bg-card px-3 pb-2 border-b border-border; }
 

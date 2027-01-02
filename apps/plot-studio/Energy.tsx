@@ -1,7 +1,7 @@
 import { computed, signal, Text, token, View } from "nsh";
 import { Button as RowButton } from "nsh/base";
-import { Button, DataTable, Progress, Slider, ToggleGroup, typography, useLayoutWidth } from "maomi-ui";
-import { ComboPlot, PlotMetric } from "maomi-ui-plot";
+import { Button, DataTable, Progress, Slider, Switch, ToggleGroup, typography, useLayoutWidth } from "maomi-ui";
+import { BidirectionalBarPlot, ComboPlot, HistogramPlot, PlotMetric, WaterfallPlot } from "maomi-ui-plot";
 import { PlotExport } from "../../cases/plot-export";
 import { change, tariff, type EnergyReport } from "./readings";
 import { Icon } from "./Icons";
@@ -48,6 +48,16 @@ function Projection(props: { report: EnergyReport }) {
 function Trend(props: { report: EnergyReport; stacked: boolean }) {
   const r = props.report;
   const unit = () => r.costs() ? " 元" : " kWh";
+  const show = signal(true);
+  const hidden = signal<string[]>([]);
+  const summary = computed(() => {
+    const days = r.daily().map(d => ({ key: d.key, value: d.values.peak + d.values.valley }));
+    const mean = days.reduce((sum,d) => sum+d.value,0) / days.length;
+    const high = days.reduce((a,b) => a.value >= b.value ? a : b);
+    return { mean, high, above: days.filter(d => d.value > mean).length };
+  });
+  const label = (v: number) => (r.costs() ? currency : number).format(Math.round(v * 100) / 100);
+  const complete = () => !hidden().includes("peak") && !hidden().includes("valley");
   return <View style={{ ...panel(), ...(props.stacked ? {} : { flex: 1 }) }}>
     <View style={{ ...row, flexWrap: "wrap" }}>
       <Text style={{ ...title(), flexGrow: 1 }}>{"峰谷趋势  / " + unit()}</Text>
@@ -56,21 +66,25 @@ function Trend(props: { report: EnergyReport; stacked: boolean }) {
           { value: "kwh", label: "用电量", testID: "metric-kwh" }, { value: "costs", label: "电费", testID: "metric-cost" },
         ]} onValueChange={value => r.costs.set(value === "costs")} />
     </View>
-    <View style={{ ...row, gap: 18 }}>
-      {["峰时", "谷时", "上周合计"].map((item, index) =>
-        <View style={{ ...row, gap: 5 }}>
-          <View style={{ width: 11, height: index === 2 ? 3 : 11, borderRadius: 2,
-            backgroundColor: token(index === 0 ? "chart-1" : index === 1 ? "chart-2" : "chart-3") }} />
-          <Text style={note()}>{item}</Text>
-        </View>)}
-    </View>
-    <ComboPlot testID="energy-trend" summary="点击日期或拖动选择区间，查看指标、区域排行和明细" height={184}
+    <ComboPlot legend testID="energy-trend" summary="点击日期或拖动选择区间，查看指标、区域排行和明细" height={222}
+      hidden={hidden()} onHiddenChange={hidden.set}
+      annotations={show() && complete() ? [
+        { value: summary().mean, label: "日均 " + label(summary().mean), color: token("chart-5") },
+        { at: summary().high.key, series: "valley", label: "最高 " + label(summary().high.value), color: token("chart-2") },
+      ] : []}
       data={r.daily()} series={[
         { key: "peak", label: "峰时", kind: "bar", stack: "total", unit: unit() },
         { key: "valley", label: "谷时", kind: "bar", stack: "total", unit: unit() },
-        { key: "previous", label: "上周", kind: "line", unit: unit() },
+        { key: "previous", label: "上周合计", kind: "line", dashed: true, unit: unit() },
       ]}
       interval={r.selection()} onBrush={r.selection.set} onSelect={r.selectDate} />
+    <View style={{ ...row, flexWrap: "wrap" }}>
+      <Switch testID="energy-guides" label="本周标注" checked={show()} disabled={!complete()} onChange={show.set} />
+      <Text testID="energy-reference" style={{ ...note(), flexGrow: 1 }}>
+        {complete() ? "本周日均 " + label(summary().mean) + unit() + " · " + summary().above + " 天高于均值 · 最高 " + summary().high.key
+          : "同时显示峰时和谷时可查看每日合计标注"}
+      </Text>
+    </View>
   </View>;
 }
 
@@ -125,6 +139,48 @@ function Details(props: { report: EnergyReport }) {
   </View>;
 }
 
+function Breakdown(props: { report: EnergyReport }) {
+  const r = props.report;
+  const mode = signal<"pairs" | "balance" | "distribution">("pairs");
+  const unit = () => r.costs() ? "元" : "kWh";
+  const amount = (total: { kwh: number; cents: number }) => r.costs() ? total.cents / 100 : total.kwh;
+  const periodValue = (kwh: number, rate: number) => r.costs() ? kwh * rate / 100 : kwh;
+  const pairs = computed(() => [...new Set(r.records().map(item => item.site))].map(site => {
+    const records = r.records().filter(item => item.site === site);
+    const peak = records.reduce((sum,v) => sum + v.peak,0);
+    const valley = records.reduce((sum,v) => sum + v.valley,0);
+    return { key: site, label: site, left: periodValue(peak,tariff.peak), right: periodValue(valley,tariff.valley) };
+  }));
+  const balance = computed(() => [
+    { key: "previous", label: "上周同期", value: amount(r.previous()) },
+    { key: "peak", label: "峰时变化", value: periodValue(r.current().peak-r.previous().peak,tariff.peak) },
+    { key: "valley", label: "谷时变化", value: periodValue(r.current().valley-r.previous().valley,tariff.valley) },
+    { key: "current", label: "本期", total: true },
+  ]);
+  return <View style={panel()}>
+    <View style={{ ...row, flexWrap: "wrap" }}>
+      <Text style={{ ...title(), flexGrow: 1 }}>{"选区分析  /  " + unit()}</Text>
+      <ToggleGroup size="small" accessibilityLabel="分析方式" value={mode()} allowDeselect={false}
+        options={[
+          { value: "pairs", label: "峰谷对比", testID: "analysis-pairs" },
+          { value: "balance", label: "环比拆解", testID: "analysis-balance" },
+          { value: "distribution", label: "读数分布", testID: "analysis-distribution" },
+        ]} onValueChange={next => { if (next) mode.set(next); }} />
+    </View>
+    {mode() === "pairs" ? <BidirectionalBarPlot testID="energy-pairs" data={pairs()} labels={["峰时","谷时"]}
+      height={Math.max(128, pairs().length * 44)} summary="左侧峰时，右侧谷时。点选区域查看该区明细。"
+      onSelect={r.site.set} selected={r.site()} formatTooltip={(_,i) => {
+        const item = pairs()[i];
+        return item.label + " · 峰时 " + number.format(item.left) + " · 谷时 " + number.format(item.right) + " " + unit();
+      }} /> : mode() === "balance" ?
+      <WaterfallPlot testID="energy-balance" data={balance()} selected="current"
+        summary="按峰时和谷时拆解本期与上周同期的差额"
+        format={n => (r.costs() ? currency.format(n) : number.format(n)) + " " + unit()} /> :
+      <HistogramPlot testID="energy-distribution" data={r.records().map(amount)}
+        summary={"按区域、按天统计，共 " + r.records().length + " 条读数。纵轴为记录数。"} />}
+  </View>;
+}
+
 export function Energy(props: { report: EnergyReport }) {
   const r = props.report;
   const layout = useLayoutWidth();
@@ -166,6 +222,7 @@ export function Energy(props: { report: EnergyReport }) {
       <Trend report={r} stacked={stacked()} />
       <Ranking report={r} stacked={stacked()} />
     </View>
+    <Breakdown report={r} />
     <Details report={r} />
   </View>;
 }

@@ -3,7 +3,9 @@
   "version": "0.1.0-preview.6",
   "nsh": ">=0.11.1",
   "exports": {
-    "maomi-ui-webview": "index.ts"
+    "maomi-ui-webview": "index.ts",
+    "maomi-ui-webview/browser": "browser.tsx",
+    "maomi-ui-webview/bridge": "bridge.ts"
   },
   "dependencies": {
     "maomi-ui": "=0.1.0-preview.6"

@@ -8,8 +8,6 @@ export const title = () => ({ fontSize: typography.subtitle.fontSize, lineHeight
 export const pair = { gap: 12 } as const;
 export const axisText = () => ({ fontSize: typography.caption.fontSize, lineHeight: typography.caption.lineHeight, color: token("muted-foreground"), padding: 4 } as const);
 export const grow = { flexGrow: 1 } as const;
-export const legendItem = { flexDirection: "row", gap: 4, alignItems: "center" } as const;
-export const swatch = { width: 10, borderRadius: 2 } as const;
 export const plotVolume = { textAlign: "center" } as const;
 export const plotBrushCount = () => ({ fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight, fontWeight: "600", color: token("foreground") } as const);
 export const plotScatter = { height: 150, marginLeft: 40, marginTop: 12, marginBottom: 28, marginRight: 14 } as const;

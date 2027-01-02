@@ -5,7 +5,9 @@ import {
   findComponents, galleryMenu, galleryPackages, galleryPath, showcaseGroups, workbenchGroups, type ShowcaseCategory, type ShowcaseGroup,
 } from "./showcaseCatalog";
 
-type Destination = (group: ShowcaseGroup, name?: string, confirmed?: () => void) => void;
+import { plotDemos, type PlotDemo } from "./gallerySources";
+
+type Destination = (group: ShowcaseGroup, name?: string, confirmed?: () => void, demo?: PlotDemo) => void;
 
 // Component pages already include the component name in their localized title.
 const componentPage = (group: ShowcaseGroup) => group.names.length === 1 && group.title[1] === group.names[0] && group.title[0].startsWith(group.names[0] + " ");
@@ -40,18 +42,25 @@ export function GalleryNavigation(props: {
       .filter(group => !direct.has(group.id));
   });
   const searchLabel = () => copy(["搜索菜单和组件", "Search menus and components"]);
-  const empty = () => !menus().length && !components().length;
-  const choose = (group: ShowcaseGroup, name?: string) => props.select(group, name, () => {
+  const demos = computed(() => !key() ? [] : showcaseGroups.filter(accepted).flatMap(group =>
+    (plotDemos[group.id] ?? []).filter(demo => demo.title.some(title => title.toLowerCase().includes(key()))
+      || demo.id.toLowerCase() === key()).map(demo => ({group, demo}))));
+  const empty = () => !menus().length && !components().length && !demos().length;
+  const choose = (group: ShowcaseGroup, name?: string, demo?: PlotDemo) => props.select(group, name, () => {
     drawer.set(false);
     if (!expanded().includes(group.category)) expanded.set([...expanded(), group.category]);
     query.set("");
-  });
+  }, demo);
   function submit() {
     const first = components()[0];
     const menu = menus()[0];
     if (menu && (!first || (first.name.toLowerCase() !== key() && menu.title.some(title => title.toLowerCase() === key())))) {
       choose(menu);
     } else if (first) choose(first.group, first.name);
+    else if (demos().length) {
+      const {group, demo} = demos()[0];
+      choose(group, group.id, demo);
+    }
   }
   function toggle(id: ShowcaseCategory) {
     expanded.update(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
@@ -74,7 +83,8 @@ export function GalleryNavigation(props: {
           query.set(value);
           if (value.trim()) list?.scrollTo({ y: 0, animated: false });
         }}
-          placeholder={searchLabel()} accessibilityLabel={searchLabel()} submitBehavior="submit" onSubmit={submit} />
+          placeholder={pkg() === "maomi-ui-plot" ? copy(["搜索图表和示例", "Search charts and examples"]) : searchLabel()}
+          accessibilityLabel={searchLabel()} submitBehavior="submit" onSubmit={submit} />
       </View>
       <If when={!!query()}>
         <Button testID="playground-clear" size="small" appearance="subtle" label="×"
@@ -117,6 +127,8 @@ export function GalleryNavigation(props: {
             <If when={!components().length}>
               {menus().map(group => <Button size="small" label={copy(group.title)} onPress={() => choose(group)} />)}
             </If>
+            {demos().map(({group,demo}) => <Button testID={"gallery-demo-" + demo.id} size="small"
+              appearance="secondary" label={copy(demo.title)} onPress={() => choose(group, group.id, demo)} />)}
             <If when={empty()}>
               <Text accessibilityLiveRegion="polite" style={{ ...typography.body, color: theme.tokens.textSecondary }}>
                 {copy(["没有匹配的组件", "No matching components"])}
@@ -177,6 +189,18 @@ export function GalleryNavigation(props: {
             hoverStyle={{ backgroundColor: theme.tokens.selected }}>
             {componentLabel(group, false, () => name)}
             <If when={!componentPage(group)}><Text style={caption()}>{copy(group.title)}</Text></If>
+          </Row>
+        ))}
+      </If>
+      <If when={demos().length > 0}>
+        {heading(copy(["图表示例", "Chart examples"]) + " · " + demos().length)}
+        {demos().map(({group,demo}) => (
+          <Row testID={"gallery-demo-" + demo.id} class={ring} accessibilityLabel={copy(demo.title)}
+            accessibilityHint={copy(group.title)} onPress={() => choose(group, group.id, demo)}
+            style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 7, gap: 3 }}
+            hoverStyle={{ backgroundColor: theme.tokens.selected }}>
+            <Text style={{ ...typography.body, color: theme.tokens.text }}>{copy(demo.title)}</Text>
+            <Text style={caption()}>{group.id}</Text>
           </Row>
         ))}
       </If>

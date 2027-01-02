@@ -5,6 +5,7 @@ import { webAddress } from "maomi-ui-webview";
 export interface Bookmark {
   title: string;
   url: string;
+  shortcut?: boolean;
 }
 
 interface Library {
@@ -14,8 +15,8 @@ interface Library {
 
 const initial: Library = {
   links: [
-    { title: "Maomi UI", url: "https://github.com/whuanle/nsh_maomiui" },
-    { title: "Native Shell", url: "https://nsh.dev/" },
+    { title: "维基文库", url: "https://zh.wikisource.org/" },
+    { title: "古腾堡计划", url: "https://www.gutenberg.org/" },
     { title: "MDN Web 文档", url: "https://developer.mozilla.org/zh-CN/" },
   ],
   notes: [],
@@ -25,7 +26,8 @@ function valid(data: unknown) {
   const value = data as Partial<Library> | null;
   return !!value && Array.isArray(value.links) && value.links.length <= 100 &&
     value.links.every(link => typeof link?.title === "string" && link.title.length <= 80 &&
-      typeof link.url === "string" && webAddress(link.url)?.href === link.url) &&
+      typeof link.url === "string" && webAddress(link.url)?.href === link.url &&
+      (link.shortcut === undefined || typeof link.shortcut === "boolean")) &&
     Array.isArray(value.notes) && value.notes.length <= 100 &&
     value.notes.every(note => typeof note === "string" && note.length > 0 && note.length <= 300);
 }
@@ -40,13 +42,13 @@ export function useLibrary() {
     store.set(next);
     return true;
   }
-  function add(title: string, raw: string) {
+  function add(title: string, raw: string, shortcut = false) {
     const url = webAddress(raw);
     if (!url) return "请输入有效网址，不要包含账号或密码。";
     const current = store.value();
     const links = current.links.filter(item => item.url !== url.href);
     if (links.length >= 100) return "最多收藏 100 页，请先移除一项。";
-    const entry = { title: title.trim().slice(0, 80) || url.hostname, url: url.href };
+    const entry = { title: (title.trim() || url.hostname).slice(0, 80), url: url.href, shortcut };
     return change({ ...current, links: [entry, ...links] }) ? "" : "收藏夹暂时不可写。";
   }
   function note(raw: string) {

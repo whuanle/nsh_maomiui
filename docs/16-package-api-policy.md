@@ -13,7 +13,7 @@
 | `maomi-ui-plot` | 0.1.0-preview.6 | 图表，共享应用的主题和语言 |
 | `maomi-ui-video` | 0.1.0-preview.6 | 视频播放 |
 | `maomi-ui-shader` | 0.1.0-preview.6 | 着色器与能力探测 |
-| `maomi-ui-webview` | 0.1.0-preview.6 | 内嵌网页 |
+| `maomi-ui-webview` | 0.1.0-preview.6 | 内嵌网页与文档通信，`/browser` 提供标签栏、地址栏、网页视口和多标签控制器，`/bridge` 提供内置页面与宿主的双向命令 |
 | `maomi-ui-terminal` | 0.1.0-preview.6 | 终端 |
 
 子入口随所属包安装。例如只读文档应用声明主包与编辑器包，代码只导入 `maomi-ui-editor/view`。自绘聊天界面也可以只导入 `maomi-ui-chat/ai`。安装清单决定有哪些源文件，实际导入影响 Release 中的 JS，原生宿主功能还取决于目标平台与构建配置。三者要分别验证。

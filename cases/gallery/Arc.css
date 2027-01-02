@@ -1,0 +1,9 @@
+.radial { height: 244px; margin-block: 4px; }
+
+.sample { width: 100%; max-width: 520px; align-self: center; gap: 12px; }
+
+.track { @apply fill-border; }
+
+.progress { @apply fill-chart-1; }
+
+.value { font-size: 20px; font-weight: 600; color: var(--foreground); text-align: center; }

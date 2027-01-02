@@ -49,7 +49,7 @@ const server = createServer((req, res) => {
   stream.on("error", () => res.destroy()).pipe(res);
 });
 const args = process.argv.slice(2);
-const mode = ["--fixtures", "--profile", "--formats", "--matrix", "--signals", "--signals-live", "--signals-baseline", "--signals-calibrate"].includes(args[0])
+const mode = ["--fixtures", "--profile", "--formats", "--matrix", "--player", "--signals", "--signals-live", "--signals-baseline", "--signals-calibrate"].includes(args[0])
   ? args.shift().slice(2) : "";
 process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
 copyFileSync(new URL("../../cases/media/dawn.mp4", import.meta.url), join(dir, "dawn.mp4"));
@@ -62,12 +62,17 @@ if (mode === "profile" && args[0]?.startsWith("--minutes=")) {
 }
 const live = mode === "signals-live" || mode === "signals-baseline";
 const probe = mode.startsWith("signals") ? observer(dir, mode) : undefined;
-if (probe || mode === "matrix") {
+const player = mode === "player";
+if (probe || mode === "matrix" || player) {
   if (args.length) throw new Error("Measurements use fixed local test inputs");
   args.push("test", "--target", "macos", "--headless", "-v");
-  if (probe) args.push("App.tsx");
+  if (probe || player) args.push("App.tsx");
 }
 if (mode && !live) makeFixtures(dir, mode, minutes);
+if (player) {
+  copyFileSync(join(dir, "dawn.mp4"), join(dir, "片段 #1.mp4"));
+  writeFileSync(join(dir, "master.m3u8"), "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000\nvod.m3u8\n");
+}
 if (mode === "profile") {
   const generated = new URL(".nsh/video-" + randomUUID() + ".test.ts", import.meta.url);
   mkdirSync(new URL(".nsh/", import.meta.url), { recursive: true });
@@ -101,11 +106,15 @@ test("local grants, subtitles, mixed queue and rolling HLS", async () => {
 `);
     args.push(fileURLToPath(generated));
   }
+  const cwd = new URL(player ? "../../apps/video-studio/" : ".", import.meta.url);
   const child = spawn("nsh", args.length ? args : ["run"], {
-    cwd: fileURLToPath(new URL(".", import.meta.url)), stdio: probe ? "pipe" : "inherit",
+    cwd: fileURLToPath(cwd), stdio: probe ? "pipe" : player ? ["pipe", "inherit", "inherit"] : "inherit",
     env: { ...process.env, MAOMI_VIDEO_TEMP: dir, MAOMI_VIDEO_FIXTURES: mode,
       MAOMI_VIDEO_URL: address },
   });
+  if (player) child.stdin.end(readFileSync(new URL("playback.steps", cwd), "utf8")
+    .replace("__LOCAL__", JSON.stringify(pathToFileURL(join(dir, "片段 #1.mp4")).href))
+    .replace("__ORIGIN__", JSON.stringify(address)));
   if (probe) {
     for (const input of [child.stdout, child.stderr]) createInterface({ input }).on("line", line => {
       probe.record(line);

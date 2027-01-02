@@ -2,7 +2,7 @@ import * as css from "./plot-explorer.css.ts";
 import { batch, computed, signal, Text, token, View, type JSX } from "nsh";
 import { Button, DataTable, Toggle, useI18n, useLayoutWidth, useTheme } from "maomi-ui";
 import {
-  BoxPlot, CandlestickPlot, ComboPlot, Dot, GaugePlot, Grid, NetworkPlot, Plot, PlotAxis, RegionMap, boxSummary,
+  BoxPlot, CandlestickPlot, ComboPlot, Dot, GaugePlot, Grid, NetworkPlot, Plot, PlotAxis, PlotLegend, RegionMap, boxSummary,
   type ComboSeries, type MapRegion, type PlotCoordinate, type PlotInterval,
 } from "maomi-ui-plot";
 
@@ -93,9 +93,6 @@ export function PlotExplorer(props: { footer?: (name: string) => JSX.Element } =
       if (!selected() || !within(selected()!, range)) selected.set(range?.from ?? "06/11");
     });
   }
-  function toggle(key: string) {
-    hidden.update(ids => ids.includes(key) ? ids.filter(id => id !== key) : ids.length < series().length - 1 ? [...ids, key] : ids);
-  }
   const choice = () => interval() ?? zoom();
   const selectedDay = () => cursor() ?? selected();
   const bars = () => Number(!hidden().includes("accepted")) + Number(!hidden().includes("pending"));
@@ -126,12 +123,7 @@ export function PlotExplorer(props: { footer?: (name: string) => JSX.Element } =
         narrow={narrow()} grow={2.6}>
         {/* @demo */}
         <View style={row}>
-          {series().map(item => <View style={css.legendItem}>
-            <View accessibilityElementsHidden style={{ ...css.swatch, height: item.kind === "bar" ? 10 : 3, backgroundColor: hidden().includes(item.key) ? token("border") : item.color }} />
-            <Toggle label={item.label} testID={"plot-legend-" + item.key} size="small"
-            pressed={!hidden().includes(item.key)}
-            disabled={!hidden().includes(item.key) && hidden().length === series().length - 1}
-            onPressedChange={() => toggle(item.key)} /></View>)}
+          <PlotLegend testID="plot-legend" series={series()} hidden={hidden()} onHiddenChange={hidden.set} />
           <Toggle label={t("堆叠", "Stack")} testID="plot-stack" size="small" pressed={stacked()} disabled={bars() < 2}
             onPressedChange={stacked.set} />
         </View>

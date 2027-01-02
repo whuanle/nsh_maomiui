@@ -1,0 +1,11 @@
+.sample { width: 100%; gap: 12px; }
+
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.label { @apply text-foreground font-bold; }
+
+.muted { @apply text-muted-foreground; }
+
+.flow { height: 192px; margin-inline: 56px; margin-top: 42px; margin-bottom: 12px; }
+
+.readout { color: var(--foreground); font-weight: 500; }

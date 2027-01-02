@@ -1,6 +1,6 @@
 # 桌面播放器
 
-在仓库根目录运行 `nsh run apps/video-studio` 打开 [Maomi Player](../apps/video-studio)。点击笔记可定位片段，输入文字并按 Enter 可标记当前时刻。使用 `node examples/video/launch.mjs run Player.tsx` 为同一界面启用 FFmpeg。
+打包版 [Maomi Player](../apps/video-studio) 可直接打开。源码版需要 Rust 和 Cargo，在仓库根目录运行 `nsh run apps/video-studio`。用「打开文件」或拖放选择视频，输入媒体直链或点击「在线 HLS」「在线 MP4」试播。点击笔记可定位片段，输入文字并按 Enter 可标记当前时刻。使用 `node examples/video/launch.mjs run Player.tsx` 为同一界面启用 FFmpeg。
 
 仓库根目录运行 `nsh run cases/video-studio-case.tsx`。保留[六秒无声样片](local-video.md)。用“打开文件”授权本地文件，拖入媒体或播放列表，也可直接输入媒体地址。播放本地列表时，请把 M3U 和引用的本地文件一同拖入，或在报错后点“授权本地文件”多选所需文件。列表本身不授予其他文件的读取权限，授权后保留选集。播放默认静音，音量滑条和静音独立。空格播放或暂停，Alt + 左右键前后五秒，Alt + M 切换静音，Alt + Enter 切换当前窗口的全屏模式。输入框编辑时不接管快捷键。
 
@@ -19,6 +19,26 @@ node examples/video/launch.mjs --fixtures
 - RTSP 使用 FFmpeg TCP 拉流并转换为本机 HLS，两个约一秒的片段就绪后交给宿主。断流时旧连接停止，点击“重新连接”建立新流。直播隐藏跳转和倍速。桌面宿主仍须支持 HLS。独立示例在 127.0.0.1 随机端口以随机路径提供本次生成的媒体，GET 和 HEAD 仅限指定格式的静态文件。切源或停止后，独立解码器等写入进程退出，再通过同一随机路径发出 DELETE。服务只允许按生成的编号清理那次转码的输出与分段，不能指定任意路径、输入文件或内置样片。退出启动器时再清理整个临时目录。请仅访问可信片源。RTSP 地址不显示在列表或播放器错误中，但系统进程检查工具可能读到 FFmpeg 参数。带密码的设备建议使用授权的临时转发地址。
 - 核心和组件包不需要进程权限。普通工程自行传入实现了 `MediaDecoder` 的适配器，参考 [MediaDesk](../cases/media-desk.tsx) 和 [decoder.ts](../examples/video/decoder.ts)。open 返回释放函数，切源、停止和卸载都调用。切源时中止正在读取的清单、ffprobe 和字幕提取。关闭或切换字幕也会中止旧字幕请求。捕获的旧请求若晚于下次选源返回，会被忽略。本地解码只允许文件协议并限制解复用器类型，避免把伪装的列表当作普通音视频。
 
+## 时间轴和弹幕
+
+独立应用的[画面和控制栏](../apps/video-studio/Stage.tsx) 与 Gallery 的[精简布局](../cases/media-desk.tsx) 都使用下列组件。可在 Gallery 的「视频播放」里打开「示例弹幕」并播放日出样片。
+
+```tsx
+import { Danmaku, VideoTimeline } from "maomi-ui-video";
+
+// 将两个组件放入已经挂载 Video 的容器，和解码器共用以秒为单位的进度。
+<Danmaku position={position()} items={[
+  { time: 2, text: "天亮了", color: "#86f4d6", mode: "scroll" },
+  { time: 4, text: "山顶", mode: "top" },
+]} />
+<VideoTimeline position={position()} duration={duration()} markers={[2, 4]}
+  disabled={!canSeek()} onSeek={seek} />
+```
+
+`VideoTimeline` 接收秒数标记，悬停显示目标时间。拖动中只更新预览，松开才调用 `onSeek`。放在画面上时可以启用 `overlay`。直播或缺少时长时应隐藏或禁用定位。
+
+`Danmaku` 绝对定位在父容器内，忽略指针事件。它按 `position` 显示最近六秒的评论，暂停和回看都跟随播放器。画面最多容纳六行，同一行保留最新的一条。系统要求减少动态效果时固定显示。`opacity` 取 0 到 1。数据存储和发送由调用方负责。Maomi Player 仅在本次播放列表内保留本地弹幕。
+
 ## 可复用格式处理
 
 从 `maomi-ui-video` 导入 `mediaPath`、`mediaItem`、`parseMediaPlaylist`、`parseSubtitles` 与 `subtitleAt`。普通 M3U 最多 1,000 项、2 Mi 个字符，按原列表 URL 解析相对路径、EXTINF 标题与正时长。网络列表按重定向后的最终地址解析相对路径，禁止指向 file URL 和 Windows 路径。HLS 识别 EXT-X 标签，整份清单只生成一个播放项。对直接读取的网络 HLS 清单，先检查分片、变体、密钥、音轨和初始化段的 URI。后续清单更新及子清单由系统媒体服务加载，仍应使用可信片源。字幕限制为 4 Mi 个字符，支持 UTF-8 SRT、WebVTT、标准 ASS Dialogue 文本，忽略富样式和绘图。时间单位为秒，区间左闭右开，正偏移推迟显示，重叠时优先最近开始的一条。
@@ -33,8 +53,9 @@ const caption = subtitleAt(cues, 1.0, 0.5);
 ## 复测
 
 ```sh
-nsh test tests/video.test.tsx tests/video-studio.test.tsx
-nsh test --target macos --headless tests/video.test.tsx tests/video-studio.test.tsx
+nsh test tests/video.test.tsx tests/video-studio.test.tsx tests/video-overlays.test.tsx
+nsh test --target macos --headless tests/video.test.tsx tests/video-studio.test.tsx tests/video-overlays.test.tsx
+node examples/video/launch.mjs --player
 node examples/video/launch.mjs --fixtures test --target macos --headless App.tsx < examples/video/playback.steps
 # 还需要支持 libvpx、libopus 和 libmp3lame 的 FFmpeg
 node examples/video/launch.mjs --formats test --target macos --headless -v App.tsx < examples/video/formats.steps

@@ -35,3 +35,4 @@ export function canMountVideo(): boolean {
 }
 
 export * from "./media";
+export * from "./overlays";

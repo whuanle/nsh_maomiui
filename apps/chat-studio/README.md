@@ -1,6 +1,6 @@
 # Maomi Chat
 
-[Issue #2](https://github.com/whuanle/nsh_maomiui/issues/2) 的独立桌面应用。中间是对话和输入区，左边可搜索和切换会话，右边可核对监控指标、图表及附件。[Gallery 里的仪表盘示例](../../examples/ai-assistant)仍可单独运行。
+Maomi Chat 支持多轮对话和工具审批。中间是对话和输入区，左边可搜索和切换会话，右边可核对监控指标、图表及附件。[Gallery 里的仪表盘示例](../../examples/ai-assistant)仍可单独运行。
 
 ## 立即体验
 
@@ -81,7 +81,7 @@ node apps/chat-studio/start.mjs --gateway
 如需提供可编辑的首次启动预设，设置上述地址、模型 ID 和可选的 `MAOMI_CHAT_LABEL`，运行 `node apps/chat-studio/start.mjs --device --preset --quick --package`。没有 Apple 设备模型可省略 `--device`。打包不会写入密钥。用户保存过配置后以本机设置为准，删除的预设不会在下次启动时恢复。生成的独立工程位于 `output/.maomi-chat-*`。
 
 - `MAOMI_CHAT_EFFORT` 取 `default` 或表中列出的六个参数值。`--quick` 优先，等同于 `none`。
-- `MAOMI_CHAT_VISION` 可选 `off`（默认）、`low`、`auto`、`high`。启用时预设包位于 `output/chat-studio-1.3.0/Maomi Chat.app`，关闭时位于 `output/chat-studio-remote/Maomi Chat.app`。
+- `MAOMI_CHAT_VISION` 可选 `off`（默认）、`low`、`auto`、`high`。启用时预设包位于 `output/chat-studio-1.3.1/Maomi Chat.app`，关闭时位于 `output/chat-studio-remote/Maomi Chat.app`。
 
 ## Gallery 组件覆盖
 

@@ -1,5 +1,11 @@
 # 专业图表、统计分析和工业监控
 
+要查单个组件的用法，在仓库根目录执行 `nsh run Gallery.tsx`，筛选 `maomi-ui-plot`。在[图表组件与图元示例](gallery.md#逐个查看图表组件)中可以操作每个组件，查看和复制 TSX 及样式。在「图表与监控」里可继续体验以下综合案例。
+
+[选图与交互指南](plot-gallery.md)按任务列出图表入口，说明图例筛选、时间轴、百分比堆叠、视窗和 PNG 导出。
+
+在 [Maomi Insights](../apps/plot-studio/README.md) 中点「图表设计」，可从当前周的能源数据生成组合图和 TSX，查看生产依赖关系或检查百万点信号。详见[图表配置](plot-gallery.md#从表格生成图表)和[时序窗口](plot-gallery.md#百万点时序)。
+
 执行 `nsh run cases/plot-studio-case.tsx`，或在工作台打开 [PlotStudio](../cases/plot-studio.tsx)。这个独立示例只依赖核心与 `maomi-ui-plot` 的公开入口。桌面独立窗口可切换全屏、深色和高对比度。示例用本机模拟数据，所有设定与回执都在内存中处理。
 
 ## 业务统计

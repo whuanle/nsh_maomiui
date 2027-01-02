@@ -407,14 +407,14 @@ export function Studio(props: { live?: Profile; serviceName?: string; floating?:
         <Badge label={useLive() ? props.serviceName ?? "系统模型" : "离线样本"} variant="outlined" />
         <Button testID="chat-service" size="small" appearance="secondary"
           disabled={view().busy() || view().editing()}
-          label={!live ? "模型接入" : useLive() ? "切换离线" : "启用模型"}
+          label={!live ? (help() ? "收起帮助" : "对话帮助") : useLive() ? "切换离线" : "启用模型"}
           onPress={() => live ? useLive.set(!useLive()) : help.set(!help())} />
       </View>
       <If when={help()}>
         <View class={css.statusStrip}>
-          <Text color="default" variant="body">macOS 系统模型 · 仅使用测试数据</Text>
+          <Text color="default" variant="body">离线对话</Text>
           <Text variant="caption" class={css.mutedClass}>
-            {"在仓库运行 node examples/ai-assistant/run-foundation.mjs，启动后点“启用模型”。需可用的 Apple Intelligence 和 Swift。"}
+            选择一条建议开始对话。助手会根据示例数据回答，修改图表前会先征求你的同意。
           </Text>
         </View>
       </If>

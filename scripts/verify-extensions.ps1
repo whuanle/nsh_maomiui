@@ -19,6 +19,8 @@ foreach ($kind in $kinds) {
 
 # Each subpath gets its own consumer, reusing the archive of its owning package.
 $probes = @{
+    'bridge' = @{ package = 'webview'; features = @('webview'); link = 'maomi\.invoke'; exclude = 'RichEditor|webview\.Viewport|TermView'; check = @('id:bridge-status') }
+    'browser' = @{ package = 'webview'; features = @('webview'); link = 'webview\.Viewport'; exclude = 'RichEditor|chat-send|TermView'; check = @('id:web-tab-1','id:web-address','id:browser-start') }
     'aurora' = @{ package = 'designs'; features = @(); link = '95fcd1'; exclude = 'aa3d24|designs\.(MotionView|GlassSurface)'; check = @('id:like','id:loader','id:progress') }
     'glass' = @{ package = 'designs'; features = @(); link = 'designs\.GlassSurface'; exclude = '95fcd1|aa3d24|designs\.(MotionView|LikeButton|Loader)'; check = @('id:glass-demo','Boarding') }
     'motion' = @{ package = 'designs'; features = @(); link = 'designs\.MotionView'; exclude = '95fcd1|aa3d24|designs\.(GlassSurface|LikeButton|Loader)'; check = @('id:motion-demo','Flight') }

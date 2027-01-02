@@ -33,10 +33,6 @@
 
 .grow { flex-grow: 1; }
 
-.legend-item { flex-direction: row; gap: 4px; align-items: center; }
-
-.swatch { width: 10px; border-radius: 2px; }
-
 .plot-volume { text-align: center; }
 
 .plot-brush-count {

@@ -113,3 +113,11 @@ if (online) test("search public docs, follow a result, navigate history, reload 
   await app.press("id:web-cancel");
   expect(address().includes("library/pathlib.html")).toBe(true);
 }, 240000);
+
+if (!denied) test("named commands validate, multiplex and cancel in both directions", async () => {
+  const app = await open("./BridgeTrial.tsx", { width: 1024, height: 480 });
+  await app.waitUntil(() => app.enabled("id:exchange"));
+  await app.press("id:exchange");
+  await app.waitUntil(() => !app.shows("Waiting"));
+  expect(app.texts("id:status")).toEqual(["rejected/timeout/true/true/ready/first/second/rejected/rejected/malformed/timeout"]);
+});

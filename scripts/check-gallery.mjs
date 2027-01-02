@@ -3,8 +3,9 @@ import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, copyFileSync } fro
 import { posix as path } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { basicPages, showcaseGroups, galleryPath, showcaseIndex } from "../src/workbench/pages/showcaseCatalog.ts";
+import { componentPages, plotPages, showcaseGroups, galleryPath, showcaseIndex } from "../src/workbench/pages/showcaseCatalog.ts";
 import { descriptor } from "./gallery/catalog.mjs";
+import { plotCards } from "./gallery/sections.mjs";
 import { stylesheet } from "./gallery/styles.mjs";
 import { exampleText } from "../src/workbench/pages/galleryExample.ts";
 import { examples } from "./gallery-examples.mjs";
@@ -16,8 +17,8 @@ const chunks = [];
 const root = "src/workbench/pages";
 const output = root + "/gallerySources.ts";
 const barrel = "cases/gallery/index.ts";
-const exports = ["// Generated from basicPages by node scripts/check-gallery.mjs --write.",
-  ...basicPages.map(([name]) => 'export { ' + name + 'Example as ' + name + ' } from "./' + name + '";'), ""].join("\n");
+const exports = ["// Generated from componentPages by node scripts/check-gallery.mjs --write.",
+  ...componentPages.map(([name]) => 'export { ' + name + 'Example as ' + name + ' } from "./' + name + '";'), ""].join("\n");
 if (process.argv.includes("--write")) writeFileSync(barrel, exports);
 else if (read(barrel).replaceAll("\r\n", "\n") !== exports) throw Error("Refresh " + barrel + " with --write");
 const records = Object.keys(examples).map(id => descriptor(id, { write: process.argv.includes("--write") }));
@@ -53,10 +54,11 @@ for (const group of showcaseGroups) {
   }
   for (const [spec, names] of paths) rows.push("| [" + group.title[0] + "](../" + code + ") | `" + spec + "` | " + names.map(n => "`" + n + "`").join(" · ") + " |");
 }
-const core = showcaseIndex.filter(({ group, name }) => galleryPath(group, name).split("/")[0] === "maomi-ui");
 const byId = new Map(records.map(record => [record.id, record]));
-let coreExamples = 0;
-for (const { group, name } of core) {
+const individual = new Map([["maomi-ui", 0], ["maomi-ui-plot", 0]]);
+for (const { group, name } of showcaseIndex) {
+  const pkg = galleryPath(group, name).split("/")[0];
+  if (!individual.has(pkg)) continue;
   if (group.names.length !== 1) throw Error("Add an individual Gallery page for " + name);
   const { sources, demos } = byId.get(group.id);
   if (!Object.keys(demos).length) throw Error("Add a Gallery example for " + name);
@@ -69,13 +71,16 @@ for (const { group, name } of core) {
     if (!demo.files.some(tab => sources[tab.file].endsWith(".tsx") && tag.test(exampleText(read(sources[tab.file]), tab)))) {
       throw Error("Missing <" + name + "> in the displayed example for " + label);
     }
-    coreExamples++;
+    individual.set(pkg, individual.get(pkg) + 1);
   }
 }
 const coverage = ["# Gallery 组件覆盖", "",
   "由 `node scripts/check-gallery.mjs --write` 从实际目录生成。按公开组件去重，共 " + showcaseIndex.length + " 项。" +
   "同名控件使用导入别名，多个入口对同一控件的重复导出只计一次。主题设计器和系统对话服务单列在[使用说明](gallery.md)中。", "",
-  "`maomi-ui` 及其子入口的 " + core.length + " 个组件各有独立的菜单项和示例页面，共 " + coreExamples + " 个案例。", "",
+  ...[...individual].map(([pkg, total]) => "`" + pkg + "` 的 " + counts.get(pkg) + " 个组件各有独立的菜单项和示例页面，共 " + total + " 个案例。\n"),
+  "「图表与监控」保留以下综合示例，组件数按独立页面统计。\n",
+  showcaseGroups.filter(group => group.category === "charts").map(group =>
+    "[" + group.title[0] + "](../" + examples[group.id][0] + ")").join(" · "), "",
   "| 包 | 组件数 |", "| --- | ---: |", ...[...counts].sort().map(([name, count]) => "| `" + name + "` | " + count + " |"), "",
   "## 展示位置", "", "下表记录代码入口。各宿主的可用范围和独立启动方式见[运行说明](gallery.md)。", "",
   "| 示例 | 公开导入路径 | 名称 |", "| --- | --- | --- |", ...rows, ""].join("\n");
@@ -90,6 +95,22 @@ for (const [file, name] of ids) lines.push('const ' + name + ' = { path: "' + fi
 lines.push("", "export interface GallerySource {", "  files: { path: string; url: string }[];",
   "  sections: Record<string, ExampleSection>;", "}", "", "export const gallerySources: Record<ShowcaseGroup[\"id\"], GallerySource> = {",
   ...chunks, "};", "");
+// Derive bilingual search targets from the exact cards that own code tabs.
+lines.push("export interface PlotDemo { id: string; title: readonly [string, string] }",
+  "export const plotDemos: Record<string, readonly PlotDemo[]> = {");
+const plotKeys = new Set();
+for (const [name] of plotPages) {
+  const ids = Object.keys(byId.get(name).demos);
+  const cards = plotCards(examples[name][0], read);
+  if (cards.length !== ids.length || new Set(cards.map(c => c.title[0])).size !== ids.length)
+    throw Error("Each plot card needs a unique bilingual title and code target in " + name);
+  for (const card of cards) {
+    if (!ids.includes(card.id) || plotKeys.has(card.id)) throw Error("Invalid plot example target " + card.id);
+    plotKeys.add(card.id);
+  }
+  lines.push("  " + name + ": " + JSON.stringify(cards) + ",");
+}
+lines.push("};", "");
 const generated = lines.join("\n");
 if (process.argv.includes("--write")) writeFileSync(output, generated);
 else if (read(output).replaceAll("\r\n", "\n") !== generated) throw Error("Refresh the offline gallery with node scripts/check-gallery.mjs --write");
@@ -98,7 +119,8 @@ if (process.argv.includes("--compile")) {
   mkdirSync("output", { recursive: true });
   const dir = mkdtempSync("output/gallery-check-");
   for (const { id, entry, files, pkg, demos, sources } of records) {
-    const cwd = dir + "/" + id;
+    // Keep Plot and plot (also Grid and grid) isolated on case-insensitive volumes.
+    const cwd = mkdtempSync(dir + "/" + id + "-");
     for (const file of [...files, "theme.json"]) {
       mkdirSync(cwd + "/" + path.dirname(file), { recursive: true });
       copyFileSync(file, cwd + "/" + file);

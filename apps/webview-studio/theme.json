@@ -1,27 +1,27 @@
 {
   "name": "Maomi Browser",
   "cssVars": {
-    "theme": { "radius": "8px" },
+    "theme": { "radius": "4px" },
     "light": {
-      "background": "#f2f6f6", "foreground": "#172e36",
+      "background": "#e1e9f3", "foreground": "#212832",
       "card": "#ffffff", "card-foreground": "var(--foreground)",
       "popover": "#ffffff", "popover-foreground": "var(--foreground)",
-      "primary": "#096b65", "primary-foreground": "#ffffff",
-      "secondary": "#e9f2f1", "secondary-foreground": "#154943",
-      "muted": "#eef3f2", "muted-foreground": "#536974",
-      "accent": "#d9f0ea", "accent-foreground": "#09514c",
-      "border": "#dce6e5", "input": "#cfdddc", "ring": "#098478",
+      "primary": "#0967bd", "primary-foreground": "#ffffff",
+      "secondary": "#edf2f8", "secondary-foreground": "#304057",
+      "muted": "#f0f3f7", "muted-foreground": "#566478",
+      "accent": "#e2effe", "accent-foreground": "#094d90",
+      "border": "#d6dee8", "input": "#c5cfdc", "ring": "#1675c7",
       "destructive": "#b43140", "destructive-foreground": "#ffffff"
     },
     "dark": {
-      "background": "#121e22", "foreground": "#e3efef",
-      "card": "#1b282e", "card-foreground": "var(--foreground)",
-      "popover": "#23343a", "popover-foreground": "var(--foreground)",
-      "primary": "#7ee0c4", "primary-foreground": "#102822",
-      "secondary": "#273d42", "secondary-foreground": "#d5ede9",
-      "muted": "#25373c", "muted-foreground": "#a3b8bd",
-      "accent": "#194944", "accent-foreground": "#cde7db",
-      "border": "#314449", "input": "#496169", "ring": "#82e0c6",
+      "background": "#1b1e24", "foreground": "#f3f5f9",
+      "card": "#2a2e35", "card-foreground": "var(--foreground)",
+      "popover": "#313843", "popover-foreground": "var(--foreground)",
+      "primary": "#82c2ff", "primary-foreground": "#0b233b",
+      "secondary": "#383f49", "secondary-foreground": "#e8edf4",
+      "muted": "#1d2026", "muted-foreground": "#b5bfce",
+      "accent": "#224b72", "accent-foreground": "#d3ebff",
+      "border": "#414752", "input": "#596576", "ring": "#8dc9fe",
       "destructive": "#ff8b9a", "destructive-foreground": "#111111"
     }
   }

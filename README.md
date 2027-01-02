@@ -6,14 +6,14 @@
 
 ## Maomi Studio 桌面案例库
 
-在仓库根目录运行 **`nsh run apps`**，可按应用名、组件包或 issue 编号查找 13 个桌面案例，预览界面、收藏并启动。案例库本身用基础组件搭建。详见[完整应用目录、独立测试与打包](apps/README.md)。
+在仓库根目录运行 **`nsh run apps`**，可按应用名、分类或功能查找 13 个桌面案例，预览界面、收藏并启动。案例库本身用基础组件搭建。详见[完整应用目录、独立测试与打包](apps/README.md)。
 
 | 应用 | 单独启动 | 可以试什么 |
 | --- | --- | --- |
 | [Maomi Insights](apps/plot-studio) | `nsh run apps/plot-studio` | 点选能耗图表联动明细、测算移峰费用、回放设备告警 |
-| [Maomi Player](apps/video-studio) | `nsh run apps/video-studio` | 播放媒体、做时间笔记、跳转片段，另有多音轨与 RTSP 模式 |
-| [Maomi Browser](apps/webview-studio) | `nsh run apps/webview-studio` | 打开网页和本地 HTML，收藏文档、保存便签 |
-| [Maomi Terminal](apps/terminal-studio) | `nsh run apps/terminal-studio` | 导入日志、分屏回放与检索，真实 Shell 用 `node apps/terminal-studio/start.mjs` |
+| [Maomi Player](apps/video-studio) | `nsh run apps/video-studio`（源码版需 Rust） | 播放本地视频、在线 HLS 和 MP4，拖动定位、发本地弹幕、做时间笔记 |
+| [Maomi Browser](apps/webview-studio) | `nsh run apps/webview-studio` | 在地址栏搜索或跨站浏览，切换水平与垂直标签，管理历史和收藏 |
+| [Maomi Terminal](apps/terminal-studio) | `node apps/terminal-studio/start.mjs` | 本地终端、SSH 收藏与重连、多标签分屏。只读日志用 `nsh run apps/terminal-studio` |
 | [Maomi Transfer](apps/desktop-studio) | `nsh run apps/desktop-studio` | 在本机分块传输和校验文件，模拟断线、重试与撤销 |
 | [Maomi Glass](apps/glass-studio) | `nsh run apps/glass-studio` | 拖动专注计时器，在控制中心调整玻璃材质与作用域 |
 | [Maomi Prism](apps/shader-studio) | `nsh run apps/shader-studio` | 创作山湖壁纸、切换渲染方式、导出 SVG 和复制 TSX |
@@ -84,7 +84,7 @@ import { ChatPanel } from "maomi-ui-chat";
 
 用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.6.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。
 
-在打包命令后附加 `-Extensions` 可验证 8 个独立扩展、旧版兼容工程和七个单独使用部分能力的工程。还会生成[九包离线合集](docs/packaging.md#九包离线合集)，解压后可直接进入 `tools` 目录运行 `nsh run`。
+在打包命令后附加 `-Extensions` 可验证 8 个独立扩展、旧版兼容工程和八个单独使用部分能力的工程。还会生成[九包离线合集](docs/packaging.md#九包离线合集)，解压后可直接进入 `tools` 目录运行 `nsh run`。
 
 ### Maomi 设计集
 
@@ -128,6 +128,7 @@ nsh run
 - 搜索 `Image` 切换整图与裁剪，搜索 `Svg` 对比文件和内联源码，搜索 `Video` 试用播放、跳转和失败恢复。[图片与 SVG](docs/controls-interaction.md#图片与-svg) · [视频扩展](docs/local-video.md)
 - 搜索 `Button`，在**按钮颜色与变体**中切换配色，点击按钮查看对应的 TSX。[按钮属性与示例](docs/11-core-component-specs.md#button)
 - 搜索 `BottomNavigation`，切换 iOS、Android 和通用样式，点按图标、清空未读角标。工作台宽度小于 600 点时，底栏的**更多**可打开性能页和组件演练。[底部导航接入示例](docs/bottom-navigation.md)
+- 用 [WebView 与 Rust 双向调用](examples/webview-rust/README.md) 让网页发起统计，再由 Rust 读取、更新页面并等待回执。
 - 在 [TSX 与 Rust 互操作](docs/rust-interop.md) 中运行可取消的 CSV 任务，观察进度回调、Rust 状态绑定和面板卸载。
 - 搜索 `Message` 或 `Notify` 试用窗体内提示、通知和撤销操作。[Rust 发送窗口反馈](docs/20-overlay-window.md#窗体内的-message-和-notify)
 - 搜索 `systemDialog`，点击「系统错误」体验必须确认的弹窗。[错误确认、重试和 Windows 启动失败示例](docs/20-overlay-window.md#需要用户确认的系统弹窗)

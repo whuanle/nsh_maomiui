@@ -1,6 +1,7 @@
-//! One local PTY per process. stdin carries framed input/resize requests.
+//! One PTY per process, attached to a local shell or the system SSH client.
+//! stdin carries framed input/resize requests.
 //! stdout is exclusively terminal output. There is no listener or remote API.
-use anyhow::{ensure, Result};
+use anyhow::{bail, ensure, Context, Result};
 use portable_pty::{native_pty_system, CommandBuilder, PtySize};
 use serde::Deserialize;
 use std::{
@@ -29,7 +30,7 @@ fn size(cols: u16, rows: u16) -> Result<PtySize> {
     })
 }
 
-fn shell() -> Result<CommandBuilder> {
+fn shell(desktop: bool) -> CommandBuilder {
     #[cfg(windows)]
     let mut cmd =
         CommandBuilder::new(std::env::var_os("ComSpec").unwrap_or_else(|| "cmd.exe".into()));
@@ -39,15 +40,100 @@ fn shell() -> Result<CommandBuilder> {
     let mut cmd = CommandBuilder::new("/bin/zsh");
     #[cfg(target_os = "macos")]
     cmd.args(["-f", "-i"]);
+    // The desktop shell skips zshrc. Let BSD ls color a TTY and keep pipes plain.
+    #[cfg(target_os = "macos")]
+    if desktop && std::env::var_os("CLICOLOR").is_none() && std::env::var_os("NO_COLOR").is_none() {
+        cmd.env("CLICOLOR", "1");
+    }
     #[cfg(all(unix, not(target_os = "macos")))]
     let mut cmd = CommandBuilder::new("/bin/sh");
     #[cfg(all(unix, not(target_os = "macos")))]
     cmd.arg("-i");
-    cmd.cwd(std::env::current_dir()?);
+    #[cfg(target_os = "macos")]
+    cmd.env(
+        "PS1",
+        if desktop {
+            "%F{cyan}%~%f %F{green}❯%f "
+        } else {
+            "maomi > "
+        },
+    );
+    #[cfg(all(unix, not(target_os = "macos")))]
+    cmd.env("PS1", if desktop { "$ " } else { "maomi > " });
+    #[cfg(windows)]
+    let _ = desktop;
+    cmd
+}
+
+fn ssh(host: &str, port: &str, user: &str, identity: &str) -> Result<CommandBuilder> {
+    // Revalidate at the process boundary. No free-form options or remote command.
+    let name = |s: &str| {
+        !s.starts_with('-')
+            && s.bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
+    };
+    ensure!(
+        !host.is_empty()
+            && host.len() <= 253
+            && (name(host) || host.parse::<std::net::Ipv6Addr>().is_ok()),
+        "invalid SSH host"
+    );
+    ensure!(user.len() <= 128 && name(user), "invalid SSH user");
+    #[cfg(windows)]
+    let mut cmd = CommandBuilder::new(
+        std::path::PathBuf::from(std::env::var_os("SystemRoot").context("missing SystemRoot")?)
+            .join(r"System32\OpenSSH\ssh.exe"),
+    );
+    #[cfg(unix)]
+    let mut cmd = CommandBuilder::new("ssh");
+    cmd.args([
+        "-tt",
+        "-o",
+        "StrictHostKeyChecking=ask",
+        "-o",
+        "ForwardAgent=no",
+        "-o",
+        "ConnectTimeout=15",
+    ]);
+    if !port.is_empty() {
+        ensure!(
+            port.bytes().all(|b| b.is_ascii_digit()) && port.parse::<u16>().is_ok_and(|p| p > 0),
+            "invalid SSH port"
+        );
+        cmd.args(["-p", port]);
+    }
+    if !user.is_empty() {
+        cmd.args(["-l", user]);
+    }
+    if !identity.is_empty() {
+        ensure!(
+            identity.len() <= 1024
+                && !identity.chars().any(char::is_control)
+                && (identity.starts_with("~/") || std::path::Path::new(identity).is_absolute()),
+            "invalid identity path"
+        );
+        cmd.args(["-o", "IdentitiesOnly=yes", "-i", identity]);
+    }
+    cmd.args(["--", host]);
+    Ok(cmd)
+}
+
+fn program(args: &[String]) -> Result<CommandBuilder> {
+    let mut cmd = match args {
+        [] => shell(false),
+        [mode] if mode == "local" => shell(true),
+        [mode, host, port, user, identity] if mode == "ssh" => ssh(host, port, user, identity)?,
+        _ => bail!("invalid PTY target"),
+    };
+    let mut cwd = std::env::current_dir()?;
+    if !args.is_empty() {
+        if let Some(home) = std::env::home_dir().filter(|path| path.is_dir()) {
+            cwd = home;
+        }
+    }
+    cmd.cwd(cwd);
     cmd.env("TERM", "xterm-256color");
     cmd.env("COLORTERM", "truecolor");
-    #[cfg(unix)]
-    cmd.env("PS1", "maomi > ");
     Ok(cmd)
 }
 
@@ -91,10 +177,14 @@ fn run() -> Result<u32> {
     let mut args = std::env::args().skip(1);
     let cols = args.next().unwrap_or_else(|| "80".into()).parse()?;
     let rows = args.next().unwrap_or_else(|| "24".into()).parse()?;
+    let command = program(&args.collect::<Vec<_>>())?;
     let pair = native_pty_system().openpty(size(cols, rows)?)?;
     let mut reader = pair.master.try_clone_reader()?;
     let mut writer = pair.master.take_writer()?;
-    let mut child = pair.slave.spawn_command(shell()?)?;
+    let mut child = pair
+        .slave
+        .spawn_command(command)
+        .context("启动终端程序失败，请检查 Shell 或 OpenSSH 是否已安装")?;
     drop(pair.slave);
 
     // A bounded channel lets a slow PTY apply backpressure to the pipe.
@@ -170,5 +260,41 @@ fn main() {
             eprintln!("PTY: {error:#}");
             std::process::exit(125);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ssh_uses_individual_arguments_and_requires_a_host() {
+        let cmd = ssh("::1", "2222", "demo", "~/.ssh/demo key").unwrap();
+        let args: Vec<_> = cmd.get_argv().iter().map(|s| s.to_str().unwrap()).collect();
+        assert!(args.ends_with(&[
+            "-p",
+            "2222",
+            "-l",
+            "demo",
+            "-o",
+            "IdentitiesOnly=yes",
+            "-i",
+            "~/.ssh/demo key",
+            "--",
+            "::1"
+        ]));
+        assert!(ssh("my-dev", "", "", "")
+            .unwrap()
+            .get_argv()
+            .ends_with(&["--".into(), "my-dev".into()]));
+        for host in ["", "-V", "a b", "host;ls", "a\nb", "bad:port", "user@host"] {
+            assert!(ssh(host, "", "", "").is_err());
+        }
+        for port in ["0", "65536", "+22", "-p"] {
+            assert!(ssh("host", port, "", "").is_err());
+        }
+        assert!(ssh("host", "", "x y", "").is_err());
+        assert!(ssh("host", "", "", "-v").is_err());
+        assert!(program(&["ssh".into()]).is_err());
     }
 }

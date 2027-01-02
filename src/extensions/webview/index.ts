@@ -1,5 +1,5 @@
 import { withComponentStyles } from "maomi-ui";
-import { platform, signal, WebView as NativeWebView, type WebViewNavigation, type WebViewProps, type WebViewRef } from "nsh";
+import { platform, signal, untracked, WebView as NativeWebView, type WebViewNavigation, type WebViewProps, type WebViewRef } from "nsh";
 
 export const WebView = withComponentStyles("WebView", NativeWebView);
 export type { WebViewProps, WebViewRef, WebViewNavigation } from "nsh";
@@ -168,6 +168,10 @@ export interface WebPageState {
 }
 export interface WebPageOptions {
   session?: "isolated" | "shared";
+  /** URL views only. Browser navigation still requires the host grant in nsh.json. */
+  navigation?: "same-host" | "browser";
+  /** Completed URL navigation or a late title correction for that visit. */
+  onVisit?: (page: Readonly<WebPageState>, change: "navigation" | "title") => void;
   /** For a known, script-enabled URL only. Verify a restored document if the engine omits onLoad. */
   verifyHistory?: boolean;
   timeoutMs?: number;
@@ -180,11 +184,13 @@ const restricted = '<meta http-equiv="Content-Security-Policy" content="default-
 
 /**
  * One native history per tab. The initial src stays constant: native callbacks
- * update state, never the source. A new host or local document needs a fresh tab.
+ * update state, never the source. Local documents always need a fresh view.
  */
 export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
   const initial = source.kind === "url" ? webAddress(source.url) : undefined;
   if (source.kind === "url" && !initial) throw Error("invalid_address");
+  const browser = !!initial && options.navigation === "browser";
+  const allowed = (url: URL) => browser || url.hostname === initial?.hostname;
   const channel = source.kind === "document" ? source.document : undefined;
   const state = signal<WebPageState>({
     phase: "idle", url: initial?.href ?? "", title: source.kind === "url" ? initial!.hostname : source.title,
@@ -201,7 +207,14 @@ export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
     sequence++;
   }
   function set(values: Partial<WebPageState>) {
-    if (alive) state.update(old => ({ ...old, ...values }));
+    if (!alive) return;
+    const before = untracked(state);
+    const next = { ...before, ...values };
+    state.set(next);
+    if (initial && next.phase === "ready") {
+      if (before.phase !== "ready" || next.url !== before.url) options.onVisit?.(next, "navigation");
+      else if (next.title !== before.title) options.onVisit?.(next, "title");
+    }
   }
   function end(phase: WebPhase, error?: string) {
     if (!alive) return;
@@ -225,11 +238,13 @@ export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
     if (!alive || ignoring) return false;
     if (initial && e.url && e.url !== "about:blank") {
       const url = webAddress(e.url);
-      if (!url || url.hostname !== initial.hostname) {
+      if (!url || !allowed(url)) {
         end("failed", "ERR_ACCESS_DENIED");
         return false;
       }
-      set({ url: url.href, title: e.title || url.hostname, canGoBack: e.canGoBack, canGoForward: e.canGoForward });
+      // A provisional navigation may still carry the previous document's title.
+      const title = !e.loading && e.title ? e.title.slice(0, 250) : url.hostname;
+      set({ url: url.href, title, canGoBack: e.canGoBack, canGoForward: e.canGoForward });
     } else if (channel && e.url && e.url !== "about:blank") {
       end("failed", "untrusted");
       return false;
@@ -240,7 +255,7 @@ export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
     src: initial?.href,
     html: source.kind === "html" ? restricted + source.html : channel?.html,
     incognito: options.session !== "shared",
-    allowNavigation: initial ? [initial.hostname] : [],
+    allowNavigation: initial ? [browser ? "*" : initial.hostname] : [],
     javaScriptEnabled: source.kind === "url" ? source.javaScript !== false : !!channel,
     zoomable: true,
     desktop: { allowsBackForwardNavigationGestures: true },
@@ -276,6 +291,7 @@ export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
         } catch { return end("failed", "untrusted"); }
       }
       set({ phase: "ready", elapsedMs: Math.round(performance.now() - started) });
+      if (browser && !e.title && props.javaScriptEnabled) void readTitle(sequence, state().url);
     },
     onError(e) {
       if (!ignoring) end("failed", e.code ?? "load_error");
@@ -287,6 +303,18 @@ export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
       if (alive) options.onDownload?.(event);
     } } : {}),
   };
+  // WKWebView can deliver onLoad before it publishes a title. Only request display
+  // metadata, never install a bridge or treat the returned text as authority.
+  async function readTitle(ticket: number, url: string) {
+    try {
+      if (!ref || !await WebView.evaluateAvailable() || !alive || ticket !== sequence) return;
+      const { value } = await ref.evaluate("[location.href,document.title.slice(0,250)]", { timeout: 1500 });
+      if (!alive || ticket !== sequence || state().phase !== "ready" || state().url !== url) return;
+      if (Array.isArray(value) && value[0] === url && typeof value[1] === "string" && value[1].trim()) {
+        set({ title: value[1].slice(0, 250) });
+      }
+    } catch { /* The hostname remains usable when the platform cannot read the document. */ }
+  }
   // WKWebView can restore the document and history while retaining a loading
   // event. Never send application data, and never infer success from a timer.
   async function checkHistory(ticket: number, previous: string, retry: boolean) {
@@ -326,10 +354,11 @@ export function createWebPage(source: WebSource, options: WebPageOptions = {}) {
     native: () => ref,
     load(input: string) {
       const url = webAddress(input);
-      if (!alive || !ref || !initial || !url || url.hostname !== initial.hostname) return false;
+      if (!alive || !ref || !initial || !url || !allowed(url)) return false;
       if (state().url === url.href && state().phase === "loading") return true;
       cancelHistoryCheck();
       begin();
+      set({ url: url.href, title: url.hostname });
       ref.load({ src: url.href });
       return true;
     },

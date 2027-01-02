@@ -1,26 +1,42 @@
 // Exercise the catalogue without executing another app or opening a network URL.
 await app.setViewport(1190, 830)
 await app.waitFor("id:studio-open")
-for (const [id, entry] of [
-  ["plot", "apps/plot-studio"], ["video", "apps/video-studio"], ["webview", "apps/webview-studio"],
-  ["terminal", "apps/terminal-studio"], ["desktop", "apps/desktop-studio"], ["glass", "apps/glass-studio"],
-  ["shader", "apps/shader-studio"], ["theme", "apps/theme-studio"], ["floating", "examples/floating"],
-  ["gallery", "Gallery.tsx"], ["workbench", "App.tsx"], ["editor", "apps/editor-studio"], ["chat", "apps/chat-studio"],
+for (const [id, name] of [
+  ["plot", "Maomi Insights"],
+  ["video", "Maomi Player"],
+  ["chat", "Maomi Chat"],
+  ["editor", "Maomi Editor"],
+  ["webview", "Maomi Browser"],
+  ["terminal", "Maomi Terminal"],
+  ["desktop", "Maomi Transfer"],
+  ["glass", "Maomi Glass"],
+  ["shader", "Maomi Prism"],
+  ["theme", "Maomi Theme Studio"],
+  ["floating", "Maomi Floating"],
+  ["gallery", "Maomi UI Gallery"],
+  ["workbench", "Maomi Workbench"],
 ]) {
   await app.press("id:studio-item-" + id)
-  await app.waitFor("nsh run " + entry)
+  await app.waitUntil(() => app.texts("id:studio-name")[0] === name)
   await app.waitFor("id:studio-preview")
+  await app.waitFor("打开应用")
+  if (app.texts().some(text => /issue\s*#|github\.com\/|maomi-ui\b|nsh run|node (apps|examples)\/|源码启动命令/i.test(text))) {
+    throw Error("Unexpected project details in " + name)
+  }
 }
-await app.type("id:studio-search", "#1")
+await app.type("id:studio-search", "#4")
+await app.waitFor("id:studio-empty")
+await app.press("id:studio-reset")
+await app.type("id:studio-search", "桌面宠物")
 await app.waitFor("1 个应用")
-await app.waitFor("nsh run examples/floating")
+await app.waitFor("拖动桌面宠物，切换到悬浮工具栏。")
 await app.type("id:studio-search", "absent-search")
 await app.waitFor("id:studio-empty")
 await app.press("id:studio-reset")
 await app.press("id:studio-tab-2")
 await app.waitFor("2 个应用")
 await app.press("id:studio-item-video")
-await app.waitFor("node examples/video/launch.mjs run Player.tsx")
+await app.waitFor("点击样片笔记，跳到对应画面。")
 await app.press("id:studio-save")
 await app.waitFor("★ 已收藏")
 await app.press("id:studio-favorites")
@@ -33,7 +49,7 @@ await app.setViewport(560, 760)
 await app.wait(250)
 await app.press("id:studio-item-plot")
 await app.waitFor("id:studio-back")
-await app.waitFor("nsh run apps/plot-studio")
+await app.waitFor("选择日期与园区，切换用电量和费用。")
 await app.press("id:studio-back")
 await app.setViewport(1160, 780)
 await app.waitFor("id:studio-open")

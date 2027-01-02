@@ -1,8 +1,14 @@
 # Gallery 组件覆盖
 
-由 `node scripts/check-gallery.mjs --write` 从实际目录生成。按公开组件去重，共 209 项。同名控件使用导入别名，多个入口对同一控件的重复导出只计一次。主题设计器和系统对话服务单列在[使用说明](gallery.md)中。
+由 `node scripts/check-gallery.mjs --write` 从实际目录生成。按公开组件去重，共 239 项。同名控件使用导入别名，多个入口对同一控件的重复导出只计一次。主题设计器和系统对话服务单列在[使用说明](gallery.md)中。
 
-`maomi-ui` 及其子入口的 135 个组件各有独立的菜单项和示例页面，共 168 个案例。
+`maomi-ui` 的 135 个组件各有独立的菜单项和示例页面，共 168 个案例。
+
+`maomi-ui-plot` 的 52 个组件各有独立的菜单项和示例页面，共 218 个案例。
+
+「图表与监控」保留以下综合示例，组件数按独立页面统计。
+
+[业务大屏与工业监控](../cases/plot-studio.tsx) · [专业图表与联动分析](../cases/plot-explorer.tsx) · [图元与多维图表](../cases/plot-marks.tsx) · [数据绘图](../cases/adapter-views.tsx)
 
 | 包 | 组件数 |
 | --- | ---: |
@@ -10,11 +16,11 @@
 | `maomi-ui-chat` | 13 |
 | `maomi-ui-designs` | 21 |
 | `maomi-ui-editor` | 5 |
-| `maomi-ui-plot` | 27 |
+| `maomi-ui-plot` | 52 |
 | `maomi-ui-shader` | 5 |
 | `maomi-ui-terminal` | 1 |
-| `maomi-ui-video` | 1 |
-| `maomi-ui-webview` | 1 |
+| `maomi-ui-video` | 3 |
+| `maomi-ui-webview` | 4 |
 
 ## 展示位置
 
@@ -150,17 +156,67 @@
 | [FloatingWindow 悬浮窗](../cases/gallery/FloatingWindow.tsx) | `maomi-ui/platform` | `FloatingWindow` |
 | [FloatingHandle 悬浮拖动手柄](../cases/gallery/FloatingHandle.tsx) | `maomi-ui/platform` | `FloatingHandle` |
 | [PlatformServicesProvider 平台服务提供器](../cases/gallery/PlatformServicesProvider.tsx) | `maomi-ui/platform` | `PlatformServicesProvider` |
+| [TrendPlot 趋势图](../cases/gallery/TrendPlot.tsx) | `maomi-ui-plot` | `TrendPlot` |
+| [ComboPlot 组合图](../cases/gallery/ComboPlot.tsx) | `maomi-ui-plot` | `ComboPlot` |
+| [PlotEditor 图表配置编辑器](../cases/gallery/PlotEditor.tsx) | `maomi-ui-plot` | `PlotEditor` |
+| [TimeSeriesPlot 时序图](../cases/gallery/TimeSeriesPlot.tsx) | `maomi-ui-plot` | `TimeSeriesPlot` |
+| [BoxPlot 箱线图](../cases/gallery/BoxPlot.tsx) | `maomi-ui-plot` | `BoxPlot` |
+| [CandlestickPlot K 线图](../cases/gallery/CandlestickPlot.tsx) | `maomi-ui-plot` | `CandlestickPlot` |
+| [GaugePlot 仪表盘](../cases/gallery/GaugePlot.tsx) | `maomi-ui-plot` | `GaugePlot` |
+| [NetworkPlot 关系图](../cases/gallery/NetworkPlot.tsx) | `maomi-ui-plot` | `NetworkPlot` |
+| [RegionMap 区域地图](../cases/gallery/RegionMap.tsx) | `maomi-ui-plot` | `RegionMap` |
+| [SignalPlot 信号波形图](../cases/gallery/SignalPlot.tsx) | `maomi-ui-plot` | `SignalPlot` |
+| [PlotNavigator 时间范围导航器](../cases/gallery/PlotNavigator.tsx) | `maomi-ui-plot` | `PlotNavigator` |
+| [PlotMetric 指标卡片](../cases/gallery/PlotMetric.tsx) | `maomi-ui-plot` | `PlotMetric` |
+| [PlotLegend 交互图例](../cases/gallery/PlotLegend.tsx) | `maomi-ui-plot` | `PlotLegend` |
+| [TinyPlot 迷你图](../cases/gallery/TinyPlot.tsx) | `maomi-ui-plot` | `TinyPlot` |
+| [HistogramPlot 直方图](../cases/gallery/HistogramPlot.tsx) | `maomi-ui-plot` | `HistogramPlot` |
+| [WaterfallPlot 瀑布图](../cases/gallery/WaterfallPlot.tsx) | `maomi-ui-plot` | `WaterfallPlot` |
+| [BidirectionalBarPlot 对称条形图](../cases/gallery/BidirectionalBarPlot.tsx) | `maomi-ui-plot` | `BidirectionalBarPlot` |
+| [BulletPlot 子弹图](../cases/gallery/BulletPlot.tsx) | `maomi-ui-plot` | `BulletPlot` |
+| [FunnelPlot 漏斗图](../cases/gallery/FunnelPlot.tsx) | `maomi-ui-plot` | `FunnelPlot` |
+| [ViolinPlot 小提琴图](../cases/gallery/ViolinPlot.tsx) | `maomi-ui-plot` | `ViolinPlot` |
+| [RosePlot 玫瑰图](../cases/gallery/RosePlot.tsx) | `maomi-ui-plot` | `RosePlot` |
+| [RadialBarPlot 玉珏图](../cases/gallery/RadialBarPlot.tsx) | `maomi-ui-plot` | `RadialBarPlot` |
+| [LiquidPlot 水波图](../cases/gallery/LiquidPlot.tsx) | `maomi-ui-plot` | `LiquidPlot` |
+| [VennPlot 韦恩图](../cases/gallery/VennPlot.tsx) | `maomi-ui-plot` | `VennPlot` |
+| [SunburstPlot 旭日图](../cases/gallery/SunburstPlot.tsx) | `maomi-ui-plot` | `SunburstPlot` |
+| [CirclePackingPlot 圆形打包图](../cases/gallery/CirclePackingPlot.tsx) | `maomi-ui-plot` | `CirclePackingPlot` |
+| [WordCloudPlot 词云图](../cases/gallery/WordCloudPlot.tsx) | `maomi-ui-plot` | `WordCloudPlot` |
+| [MindMapPlot 思维导图](../cases/gallery/MindMapPlot.tsx) | `maomi-ui-plot` | `MindMapPlot` |
+| [OrganizationPlot 组织结构图](../cases/gallery/OrganizationPlot.tsx) | `maomi-ui-plot` | `OrganizationPlot` |
+| [IndentedTreePlot 缩进树图](../cases/gallery/IndentedTreePlot.tsx) | `maomi-ui-plot` | `IndentedTreePlot` |
+| [DendrogramPlot 生态树图](../cases/gallery/DendrogramPlot.tsx) | `maomi-ui-plot` | `DendrogramPlot` |
+| [FishbonePlot 鱼骨图](../cases/gallery/FishbonePlot.tsx) | `maomi-ui-plot` | `FishbonePlot` |
+| [FlowPlot 流程图](../cases/gallery/FlowPlot.tsx) | `maomi-ui-plot` | `FlowPlot` |
+| [FlowDirectionPlot 流向图](../cases/gallery/FlowDirectionPlot.tsx) | `maomi-ui-plot` | `FlowDirectionPlot` |
+| [DotMap 点地图](../cases/gallery/DotMap.tsx) | `maomi-ui-plot` | `DotMap` |
+| [Plot 绘图容器](../cases/gallery/Plot.tsx) | `maomi-ui-plot` | `Plot` |
+| [PlotAxis 坐标轴](../cases/gallery/PlotAxis.tsx) | `maomi-ui-plot` | `PlotAxis` |
+| [PlotGrid 图表网格](../cases/gallery/PlotGrid.tsx) | `maomi-ui-plot` | `Grid as PlotGrid` |
+| [PlotLabel 图表标注](../cases/gallery/PlotLabel.tsx) | `maomi-ui-plot` | `PlotLabel` |
+| [PlotAppearScope 入场动效作用域](../cases/gallery/PlotAppearScope.tsx) | `maomi-ui-plot` | `PlotAppearScope` |
+| [Bar 柱状图](../cases/gallery/Bar.tsx) | `maomi-ui-plot` | `Bar` |
+| [Line 折线图](../cases/gallery/Line.tsx) | `maomi-ui-plot` | `Line` |
+| [Area 面积图](../cases/gallery/Area.tsx) | `maomi-ui-plot` | `Area` |
+| [Dot 散点图](../cases/gallery/Dot.tsx) | `maomi-ui-plot` | `Dot` |
+| [Rule 区间线](../cases/gallery/Rule.tsx) | `maomi-ui-plot` | `Rule` |
+| [Cell 热力图](../cases/gallery/Cell.tsx) | `maomi-ui-plot` | `Cell` |
+| [Arc 圆弧](../cases/gallery/Arc.tsx) | `maomi-ui-plot` | `Arc` |
+| [Pie 饼图](../cases/gallery/Pie.tsx) | `maomi-ui-plot` | `Pie` |
+| [RadialGrid 径向网格](../cases/gallery/RadialGrid.tsx) | `maomi-ui-plot` | `RadialGrid` |
+| [RadialLine 雷达图](../cases/gallery/RadialLine.tsx) | `maomi-ui-plot` | `RadialLine` |
+| [Sankey 桑基图](../cases/gallery/Sankey.tsx) | `maomi-ui-plot` | `Sankey` |
+| [Treemap 矩形树图](../cases/gallery/Treemap.tsx) | `maomi-ui-plot` | `Treemap` |
 | [Dialog 弹窗](../cases/dialog-gallery.tsx) | `maomi-ui` | `Dialog` |
 | [文档编辑器](../cases/editor-studio.tsx) | `maomi-ui-editor/rich` | `RichEditor` |
 | [文档编辑器](../cases/editor-studio.tsx) | `maomi-ui-editor` | `EditorToolbar` |
-| [业务大屏与工业监控](../cases/plot-studio.tsx) | `maomi-ui-plot` | `PlotMetric` · `TrendPlot` · `SignalPlot` · `PlotNavigator` |
-| [专业图表与联动分析](../cases/plot-explorer.tsx) | `maomi-ui-plot` | `ComboPlot` · `GaugePlot` · `BoxPlot` · `CandlestickPlot` · `NetworkPlot` · `RegionMap` |
 | [桌面终端](../cases/terminal-studio.tsx) | `maomi-ui-terminal` | `Terminal` |
 | [桌面交互与传输](../cases/desktop-studio.tsx) | `maomi-ui-designs/desktop` | `TransferItem` · `AsyncActionButton` · `DesktopGauge` · `DesktopConnectionPanel` |
 | [AI 对话与工具](../examples/ai-assistant/Studio.tsx) | `maomi-ui-chat` | `ChatPanel` · `ChatMessage` · `ChatTimeline` · `ChatComposer` · `MarkdownPart` · `ToolCallCard` · `ApprovalCard` · `ThinkingDots` · `ContextNotice` · `ConversationList` · `VersionPicker` · `AttachmentTray` · `SourceList` |
 | [着色器与屏幕转场](../cases/shader-gallery.tsx) | `maomi-ui-shader` | `Shader` · `ShaderEffect` · `ShaderTransition` · `ScreenEffect` · `ScreenTransition` |
-| [图元与多维图表](../cases/plot-marks.tsx) | `maomi-ui-plot` | `Arc` · `Area` · `Cell` · `Dot` · `Grid as PlotGrid` · `Line` · `Pie` · `PlotAppearScope` · `PlotLabel` · `RadialGrid` · `RadialLine` · `Rule` · `Sankey` · `Treemap` |
 | [网页与离线文档](../cases/webview-studio.tsx) | `maomi-ui-webview` | `WebView` |
+| [多标签浏览器](../cases/browser.tsx) | `maomi-ui-webview/browser` | `BrowserTabs` · `BrowserAddressBar` · `BrowserViewport` |
 | [FileUpload 文件上传](../src/workbench/pages/ControlExamples.tsx) | `maomi-ui` | `FileUpload` |
 | [桌面工具与设计套件](../cases/kits.tsx) | `maomi-ui-designs/desktop` | `ToolLauncher` |
 | [设计集 · 极光与纸墨](../cases/widgets.tsx) | `maomi-ui-designs` | `DesignProvider` · `LikeButton` · `FavoriteButton` · `CopyButton` · `Loader` · `ProgressRing` · `TypingIndicator` |
@@ -171,8 +227,7 @@
 | [BottomNavigation 底部导航](../src/workbench/pages/ControlExamples.tsx) | `maomi-ui` | `BottomNavigation` |
 | [Command 命令搜索](../cases/controls-interaction.tsx) | `maomi-ui` | `Command` |
 | [Svg 矢量图](../cases/controls-interaction.tsx) | `maomi-ui` | `Svg` |
-| [视频播放](../cases/video-studio.tsx) | `maomi-ui-video` | `Video` |
+| [视频播放](../cases/video-studio.tsx) | `maomi-ui-video` | `Video` · `VideoTimeline` · `Danmaku` |
 | [文本编辑](../cases/adapter-views.tsx) | `maomi-ui-editor` | `Editor` · `DiffView` |
 | [文本编辑](../cases/adapter-views.tsx) | `maomi-ui-editor/view` | `TextView` |
-| [数据绘图](../cases/adapter-views.tsx) | `maomi-ui-plot` | `Plot` · `PlotAxis` · `Bar` |
 | [DataGrid 可编辑表格](../src/workbench/pages/FrameworkExamples.tsx) | `maomi-ui` | `DataGrid` |

@@ -23,7 +23,7 @@ $directories = @(Get-ChildItem -LiteralPath "$repo/src/extensions" -Directory | 
 if (Compare-Object @($catalog.Keys) $directories -CaseSensitive) { throw 'Extension directories and extensions.psd1 differ' }
 node "$PSScriptRoot/check-layers.mjs"
 if ($LASTEXITCODE) { throw 'Package boundary check failed' }
-$reportKinds = (@($catalog.Keys) + "suite" + "legacy" + "aurora" + "glass" + "motion" + "chat-ai" + "emoji" + "rich-editor" + "text-view") -join "|"
+$reportKinds = (@($catalog.Keys) + "suite" + "legacy" + "aurora" + "glass" + "motion" + "chat-ai" + "emoji" + "rich-editor" + "text-view" + "browser" + "bridge") -join "|"
 # Clear reports even if reading the manifest fails. Preserve other versions.
 Get-ChildItem -LiteralPath $output -File | Where-Object {
     $_.Name -match '^(summary\.json|nsh\.lock|(?:check|build)\.log|(?:headless|windows|web|macos|linux)\.(?:xml|log))$' -or

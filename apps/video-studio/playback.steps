@@ -1,0 +1,34 @@
+// node examples/video/launch.mjs --player. Exercise the standalone manifest
+// and native player. FFmpeg produces test inputs only, outside the app.
+await app.setViewport(1190, 800)
+await app.waitFor("已暂停")
+const local = __LOCAL__
+const origin = __ORIGIN__
+const load = async url => {
+  await app.type("id:media-address", url)
+  await app.press("id:media-open")
+}
+const advances = async duration => {
+  await app.waitFor("播放中", {timeout: 10000})
+  await app.waitFor("0:01 / " + duration)
+}
+await load(local)
+await app.waitFor("id:media-authorize")
+if (app.shows("id:media-video")) throw Error("An unselected file reached Video")
+await app.dropFiles("id:media-studio", [local])
+await app.waitFor("片段 #1.mp4")
+await advances("0:06")
+await app.press("id:media-play")
+await app.waitFor("已暂停")
+await app.press("id:media-stop")
+await app.press("id:media-retry")
+await advances("0:06")
+await load(origin + "missing.m3u8")
+await app.waitFor("text:/HTTP 404/")
+await load(origin + "master.m3u8")
+await advances("0:16")
+if (app.shows("id:media-queue") || !app.shows("id:media-timeline")) throw Error("Expected a single seekable HLS stream")
+await load(origin + "dawn.mp4")
+await advances("0:06")
+await app.press("id:media-stop")
+if (app.shows("id:media-video")) throw Error("Video still mounted after Stop")

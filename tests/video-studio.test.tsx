@@ -32,6 +32,31 @@ test("HLS manifests stay intact and VOD has an end marker", () => {
   expect(live.live).toBe(true);
 });
 
+test("a web page, HTTP failure or unsafe HLS link never reaches the native decoder", async () => {
+  const base = "https://media.test/";
+  const app = await open("../cases/video-studio-case.tsx", {
+    platform: "windows", width: 920, height: 760,
+    network: {
+      [base + "expired.m3u8?token=unlisted"]: { body: "\uFEFF  <!doctype html>\n<html>Sign in</html>" },
+      [base + "missing.m3u8"]: { status: 404 },
+      [base + "private.m3u8"]: { body: "#EXTM3U\n#EXT-X-TARGETDURATION:2\nfile:///private.ts" },
+    },
+  });
+  if (!app.shows("id:media-video")) return;
+  for (const [path, reason] of [["expired.m3u8?token=unlisted", "网页"], ["missing.m3u8", "HTTP 404"], ["private.m3u8", "HLS"]]) {
+    await app.type("id:media-address", base + path);
+    await app.press("id:media-open");
+    await app.waitFor("id:media-retry");
+    expect(app.texts("id:media-notice")[0].includes(reason)).toBe(true);
+    expect(app.texts().join(" ").includes("unlisted")).toBe(false);
+    expect(app.shows("id:media-video")).toBe(false);
+    expect(app.shows("id:media-queue")).toBe(false);
+  }
+  await app.press("id:media-sample");
+  await app.waitFor("id:media-video");
+  expect(app.shows("id:media-notice")).toBe(false);
+});
+
 test("plain text cues handle Chinese, ASS commas, VTT settings, offsets and backward seeks", () => {
   const cues = parseSubtitles("1\n00:00:02,000 --> 00:00:03,000\n<b>第二</b>\n\n2\n00:00:00,100 --> 00:00:01,200\n第一\n字幕\n");
   expect(subtitleAt(cues, 2.5)).toBe("第二");
@@ -136,8 +161,10 @@ test("remote HLS rejects local segment, variant, key and init-map paths", () => 
   ]) {
     expect(() => parseMediaPlaylist("#EXTM3U\n#EXT-X-TARGETDURATION:2\n" + reference, source)).toThrow();
   }
-  const valid = parseMediaPlaylist('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\n../low.m3u8', source);
+  const valid = parseMediaPlaylist('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\n../low.m3u8', source + "?token=unlisted");
   expect(valid.kind).toBe("hls");
   expect(valid.live).toBe(undefined);
+  expect(valid.items[0].src).toBe(source + "?token=unlisted");
+  expect(valid.items[0].title).toBe("stream.m3u8");
   expect(mediaItem("rtsp://camera/test", encodeURIComponent("rtsp://viewer:sample@camera")).title).toBe("RTSP");
 });

@@ -1,5 +1,5 @@
 import { expect, open, test, type App } from "nsh/test";
-import { basicPages, findComponents, showcaseGroups, showcaseIndex, workbenchGroups } from "../src/workbench/pages/showcaseCatalog";
+import { componentPages, findComponents, showcaseGroups, showcaseIndex, workbenchGroups } from "../src/workbench/pages/showcaseCatalog";
 
 async function playground() {
   const app = await open("../App.tsx", { platform: "windows", width: 1280, height: 800 });
@@ -45,10 +45,10 @@ test("each family mounts on demand and the previous example leaves the tree", as
     ["native", "native-gallery"],
     ["floating", "floating-agent"],
     ["Shader", "shader-gallery"],
-    ["Arc", "plot-marks"], ["ComboPlot", "plot-explorer"],
-    ["WebView", "web-address"],
+    ["marks", "plot-marks"], ["explorer", "plot-explorer"],
+    ["WebView", "web-address"], ["BrowserTabs", "gallery-browser"],
     ["ThemeStudio", "theme-studio"],
-    ["Dialog", "dialog-gallery"], ["RichEditor", "studio-open"], ["PlotMetric", "plot-studio"], ["Terminal", "terminal-studio"],
+    ["Dialog", "dialog-gallery"], ["RichEditor", "studio-open"], ["plotStudio", "plot-studio"], ["Terminal", "terminal-studio"],
     ["LikeButton", "widgets-example"], ["ToolLauncher", "kits-example"],
     ["GlassDock", "glass-example"], ["GlassFan", "glass-studio"],
     ["adaptive", "adaptive-example"], ["DataGrid", "grid-example"], ["actions", "actions-example"],
@@ -60,11 +60,11 @@ test("each family mounts on demand and the previous example leaves the tree", as
     ["overlays", "overlay-window-case"], ["media", "media-example"], ["Svg", "svg-example"],
     ["Video", "media-studio"], ["layout", "framework-split"],
     ["orders", "playground-open-orders"], ["environment", "environment-example"], ["Editor", "editing-example"],
-    ["Plot", "plot-example"], ["platform", "platform-example"], ["experimental", "experimental-example"],
+    ["plot", "plot-example"], ["platform", "platform-example"], ["experimental", "experimental-example"],
     ["basics", "playground-controls"],
   ];
   // Individual component pages are mounted through the real Gallery menu in gallery-pages.test.
-  expect(cases.length + basicPages.length).toBe(workbenchGroups.length);
+  expect(cases.length + componentPages.length).toBe(workbenchGroups.length);
   let previous = "id:playground-controls";
   for (const [name, id] of cases) {
     expect(app.shows("id:" + id)).toBe(false);
@@ -188,7 +188,7 @@ test("embedded cases respond to commands and the order example opens the workben
   await app.waitFor("案例已保存");
   await app.press("撤销");
   await app.waitFor("undo × 1");
-  await find(app, "Plot");
+  await select(app, "group", "数据绘图");
   await app.press("id:plot-empty");
   expect(app.accessibility("id:adapter-plot")?.name).toBe("暂无图表数据");
   await select(app, "group", "实验 · 选色");

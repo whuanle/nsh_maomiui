@@ -1,28 +1,49 @@
 # Maomi Browser
 
-在仓库根目录使用 NSH 0.11.1 启动。
+在仓库根目录用 NSH 0.11.1 启动。窗口、标签、地址栏、新标签页和侧栏由 Maomi UI 绘制。网页由系统 WebView 加载，Windows 需要 WebView2。
 
 ```sh
 nsh run apps/webview-studio
 ```
 
-首屏是离线阅读便签。输入摘录后点「保存便签」，确认左侧「本机便签」出现内容。点「向网页发送」可反向更新网页，并在底栏看到通信耗时。点击「本地 HTML」选择不超过 1 MB 的 UTF-8 文件，确认底栏提示已禁用脚本。返回「阅读便签」可以继续编辑原来的内容。
+![Maomi Browser 的标签栏和离线新标签页](../previews/webview.jpg)
 
-联网后可打开「Python 文档」，在站内搜索并前进、后退。用「收藏」或 Ctrl+D 将页面加入阅读清单，也可以离线填写标题和网址。下次点击收藏项会优先选中已打开的对应页面。侧栏可一起检索收藏和便签、复制便签、移除或撤销上一次移除。窗口变窄时用左侧第一个图标打开侧栏。Ctrl+L 定位地址栏，Ctrl+T 新建标签，Ctrl+R 刷新，macOS 用 Command。
+## 试用
 
-## 数据与权限
+1. 在新标签页或地址栏输入 `docs.python.org/3/`。省略协议时补全 HTTPS。输入普通关键词并回车会使用必应搜索。启动、输入和切换壁纸都不请求外部站点。
+2. 点击「＋」新建标签页。用标题栏左侧的按钮切换水平和垂直标签。每个网页使用独立的原生视图，跨站跳转沿用当前标签。切换标签后可继续在原页面浏览。标签增多时先自动缩小，再显示左右滚动箭头。竖排也可滚动，选中标签会自动进入视野。
+3. 点击地址栏里的星标编辑收藏。勾选「在新标签页显示」可优先展示此网址。也可从「添加网站」直接填写网址。打开收藏夹可搜索、删除、撤销和复制便签。
+4. 打开历史记录，选择访问过的网页或重新打开刚关闭的网址。工具栏的「…」可开关脚本和收藏夹栏、切换壁纸，或在确认后使用系统浏览器打开网址。
+5. 点击便签图标打开「阅读便签」。在页面内写入摘录并保存，点击「写便签」将光标移回输入框。用「本地 HTML」选择不超过 1 MB 的 UTF-8 文件，检查底栏的脚本禁用提示。
 
-- [侧栏](Browser.tsx)使用 [usePersistentState](Library.ts) 将收藏网址、标题和便签存入本应用的本地存储，各保留最多 100 条，便签每条最多 300 字。相同网址或便签会移到最前。收藏前请检查完整网址，避免保存带私密参数的链接。未提交的便签和标签历史在关闭后丢弃。
-- [内置页](Start.ts)按标签新建消息通道，所有资源均内联。远程站点和导入的 HTML 无权使用该通道。应用不启用网页自动输入。外部打开只允许 HTTP(S)，需要单独确认。
-- [浏览器组件](../../cases/webview-studio.tsx)保留六个标签上限、同主机导航、独立会话、脚本开关和错误重试。跨主机跳转可能被拒绝，请在地址栏直接访问目的站点。桌面端需要原生 WebView，Windows 需 WebView2。参见[网页能力与平台差异](../../docs/webview-studio.md)。
+| 操作 | Windows、Linux | macOS |
+| --- | --- | --- |
+| 定位地址栏 | Ctrl+L | ⌘L |
+| 新建、关闭标签 | Ctrl+T、Ctrl+W | ⌘T、⌘W |
+| 重开刚关闭的网页 | Ctrl+Shift+T | ⌘⇧T |
+| 切到下一个、上一个标签 | Ctrl+Tab、Ctrl+Shift+Tab | Ctrl+Tab、Ctrl+Shift+Tab |
+| 后退、前进 | Alt+←、Alt+→ | ⌥←、⌥→ |
+| 刷新、停止加载 | Ctrl+R、Esc | ⌘R、Esc |
+| 收藏、开关收藏夹栏 | Ctrl+D、Ctrl+Shift+B | ⌘D、⌘⇧B |
+| 打开历史记录 | Ctrl+H | ⌘Y |
+| 打开本地 HTML | Ctrl+O | ⌘O |
+
+## 组件与数据
+
+- [窗口界面](Browser.tsx)使用 `maomi-ui-webview/browser` 提供的 BrowserTabs、BrowserAddressBar、BrowserViewport。[会话](Session.ts)用 `createBrowser` 统一处理快捷键、导航、关闭和恢复。默认不设标签上限。空白页不启动网页引擎，已加载的后台网页仍占用内存。参见[组件接入与平台差异](../../docs/webview-studio.md)。
+- [新标签页](Home.tsx)使用随包提供的山湖壁纸和本地图标。外观设置与[收藏和便签](Library.ts)保存在本机，收藏和便签分别最多 100 条，便签每条最多 300 字。收藏前请检查完整网址，避免保存带私密参数的链接。
+- 最近 100 个不同的已访问网址和最近 10 个关闭的网址仅在当前会话保留。「清除记录」会清空这两份列表。已打开网页仍可前进或后退。重开网页会重新加载网址，切换脚本会重建当前视图，表单和原生历史不会恢复。
+- [内置便签](Start.ts)使用 `maomi-ui-webview/bridge` 的 `saveNote` 和 `focusNote` 命令。另有[网页与 Rust 双向调用示例](../../examples/webview-rust/README.md)。远程页面和导入的 HTML 无法调用该通道。导入文件禁止脚本及外部导航。应用未启用网页自动输入、密码管理或插件。
 
 ## 验证
 
-```sh
-cd apps/webview-studio
-nsh check
-nsh test App.tsx < smoke.steps
-nsh test --target macos --headless App.tsx < native.steps
-```
+在仓库根目录执行。交互测试可离线运行。`tabs.steps` 验证 16 个标签在窄窗及横竖布局中的可见性。最后一条命令启动临时回环服务器，在 macOS 上检查跨主机重定向、标题同步、前进后退、标签恢复、停止、重试和 10 个网页的切换。其他桌面系统可将目标改为 `windows` 或 `linux`。
 
-第一组交互覆盖非法地址、离线收藏、检索、撤销、外部打开确认和窄窗。第二组在真实网页引擎中验证消息往返、本地 HTML 隔离和开关标签。Windows 可在 cmd 中将目标换为 `windows`。
+```sh
+nsh check apps/webview-studio
+nsh test tests/browser.test.tsx tests/webview.test.tsx tests/web-bridge.test.tsx
+nsh test apps/webview-studio/App.tsx < apps/webview-studio/smoke.steps
+nsh test --target macos --headless apps/webview-studio/App.tsx < apps/webview-studio/native.steps
+nsh test --target macos --headless apps/webview-studio/App.tsx < apps/webview-studio/tabs.steps
+node bench/webview/browser.mjs macos
+```

@@ -197,7 +197,7 @@ for (const name of Object.keys(workspace)) {
   if (/^maomi-(ui|ai)\b/.test(name) && !packages.has(name)) errors.push('Unknown workspace package: ' + name);
 }
 
-for (const dir of ['cases/web', 'examples/consumer', 'examples/ai-assistant', 'examples/rust-feedback', 'examples/rust-interop']) {
+for (const dir of ['cases/web', 'examples/consumer', 'examples/ai-assistant', 'examples/rust-feedback', 'examples/rust-interop', 'examples/webview-rust']) {
   for (const [name, dep] of Object.entries(readManifest(path.join(repo, dir)).dependencies ?? {})) {
     if (packages.has(name) && dep.version !== workspace[name]?.version) {
       errors.push(dir + '/nsh.json must pin ' + name + ' to ' + workspace[name]?.version);
@@ -224,7 +224,7 @@ function checkDirectory(dir) {
   }
 }
 for (const file of ['App.tsx', 'src/App.tsx']) checkConsumer(file);
-for (const dir of ['src/workbench', 'cases', 'examples/consumer', 'examples/extensions', 'examples/ai-assistant']) {
+for (const dir of ['src/workbench', 'cases', 'examples/consumer', 'examples/extensions', 'examples/ai-assistant', 'examples/webview-rust']) {
   checkDirectory(dir);
 }
 console.log(packages.size + ' workspace packages, ' + publicEntries.size + ' public entries');

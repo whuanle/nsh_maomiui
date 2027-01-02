@@ -1,5 +1,31 @@
 # 桌面终端与会话
 
+## 用多标签终端测试本机和 SSH
+
+在仓库根目录运行 `node apps/terminal-studio/start.mjs`。默认打开本地终端，点「新建 SSH」输入主机及可选的端口、用户名和私钥路径。用标签栏右侧的分屏按钮对照本机与远端。macOS 下运行 `node apps/terminal-studio/start.mjs --verify` 可用一次性密钥在回环地址上验证 SSH。详见[操作、打包与复测](../apps/terminal-studio/README.md)。
+
+工具通过 `maomi-ui-terminal` 的 `createTerminalPane(create, onOutput?)` 管理每个标签的原生视图。把 `pane.bind` 交给 `Terminal.ref`，把可见面板的 `onResize` 交给 `pane.resize`。显式调用 `pane.start()` 后，会等视图和行列数都就绪才创建连接。`pane.close()` 断开后可再启动，删除标签或关闭窗口时调用 `pane.dispose()`。标签按稳定 ID 挂载，隐藏期间继续接收输出。输入确认、SSH 收藏和进程授权由[应用层](../apps/terminal-studio/shell/Workspace.ts)管理。
+
+`pane.inspect()` 读出可搜索的当前文本快照，`pane.changed()` 标记后续输出，`pane.resume()` 关闭查找。NSH 0.11.1 在列数变小时会裁剪当前屏幕上的长行，恢复宽度无法恢复行尾。[终端面板](../apps/terminal-studio/shell/Screen.tsx)在布局缩窄或字号放大时尝试提前调用 `pane.preserve()`。查找时可切换到 `pane.checkpoint()` 查看最近的缩窄前快照，最多保留末尾 512 Ki 个 UTF-16 单元。原生网格仍有此限制，快照会被下次采集替换。用[缩窄用例](../apps/terminal-studio/shell/resize.steps)可分别检查原生行尾和快照。
+
+## 显示控制台颜色
+
+把 PTY 输出交给 `TerminalRef.write`，保留 ANSI 控制序列，包括分批到达的序列。原生终端按字符处理前景色、背景色、加粗、下划线和反显。`\x1b[0m` 会复位样式。程序没有指定颜色时使用默认前景色，终端不会根据文字内容或标准错误流推测颜色。
+
+```tsx
+import { colorScheme, token } from "nsh";
+import { Terminal, terminalAnsiColors } from "maomi-ui-terminal";
+
+<Terminal readOnly style={{ height: 80 }}
+  palette={{ background: token("background"), foreground: token("foreground"),
+    ansi: terminalAnsiColors(colorScheme(), "vivid") }}
+  ref={ref => ref.write("\x1b[32mPASS\x1b[0m  \x1b[33mWARN\x1b[0m  \x1b[1;31mERROR\x1b[0m  默认")} />
+```
+
+`terminalAnsiColors` 的 `vivid`、`soft` 分别返回 8 种标准色和 8 种高亮色组成的数组，`classic` 返回 `null` 以使用宿主色表。ANSI 的文字和背景共用同一张表。扩展索引 16–255 和 24 位 RGB 由终端直接解析。应用中的[配色预览](../apps/terminal-studio/shell/ColorDialog.tsx)与真实会话共用调色板，查找快照和复制得到的文本不包含样式。
+
+## 只读日志与基础示例
+
 在仓库根目录执行 `nsh run cases/terminal-studio-case.tsx` 体验纯本地日志。点击“追加日志”，在“查找与复制”中搜索 WAIT，选择文字复制或点“复制结果”。工作台中的终端同样不会创建进程。只需要显示本地日志时，参考 [Terminal 最小示例](../examples/extensions/terminal.tsx)，给 Terminal 传 `readOnly`。
 
 ## 启动真实 Shell

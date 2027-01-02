@@ -1,0 +1,9 @@
+.sample { width: 100%; gap: 12px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.label { @apply text-foreground font-bold; }
+
+.radial { height: 244px; margin-block: 4px; }
+
+.leader { @apply stroke-muted-foreground; }

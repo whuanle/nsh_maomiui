@@ -25,6 +25,8 @@ import * as api21 from "maomi-ui-shader";
 import * as api22 from "maomi-ui-terminal";
 import * as api23 from "maomi-ui-video";
 import * as api24 from "maomi-ui-webview";
+import * as api25 from "maomi-ui-webview/browser";
+import * as bridge from "maomi-ui-webview/bridge";
 
 const entries: Record<string, object> = {
   "maomi-ui": api0,
@@ -52,6 +54,8 @@ const entries: Record<string, object> = {
   "maomi-ui-terminal": api22,
   "maomi-ui-video": api23,
   "maomi-ui-webview": api24,
+  "maomi-ui-webview/browser": api25,
+  "maomi-ui-webview/bridge": bridge,
 };
 
 // These are constructors for models, plugins or errors, never JSX.

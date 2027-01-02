@@ -1,0 +1,5 @@
+.frame { @apply flex-1 bg-card border border-border rounded-lg overflow-hidden; }
+.tabs { @apply flex-none h-11 bg-background px-2 pt-2; }
+.toolbar { @apply flex-row items-center px-2 py-2 gap-1; }
+.warning { @apply px-4 py-2; }
+.start { @apply flex-1 bg-muted items-center justify-center gap-4; }

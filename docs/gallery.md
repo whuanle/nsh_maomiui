@@ -13,7 +13,7 @@ nsh run App.tsx
 
 独立 Gallery 按示例的分类自动生成两级菜单。点击左侧分类可展开或收起子菜单，数字表示该分类下的示例数。顶部可按包筛选，也可以搜索中文、英文菜单名或组件名。选择搜索结果会展开对应分类并高亮当前示例。窗口窄于 930 点时，点击「目录」打开同一侧栏。工作台通过「组件演练」访问这些示例。
 
-Gallery 默认打开「Button 按钮」。`maomi-ui` 及其子入口的每个公开组件都有独立菜单和示例页。搜索组件时，中文名和英文名指向同一个页面。像 GridItem、CarouselPaginationItem 这样的子组件，示例会保留运行所需的父容器。要看多个组件配合的完整流程，请在工作台「组件演练」的分组选择器中打开「基础与状态」「表单与选择」等综合示例。
+Gallery 默认打开「Button 按钮」。基础包及其子入口和图表包的每个公开组件都有独立菜单和示例页。搜索组件时，中文名和英文名指向同一个页面。像 GridItem、CarouselPaginationItem 这样的子组件，示例会保留运行所需的父容器。要看多个组件配合的完整流程，请在工作台「组件演练」的分组选择器中打开「基础与状态」「表单与选择」等综合示例。
 
 | 分类 | 可以动手试的案例 |
 | --- | --- |
@@ -35,6 +35,21 @@ Gallery 默认打开「Button 按钮」。`maomi-ui` 及其子入口的每个公
 
 在独立 Gallery 的标题栏可以切换主题、密度、语言和「减少动效」。窗口较窄时，点击「显示设置」或齿轮图标即可查看这四项设置。「减少动效」开关显示应用偏好。旁边出现「系统已开启」时，即使关闭应用开关，Gallery 也会遵循系统设置，继续减少动效。
 
+## 逐个查看图表组件
+
+在左侧「全部包」中选择 `maomi-ui-plot`，可浏览 52 个组件页、218 个独立示例和 4 个综合案例。按用途找图可查看[选图与交互指南](plot-gallery.md)。可搜索「桑基图」或 `Sankey` 找到组件。搜索「框选放大」「三集合」「站点聚合」或英文示例标题，在「图表示例」里直接打开对应案例，点「显示全部」回到该组件的所有示例。点图下方的「查看代码」，在同名的 TSX 和 CSS 标签间切换。示例代码包含数据和交互逻辑，图元示例还包含所需的绘图容器。「打开文档」进入共用的 Plot 指南。
+
+| 分类 | 可以动手试的案例 |
+| --- | --- |
+| 图表组件（14 页） | 在 [PlotEditor](../cases/gallery/PlotEditor.tsx) 中编辑数据并生成 TSX，用 [TimeSeriesPlot](../cases/gallery/TimeSeriesPlot.tsx) 定位百万点中的峰值，在 [NetworkPlot](../cases/gallery/NetworkPlot.tsx) 中追溯上下游 |
+| 分布与比较（6 页） | 调整 [HistogramPlot](../cases/gallery/HistogramPlot.tsx) 分箱，用 [WaterfallPlot](../cases/gallery/WaterfallPlot.tsx) 核对库存增减 |
+| 占比与层级（7 页） | 切换 [RosePlot](../cases/gallery/RosePlot.tsx) 的面积和半径编码，在 [SunburstPlot](../cases/gallery/SunburstPlot.tsx) 中下钻部门 |
+| 关系与地图（8 页） | 折叠 [MindMapPlot](../cases/gallery/MindMapPlot.tsx) 分支，按流量查看 [FlowDirectionPlot](../cases/gallery/FlowDirectionPlot.tsx)，缩放 [DotMap](../cases/gallery/DotMap.tsx) |
+| 绘图与图元（17 页） | 在 [Pie](../cases/gallery/Pie.tsx) 中切换饼图和环形图，在 [PlotAppearScope](../cases/gallery/PlotAppearScope.tsx) 中隐藏、恢复图表或重播动效 |
+| 图表与监控（4 个综合案例） | 打开数据绘图、图元与多维图表、专业图表与联动分析、业务大屏与工业监控，查看多个组件如何配合 |
+
+图表网格在目录中叫 `PlotGrid`，示例使用 `import { Grid as PlotGrid } from "maomi-ui-plot"`。搜索 `Grid` 也会找到基础包的布局网格。
+
 ## 从弹窗到独立工程
 
 1. 在侧栏搜索框输入「弹窗」、Dialog 或 modal，点击 Dialog。也可以展开「导航与交互」并点击「Dialog 弹窗」。切换语言、密度和主题时，当前分组仍保留。
@@ -52,9 +67,10 @@ Gallery 默认打开「Button 按钮」。`maomi-ui` 及其子入口的每个公
 | FloatingWindow、FloatingHandle | 在窗口内移动悬浮面板，试用拖动手柄 | [独立示例](floating-window.md)启用托盘和穿透。Web 仅页内体验 |
 | ChatPanel | 离线工具审批、回滚、图表与对话 | [本机模型演示](../examples/ai-assistant/README.md)需支持 Apple Foundation Models 的 Mac |
 | 文档编辑器、RichEditor、EditorToolbar | 源码、Markdown、查找替换、图文、[工具栏](editor-toolbar.md)与审阅 | [独立编辑器](editor-studio.md)在桌面端使用系统文件框 |
-| Plot、PlotGrid | 业务联动、图元、模拟设备、暂停和回放 | [图表与压测](plot-studio.md)使用本地数据 |
-| Video | 选择文件、列表、网址、状态与重试 | [音视频](video-studio.md)按宿主解码能力播放，额外转码使用 `node examples/video/launch.mjs --fixtures` |
+| Plot、PlotGrid | 切换加载和空数据状态、调整网格密度与查看阈值线 | [图表与压测](plot-studio.md)使用本地数据 |
+| Video、VideoTimeline、Danmaku | 选择文件、输入直链、拖动定位与显示弹幕 | [音视频](video-studio.md)按宿主解码能力播放，额外转码使用 `node examples/video/launch.mjs --fixtures` |
 | WebView | 内置文档和在线浏览，支持的桌面端可双向通信 | [网页示例](webview-studio.md)需要宿主网页引擎。Windows 检查 WebView2 |
+| BrowserTabs、BrowserAddressBar、BrowserViewport | 搜索「多标签浏览器」，输入网址后新建标签，再切回原网页 | [完整浏览器应用](../apps/webview-studio)另外演示必应搜索、收藏栏和会话历史 |
 | Terminal | 日志、搜索与分屏 | [真实 Shell](terminal-studio.md)在独立工程用 `node examples/terminal/launch.mjs` 启动，需 Rust 与本机终端 |
 | TransferItem、DesktopGauge | 本地分块传输、取消、失败恢复、草稿与动效 | [桌面微交互](desktop-studio.md)区分真实任务和演示读数 |
 | NavStack、ColorPicker、EmojiPicker、Carousel、Shader | 页面导航、调色、表情、轮播和着色器 | [平台说明](gallery-samples.md)涵盖系统菜单、取色、画布回退 |
@@ -71,9 +87,9 @@ Gallery 默认打开「Button 按钮」。`maomi-ui` 及其子入口的每个公
 
 ## 维护目录与打包
 
-[组件清单](gallery-coverage.md)按包和公开入口列出所有 JSX 组件。基础包的组件逐个对照菜单和案例检查。主题设计器是应用工具，系统对话框是平台服务，两者单列。PlotGrid 和 CoreMotionView 是区分同名导出的展示别名。
+[组件清单](gallery-coverage.md)按包和公开入口列出所有 JSX 组件。基础包和图表包的组件逐个对照菜单和案例检查。主题设计器是应用工具，系统对话框是平台服务，两者单列。PlotGrid 和 CoreMotionView 是区分同名导出的展示别名。
 
-新增基础组件时，在 [showcaseCatalog.ts](../src/workbench/pages/showcaseCatalog.ts) 的 `basicPages` 中填写组件名、中文名、分类和可选的导入路径。在 [cases/gallery](../cases/gallery/) 下创建同名 TSX 和 CSS，参考 [GridItem.tsx](../cases/gallery/GridItem.tsx)。目录脚本会生成示例导出文件和源码索引。文档路径与组件名不同时，在 [galleryDocs.ts](../src/workbench/pages/galleryDocs.ts) 中配置对应指南。
+在 [showcaseCatalog.ts](../src/workbench/pages/showcaseCatalog.ts) 的 `basicPages` 或 `plotPages` 中填写组件名、中文名和分类。基础组件还可指定子入口，图表组件统一使用 `maomi-ui-plot`。在 [cases/gallery](../cases/gallery/) 下创建同名 TSX 和 CSS，参考 [GridItem.tsx](../cases/gallery/GridItem.tsx) 或 [PlotGrid.tsx](../cases/gallery/PlotGrid.tsx)。目录脚本会生成示例导出文件和源码索引。文档路径与组件名不同时，在 [galleryDocs.ts](../src/workbench/pages/galleryDocs.ts) 中配置对应指南。
 
 同一个组件有多个案例时，在每段 JSX 前放置 `{/* @demo */}`，在段末调用 `{props.footer?.("Slider")}`，每段使用独立标识。脚本从这段 JSX 引用的符号追踪所需的声明和本地依赖。可选回调让独立工程也能直接挂载示例。已有的独立工程和工作台综合示例在 [gallery-examples.mjs](../scripts/gallery-examples.mjs) 绑定代码入口，在 [ShowcaseExamples.tsx](../src/workbench/pages/ShowcaseExamples.tsx) 接入交互示例。
 
@@ -111,7 +127,7 @@ node scripts/check-gallery.mjs --write
 node scripts/check-gallery.mjs --compile
 node scripts/check-layers.mjs
 nsh check
-nsh test tests/gallery.test.tsx tests/gallery-coverage.test.tsx tests/gallery-pages.test.tsx tests/gallery-basics.test.tsx
+nsh test tests/gallery.test.tsx tests/gallery-coverage.test.tsx tests/gallery-pages.test.tsx tests/gallery-basics.test.tsx tests/gallery-plots.test.tsx
 nsh package --target windows --name "Maomi UI Gallery" --id org.maomi.gallery -o output/gallery-win Gallery.tsx
 ```
 

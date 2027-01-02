@@ -1,5 +1,5 @@
 import { DesktopStudio } from "../../../cases/desktop-studio";
-import * as basicExamples from "../../../cases/gallery/index";
+import * as componentExamples from "../../../cases/gallery/index";
 import { ChatStudio } from "../../../cases/chat-studio";
 import { ExperimentalGallery } from "../../../cases/experimental-gallery";
 import { NativeGallery } from "../../../cases/native-gallery";
@@ -8,6 +8,7 @@ import { ShaderGallery } from "../../../cases/shader-gallery";
 import { PlotExplorer } from "../../../cases/plot-explorer";
 import { PlotMarks } from "../../../cases/plot-marks";
 import { WebViewStudio } from "../../../cases/webview-studio";
+import { BrowserExample } from "../../../cases/browser";
 import { ThemeStudio } from "../../../apps/theme-studio/theme-studio";
 import { GlassStudio } from "../../../cases/glass-studio";
 import { cleanup, signal, View, type JSX } from "nsh";
@@ -44,7 +45,7 @@ type ExampleProps = {
 };
 
 const examples = {
-  ...basicExamples,
+  ...componentExamples,
   desktopStudio: DesktopStudio,
   chatStudio: () => <View style={{ height: 650 }}><ChatStudio /></View>,
   lab: ExperimentalGallery,
@@ -54,6 +55,7 @@ const examples = {
   marks: PlotMarks,
   explorer: PlotExplorer,
   browser: () => <View style={{ height: 625 }}><WebViewStudio /></View>,
+  browserShell: () => <View style={{ height: 480 }}><BrowserExample /></View>,
   themeStudio: () => <ThemeStudio />,
   dialogDemo: DialogGallery,
   editorStudio: (props: ExampleProps) => {

@@ -7,6 +7,7 @@ const paths = {
   factory: "M3 20V9l6 3V9l6 3V4h5l1 16H3ZM7 16h1m3 0h1m3 0h1",
   monitor: "M2 13h5l3-9 4 16 3-10 2 3h3",
   wall: "M3 4h18v13H3zM12 17v4m-5 0h10M7 13v-3m5 3V7m5 6V9",
+  design: "M4 3v18m8-18v18m8-18v18M1 9h6m2 6h6m2-9h6",
   moon: "M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z",
   sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2",
   contrast: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18v18m3-17v16m3-14v12",

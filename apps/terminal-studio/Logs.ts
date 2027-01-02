@@ -1,22 +1,22 @@
-const build = [
-  "INFO   workspace   读取 9 个模块",
-  "INFO   resolver    检查依赖     42 ms",
-  "READY  cache       命中率       96.2%",
-  "INFO   build       desktop/App.tsx",
-  "INFO   build       ui/Controls.tsx",
-  "WARN   assets      启用默认图标",
-  "READY  bundle      desktop.js  312 kB",
-  "INFO   test        启动回归测试",
-  "READY  test        通过 128 个用例",
-  "INFO   snapshot    核对浅色界面",
-  "READY  snapshot    控件位置一致",
-  "INFO   snapshot    核对深色界面",
-  "ERROR  snapshot    角标颜色不匹配",
-  "INFO   report      生成 diff.html",
-  "INFO   cleanup     清理临时文件",
-  "WARN   release     等待人工复核",
-  "INFO   queue       接收构建请求",
-  "READY  queue       分配空闲节点",
+const sync = [
+  "INFO   sync        扫描本地文件夹",
+  "INFO   index       整理 36 个文件",
+  "READY  cache       跳过 28 个相同文件",
+  "INFO   transfer    传输 风景照.jpg",
+  "INFO   transfer    传输 月报.pdf",
+  "WARN   network     网络不稳定",
+  "READY  transfer    已保存 风景照.jpg",
+  "INFO   transfer    传输 会议纪要.txt",
+  "READY  transfer    已保存 月报.pdf",
+  "INFO   verify      校验已传文件",
+  "READY  verify      文件内容一致",
+  "INFO   transfer    传输 报价单.xlsx",
+  "ERROR  transfer    连接超时",
+  "INFO   network     正在重新连接",
+  "INFO   network     已恢复连接",
+  "WARN   transfer    重试 1 项传输",
+  "INFO   transfer    续传 报价单.xlsx",
+  "READY  transfer    已保存 报价单.xlsx",
 ];
 const service = [
   "INFO   worker      初始化本地服务",
@@ -40,13 +40,13 @@ const service = [
 ];
 
 export function sample(id: string) {
-  const rows = id === "1" ? build : service;
+  const rows = id === "1" ? sync : service;
   const lines = Array.from({ length: 216 }, (_, i) => {
     const minute = String(20 + Math.floor(i / 60));
     const second = String(i % 60).padStart(2, "0");
     return "09:" + minute + ":" + second + "   " + rows[i % rows.length];
   });
-  return { name: id === "1" ? "构建流水线 · 示例" : "应用服务 · 示例", lines, imported: false };
+  return { name: id === "1" ? "文件同步 · 示例" : "应用服务 · 示例", lines, imported: false };
 }
 
 export function imported(name: string, data: ArrayBuffer) {

@@ -1,5 +1,5 @@
 // One registry for the offline source browser and isolated compile checks.
-import { basicPages } from "../src/workbench/pages/showcaseCatalog.ts";
+import { componentPages } from "../src/workbench/pages/showcaseCatalog.ts";
 const pages = "src/workbench/pages/";
 const controls = pages + "ControlExamples.tsx";
 const framework = pages + "FrameworkExamples.tsx";
@@ -7,7 +7,7 @@ const adapters = "cases/adapter-views.tsx";
 const interaction = "cases/controls-interaction.tsx";
 export const examples = {
   basics: [pages + "BasicsExample.tsx", "BasicsExample"],
-  ...Object.fromEntries(basicPages.map(([name]) => [name, ["cases/gallery/" + name + ".tsx", name + "Example"]])),
+  ...Object.fromEntries(componentPages.map(([name]) => [name, ["cases/gallery/" + name + ".tsx", name + "Example"]])),
   desktopStudio: ["cases/desktop-studio.tsx", "DesktopStudio"],
   chatStudio: ["examples/ai-assistant/Studio.tsx", "Studio", 650],
   lab: ["cases/experimental-gallery.tsx", "ExperimentalGallery"],
@@ -38,6 +38,7 @@ export const examples = {
   platform: [adapters, "PlatformExample"], experimental: [adapters, "ExperimentalExample"],
   adaptive: [framework, "AdaptiveExample"], grid: [framework, "GridExample"],
   actions: [framework, "ActionsExample"], touch: [framework, "TouchExample"], tasks: [framework, "TasksExample"],
+  browserShell: ["cases/browser.tsx", "BrowserExample", 480],
 };
 
 export function launcher(id, { name = examples[id][1], props = "" } = {}) {

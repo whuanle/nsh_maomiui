@@ -1,0 +1,42 @@
+// The selected tab and its close target must be fully inside the scroller.
+await app.setViewport(1180,820)
+await app.waitFor("id:web-new")
+async function visibleTab(n) {
+  await app.waitUntil(() => {
+    const tab = app.layout("id:web-tab-" + n)
+    const close = app.layout("id:web-close-" + n)
+    return tab && !tab.hidden && !tab.clipped && close && !close.hidden && !close.clipped
+  })
+}
+await visibleTab(1)
+const wide = app.layout("id:web-tab-1").width
+for (let i = 2; i <= 16; i++) {
+  await app.press("id:web-new")
+  if (i === 8) {
+    await visibleTab(i)
+    if (app.layout("id:web-tab-1").width >= wide || app.shows("id:web-scroll-next")) throw Error("tabs did not shrink first")
+  }
+}
+await visibleTab(16)
+for (let n = 0; n < 16 && app.enabled("id:web-scroll-prev"); ++n) await app.press("id:web-scroll-prev")
+await visibleTab(1)
+for (let n = 0; n < 16 && app.enabled("id:web-scroll-next"); ++n) await app.press("id:web-scroll-next")
+await visibleTab(16)
+await app.setViewport(510,490)
+await visibleTab(16)
+await app.keyboard.press("ctrl+tab")
+await visibleTab(1)
+await app.keyboard.press("ctrl+shift+tab")
+await visibleTab(16)
+await app.press("id:browser-vertical")
+await visibleTab(16)
+await app.keyboard.press("ctrl+tab")
+await visibleTab(1)
+await app.keyboard.press("ctrl+shift+tab")
+await visibleTab(16)
+await app.press("id:web-close-16")
+await visibleTab(15)
+await app.press("id:browser-vertical")
+await visibleTab(15)
+await app.press("id:web-new")
+await visibleTab(17)

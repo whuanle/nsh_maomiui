@@ -8,6 +8,8 @@
 
 .title {
   color: #ebf5ff;
+  max-width: 88%;
+  text-align: center;
   font-size: var(--type-title-font-size);
   line-height: var(--type-title-line-height);
 }
@@ -20,7 +22,7 @@
 
 .header { justify-content: space-between; }
 
-.semibold { font-weight: 600; }
+.semibold { flex: 1; min-width: 0; font-weight: 600; --nsh-number-of-lines: 1; text-overflow: ellipsis-middle; }
 
 .player {
   background-color: #101925;

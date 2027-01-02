@@ -31,5 +31,5 @@ await app.waitFor("66%");
 await app.waitFor("2560 × 1440");
 if (app.enabled("id:gpu")) {
   await press("gpu");
-  await app.waitFor("text:/WGSL|静态 SVG/");
+  await app.waitFor("text:/实时预览|静态预览/");
 }

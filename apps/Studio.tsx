@@ -1,11 +1,10 @@
-import { Clipboard, colorScheme, computed, openUrl, Scroll, setColorScheme, signal, Storage, Text, token, View } from "nsh";
+import { colorScheme, computed, Scroll, setColorScheme, signal, Storage, Text, token, View } from "nsh";
 import { Button, Image, Sheet, Svg, TextField, useLayoutWidth } from "maomi-ui";
 import { Window } from "maomi-ui/platform";
-import { categories, demos, matches, type Demo, type DemoId } from "./catalog";
+import { categories, demos, matches, type Demo } from "./catalog";
 import { icons, previews } from "./assets";
 import logo from "./icon.svg?url";
 
-type Card = Demo & { id: DemoId };
 type StudioOptions = {
   launch: (demo: Demo) => void;
   running?: string[];
@@ -41,25 +40,6 @@ function useFavorites() {
   return { has, toggle, busy, error };
 }
 
-function Command(props: { command: string; id: string; label: string }) {
-  const copied = signal("");
-  const failed = signal("");
-  async function copy() {
-    const text = props.command;
-    try {
-      const status = await Clipboard.writeText(text);
-      if (status !== "written" && status !== "requested") throw Error();
-      failed.set("");
-      copied.set(text);
-    } catch { failed.set(text); }
-  }
-  return <View style={{ ...row, borderRadius: 8, backgroundColor: token("secondary"), padding: 8, paddingLeft: 12 }}>
-    <View selectable style={{ flex: 1 }}><Text testID={props.id} style={{ ...note(), fontSize: 12, color: token("foreground") }}>{props.command}</Text></View>
-    <Button testID={props.id + "-copy"} appearance="subtle" size="small" accessibilityLabel={"复制" + props.label}
-      label={failed() === props.command ? "请手动复制" : copied() === props.command ? "已复制" : "复制"} onPress={copy} />
-  </View>;
-}
-
 export function Studio(props: StudioOptions) {
   const favorites = useFavorites();
   const layout = useLayoutWidth();
@@ -72,30 +52,22 @@ export function Studio(props: StudioOptions) {
   const saved = signal(false);
   const selected = signal<string>("plot");
   const sheet = signal(false);
-  const warning = signal("");
-  const filtered = computed<Card[]>(() => demos.filter(demo =>
+  const filtered = computed<Demo[]>(() => demos.filter(demo =>
     (!saved() || favorites.has(demo)) && (category() === "全部" || category() === demo.category) && matches(demo, search())));
   const active = computed(() => filtered().find(d => d.id === selected()) ?? filtered()[0]);
   const running = (item: Demo) => props.running?.includes(item.id) ?? false;
   function reset() { search.set(""); category.set("全部"); saved.set(false); }
   function pick(item: Demo) {
     selected.set(item.id);
-    warning.set("");
     sheet.set(compact());
   }
-  async function issue(id: number) {
-    try {
-      if (!(await openUrl("https://github.com/whuanle/nsh_maomiui/issues/" + id)).opened) throw Error();
-    } catch { warning.set("无法打开浏览器，仓库地址为 github.com/whuanle/nsh_maomiui/issues/" + id); }
-  }
-
   function Detail() {
     return <Scroll testID="studio-detail" style={{ flex: 1 }} contentStyle={{ gap: 16, padding: compact() ? 14 : 24 }}>
       <View style={{ ...row, gap: 12 }}>
         <Svg alt="" src={icons[active().id]} style={{ width: 48, height: 48 }} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text testID="studio-name" style={{ ...label(), fontWeight: "700", fontSize: 19, lineHeight: 25 }}>{active().name}</Text>
-          <Text style={note()}>{active().module}</Text>
+          <Text testID="studio-subtitle" style={note()}>{active().title}</Text>
         </View>
         <Button testID="studio-save" size="small" appearance="subtle" disabled={favorites.busy()}
           selected={favorites.has(active())} label={favorites.has(active()) ? "★ 已收藏" : "☆ 收藏"} onPress={() => favorites.toggle(active())} />
@@ -104,14 +76,8 @@ export function Studio(props: StudioOptions) {
         <Image testID="studio-preview" src={previews[active().id]} alt={active().name + " 界面预览"} aspectRatio={1160 / 816}
           style={{ width: "100%" }} objectFit="contain" />
       </View>
-      <View style={row}>
-        <View style={{ flex: 1 }}>
-          <Button testID="studio-open" size="large" disabled={running(active())}
-            label={running(active()) ? "正在运行" : "启动应用  ↗"} onPress={() => props.launch(active())} />
-        </View>
-        {active().issue ? <Button testID="studio-issue" size="large" appearance="secondary" label={"Issue #" + active().issue}
-          onPress={() => void issue(active().issue!)} /> : null}
-      </View>
+      <Button testID="studio-open" size="large" disabled={running(active())}
+        label={running(active()) ? "正在运行" : "打开应用"} onPress={() => props.launch(active())} />
       <View style={{ gap: 10 }}>
         <Text style={{ ...label(), fontWeight: "600" }}>试一试</Text>
         {active().steps.map((step, index) => <View style={{ ...row, alignItems: "flex-start" }}>
@@ -119,14 +85,6 @@ export function Studio(props: StudioOptions) {
           <Text style={{ ...label(), fontSize: 13, flex: 1 }}>{step}</Text>
         </View>)}
       </View>
-      <View style={{ gap: 8 }}>
-        <Text style={{ ...label(), fontWeight: "600" }}>源码启动命令</Text>
-        <Command command={"nsh run " + active().entry} id="studio-command" label="启动命令" />
-      </View>
-      {active().extra ? <View style={{ gap: 8 }}>
-        <Text style={note()}>{active().extra!.label}</Text>
-        <Command command={active().extra!.command} id="studio-extra" label="扩展命令" />
-      </View> : null}
     </Scroll>;
   }
 
@@ -138,15 +96,17 @@ export function Studio(props: StudioOptions) {
         <Svg src={logo} alt="" style={{ width: 36, height: 36 }} />
         <Text style={{ ...label(), fontSize: 21, lineHeight: 28, fontWeight: "700" }}>Maomi Studio</Text>
         <View style={{ flexGrow: 1 }} />
-        <View style={{ width: layout.width() < 680 ? "100%" : 300 }}>
-          <TextField testID="studio-search" type="search" accessibilityLabel="搜索案例" placeholder="搜索应用、组件包或 #编号"
-            value={search()} onChange={search.set} onSubmit={() => { if (active()) pick(active()); }} />
+        <View style={{ ...row, width: layout.width() < 680 ? "100%" : 366 }}>
+          <View style={{ flex: 1 }}>
+            <TextField testID="studio-search" type="search" accessibilityLabel="搜索应用名称或功能" placeholder="搜索应用名称或功能"
+              value={search()} onChange={search.set} onSubmit={() => { if (active()) pick(active()); }} />
+          </View>
+          <Button testID="studio-theme" label={colorScheme() === "dark" ? "浅色" : "深色"} appearance="secondary"
+            onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")} />
         </View>
-        <Button testID="studio-theme" label={colorScheme() === "dark" ? "浅色" : "深色"} appearance="secondary"
-          onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")} />
       </View>
-      {props.notice || favorites.error() || warning() ? <Text accessibilityLiveRegion="polite" testID="studio-notice"
-        style={{ ...note(), color: token("destructive"), padding: 10 }}>{props.notice || favorites.error() || warning()}</Text> : null}
+      {props.notice || favorites.error() ? <Text accessibilityLiveRegion="polite" testID="studio-notice"
+        style={{ ...note(), color: token("destructive"), padding: 10 }}>{props.notice || favorites.error()}</Text> : null}
       <View style={{ flex: 1, flexDirection: "row" }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ paddingHorizontal: 24, paddingTop: 21, gap: 14 }}>

@@ -304,7 +304,7 @@ nsh add maomi-ui-webview@=0.1.0-preview.6
 | `maomi-ui-plot` | 0.1.0-preview.6 | Plot、Bar、Line | `plot` |
 | `maomi-ui-video` | 0.1.0-preview.6 | Video、canMountVideo | `media` |
 | `maomi-ui-shader` | 0.1.0-preview.6 | Shader、canMountShader | `shader` |
-| `maomi-ui-webview` | 0.1.0-preview.6 | WebView、canMountWebView | `webview` |
+| `maomi-ui-webview` | 0.1.0-preview.6 | WebView、canMountWebView，`/browser` 提供 BrowserTabs、BrowserAddressBar、BrowserViewport 和 createBrowser，`/bridge` 提供[网页与 Rust 双向调用](../examples/webview-rust/README.md) | `webview` |
 | `maomi-ui-terminal` | 0.1.0-preview.6 | Terminal、canMountTerminal | `term` |
 | `maomi-ui-designs` | 0.1.0-preview.6 | 通用交互组件与过渡，`/desktop` 工具套件、`/glass` 玻璃、`/fade` 淡入淡出、`/aurora` 极光、`/paper` 纸墨 | 无额外特性 |
 

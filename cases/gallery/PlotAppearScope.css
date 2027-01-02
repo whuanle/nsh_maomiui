@@ -1,0 +1,13 @@
+.sample { width: 100%; gap: 12px; }
+
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.axis { color: var(--muted-foreground); font-size: 12px; padding: 5px; }
+
+.plot { height: 208px; margin-left: 42px; margin-right: 12px; margin-top: 10px; margin-bottom: 28px; }
+
+.bar { @apply fill-chart-1; }
+
+.readout { color: var(--foreground); font-weight: 500; }

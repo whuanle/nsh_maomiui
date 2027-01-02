@@ -320,6 +320,6 @@ function Desk(props: StudioProps) {
     <View selectable><Text style={caption()}>{props.create
       ? t("Shell 以当前用户权限运行。仅执行信任的命令。Ctrl+C 中断，查找模式可选中复制。",
         "Local shell runs as you. Use trusted commands only. Ctrl+C interrupts. Select and copy in Find.")
-      : props.logHint ?? t("只读演示不启动进程。真实终端请从仓库运行 ", "Read-only demo. For a real shell run ") + "node examples/terminal/launch.mjs"}</Text></View>
+      : props.logHint ?? t("当前为只读模式，可追加、查找和复制日志。", "Read only. Append, search and copy log entries.")}</Text></View>
   </View>;
 }

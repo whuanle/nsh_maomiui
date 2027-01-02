@@ -6,31 +6,24 @@ import { fileURLToPath } from "url";
 import { Button, Select, Slider, TextField, useI18n } from "maomi-ui";
 import { canMount, PlatformGate } from "maomi-ui/platform";
 import {
-  canMountVideo, mediaItem, mediaPath, parseMediaPlaylist, parseSubtitles, subtitleAt, Video,
+  canMountVideo, Danmaku, formatMediaTime as clock, mediaItem, mediaPath, parseMediaPlaylist, parseSubtitles, subtitleAt, Video, VideoTimeline,
   type MediaDecoder, type MediaItem, type MediaTrack, type MediaTracks, type SubtitleCue, type VideoRef,
 } from "maomi-ui-video";
 
-/** Read the existing transport from an optional companion panel without mounting a second Video. */
-export interface Playback {
-  item(): MediaItem;
-  position(): number;
-  canSeek(): boolean;
-  seek(seconds: number): void;
-  fullscreen(): boolean;
-}
+/** A desktop host may need to give the video view a temporary file of its own. */
+export type OpenLocal = (path: string) => Promise<{ path(): string; dispose(): void }>;
 
 interface StudioProps {
   dawn: string;
-  onPlayback?: (playback: Playback) => void;
-  aspectRatio?: number;
+  openLocal?: OpenLocal;
+  playOnOpen?: boolean;
   decoder?: MediaDecoder;
   samples?: { label: string; src: string }[];
   onMetric?: (event: "loaded" | "advanced" | "buffering" | "resumed", elapsedMs: number, seconds: number) => void;
 }
 
-function clock(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds < 0) return "–";
-  return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+class SourceError extends Error {
+  constructor(readonly reason: number | "network" | "webpage" | "invalid") { super(); }
 }
 
 async function readText(src: string, signal: AbortSignal) {
@@ -41,12 +34,14 @@ async function readText(src: string, signal: AbortSignal) {
     return { src, text: await readFile(path, "utf8") };
   }
   if (!/^https?:/.test(src)) throw new Error("Unsupported source");
-  const response = await fetch(src, { signal });
+  const response = await fetch(src, { signal }).catch(() => { throw new SourceError("network"); });
   const finalURL = response.url || src;
-  if (!response.ok || !/^https?:/.test(finalURL) ||
-      Number(response.headers.get("content-length")) > maxBytes || !response.body) {
+  const tooLarge = Number(response.headers.get("content-length")) > maxBytes;
+  if (!response.ok || !/^https?:/.test(finalURL) || tooLarge || !response.body) {
     await response.body?.cancel();
-    throw new Error("Unreadable source");
+    if (!response.ok) throw new SourceError(response.status);
+    if (tooLarge) throw new RangeError("Text file too large");
+    throw new SourceError("invalid");
   }
   // Bound chunked transfers too. Stop fetching a stale playlist or subtitle on switch.
   const reader = response.body.getReader();
@@ -72,10 +67,21 @@ async function readText(src: string, signal: AbortSignal) {
   }
 }
 
+async function readPlaylist(src: string, signal: AbortSignal) {
+  const body = await readText(src, signal);
+  // Expired CDN links can redirect to a landing page with HTTP 200. Never
+  // resolve its markup as hundreds of relative media URLs.
+  if (/^\s*</.test(body.text)) throw new SourceError("webpage");
+  const list = parseMediaPlaylist(body.text, body.src);
+  if (!list.items.length) throw new SourceError("invalid");
+  return list;
+}
+
 const emptyTracks: MediaTracks = { audio: [], subtitles: [] };
 type Phase = "loading" | "ready" | "error" | "stopped" | "ended";
 
-export function MediaDesk(props: StudioProps) {
+/** A single decoder and request lifetime shared by the desktop player and compact Gallery layout. */
+export function useMediaDesk(props: StudioProps) {
   const i18n = useI18n();
   const t = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
   const dawn = props.dawn;
@@ -83,6 +89,7 @@ export function MediaDesk(props: StudioProps) {
   const window = canMount("Window") ? currentWindow() : undefined;
   let priorMode: "normal" | "maximized" | undefined;
   const input = signal("");
+  const addressType = () => /[@?#]|^(?:rtsps?|https?):\/\/[^/]+:/i.test(input()) ? "password" : "text";
   const queue = signal<MediaItem[]>([initial]);
   const index = signal(0);
   const item = () => queue()[index()];
@@ -93,9 +100,10 @@ export function MediaDesk(props: StudioProps) {
   const volume = signal(60);
   const rate = signal(1);
   const duration = signal(0);
+  const resolution = signal("");
+  const repeat = signal(false);
   const playhead = signal(0);
   const buffering = signal(false);
-  const loadingTime = signal(0);
   const message = signal("");
   const tracks = signal<MediaTracks>(emptyTracks);
   const audio = signal<number | undefined>(undefined);
@@ -106,9 +114,8 @@ export function MediaDesk(props: StudioProps) {
   const chain = signal(true);
   const full = signal(window?.state()?.mode === "fullScreen");
   const caption = computed(() => subtitleAt(captions(), playhead(), offset()));
-  const live = () => item().kind === "rtsp" || (item().kind === "hls" &&
-    (item().live ?? (phase() !== "stopped" && phase() !== "error" && !duration())));
   const ready = () => phase() === "ready" || phase() === "ended";
+  const live = () => item().kind === "rtsp" || (item().kind === "hls" && (item().live ?? (ready() && !duration())));
   let video: VideoRef | undefined;
   let release: (() => void) | undefined;
   let requests = new AbortController();
@@ -139,10 +146,10 @@ export function MediaDesk(props: StudioProps) {
     phase.set("stopped");
     playhead.set(0);
     duration.set(0);
+    resolution.set("");
     tracks.set(emptyTracks);
     audio.set(undefined);
     message.set("");
-    loadingTime.set(0);
   }
   cleanup(() => {
     disposed = true;
@@ -155,14 +162,24 @@ export function MediaDesk(props: StudioProps) {
     phase.set("error");
     message.set(text);
   }
+  function playlistProblem(error: unknown, src: string) {
+    const reason = error instanceof SourceError ? error.reason : undefined;
+    if (reason === "webpage") return problem(t("链接打开的是网页，请使用指向播放列表的直链。", "This link opens a web page. Use a direct playlist URL."));
+    if (reason === "network") return problem(t("无法连接播放列表服务器，请检查网络和地址。", "Cannot reach the playlist server. Check the network and URL."));
+    if (typeof reason === "number") return problem(t("无法获取播放列表，服务器返回 HTTP ", "Playlist request failed with HTTP ") + reason);
+    if (reason === "invalid") return problem(t("播放列表为空或格式无效。", "The playlist is empty or invalid."));
+    if (error instanceof RangeError) return problem(t("播放列表过大或条目过多。", "The playlist is too large or contains too many entries."));
+    if (src.startsWith("file:")) return problem(t("无法读取本地播放列表，请重新选择文件。", "Select the local playlist again to grant access."));
+    problem(t("无法读取 HLS 清单，请检查地址或权限。", "Cannot read HLS. Check access and retry."));
+  }
+  const canSeek = () => ready() && !live() && duration() > 0;
   function seek(seconds: number) {
-    if (!video || live() || !ready() || !duration()) return;
+    if (!video || !canSeek() || !Number.isFinite(seconds)) return;
     const target = Math.max(0, Math.min(duration(), seconds));
     video.seek(target);
     playhead.set(target);
     phase.set("ready");
   }
-  props.onPlayback?.({ item, position: playhead, canSeek: () => ready() && !live() && duration() > 0, seek, fullscreen: full });
   function toggle() {
     if (!ready()) return;
     if (phase() === "ended") seek(0);
@@ -211,18 +228,17 @@ export function MediaDesk(props: StudioProps) {
     if (next.kind === "hls" && !("live" in next)) {
       // A URL inside an ordinary M3U has not been inspected yet. Preserve its
       // queue title while resolving redirects and checking manifest references.
-      void readText(next.src, requests.signal).then(body => {
+      void readPlaylist(next.src, requests.signal).then(parsed => {
         if (stamp !== generation) return;
-        const parsed = parseMediaPlaylist(body.text, body.src);
-        if (parsed.kind !== "hls") throw new Error("Expected HLS");
-        const resolved = { ...next, src: body.src, live: parsed.live };
+        if (parsed.kind !== "hls") throw new SourceError("invalid");
+        const resolved = { ...next, src: parsed.items[0].src, live: parsed.live };
         queue.set(list.map((entry, i) => i === position ? resolved : entry));
-        source.set(body.src);
-      }).catch(() => {
-        if (stamp === generation) problem(t("无法读取 HLS 清单，请检查地址或权限。", "Cannot read HLS. Check access and retry."));
+        source.set(resolved.src);
+      }).catch(error => {
+        if (stamp === generation) playlistProblem(error, next.src);
       });
     } else if (rtsp && !props.decoder) {
-      problem(t("RTSP 需要独立播放器，请运行 node examples/video/launch.mjs", "RTSP needs node examples/video/launch.mjs"));
+      problem(t("当前播放器不支持 RTSP，请改用 HTTP 或 HTTPS 地址。", "RTSP is unavailable here. Try an HTTP or HTTPS address."));
     } else if ((rtsp || localConversion) && props.decoder) {
       const dispose = props.decoder.open(next, voice, {
         ready(url, streams, selected) {
@@ -234,11 +250,22 @@ export function MediaDesk(props: StudioProps) {
         failed() {
           if (stamp !== generation) return;
           problem(rtsp ? t("直播连接中断。检查网络或认证后重连。", "Stream disconnected. Check access and retry.")
-            : t("转换失败。请授权本地文件并检查 FFmpeg 安装。", "Conversion failed. Grant file access and check FFmpeg."));
+            : t("转换失败。请重新选择文件，或换用其他格式。", "Conversion failed. Select the file again or try another format."));
         },
       });
       if (stamp === generation) release = dispose;
       else dispose();
+    } else if (next.src.startsWith("file:") && props.openLocal) {
+      void props.openLocal(fileURLToPath(next.src)).then(file => {
+        if (stamp !== generation) return file.dispose();
+        release = () => file.dispose();
+        source.set(mediaPath(file.path()));
+      }).catch(error => {
+        if (stamp !== generation) return;
+        problem(error?.code === "ERR_ACCESS_DENIED"
+          ? t("请用「打开文件」选择视频，或将它拖入播放器。", "Select the file or drop it into the player to grant access.")
+          : t("无法准备本地文件，请检查文件是否存在及剩余磁盘空间。", "Check that the file exists and there is enough disk space."));
+      });
     } else source.set(next.src);
   }
 
@@ -280,20 +307,18 @@ export function MediaDesk(props: StudioProps) {
         const stamp = generation;
         phase.set("loading");
         try {
-          const body = await readText(src, requests.signal);
+          const playlist = await readPlaylist(src, requests.signal);
           if (stamp !== generation) return;
-          const playlist = parseMediaPlaylist(body.text, body.src);
-          if (!playlist.items.length) throw new Error("Empty");
-          choose(playlist.items, 0);
+          choose(playlist.items, 0, props.playOnOpen);
           if (playlist.rejected) message.set(t("已跳过无效条目 ", "Skipped invalid entries ") + playlist.rejected);
-        } catch {
-          if (stamp === generation) problem(t("无法导入列表，请检查路径、权限和格式。", "Cannot read playlist. Check access and format."));
+        } catch (error) {
+          if (stamp === generation) playlistProblem(error, src);
         }
       } else {
         const next = mediaItem(src);
-        choose([next], 0, next.kind === "rtsp");
+        choose([next], 0, next.kind === "rtsp" || props.playOnOpen);
       }
-    } catch { message.set(t("请输入绝对路径、HTTP(S) 或 RTSP 地址。", "Enter an absolute path, HTTP(S) or RTSP URL.")); }
+    } catch { message.set(t("请选择本地文件或输入有效的播放地址。", "Choose a local file or enter a valid media URL.")); }
   }
   async function authorize() {
     const request = ++pickerRequest;
@@ -302,7 +327,7 @@ export function MediaDesk(props: StudioProps) {
       const paths = await FileDialog.openFiles();
       if (request !== pickerRequest || !paths.length) return;
       if (retryList) await open(retryList);
-      else choose(queue(), index());
+      else choose(queue(), index(), props.playOnOpen);
     } catch {
       if (request === pickerRequest) message.set(t("请拖入列表和对应的本地文件。", "Drop the playlist and its local files together."));
     }
@@ -317,25 +342,26 @@ export function MediaDesk(props: StudioProps) {
     }
   }
 
-  const trackLabel = (track: MediaTrack) => (track.preferred ? "★ " : "") + track.language + " · " + track.title;
-  const row = css.row;
-  const textStyle = () => css.textStyle();
   const state = () => phase() === "error" ? t("无法播放", "Unavailable") : phase() === "loading" ? t("正在连接", "Connecting")
     : phase() === "stopped" ? t("已停止", "Stopped") : phase() === "ended" ? t("已结束", "Ended")
     : buffering() ? t("缓冲中", "Buffering") : paused() ? t("已暂停", "Paused") : t("播放中", "Playing");
 
   function screen() {
     const src = source();
-    if (!src) return <Text style={css.title}>{item().title}</Text>;
+    if (!src) {
+      if (phase() === "error") return <Text testID="media-notice" accessibilityLiveRegion="polite" style={css.title}>{message()}</Text>;
+      return <Text style={css.title}>{phase() !== "loading" ? item().title
+        : item().src.startsWith("file:") ? t("正在打开文件…", "Opening file…") : t("正在连接…", "Connecting…")}</Text>;
+    }
     const stamp = generation;
     return <Video testID="media-video" accessibilityLabel={item().title} ref={ref => { video = ref; }}
       src={src} paused={paused()} volume={volume() / 100} muted={muted()} rate={live() ? 1 : rate()}
-      controls={false} progressUpdateInterval={150} style={css.mediaVideo}
+      controls={false} repeat={repeat() && !live()} progressUpdateInterval={150} style={css.mediaVideo}
       onLoad={event => {
         if (stamp !== generation) return;
-        loadingTime.set(Date.now() - started);
-        props.onMetric?.("loaded", loadingTime(), resumeAt);
-        duration.set(Number.isFinite(event.duration) ? event.duration : 0);
+        props.onMetric?.("loaded", Date.now() - started, resumeAt);
+        duration.set(Number.isFinite(event.duration) && event.duration > 0 ? event.duration : 0);
+        resolution.set(event.size?.height > 0 ? event.size.height + "p" : "");
         phase.set("ready");
         if (resumeAt > 0) seek(resumeAt);
       }}
@@ -360,52 +386,82 @@ export function MediaDesk(props: StudioProps) {
       }}
       onEnd={() => {
         if (stamp !== generation) return;
-        if (chain() && index() + 1 < queue().length) choose(queue(), index() + 1, true);
+        if (repeat() && !live()) playhead.set(0);
+        else if (chain() && index() + 1 < queue().length) choose(queue(), index() + 1, true);
         else { phase.set("ended"); paused.set(true); playhead.set(duration()); }
       }}
       onError={event => {
         if (stamp !== generation) return;
-        problem(event.code === "ERR_ACCESS_DENIED" ? t("访问受限，请用打开文件授权。", "Grant access with Open file.")
-          : t("解码失败。检查文件或网络。本地 MKV、WebM、AVI 请运行 node examples/video/launch.mjs", "Cannot decode. For local MKV, WebM or AVI run node examples/video/launch.mjs"));
+        if (item().src.startsWith("file:")) {
+          problem(event.code === "ERR_ACCESS_DENIED" ? t("访问受限，请用打开文件授权。", "Grant access with Open file.")
+            : t("系统无法解码此文件，请尝试 H.264 MP4 或 FFmpeg 模式。", "Cannot decode this file. Try an H.264 MP4 or FFmpeg mode."));
+        } else if (item().kind === "hls") {
+          problem(t("已读取 HLS 清单，但无法播放。请检查分片访问权限和系统解码支持。", "HLS playlist loaded. Check segment access and codec support."));
+        } else problem(t("无法播放，请检查媒体直链和网络连接。", "Check the direct media URL and your connection."));
       }} />;
   }
+  function drop(uris: string[], links: string[]) {
+    const file = uris.find(uri => /\.m3u8?$/i.test(uri)) || uris[0] || links[0];
+    if (file) void open(file);
+  }
+  const retry = () => retryList ? void open(retryList) : choose(queue(), index(), true);
+  const sample = () => choose([initial], 0);
+  const picture = () => <PlatformGate feature={canMountVideo}
+    fallback={<Text style={css.overlayText}>{t("此设备暂不支持媒体播放。", "Media playback is unavailable on this device.")}</Text>}
+    render={() => screen} />;
+  return { t, input, addressType, queue, index, item, state, phase, live, ready, paused, muted, volume, rate, repeat,
+    duration, playhead, resolution, buffering, message, tracks, audio, captions, subtitle, offset, large, chain, full, caption,
+    window, picture, hasSource: () => !!source(), stop, canSeek, seek, toggle, fullscreen, choose, changeCaptions, open, authorize, pick, drop, retry, sample };
+}
+
+export type Playback = ReturnType<typeof useMediaDesk>;
+
+export function MediaDesk(props: StudioProps) {
+  const player = useMediaDesk(props);
+  const { t, input, item, state, phase, live, ready, paused, muted, volume, rate, duration, playhead, message,
+    large, full, caption, window, stop, seek, toggle, fullscreen, open, authorize, pick, retry, sample } = player;
+  const bullets = signal(false);
+  const row = css.row;
+  const textStyle = () => css.textStyle();
+  const inlineSamples = (props.samples?.length ?? 0) <= 2;
+  const sampleButtons = () => props.samples?.map((sample, i) =>
+    <Button testID={"media-sample-" + i} size={inlineSamples ? "medium" : "small"} appearance="secondary"
+      label={sample.label} onPress={() => void open(sample.src)} />);
   return <View testID="media-studio" style={{ ...css.mediaStudio, maxWidth: full() ? 1500 : 920 }}
-    onFileDrop={e => {
-      const file = e.uris.find(uri => /\.m3u8?$/i.test(uri)) || e.uris[0] || e.links[0];
-      if (file) void open(file);
-    }}>
+    onFileDrop={e => player.drop(e.uris, e.links)}>
     <View style={row}>
       <Button testID="media-file" label={t("打开文件", "Open file")} onPress={() => void pick()} />
       <View style={css.address}>
-        <TextField testID="media-address" type={/[@?#]|^(?:rtsps?|https?):\/\/[^/]+:/i.test(input()) ? "password" : "text"} value={input()} onChange={input.set}
-          accessibilityLabel={t("媒体地址", "Source URL")} placeholder={t("拖入文件或输入地址 · RTSP / M3U / HTTPS", "Drop a file or enter RTSP / M3U / HTTPS")}
+        <TextField testID="media-address" type={player.addressType()} value={input()} onChange={input.set}
+          accessibilityLabel={t("媒体地址", "Source URL")} placeholder={props.decoder
+            ? t("拖入文件或输入地址 · RTSP / M3U / HTTPS", "Drop a file or enter RTSP / M3U / HTTPS")
+            : t("拖入文件、播放列表或输入播放地址", "Drop a file or playlist, or enter a media URL")}
           onSubmit={value => void open(value)} submitBehavior="submit" />
       </View>
       <Button testID="media-open" label={t("载入", "Load")} appearance="secondary" disabled={!input().trim()} onPress={() => void open(input())} />
-      <Button testID="media-sample" label={t("日出样片", "Sample")} appearance="secondary" onPress={() => choose([initial], 0)} />
+      <Button testID="media-sample" label={t("日出样片", "Sample")} appearance="secondary" onPress={sample} />
+      {inlineSamples ? sampleButtons() : null}
     </View>
-    {props.samples?.length ? <View style={row}>{props.samples.map((sample, i) =>
-      <Button testID={"media-sample-" + i} size="small" appearance="secondary" label={sample.label} onPress={() => void open(sample.src)} />)}</View> : null}
+    {!inlineSamples ? <View style={row}>{sampleButtons()}</View> : null}
     <View style={{ ...row, ...css.header }}>
       <Text testID="media-title" style={{ ...textStyle(), ...css.semibold }}>{item().title}</Text>
       <Text testID="media-phase" style={textStyle()} accessibilityLiveRegion="polite">{state()}</Text>
-      {loadingTime() > 0 ? <Text style={textStyle()}>{t("载入 ", "Load ") + loadingTime() + " ms"}</Text> : null}
     </View>
-    <View style={{ ...css.player, aspectRatio: full() ? 16 / 9 : props.aspectRatio ?? 2.55 }}>
-      <PlatformGate feature={canMountVideo} fallback={<Text style={css.overlayText}>{t("宿主缺少 media 支持", "Host lacks media support")}</Text>}
-        render={() => screen} />
+    <View style={{ ...css.player, aspectRatio: full() ? 16 / 9 : 2.55 }}>
+      {player.picture()}
+      {bullets() && item().src === props.dawn && ready() ? <Danmaku position={playhead()} items={[{ time: 0, text: t("山间日出", "Mountain sunrise") },
+        { time: 2, text: t("天空开始变亮", "The sky brightens"), color: "#86f4d6" }]} /> : null}
       {item().kind === "audio" && ready() ? <View style={css.overlay}>
         <Text style={css.subtitle}>AUDIO</Text>
         <Text style={css.heading}>{item().title}</Text></View> : null}
       {caption() && ready() ? <View style={css.captions}>
         <Text testID="media-caption" style={{ ...css.mediaCaption, fontSize: large() ? 24 : 17 }}>{caption()}</Text></View> : null}
     </View>
-    {message() ? <Text testID="media-notice" accessibilityLiveRegion="polite" style={textStyle()}>{message()}</Text> : null}
+    {message() && phase() !== "error" ? <Text testID="media-notice" accessibilityLiveRegion="polite" style={textStyle()}>{message()}</Text> : null}
     <View style={row}>
       <Text testID="media-time" style={textStyle()}>{live() ? "LIVE" : clock(playhead()) + " / " + clock(duration())}</Text>
       {!live() ? <View style={css.timeline}>
-        <Slider testID="media-timeline" value={playhead()} min={0} max={duration() || 1} step={0.1} showValue={false}
-          disabled={!ready()} accessibilityLabel={t("播放进度", "Position")} onChange={value => { if (typeof value === "number") seek(value); }} />
+        <VideoTimeline testID="media-timeline" position={playhead()} duration={duration()} disabled={!ready()} onSeek={seek} />
       </View> : null}
       <Button testID="media-mute" size="small" appearance="secondary" label={muted() ? t("取消静音", "Unmute") : t("静音", "Mute")}
         onPress={() => muted.set(!muted())} />
@@ -415,7 +471,7 @@ export function MediaDesk(props: StudioProps) {
       </View>
     </View>
     <View style={row}>
-      {phase() === "stopped" || phase() === "error" ? <Button testID="media-retry" label={t("重新连接", "Retry")} onPress={() => retryList ? void open(retryList) : choose(queue(), index(), true)} />
+      {phase() === "stopped" || phase() === "error" ? <Button testID="media-retry" label={t("重新连接", "Retry")} onPress={retry} />
         : <Button testID="media-play" disabled={!ready()} label={paused() ? t("播放", "Play") : t("暂停", "Pause")} onPress={toggle} />}
       {phase() === "error" && item().src.startsWith("file:") ?
         <Button testID="media-authorize" label={t("授权本地文件", "Grant file access")} appearance="secondary" onPress={() => void authorize()} /> : null}
@@ -428,7 +484,20 @@ export function MediaDesk(props: StudioProps) {
       </> : null}
       <Button disabled={!window} testID="media-fullscreen" label={t("切换全屏", "Fullscreen")} appearance="subtle" onPress={fullscreen} />
       <Button testID="media-sidecar" label={t("外挂字幕", "Load subtitles")} appearance="secondary" onPress={() => void pick(true)} />
+      {item().src === props.dawn ? <Button testID="media-bullets" label={bullets() ? t("关闭弹幕", "Hide comments") : t("示例弹幕", "Show comments")}
+        appearance="subtle" onPress={() => bullets.set(!bullets())} /> : null}
     </View>
+    <MediaOptions player={player} />
+  </View>;
+}
+
+/** Queue, FFmpeg tracks and sidecar controls shared by both player layouts. */
+export function MediaOptions(props: { player: Playback }) {
+  const { t, queue, index, choose, chain, tracks, audio, paused, ready, captions, subtitle, changeCaptions, offset, large } = props.player;
+  const trackLabel = (track: MediaTrack) => (track.preferred ? "★ " : "") + track.language + " · " + track.title;
+  const row = css.row;
+  const textStyle = () => css.textStyle();
+  return <>
     {queue().length > 1 ? <View style={row}>
       <Button testID="media-previous" appearance="secondary" label={t("上一个", "Previous")} disabled={!index()}
         onPress={() => choose(queue(), index() - 1, true)} />
@@ -456,5 +525,5 @@ export function MediaDesk(props: StudioProps) {
       <Button testID="media-later" size="small" label="+0.5 s" appearance="subtle" onPress={() => offset.set(offset() + 0.5)} />
       <Button testID="media-font-size" size="small" label={t("调字号", "Text size")} appearance="subtle" onPress={() => large.set(!large())} />
     </View> : null}
-  </View>;
+  </>;
 }

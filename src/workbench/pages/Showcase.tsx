@@ -1,10 +1,12 @@
 import { Scroll, signal, token, type ScrollRef } from "nsh";
-import { Button, Menu, Text, View, useTheme, useI18n, useLayoutWidth, typography } from "maomi-ui";
+import { Button, Menu, Select, Text, View, useTheme, useI18n, useLayoutWidth, typography } from "maomi-ui";
 import { useGlassWorkspace } from "../../../cases/glass-studio";
 import { PlaygroundSettings } from "../application/PlaygroundSettings";
 import type { createAppStore } from "../stores/appStore";
 import { useBasicsExample } from "./BasicsExample";
 import { DemoLinks, GalleryCode } from "./GalleryCode";
+import { plotDemos, type PlotDemo } from "./gallerySources";
+import { useExampleFilter } from "../../../cases/gallery/ExampleCard";
 import { GalleryNavigation } from "./GalleryNavigation";
 import { showcaseGroups, workbenchGroups, type ShowcaseGroup } from "./showcaseCatalog";
 import { ShowcaseExamples } from "./ShowcaseExamples";
@@ -34,6 +36,13 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
   const belowRow = () => group().id === "basics" ? body.width() - 2 * theme.metrics.gutter >= 3 * 240 + 2 * 12
     : group().id === "lab" && (reader() === "ColorPicker" || reader() === "EmojiPicker");
   const component = signal("");
+  const focusedDemo = signal<PlotDemo | undefined>(undefined);
+  const cards = () => plotDemos[group().id] ?? [];
+  function filterDemo(id: string | null) {
+    reader.set(null);
+    focusedDemo.set(cards().find(card => card.id === id));
+    content?.scrollTo({y: 0, animated: false});
+  }
   let content: ScrollRef | undefined;
   let guard: (() => Promise<boolean>) | undefined;
   const onGuard = (next?: () => Promise<boolean>) => {
@@ -49,11 +58,12 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
       void guard().then(ok => { if (ok) apply(); }, () => {}).finally(() => { pending = false; });
     }
   }
-  function choose(next: ShowcaseGroup, name?: string, confirmed?: () => void) {
+  function choose(next: ShowcaseGroup, name?: string, confirmed?: () => void, demo?: PlotDemo) {
     confirmChange(() => {
       reader.set(null);
       lab.set(false);
       component.set(name ?? "");
+      focusedDemo.set(demo);
       group.set(next);
       confirmed?.();
       content?.scrollTo({ y: 0, animated: false });
@@ -116,11 +126,28 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
             </Text>
           </If>
           <If when={lab()}><StyleLab initial={styleTarget([component(), ...group().names])} /></If>
+          <If when={cards().length > 1}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View style={{ flex: 1, maxWidth: 452 }}>
+                <Select testID="plot-demo-filter" triggerClass="w-full" size="small"
+                  accessibilityLabel={copy(["选择图表示例", "Choose chart example"])}
+                  value={focusedDemo()?.id ?? "*"} onChange={filterDemo}
+                  items={[{value: "*", title: copy(["全部示例", "All examples"]) + " · " + cards().length},
+                    ...cards().map(card => ({ value: card.id, title: copy(card.title) }))]} />
+              </View>
+              <If when={!!focusedDemo()}>
+                <Button size="small" appearance="subtle" testID="plot-demo-all"
+                  label={copy(["显示全部", "Show all"])} onPress={() => filterDemo(null)} />
+              </If>
+            </View>
+          </If>
+          <useExampleFilter.Provider value={() => focusedDemo()?.title[0] ?? ""}>
           <Each of={[revision()]} key={n => n}>{() =>
             <ShowcaseExamples footer={footer} onGuard={onGuard} group={group()} openOrders={props.store ? () => props.store?.navigate("orders") : undefined}>
               <BasicsExample footer={footer} />
             </ShowcaseExamples>
           }</Each>
+          </useExampleFilter.Provider>
           <Each of={reader() !== null && belowRow() ? [reader()!] : []} key={name => name}>{name =>
             <GalleryCode group={group()} name={name()} close={() => reader.set(null)} />
           }</Each>

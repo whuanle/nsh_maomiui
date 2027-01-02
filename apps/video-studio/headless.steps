@@ -15,3 +15,8 @@ if (app.shows("id:review-jump-3") || app.value("id:review-input")) throw Error("
 await app.press("id:media-sample")
 await app.waitFor("id:review-jump-3")
 if (app.shows("id:review-jump-1") || app.value("id:review-input") !== "等待画面") throw Error("sample draft was lost")
+await app.press("id:media-theater")
+if (app.shows("id:review-panel") || app.shows("id:media-address")) throw Error("theater left the desktop UI visible")
+await app.press("id:media-theater")
+await app.waitFor("id:review-panel")
+if (app.value("id:review-input") !== "等待画面") throw Error("theater lost draft")

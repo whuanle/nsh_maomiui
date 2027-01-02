@@ -1,0 +1,21 @@
+.sample { width: 100%; gap: 12px; }
+
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.axis { color: var(--muted-foreground); font-size: 12px; padding: 5px; }
+
+.plot { height: 208px; margin-left: 42px; margin-right: 12px; margin-top: 10px; margin-bottom: 28px; }
+
+.grid { @apply stroke-border; }
+
+.bar { @apply fill-chart-1; }
+
+.night { @apply fill-chart-2; }
+
+.day-key { color: var(--chart-1); }
+
+.night-key { color: var(--chart-2); }
+
+.ranking { height: 180px; margin-left: 64px; margin-right: 18px; }

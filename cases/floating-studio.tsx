@@ -281,8 +281,8 @@ export function FloatingStudio(props: { controls?: ReturnType<typeof createFloat
           ? props.overlayGranted
             ? t("各入口分别记住位置。穿透时，在此恢复交互或从托盘恢复。任务栏和跨应用置顶以系统支持为准。",
               "Positions are saved separately. Restore input here or from the tray. Taskbar and window levels depend on the host.")
-            : t("此示例未开启穿透权限。请在项目根目录执行 nsh run examples/floating，体验鼠标穿透和托盘恢复。",
-              "Run nsh run examples/floating from the project root for click-through and tray recovery.")
+            : t("要使用鼠标穿透和托盘恢复，请打开 Maomi Floating。",
+              "Open Maomi Floating to use click-through and restore interaction from the tray.")
           : t("页内预览不改变桌面、焦点或任务栏。", "Inline previews leave the desktop and taskbar unchanged.")}</Text>
       </View>
       {modes.map(mode => (

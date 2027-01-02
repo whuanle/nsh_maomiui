@@ -15,12 +15,14 @@
                   'collections/glass/material.tsx','collections/glass/panels.tsx')
     }
     # Design kits may declare unquoted component style keys. Match runtime
-    # imports and component references, excluding only keys of class records.
-    'editor'      = @{ files = @('document.ts','commands.ts','toolbar.tsx','toolbar-layout.ts'); features = @('editor'); link = '\b(Editor|DiffView)\b(?!\s*:\s*\{\s*class\s*:)'; check = @('id:editor','id:diff','id:source-tools-todo') }
-    'plot'        = @{ files = @('marks.tsx','charts.tsx','series.ts','analysis.ts','professional.tsx'); features = @('plot');         link = 'nsh/base/plot';         check = @('id:chart') }
+    # imports and component references, excluding class record keys and the plot.Editor style.
+    'editor'      = @{ files = @('document.ts','commands.ts','toolbar.tsx','toolbar-layout.ts'); features = @('editor'); link = '\b((?<!plot\.)Editor|DiffView)\b(?!\s*:\s*\{\s*class\s*:)'; check = @('id:editor','id:diff','id:source-tools-todo') }
+    'plot'        = @{ files = @('marks.tsx','charts.tsx','series.ts','analysis.ts','professional.tsx',
+        'frame.tsx','statistics.ts','cartesian.tsx','polar.tsx','layouts.ts','hierarchy.tsx','graphLayout.ts','graphs.tsx','geography.tsx',
+        'indexed.ts','timeSeries.tsx','config.ts','editor.tsx'); features = @('plot');         link = 'nsh/base/plot';         check = @('id:chart') }
     # Match the native element factory. File type labels also contain the word Video.
-    'video'       = @{ files = @('media.ts'); features = @('media');        link = '\(\s*["`'']video["`'']\s*\)'; check = @('Clip loaded'); headless = @('id:clip') }
+    'video'       = @{ files = @('media.ts','overlays.tsx'); features = @('media');        link = '\(\s*["`'']video["`'']\s*\)'; check = @('Clip loaded'); headless = @('id:clip') }
     'shader'      = @{ features = @('shader');       link = '\b(Shader|shader|shadersAvailable)\b'; check = @('label:Blue to green gradient'); web = @('id:gradient-canvas'); headless = @('id:shader') }
-    'webview'     = @{ features = @('webview');      link = '\b(WebView|webview)\b(?!\s*:\s*\{\s*class\s*:)'; check = @('Preview loaded'); headless = @('id:page') }
-    'terminal'    = @{ files = @('session.ts'); features = @('term');         link = '\bTerminal\b(?!\s*:\s*\{\s*class\s*:)';          check = @('id:log') }
+    'webview'     = @{ files = @('controller.ts'); features = @('webview'); link = '\b(WebView|webview)\b(?!\s*:\s*\{\s*class\s*:)'; check = @('Preview loaded'); headless = @('id:page') }
+    'terminal'    = @{ files = @('session.ts','pane.ts','colors.ts'); features = @('term');         link = '\bTerminal\b(?!\s*:\s*\{\s*class\s*:)';          check = @('id:log') }
 }

@@ -47,7 +47,7 @@ export function Guide() {
     { type: "heading", level: 1, content: [{ type: "text", text: "编辑器使用指南" }] },
     { type: "paragraph", content: [{ type: "text", text: "左侧示例可直接编辑。修改只留在本窗口，保存时再选择本地路径。切换文档会保留草稿和撤销记录。右上角的「示例代码」可查看和复制当前页的实现。" }] },
     { type: "paragraph", content: [{ type: "strong", content: [{ type: "text", text: "自定义工具栏  " }] },
-      { type: "text", text: "点击查找替换右侧的调节图标，可隐藏或移动按钮，也可以添加插入时间、行内代码或切换注释。图文和源码的配置分别自动保存到本机，重启后恢复。点击「恢复默认」可清除当前类型的配置。查看 Tools.tsx 和 ToolbarSettings.tsx 可了解接入方式。" }] },
+      { type: "text", text: "点击查找替换右侧的调节图标，可隐藏或移动按钮，也可以添加插入时间、行内代码或切换注释。图文和源码的配置分别自动保存到本机，重启后恢复。点击「恢复默认」可清除当前类型的配置。" }] },
     { type: "heading", level: 2, content: [{ type: "text", text: "文件与格式" }] },
     { type: "paragraph", content: [{ type: "strong", content: [{ type: "text", text: "图文笔记  " }] },
       { type: "text", text: "选中文字后使用工具栏，悬停可查看按钮说明。图片嵌入 .maomi 文件，每张最多 2 MiB。光标进入表格可增删行列，Tab 移到下一格。审阅时对比结构化 JSON。" }] },

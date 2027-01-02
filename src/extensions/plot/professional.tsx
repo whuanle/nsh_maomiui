@@ -1,286 +1,244 @@
-import { Canvas, cleanup, computed, createAnimatedValue, effect, keymap, signal, Text, token, View,
-  type CanvasRenderingContext2D, type CanvasSize, type Point, type ViewRef } from "nsh";
-import { defineStyledComponent, typography, useI18n, type TailwindProps } from "maomi-ui";
-import { categoryInterval, comboLayout, containsRegion, isReading,
-  type BoxValues, type ComboDatum, type ComboSeries, type PlotCategory, type PlotCoordinate, type PlotInterval } from "./analysis";
+import { Canvas, computed, signal, Text, token, View, type Point, type CanvasSize } from "nsh";
+import { Button, defineStyledComponent, Toggle, typography, useI18n, type TailwindProps } from "maomi-ui";
+import { comboLayout, lineIndices, plotTimePositions, plotWindow, type PlotInterval, containsRegion, isReading, type BoxValues, type ComboDatum, type ComboSeries,
+  type PlotCategory, type PlotCoordinate } from "./analysis";
+import { axes, categoryAt, chartHeight, clamp, Interactive, line, paint, point, short, text,
+  type BaseChartProps, type CategoryPlotProps, type ComboBand, type LinkedPlotProps } from "./frame";
 
-interface BaseChartProps extends TailwindProps {
-  summary: string;
+export type { BaseChartProps, CategoryPlotProps, ComboBand, LinkedPlotProps } from "./frame";
+
+export interface PlotLegendProps extends TailwindProps {
+  series: readonly (PlotCategory & { color?: string; kind?: ComboSeries["kind"] })[];
   testID?: string;
-  height?: number;
+  hidden: readonly string[];
+  onHiddenChange: (keys: string[]) => void;
 }
 
-export interface LinkedPlotProps extends BaseChartProps {
-  selected?: string | null;
-  onSelect?: (key: string) => void;
-  /** Omit to keep a local cursor. Pass null for a controlled, currently hidden cursor. */
-  cursor?: string | null;
-  onCursorChange?: (key: string | null) => void;
-}
-export interface CategoryPlotProps extends LinkedPlotProps {
-  interval?: PlotInterval | null;
-  onBrush?: (interval: PlotInterval | null) => void;
-}
+/** Externally controlled so one legend can filter several linked plots. */
+export const PlotLegend = defineStyledComponent<PlotLegendProps>("plot.Legend", [], props => {
+  const visible = computed(() => props.series.filter(item => !props.hidden.includes(item.key)));
+  return <View class={props.class} classList={props.classList} testID={props.testID}
+    style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+    {props.series.map((item, i) => {
+      const shown = () => !props.hidden.includes(item.key);
+      return <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+        <View accessibilityElementsHidden style={{ width: 11, height: item.kind === "line" ? 3 : 10,
+          borderRadius: 2, backgroundColor: shown() ? item.color ?? paint(i) : token("border") }} />
+        <Toggle label={item.label} size="small" testID={props.testID && props.testID + "-" + item.key}
+          pressed={shown()} disabled={shown() && visible().length === 1}
+          onPressedChange={next => props.onHiddenChange(next
+            ? props.hidden.filter(key => key !== item.key) : [...props.hidden, item.key])} />
+      </View>;
+    })}
+  </View>;
+});
 
-type Pen = CanvasRenderingContext2D;
-const colors = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"] as const;
-const paint = (i: number) => token(colors[i % colors.length]);
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-const short = (n: number) => Math.abs(n) >= 1000000 ? +(n / 1000000).toFixed(1) + "M"
-  : Math.abs(n) >= 1000 ? +(n / 1000).toFixed(1) + "k" : String(+n.toFixed(3));
-function text(cx: Pen, label: string, x: number, y: number, width: number, align: "center" | "left" | "right" = "center",
-  color = token("muted-foreground"), font = "11px sans-serif") {
-  if (width < 1) return;
-  cx.font = font; cx.fillStyle = color; cx.textAlign = align; cx.textBaseline = "middle";
-  cx.fillText(label, x, y, width);
-}
-function line(cx: Pen, x1: number, y1: number, x2: number, y2: number, color: string, width = 1) {
-  cx.strokeStyle = color; cx.lineWidth = width;
-  cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
-}
-function point(cx: Pen, x: number, y: number, radius: number, fill: string) {
-  cx.fillStyle = fill; cx.beginPath(); cx.arc(x, y, radius, 0, 2 * Math.PI); cx.fill();
-}
-function chartHeight(value?: number) { return isReading(value) ? Math.max(128, value) : 208; }
-
-interface InteractiveProps {
-  control: CategoryPlotProps;
-  rows: readonly PlotCategory[];
-  describe(index: number): string;
-  pick(point: Point, size: CanvasSize): number;
-  draw(cx: Pen, size: CanvasSize, index: number, brush: PlotInterval | null): void;
-}
-
-/** Pointer, keyboard and owned/controlled state are shared by all categorical plots. */
-function Interactive(props: InteractiveProps) {
-  const i18n = useI18n();
-  const local = signal<string | null>(null);
-  const focused = signal(false);
-  const dragging = signal<number | null>(null);
-  const drag = createAnimatedValue(0);
-  let size: CanvasSize = { width: 0, height: 0 };
-  let host: ViewRef | undefined;
-  let start = 0, startX = 0, revision = 0;
-  let anchor: number | null = null;
-  const indexOf = (key?: string | null) => props.rows.findIndex(row => row.key === key);
-  const cursor = () => props.control.cursor === undefined ? local() : props.control.cursor;
-  const current = () => indexOf(cursor() ?? props.control.selected);
-  const value = computed(() => current() < 0 ? props.control.summary : props.describe(current()));
-  function move(index: number) {
-    const key = props.rows[index]?.key ?? null;
-    if (key === cursor()) return;
-    local.set(key);
-    props.control.onCursorChange?.(key);
-  }
-  function select(index: number) {
-    const key = props.rows[index]?.key;
-    if (key !== undefined && key !== props.control.selected) props.control.onSelect?.(key);
-  }
-  function brush(next: PlotInterval | null) {
-    if (props.control.interval?.from !== next?.from || props.control.interval?.to !== next?.to)
-      props.control.onBrush?.(next);
-  }
-  const pick = (p: Point) => !size.width || !props.rows.length ? -1 : props.pick(p, size);
-  function rangeAt(x: number) { return categoryInterval(props.rows, start, pick({ x, y: 0 })); }
-  const preview = computed(() => dragging() === null ? props.control.interval ?? null : rangeAt(dragging()!));
-  function step(key: string, extend = false) {
-    const n = props.rows.length;
-    if (!n) return;
-    const i = current();
-    if (key === "Escape") { anchor = null; move(-1); brush(null); return; }
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
-    const next = key === "Home" ? 0 : key === "End" ? n - 1 :
-      clamp(i + (key === "ArrowLeft" ? -1 : 1), 0, n - 1);
-    if (!extend) anchor = null;
-    else {
-      anchor ??= Math.max(0, i);
-      brush(categoryInterval(props.rows, anchor, next));
-    }
-    move(next);
-  }
-  effect(() => {
-    if (!focused() || !props.rows.length) return;
-    cleanup(keymap.bind({
-      left: () => step("ArrowLeft"), right: () => step("ArrowRight"),
-      home: () => step("Home"), end: () => step("End"),
-      "shift+left": () => step("ArrowLeft", true), "shift+right": () => step("ArrowRight", true),
-      ...(props.control.interval ? { escape: () => step("Escape") } : {}),
-    }, { forFocus: true, when: "notEditing", repeat: true }));
-  });
-  cleanup(() => { revision++; });
-  return (
-    <View style={{ gap: 5 }}>
-      <View testID={props.control.testID} ref={node => { host = node; }} class={props.control.class}
-        classList={props.control.classList} accessible focusable={!!props.rows.length}
-        role={props.control.onSelect ? "button" : "summary"} accessibilityLabel={props.control.summary}
-        accessibilityValue={{ text: value() }}
-        accessibilityHint={i18n.locale().startsWith("zh") ? "左右键读取各项，回车选择" : "Arrow keys browse items. Enter selects."}
-        style={{ height: chartHeight(props.control.height), borderWidth: 1, borderRadius: 7,
-          borderColor: focused() ? token("ring") : "transparent" }}
-        onLayout={e => { size = e.bounds.size; }}
-        onFocus={() => { focused.set(true); if (current() < 0) move(0); }}
-        onBlur={() => { focused.set(false); anchor = null; move(-1); }}
-        onMouseMove={e => {
-          if (dragging() !== null) dragging.set(e.position.x);
-          move(pick(e.position));
-        }}
-        onMouseLeave={() => { if (!focused()) move(-1); }}
-        onPressDown={e => { startX = e.position.x; }}
-        onPress={e => {
-          if (e.clickCount !== 0) host?.focus();
-          const index = e.clickCount === 0 ? Math.max(0, current()) : pick(e.position);
-          move(index);
-          select(index);
-        }}
-        pan={props.control.onBrush ? { x: drag } : undefined}
-        onPanStart={() => {
-          revision++;
-          start = pick({ x: startX, y: 0 });
-          dragging.set(startX);
-        }}
-        onPanEnd={async event => {
-          drag.set(0);
-          const id = revision;
-          const bounds = await host?.measure();
-          if (!host || id !== revision) return;
-          dragging.set(null);
-          if (event.cancelled || !props.control.onBrush) return;
-          const x = bounds ? event.origin.x - bounds.pagePosition.x : startX;
-          start = pick({ x, y: 0 });
-          const end = x + event.translation.x;
-          move(pick({ x: end, y: 0 }));
-          brush(rangeAt(end));
-        }}>
-        {props.rows.length
-          ? <Canvas accessibilityElementsHidden style={{ flex: 1, pointerEvents: "none" }}
-              draw={(cx, box) => props.draw(cx, box, current(), preview())} />
-          : <Text style={{ ...typography.body, color: token("muted-foreground"), margin: "auto" }}>{i18n.t("plot.empty")}</Text>}
-      </View>
-      <Text testID={props.control.testID && props.control.testID + "-readout"}
-        style={{ ...typography.caption, color: token("foreground"), minHeight: 16 }}>{value()}</Text>
-    </View>
-  );
-}
-
-function bounds(size: CanvasSize, right: boolean) {
-  const left = Math.min(43, size.width * .18), top = 12;
-  const width = Math.max(1, size.width - left - (right ? left : 9));
-  const height = Math.max(1, size.height - top - 27);
-  return { left, top, width, height, bottom: top + height };
-}
-function categoryAt(p: Point, size: CanvasSize, count: number, dual = false) {
-  const b = bounds(size, dual);
-  return clamp(Math.floor((p.x - b.left) / b.width * count), 0, count - 1);
-}
-function scale(lo: number, hi: number) {
-  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [0, 1];
-  const pad = hi === lo ? Math.max(1, Math.abs(hi) * .05) : 0;
-  const spacing = (hi - lo + 2 * pad) / 4;
-  const power = Math.pow(10, Math.floor(Math.log10(spacing)));
-  const step = (Math.ceil(spacing / power * 2) / 2) * power;
-  return [Math.floor((lo - pad) / step) * step, Math.ceil((hi + pad) / step) * step];
-}
-function axes(cx: Pen, size: CanvasSize, rows: readonly PlotCategory[], extent: number[], secondary: number[] | null,
-  index: number, brush: PlotInterval | null, primary = true, bands: readonly ComboBand[] = []) {
-  const b = bounds(size, !!secondary), slot = b.width / rows.length;
-  const x = (i: number) => b.left + (i + .5) * slot;
-  const left = scale(extent[0], extent[1]);
-  const right = secondary ? scale(secondary[0], secondary[1]) : left;
-  function y(n: number, axis = "left") {
-    const [min, max] = axis === "right" ? right : left;
-    return b.bottom - (n - min) / (max - min) * b.height;
-  }
-  for (const { from, to, axis = "left", color } of bands) {
-    if (!isReading(from) || !isReading(to) || from >= to || !(axis === "left" ? primary : secondary)) continue;
-    const top = clamp(y(to, axis), b.top, b.bottom);
-    const bottom = clamp(y(from, axis), b.top, b.bottom);
-    if (bottom <= top) continue;
-    cx.fillStyle = color; cx.globalAlpha = .12;
-    cx.fillRect(b.left, top, b.width, bottom - top);
-    cx.globalAlpha = 1;
-  }
-  for (let i = 0; i <= 4; i++) {
-    const pos = b.bottom - b.height * i / 4;
-    line(cx, b.left, pos, b.left + b.width, pos, token("border"));
-    if (primary) text(cx, short(left[0] + (left[1] - left[0]) * i / 4), b.left - 5, pos, b.left - 6, "right");
-    if (secondary) text(cx, short(right[0] + (right[1] - right[0]) * i / 4), b.left + b.width + 5,
-      pos, b.left - 6, "left");
-  }
-  const skip = Math.max(1, Math.ceil(46 / slot));
-  rows.forEach((row, i) => {
-    if (i % skip === 0) text(cx, row.label, x(i), b.bottom + 15, Math.min(slot * skip - 2, 2 * (size.width - x(i))));
-  });
-  const from = rows.findIndex(row => row.key === brush?.from), to = rows.findIndex(row => row.key === brush?.to);
-  if (from >= 0 && to >= 0) {
-    cx.fillStyle = paint(0); cx.globalAlpha = .13;
-    cx.fillRect(x(Math.min(from, to)) - slot / 2, b.top, (Math.abs(to - from) + 1) * slot, b.height);
-    cx.globalAlpha = 1;
-  }
-  if (primary && left[0] < 0 && left[1] > 0) line(cx, b.left, y(0), b.left + b.width, y(0), token("muted-foreground"));
-  function crosshair(value?: number, axis?: string) {
-    if (index < 0) return;
-    cx.setLineDash([3, 3]);
-    line(cx, x(index), b.top, x(index), b.bottom, token("foreground"));
-    if (value !== undefined) line(cx, b.left, y(value, axis), b.left + b.width, y(value, axis), token("foreground"));
-    cx.setLineDash([]);
-    if (value !== undefined) point(cx, x(index), y(value, axis), 4, token("foreground"));
-  }
-  return { x, y, slot, crosshair };
-}
-
-export interface ComboBand {
-  from: number;
-  to: number;
-  axis?: "left" | "right";
-  color: string;
-}
+/** Reference lines use an axis value. Point callouts follow a series' rendered stack height. */
+export type ComboAnnotation = { label: string; color?: string } & (
+  { value: number; axis?: "left" | "right" } | { at: string; series: string }
+);
 
 export interface ComboPlotProps extends CategoryPlotProps {
   data: readonly ComboDatum[];
   series: readonly ComboSeries[];
   hidden?: readonly string[];
+  onHiddenChange?: (keys: string[]) => void;
+  /** Opt in to a built-in legend. Omit hidden to let the chart own its state. */
+  legend?: boolean;
+  percent?: boolean;
+  zoomable?: boolean;
+  window?: PlotInterval | null;
+  onWindowChange?: (window: PlotInterval | null) => void;
+  xScale?: "category" | "time";
+  yScale?: "linear" | "log";
+  labelAngle?: "auto" | 0 | 45;
+  formatTick?: (value: number, axis: "left" | "right") => string;
   /** A band is clipped to the visible axis and never changes its scale. */
   bands?: readonly ComboBand[];
+  annotations?: readonly ComboAnnotation[];
+  /** Preserve extrema at screen resolution for dense lines. Disable to draw every segment. */
+  sampling?: boolean;
 }
 
 export const ComboPlot = defineStyledComponent<ComboPlotProps>("plot.Combo", [], props => {
-  const data = computed(() => comboLayout(props.data, props.series, props.hidden));
+  const local = signal<string[]>([]);
+  const hidden = computed(() => {
+    if (props.hidden !== undefined) return props.hidden;
+    const keys = local().filter(key => props.series.some(s => s.key === key));
+    return keys.length < props.series.length ? keys : [];
+  });
+  const viewport = signal<PlotInterval | null>(null);
+  const range = computed(() => plotWindow(props.data, props.window === undefined ? viewport() : props.window));
+  const visible = computed(() => range().interval ? props.data.slice(range().start, range().end) : props.data);
+  const actions = [["in","放大","Zoom in"],["out","缩小","Zoom out"],["left","前移","Earlier"],
+    ["right","后移","Later"],["reset","复位","Reset"]] as const;
+  const selection = computed(() => props.interval && plotWindow(visible(), props.interval).interval);
+  function changeWindow(id: typeof actions[number][0] | "selection") {
+    const next = id === "selection" ? selection() ?? null : plotWindow(props.data, range().interval, id).interval;
+    if (props.window === undefined) viewport.set(next);
+    props.onWindowChange?.(next);
+    if (props.interval) props.onBrush?.(null);
+    if (props.cursor) props.onCursorChange?.(null);
+  }
+  const positions = computed(() => props.xScale === "time" ? plotTimePositions(visible()) : undefined);
+  const data = computed(() => comboLayout(visible(), props.series, hidden(),
+    { percent: props.percent, logarithmic: props.yScale === "log" }));
   const dual = () => data().active.some(s => s.axis === "right");
+  const domain = computed(() => {
+    const raw = data().domain;
+    const result = { left: [...raw.left], right: [...raw.right] };
+    for (const a of props.annotations ?? []) {
+      if (!("value" in a) || !isReading(a.value)) continue;
+      const axis = a.axis ?? "left";
+      if (axis === "left" && props.yScale === "log" && a.value <= 0) continue;
+      result[axis][0] = Math.min(result[axis][0], a.value);
+      result[axis][1] = Math.max(result[axis][1], a.value);
+    }
+    return result;
+  });
+  // Cache indices per layout. Cursor updates do not rescan the series.
+  const paths = computed(() => {
+    const { points, active } = data(), times = positions(), sample = props.sampling !== false;
+    const cache = new Map<number, { width: number; path: number[] }>();
+    return (column: number, width: number) => {
+      const previous = cache.get(column);
+      if (previous?.width === width) return previous.path;
+      const path = lineIndices(points.length, i => points[i][column]?.end,
+        sample ? Math.max(1, Math.floor(width)) : Number.MAX_SAFE_INTEGER, sample ? times : undefined,
+        active[column].item.connectNulls);
+      cache.set(column, { width, path });
+      return path;
+    };
+  });
   const i18n = useI18n();
   function describe(i: number) {
-    return [props.data[i].label, ...data().active.map(({ item }) => {
-      const n = props.data[i].values[item.key];
-      return item.label + " " + (isReading(n) ? i18n.formatNumber(n) + (item.unit ?? "") : "—");
-    })].join(" · ");
+    return [visible()[i].label, ...data().active.map(({ item, stack }, column) => {
+      const point = data().points[i]?.[column];
+      const unit = stack && props.percent ? "%" : item.unit ?? "";
+      return item.label + " " + (point ? i18n.formatNumber(point.value) + unit : "—");
+    }), ...(props.annotations ?? []).flatMap(a => "at" in a && a.at === visible()[i].key &&
+      data().points[i][data().active.findIndex(s => s.item.key === a.series)] ? [a.label] : [])].join(" · ");
   }
-  return <Interactive control={props} rows={data().active.length ? props.data : []} describe={describe}
-    pick={(p, s) => categoryAt(p, s, props.data.length, dual())} draw={(cx, box, index, brush) => {
-      const { active, domain, groups, points } = data();
-      const { x, y, slot, crosshair } = axes(cx, box, props.data, domain.left, dual() ? domain.right : null,
-        index, brush, active.some(s => s.axis === "left"), props.bands);
-      const width = slot * .7 / Math.max(1, groups);
-      for (const kind of ["bar", "line"]) active.forEach(({ item, index: palette, axis, slot: group }, column) => {
-        if (item.kind !== kind) return;
-        const color = item.color ?? paint(palette);
-        points.forEach((rows, i) => {
-          const value = rows[column];
-          if (!value) return;
-          const end = y(value.end, axis);
-          if (kind === "bar") {
-            const start = y(value.start, axis);
-            cx.fillStyle = color;
-            cx.fillRect(x(i) - slot * .35 + group * width + .5, Math.min(start, end),
-              Math.max(.5, width - 1), Math.abs(start - end));
-          } else {
-            const prev = points[i - 1]?.[column];
-            if (prev) line(cx, x(i - 1), y(prev.end, axis), x(i), end, color, 2.4);
-            point(cx, x(i), end, 4, token("card")); point(cx, x(i), end, 2.5, color);
+  return <View style={{ gap: 6 }}>
+    {props.legend ? <PlotLegend testID={props.testID && props.testID + "-legend"} series={props.series} hidden={hidden()}
+      onHiddenChange={keys => {
+        if (props.hidden === undefined) local.set(keys);
+        props.onHiddenChange?.(keys);
+      }} /> : null}
+    {props.zoomable ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+      {actions.map(([id,zh,en]) => <Button size="small" appearance="secondary"
+        testID={props.testID && props.testID + "-" + id} label={i18n.locale().startsWith("zh") ? zh : en}
+        disabled={id === "left" ? range().start === 0 : id === "right" ? range().end === props.data.length :
+          id === "in" ? visible().length <= 2 : !range().interval} onPress={() => changeWindow(id)} />)}
+      {props.onBrush ? <Button size="small" appearance="secondary"
+        testID={props.testID && props.testID + "-selection"}
+        label={i18n.locale().startsWith("zh") ? "放大选区" : "Zoom to selection"}
+        disabled={!selection()} onPress={() => changeWindow("selection")} /> : null}
+    </View> : null}
+    <Interactive control={props} rows={data().active.length ? visible() : []} describe={describe}
+      pick={(p, s) => categoryAt(p, s, visible().length, dual(), positions())} draw={(cx, box, index, brush) => {
+        const { active, groups, points } = data();
+        const { x, y, slot, crosshair, box: plot } = axes(cx, box, visible(), domain().left, dual() ? domain().right : null,
+          index, brush, active.some(s => s.axis === "left"), props.bands, {
+            positions: positions(), logarithmic: props.yScale === "log", labelAngle: props.labelAngle,
+            formatTick: props.formatTick,
+          });
+        const width = slot * .7 / Math.max(1, groups);
+        for (const kind of ["area", "bar", "line"]) active.forEach(({ item, index: palette, axis, slot: group }, column) => {
+          if (item.kind !== kind) return;
+          const color = item.color ?? paint(palette);
+          if (kind === "line") {
+            const path = paths()(column, plot.width);
+            cx.beginPath(); cx.lineWidth = 2.4; cx.strokeStyle = color;
+            if (item.dashed) cx.setLineDash([6, 4]);
+            let prev = -1;
+            for (const i of path) {
+              if (i < 0) { prev = -1; continue; }
+              const end = y(points[i][column]!.end, axis);
+              if (prev < 0) cx.moveTo(x(i), end);
+              else {
+                if (item.curve === "stepAfter") cx.lineTo(x(i), y(points[prev][column]!.end, axis));
+                if (item.curve === "stepBefore") cx.lineTo(x(prev), end);
+                cx.lineTo(x(i), end);
+              }
+              prev = i;
+            }
+            cx.stroke(); cx.setLineDash([]);
+            for (let j = 0; j < path.length; j++) {
+              const i = path[j];
+              if (i < 0 || (slot < 12 && (path[j-1] >= 0 || path[j+1] >= 0))) continue;
+              const end = y(points[i][column]!.end, axis);
+              point(cx, x(i), end, 4, token("card")); point(cx, x(i), end, 2.5, color);
+            }
+            return;
           }
+          points.forEach((rows, i) => {
+            const value = rows[column];
+            if (!value) return;
+            const end = y(value.end, axis);
+            if (kind === "bar") {
+              const start = y(value.start, axis);
+              cx.fillStyle = color;
+              cx.fillRect(x(i) - slot * .35 + group * width + .5, Math.min(start, end),
+                Math.max(.5, width - 1), Math.abs(start - end));
+            } else {
+              const prev = points[i - 1]?.[column];
+              if (prev && kind === "area") {
+                cx.beginPath(); cx.moveTo(x(i - 1), y(prev.start, axis)); cx.lineTo(x(i - 1), y(prev.end, axis));
+                cx.lineTo(x(i), end); cx.lineTo(x(i), y(value.start, axis)); cx.closePath();
+                cx.fillStyle = color; cx.globalAlpha = .33; cx.fill(); cx.globalAlpha = 1;
+              }
+              if (prev) line(cx, x(i - 1), y(prev.end, axis), x(i), end, color, 2.4);
+              if (slot >= 12 || !prev || i === index) {
+                point(cx, x(i), end, 4, token("card")); point(cx, x(i), end, 2.5, color);
+              }
+            }
+          });
         });
-      });
-      const last = points[index]?.findLastIndex(p => p !== null) ?? -1;
-      crosshair(points[index]?.[last]?.end, active[last]?.axis);
-    }} />;
+        const placed: { x: number; y: number; width: number }[] = [];
+        for (const a of props.annotations ?? []) {
+          const color = a.color ?? token("foreground");
+          let px: number, py: number;
+          const rule = "value" in a;
+          if (rule) {
+            const axis = a.axis ?? "left";
+            if (!isReading(a.value) || !active.some(s => s.axis === axis) ||
+              (axis === "left" && props.yScale === "log" && a.value <= 0)) continue;
+            py = y(a.value, axis);
+            px = axis === "left" ? plot.left : plot.left + plot.width;
+            cx.setLineDash([5, 4]);
+            line(cx, plot.left, py, plot.left + plot.width, py, color, 1.5);
+            cx.setLineDash([]);
+          } else {
+            const i = visible().findIndex(r => r.key === a.at);
+            const column = active.findIndex(s => s.item.key === a.series);
+            const v = points[i]?.[column];
+            if (!v) continue;
+            const s = active[column];
+            px = x(i) + (s.slot >= 0 ? (s.slot + .5) * width - slot * .35 : 0);
+            py = y(v.end, s.axis);
+            point(cx, px, py, 5, token("card")); point(cx, px, py, 3.5, color);
+          }
+          cx.font = "11px sans-serif";
+          const w = Math.min(plot.width, 152, cx.measureText(a.label).width + 14);
+          const left = clamp(px - w / 2, plot.left, plot.left + plot.width - w);
+          for (const offset of [-16, 16, -38, 38]) {
+            const cy = py + offset;
+            if (cy - 9 < 1 || cy + 9 > plot.bottom ||
+                placed.some(p => Math.abs(p.y - cy) < 21 && left < p.x + p.width + 4 && left + w + 4 > p.x)) continue;
+            placed.push({ x: left, y: cy, width: w });
+            if (!rule) line(cx, px, py, px, cy, color);
+            cx.beginPath(); cx.roundRect(left, cy - 9, w, 18, 4);
+            cx.fillStyle = token("card"); cx.fill();
+            cx.lineWidth = 1; cx.strokeStyle = color; cx.stroke();
+            text(cx, a.label, left + w / 2, cy, w - 8, "center", token("foreground"));
+            break;
+          }
+        }
+        const last = points[index]?.findLastIndex(p => p !== null) ?? -1;
+        crosshair(points[index]?.[last]?.end, active[last]?.axis);
+      }} />
+  </View>;
 });
 
 export interface CandleDatum extends PlotCategory { low: number; high: number; open: number; close: number }
@@ -386,58 +344,6 @@ export const GaugePlot = defineStyledComponent<GaugePlotProps>("plot.Gauge", [],
     <Text testID={props.testID && props.testID + "-readout"} style={{ ...typography.subtitle, fontWeight: "700",
       textAlign: "center", color: token("foreground") }}>{display()}</Text>
   </View>;
-});
-
-export interface NetworkDatum extends PlotCategory { x?: number; y?: number; value?: number }
-export interface NetworkEdge { from: string; to: string; weight?: number }
-export interface NetworkPlotProps extends LinkedPlotProps {
-  nodes: readonly NetworkDatum[];
-  edges: readonly NetworkEdge[];
-  directed?: boolean;
-  describe?: (node: NetworkDatum) => string;
-}
-export const NetworkPlot = defineStyledComponent<NetworkPlotProps>("plot.Network", [], props => {
-  const ids = computed(() => new Map(props.nodes.map((n, i) => [n.key, i])));
-  const position = (index: number, box: CanvasSize) => {
-    const node = props.nodes[index], angle = index * 2 * Math.PI / props.nodes.length - Math.PI / 2;
-    const x = isReading(node.x) ? clamp(node.x, 0, 1) : (1 + Math.cos(angle)) / 2;
-    const y = isReading(node.y) ? clamp(node.y, 0, 1) : (1 + Math.sin(angle)) / 2;
-    return { x: 30 + Math.max(1, box.width - 60) * x, y: 17 + (box.height - 52) * y };
-  };
-  return <Interactive control={props} rows={props.nodes}
-    describe={i => props.describe?.(props.nodes[i]) ?? props.nodes[i].label + " · " + (props.nodes[i].value ?? "—")}
-    pick={(p, size) => {
-      let hit = -1, distance = 24;
-      props.nodes.forEach((_, i) => {
-        const n = position(i, size), delta = Math.hypot(n.x - p.x, n.y - p.y);
-        if (delta < distance) { distance = delta; hit = i; }
-      });
-      return hit;
-    }}
-    draw={(cx, box, index) => {
-      const current = props.nodes[index]?.key;
-      for (const edge of props.edges) {
-        const a = ids().get(edge.from), b = ids().get(edge.to);
-        if (a === undefined || b === undefined || a === b) continue;
-        const start = position(a, box), end = position(b, box);
-        const theta = Math.atan2(end.y - start.y, end.x - start.x);
-        const color = current === edge.from || current === edge.to ? paint(0) : token("muted-foreground");
-        cx.globalAlpha = current && current !== edge.from && current !== edge.to ? .22 : .85;
-        const width = isReading(edge.weight) ? clamp(Math.sqrt(Math.max(0, edge.weight)), 1, 5) : 1.5;
-        const x = end.x - 14 * Math.cos(theta), y = end.y - 14 * Math.sin(theta);
-        line(cx, start.x, start.y, x, y, color, width);
-        if (props.directed) for (const delta of [-.55, .55]) line(cx, x, y, x - 8 * Math.cos(theta + delta),
-          y - 8 * Math.sin(theta + delta), color, 2);
-      }
-      cx.globalAlpha = 1;
-      props.nodes.forEach((node, i) => {
-        const p = position(i, box);
-        if (index === i) point(cx, p.x, p.y, 16, token("foreground"));
-        point(cx, p.x, p.y, 13, token("card"));
-        point(cx, p.x, p.y, 10, paint(i));
-        text(cx, node.label, p.x, p.y + 24, 60, "center", token("foreground"));
-      });
-    }} />;
 });
 
 export interface MapRegion extends PlotCategory {

@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { demos, matches } from "../apps/catalog.ts";
+import { projects as appProjects } from "../apps/projects.ts";
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 const target = process.argv[2] ?? "headless";
@@ -16,27 +17,28 @@ const entries = new Set();
 const ids = new Set();
 const projects = new Set(["apps", "apps/terminal-studio/shell", "examples/video"]);
 for (const demo of demos) {
-  assert(!entries.has(demo.entry) && !ids.has(demo.id), "Duplicate demo " + demo.id);
-  entries.add(demo.entry);
+  const { entry, module } = appProjects[demo.id];
+  assert(!entries.has(entry) && !ids.has(demo.id), "Duplicate demo " + demo.id);
+  entries.add(entry);
   ids.add(demo.id);
   assert(existsSync("apps/previews/" + demo.id + ".jpg"), "Missing preview " + demo.id);
-  assert(matches(demo, demo.module) && matches(demo, demo.name), "Search failed for " + demo.id);
-  if (demo.issue) assert.deepEqual(demos.filter(item => matches(item, "#" + demo.issue)), [demo]);
-  if (demo.entry.endsWith(".tsx")) {
-    assert(existsSync(demo.entry));
+  assert(matches(demo, demo.title) && matches(demo, demo.name), "Search failed for " + demo.id);
+  assert(!matches(demo, entry) && !matches(demo, module), "Search exposed project data for " + demo.id);
+  if (entry.endsWith(".tsx")) {
+    assert(existsSync(entry));
     continue;
   }
-  projects.add(demo.entry);
-  const app = manifest(demo.entry);
+  projects.add(entry);
+  const app = manifest(entry);
   assert.equal(app.name, demo.name);
-  assert(app.dependencies[demo.module.split("/")[0]], "Missing dependency for " + demo.name);
+  assert(app.dependencies[module.split("/")[0]], "Missing dependency for " + demo.name);
   assert(!app.capabilities?.process?.execute, "Keep process execution in a separate opt-in project");
 }
 for (const dir of readdirSync("apps").filter(name => name.endsWith("-studio"))) {
   assert(entries.has("apps/" + dir), "Missing catalogue entry for " + dir);
 }
 for (const pkg of Object.keys(packages)) {
-  assert(demos.some(d => d.module.split("/")[0] === pkg), "No desktop example for " + pkg);
+  assert(Object.values(appProjects).some(d => d.module.split("/")[0] === pkg), "No desktop example for " + pkg);
 }
 
 const appIds = new Set();
@@ -58,6 +60,10 @@ for (const dir of projects) {
   if ((dir === "apps" || entries.has(dir)) && existsSync(steps)) {
     const options = target === "headless" ? [] : ["--target", target, "--headless"];
     nsh(["test", ...options, dir + "/" + app.entry], read(steps));
+    // Shrinking and scrolling are native UI behavior and need no page engine.
+    if (dir === appProjects.webview.entry) {
+      nsh(["test", ...options, dir + "/" + app.entry], read(dir + "/tabs.steps"));
+    }
   }
 }
 console.log(demos.length + " desktop examples, " + appIds.size + " checked manifests, " + target);

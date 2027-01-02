@@ -2,11 +2,7 @@
 export const toolbar = "flex-row items-center gap-1 px-3 py-2 bg-card";
 export const address = "flex-1 px-1";
 export const browser = "flex-1 bg-background";
-export const tabStrip = "flex-row items-center gap-1 px-2 pt-2 pb-1 border-b border-border";
-export const scroll = { flex: 1, height: 38 } as const;
-export const tabs = "flex-row gap-1 items-center";
-export const activeTab = "flex-row items-center rounded-lg bg-card border border-border";
-export const inactiveTab = "flex-row items-center rounded-lg";
+export const tabStrip = "px-2 pt-2 border-b border-border";
 export const commands = "flex-row items-center gap-1 flex-wrap bg-card px-3 pb-2 border-b border-border";
 export const fillClass = "flex-1";
 export const webAlert = "px-4 py-2";

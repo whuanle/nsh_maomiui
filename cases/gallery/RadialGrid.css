@@ -1,0 +1,13 @@
+.sample { width: 100%; gap: 12px; }
+
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.line { @apply stroke-chart-1 stroke-2; }
+
+.dots { @apply size-2 bg-chart-1 border border-card rounded-full; }
+
+.radial { height: 244px; margin-block: 4px; }
+
+.rings { @apply stroke-muted-foreground/55; }

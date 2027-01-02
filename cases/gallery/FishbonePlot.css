@@ -1,0 +1,5 @@
+.sample { width: 100%; gap: 12px; }
+
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.readout { color: var(--foreground); font-weight: 500; }

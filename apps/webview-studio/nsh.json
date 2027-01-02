@@ -1,8 +1,8 @@
 {
   "name": "Maomi Browser",
   "id": "org.maomi.browser",
-  "version": "1.0.0",
-  "build": 1,
+  "version": "1.1.0",
+  "build": 2,
   "entry": "App.tsx",
   "icon": "icon.svg",
   "appearance": "system",

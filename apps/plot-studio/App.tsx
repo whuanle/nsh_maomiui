@@ -5,20 +5,22 @@ import { Window } from "maomi-ui/platform";
 import { PlotExplorer } from "../../cases/plot-explorer";
 import { Monitor } from "../../cases/plot-studio";
 import { PlotWall } from "../../cases/plot-wall";
+import { Design } from "./Design";
+import type { PlotConfig } from "maomi-ui-plot";
 import { Energy } from "./Energy";
 import { energyReport } from "./readings";
 import { Icon, Tool } from "./Icons";
 import logo from "./icon.svg?url";
 
 const tabs = [
-  ["energy", "能源总览"], ["factory", "生产分析"], ["monitor", "设备监控"], ["wall", "网关大屏"],
+  ["energy", "能源总览"], ["factory", "生产分析"], ["monitor", "设备监控"], ["wall", "网关大屏"], ["design", "图表设计"],
 ] as const;
 
 function Workspace() {
   const window = isAvailable ? currentWindow() : null;
   const full = () => window?.state()?.mode === "fullScreen";
   const layout = useLayoutWidth();
-  const narrow = () => layout.width() < 870;
+  const narrow = () => layout.width() < 1010;
   const dark = signal(colorScheme() === "dark");
   const contrast = signal(false);
   const theme = createThemeEnvironment(() => ({
@@ -26,6 +28,7 @@ function Workspace() {
   }));
   const selected = signal<typeof tabs[number][0]>("energy");
   const report = energyReport();
+  const draft = signal<PlotConfig | null>(null);
   cleanup(keymap.bind(Object.fromEntries(tabs.map(([key], i) => ["mod+" + (i + 1), () => selected.set(key)])),
     { when: "notEditing" }));
   return <ThemeProvider value={theme}>
@@ -37,8 +40,8 @@ function Workspace() {
           <Text style={{ fontSize: 18, fontWeight: "700", color: token("foreground"), marginRight: 18 }}>Maomi Insights</Text>
         </If>
         {tabs.map(([key, title]) =>
-          <Toggle label={title} testID={"tab-" + key} variant="filled" pressed={selected() === key}
-            icon={layout.width() >= 690 ? <Icon name={key} color={token(selected() === key ? "primary" : "muted-foreground")} /> : undefined}
+          <Toggle label={layout.width() < 660 ? key === "design" ? "设计" : title.slice(0,2) : title} accessibilityLabel={title} testID={"tab-" + key} variant="filled" pressed={selected() === key}
+            icon={layout.width() >= 780 ? <Icon name={key} color={token(selected() === key ? "primary" : "muted-foreground")} /> : undefined}
             onPressedChange={() => selected.set(key)} />)}
         <View style={{ flex: 1 }} />
         <If when={!narrow()}>
@@ -57,7 +60,8 @@ function Workspace() {
         <Scroll style={{ flex: 1 }} testID="insights-scroll" contentStyle={{ paddingHorizontal: narrow() ? 12 : 24, paddingVertical: 16 }}>
           {page() === "energy" ? <Energy report={report} />
             : page() === "factory" ? <PlotExplorer />
-            : page() === "monitor" ? <Monitor /> : <PlotWall />}
+            : page() === "monitor" ? <Monitor /> : page() === "wall" ? <PlotWall />
+            : <Design report={report} draft={draft()} onChange={draft.set} />}
         </Scroll>}
       </Each>
     </View>

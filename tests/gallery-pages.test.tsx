@@ -3,12 +3,13 @@ import { galleryMenu, galleryPath, showcaseIndex } from "../src/workbench/pages/
 
 // Exercise the actual sidebar, including the platform, emoji and experimental entries.
 // A component rendered incidentally inside another example doesn't count as its page.
-const core = showcaseIndex.filter(({ group, name }) => galleryPath(group, name).split("/")[0] === "maomi-ui");
+const individual = showcaseIndex.filter(({ group, name }) =>
+  ["maomi-ui", "maomi-ui-plot"].includes(galleryPath(group, name).split("/")[0]));
 
-test("every public maomi-ui component owns exactly one Gallery page", () => {
+test("every core and plot component owns exactly one Gallery page", () => {
   const menu = galleryMenu.flatMap(section => section.groups);
-  expect(new Set(core.map(item => item.group.id)).size).toBe(core.length);
-  for (const { group, name } of core) {
+  expect(new Set(individual.map(item => item.group.id)).size).toBe(individual.length);
+  for (const { group, name } of individual) {
     expect(group.names).toEqual([name]);
     expect(menu.filter(item => item.id === group.id).length).toBe(1);
     expect(group.title[0].includes(name)).toBe(true);
@@ -16,7 +17,7 @@ test("every public maomi-ui component owns exactly one Gallery page", () => {
 });
 
 for (const category of galleryMenu) {
-  const items = core.filter(item => item.group.category === category.id);
+  const items = individual.filter(item => item.group.category === category.id);
   if (!items.length) continue;
   test("Gallery renders individual examples and sources in " + category.title[1], async () => {
     const app = await open("../Gallery.tsx", { platform: "windows", width: 1280, height: 850 });
@@ -34,6 +35,18 @@ for (const category of galleryMenu) {
       if ("entry" in group) {
         expect(app.shows("role:tab[" + name + ".tsx]")).toBe(true);
         expect(app.shows("role:tab[" + name + ".css]")).toBe(true);
+        if (group.entry === "maomi-ui-plot") {
+          expect(app.count("id:demo-" + name)).toBe(1);
+          const source = app.value("id:gallery-source")!;
+          expect(source).toContain('from "maomi-ui-plot"');
+          expect(source).toContain("export function " + name + "Example()");
+          expect(source.includes("ExampleCard")).toBe(false);
+          expect(source.includes("props.footer")).toBe(false);
+          await app.press("role:tab[" + name + ".css]");
+          await app.waitUntil(() => !!app.value("id:gallery-source")?.trim().startsWith("."));
+          expect(app.enabled("id:gallery-copy")).toBe(true);
+          expect(app.shows("id:gallery-copy-native")).toBe(true);
+        }
       }
     }
   }, 90000);

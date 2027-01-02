@@ -459,6 +459,8 @@ export interface TextFieldProps extends FieldProps, FieldAppearance, FocusItemOp
   defaultValue?: string;
   onChange?: (value: string) => void;
   placeholder?: string;
+  /** Override the theme hint color on a custom input surface. */
+  placeholderColor?: InputStyle["placeholderColor"];
   label?: string;
   description?: string;
   readOnly?: boolean;
@@ -487,7 +489,7 @@ export function TextField(source: TextFieldProps) {
     ...fieldSurface(props, theme.appearance === "highContrast"),
     borderCurve: "continuous",
     color: token("foreground"),
-    placeholderColor: token("muted-foreground"),
+    placeholderColor: props.placeholderColor ?? token("muted-foreground"),
     caretColor: token("ring"),
     ...typography.body,
   });

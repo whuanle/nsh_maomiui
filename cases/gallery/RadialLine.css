@@ -1,0 +1,15 @@
+.sample { width: 100%; gap: 12px; }
+
+.note { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.grid { @apply stroke-border; }
+
+.dots { @apply size-2 bg-chart-1 border border-card rounded-full; }
+
+.radial { height: 244px; margin-block: 4px; }
+
+.radar { @apply stroke-chart-1 stroke-2 fill-chart-1/15; }
+
+.target { @apply stroke-chart-4 stroke-2; }
+
+.dash { stroke-dasharray: 5 4; }

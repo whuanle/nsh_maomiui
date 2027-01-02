@@ -5,11 +5,11 @@
   "build": 1,
   "entry": "App.tsx",
   "icon": "icon.svg",
-  "appearance": "system",
-  "theme": "../theme.json",
+  "appearance": "dark",
+  "theme": "theme.json",
   "capabilities": {
     "windows": true, "clipboard": true,
-    "process": { "execute": ["maomi-pty"], "env": ["MAOMI_PTY_READY"] }
+    "process": { "execute": ["maomi-pty"], "env": ["MAOMI_PTY_READY", "SSH_AUTH_SOCK"] }
   },
   "dependencies": {
     "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../../../src/framework" },

@@ -1,0 +1,11 @@
+.sample { width: 100%; gap: 12px; }
+
+.axis { color: var(--muted-foreground); font-size: 12px; padding: 5px; }
+
+.plot { height: 208px; margin-left: 42px; margin-right: 12px; margin-top: 10px; margin-bottom: 28px; }
+
+.grid { @apply stroke-border; }
+
+.line { @apply stroke-chart-1 stroke-2; }
+
+.dots { @apply size-2 bg-chart-1 border border-card rounded-full; }

@@ -4,6 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameS
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { demos } from "../apps/catalog.ts";
+import { projects as appProjects } from "../apps/projects.ts";
 
 const target = process.argv[2];
 if (!["windows", "macos"].includes(target)) throw Error("Usage: node scripts/package-apps.mjs windows|macos");
@@ -50,16 +51,16 @@ bundle(manifest.name, stage);
 rmSync(stage, { recursive: true, force: true });
 
 for (const demo of demos) {
-  const flags = demo.entry.endsWith(".tsx") ? ["--id", "org.maomi." + demo.id] : [];
+  const { entry } = appProjects[demo.id];
+  const flags = entry.endsWith(".tsx") ? ["--id", "org.maomi." + demo.id] : [];
   if (existsSync("apps/icons/" + demo.id + ".svg")) flags.push("--icon", "apps/icons/" + demo.id + ".svg");
-  bundle(demo.name, demo.entry, flags);
+  bundle(demo.name, entry, flags);
 }
 const program = name => mac ? name + ".app" : name + "\\" + name + ".exe";
 writeFileSync(join(files, "README.txt"), [
   "Maomi Studio", "", "请完整解压，保留所有应用的目录结构。",
   "打开 " + program("Maomi Studio") + "，首次启动案例时，选择包含本文件的 Maomi Studio 文件夹。",
-  "也可直接打开下面任意一个应用。Windows 版本请保留同目录的运行时文件。",
-  "源码中的真实 PTY 和 FFmpeg 启动器需要额外工具，体验包提供离线日志与原生播放。",
+  "也可以直接双击下列应用。",
   "", ...demos.map(d => d.title + "    " + program(d.name)), "",
 ].join("\r\n"));
 console.log("Maomi Studio • " + demos.length + " apps • " + files);

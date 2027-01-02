@@ -1,0 +1,7 @@
+.sample { width: 100%; gap: 12px; }
+
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.readout { color: var(--foreground); font-weight: 500; }
+
+.spark { flex-grow: 1; min-width: 140px; }

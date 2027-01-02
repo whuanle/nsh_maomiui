@@ -25,6 +25,32 @@ function parse(file, read) {
   return result;
 }
 
+// The title and code action must belong to the same card, even when its
+// attributes span several lines or the titles contain escaped characters.
+export function plotCards(file, read) {
+  const { source } = parse(file, read);
+  const result = [];
+  function visit(node) {
+    if (!ts.isJsxElement(node) || node.openingElement.tagName.getText(source) !== "ExampleCard") {
+      ts.forEachChild(node, visit);
+      return;
+    }
+    const attr = node.openingElement.attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.text === "title");
+    const pair = attr?.initializer?.expression;
+    const actions = node.children.filter(ts.isJsxExpression).map(child => child.expression)
+      .filter(call => call && ts.isCallExpression(call) && call.expression.getText(source) === "props.footer");
+    const id = actions[0]?.arguments[0];
+    if (!pair || !ts.isArrayLiteralExpression(pair) || pair.elements.length !== 2 ||
+        !pair.elements.every(el => ts.isStringLiteral(el) && el.text.trim()) ||
+        actions.length !== 1 || !id || !ts.isStringLiteral(id)) {
+      throw Error("Expected a bilingual title and a single code action on each card in " + file);
+    }
+    result.push({ id: id.text, title: pair.elements.map(el => el.text) });
+  }
+  visit(source);
+  return result;
+}
+
 function byPosition(a, b) { return a.pos - b.pos; }
 
 // Parts are slices into the original file plus just the glue needed to turn

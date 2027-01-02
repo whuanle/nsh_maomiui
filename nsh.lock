@@ -107,7 +107,9 @@
       "version": "0.1.0-preview.6",
       "path": "./src/extensions/webview",
       "exports": {
-        "maomi-ui-webview": "index.ts"
+        "maomi-ui-webview": "index.ts",
+        "maomi-ui-webview/bridge": "bridge.ts",
+        "maomi-ui-webview/browser": "browser.tsx"
       },
       "dependencies": [
         "maomi-ui"

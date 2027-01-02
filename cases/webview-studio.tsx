@@ -1,11 +1,12 @@
 import * as css from "./webview-studio.css.ts";
 import { cleanup, computed, effect, keymap, openUrl, Picker, signal } from "nsh";
 import {
-  Badge, Button, FocusScope, type FocusManager, Progress, Scroll, Text, TextField, useLayoutWidth, usePageActive, View,
+  Badge, Button, FocusScope, type FocusManager, Progress, Text, TextField, useLayoutWidth, usePageActive, View,
 } from "maomi-ui";
 import {
   canMountWebView, createWebPage, webAddress, WebView, type WebPage, type WebSource,
 } from "maomi-ui-webview";
+import { BrowserTabs } from "maomi-ui-webview/browser";
 import { sampleDocument } from "./webview-document";
 
 const docs = "https://docs.python.org/3/";
@@ -67,8 +68,12 @@ export interface WebViewStudioProps {
   /** A host may observe the active tab. Do not expose a native ref to page scripts. */
   onActivePage?: (page?: WebPage) => void;
   /** Only a bundled, trusted page can replace the new-tab document. */
-  startPage?: { title: string; create: typeof sampleDocument };
-  /** Native shortcuts and bookmarks use the same tab limit and URL validation as the address bar. */
+  startPage?: {
+    title: string;
+    create: typeof sampleDocument;
+    action?: { label: string; request: string; confirmation: string };
+  };
+  /** Native shortcuts and bookmarks use the same URL validation as the address bar. */
   onActions?: (actions?: BrowserActions) => void;
 }
 
@@ -96,15 +101,16 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
       id, page, note,
       send() {
         if (!local || page.state().phase !== "ready") return;
-        const text = "来自 Maomi 的第 " + (++sent) + " 条消息";
+        const action = props.startPage?.action;
+        const text = action?.request ?? "来自 Maomi 的第 " + (++sent) + " 条消息";
         const start = performance.now();
         local.request(text, value => {
           if (value !== text) throw Error();
           return value;
         }).then(() => {
-          if (page.state().phase === "ready") note.set("网页已确认　" + Math.round(performance.now() - start) + " ms");
+          if (page.state().phase === "ready") note.set(action?.confirmation ?? "网页已确认　" + Math.round(performance.now() - start) + " ms");
         }, () => {
-          if (page.state().phase === "ready") note.set("网页没有确认，请重试。");
+          if (page.state().phase === "ready") note.set("页面没有响应，请重试。");
         });
       },
     };
@@ -138,10 +144,6 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
     address.set(item.page.state().url);
   }
   function add(source?: WebSource) {
-    if (tabs().length >= 6) {
-      message.set("最多打开 6 个标签，请先关闭一个。");
-      return;
-    }
     const item = tab(source);
     tabs.update(rows => [...rows, item]);
     select(item);
@@ -233,30 +235,27 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
     props.onActions?.(undefined);
   });
 
-  const mode = () => local() ? "本机通信" : remote() ? "独立会话" : "只读文件";
+  function withTab(id: number, action: (tab: Tab) => void) {
+    const item = tabs().find(tab => tab.id === id);
+    if (item) action(item);
+    return !!item;
+  }
+  const strip = {
+    tabs, selected,
+    select: (id: number) => withTab(id, select),
+    close: (id = selected().id) => withTab(id, close),
+  };
+  const mode = () => local() ? props.startPage?.title ?? "本机通信" : remote() ? "独立会话" : "只读文件";
   const error = () => available() === false ? errors.ERR_FEATURE_UNAVAILABLE_ON_PLATFORM :
     state().phase === "stopped" ? "加载已停止，可重新载入。" :
     state().phase === "failed" ? errors[state().error ?? ""] ?? "页面无法加载，请检查网址和网络连接。" : "";
   return (
     <View class={css.browser} onLayout={layout.onLayout}>
       <View class={css.tabStrip}>
-        <Scroll direction="horizontal" style={css.scroll}>
-          <View class={css.tabs}>
-            <Each of={tabs()}>
-              {item => (
-                <View class={selected() === item() ? css.activeTab :
-                  css.inactiveTab}>
-                  <Button label={item().page.state().title.slice(0, 21)} size="small" testID={"web-tab-" + item().id}
-                    appearance="subtle" selected={selected() === item()} onPress={() => select(item())} />
-                  <Button label="×" size="small" appearance="subtle" accessibilityLabel="关闭标签"
-                    testID={"web-close-" + item().id} onPress={() => close(item())} />
-                </View>
-              )}
-            </Each>
-          </View>
-        </Scroll>
-        <Button label="＋" testID="web-new" accessibilityLabel="新建标签" appearance="secondary"
-          size="small" disabled={tabs().length >= 6} onPress={() => add()} />
+        <BrowserTabs browser={strip} end={
+          <Button label="＋" testID="web-new" accessibilityLabel="新建标签" appearance="secondary"
+            size="small" onPress={() => add()} />
+        } />
       </View>
       <WebAddressBar page={current()} compact={compact()} value={address()} managerRef={m => focus = m}
         onChange={value => { editing = true; address.set(value); message.set(""); external.set(""); }}
@@ -274,7 +273,7 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
           disabled={!address().trim()} onPress={confirmExternal} />
         <If when={!compact()}><View class={css.fillClass} /></If>
         <If when={local() && available()}>
-          <Button label="向网页发送" size="small" testID="web-send" appearance="secondary"
+          <Button label={props.startPage?.action?.label ?? "向网页发送"} size="small" testID="web-send" appearance="secondary"
             disabled={state().phase !== "ready"} onPress={() => selected().send()} />
         </If>
       </View>
@@ -326,7 +325,7 @@ export function WebViewStudio(props: WebViewStudioProps = {}) {
             </Text>
           )}
         </View>
-        <If when={state().elapsedMs !== undefined}>
+        <If when={!props.startPage && state().elapsedMs !== undefined}>
           <Text testID="web-time" variant="caption" class={css.mutedClass}>{state().elapsedMs + " ms"}</Text>
         </If>
       </View>

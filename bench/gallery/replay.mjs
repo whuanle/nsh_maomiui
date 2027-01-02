@@ -24,7 +24,13 @@ const samples = [
   { group: "CarouselPaginationItem", query: "轮播页码", component: "CarouselPaginationItem",
     files: ["cases/gallery/CarouselPaginationItem.tsx"] },
   { group: "kits", query: "ToolLauncher", component: "ToolLauncher", files: ["cases/kits.tsx"] },
-  { group: "explorer", query: "ComboPlot", component: "ComboPlot", entry: { name: "ComboPlotExample" }, files: ["cases/plot-explorer.tsx"] },
+  { group: "ComboPlot", query: "组合图", component: "ComboPlot", files: ["cases/gallery/ComboPlot.tsx"] },
+  { group: "WaterfallPlot", query: "瀑布图", component: "WaterfallPlot", files: ["cases/gallery/WaterfallPlot.tsx"] },
+  { group: "SunburstPlot", query: "旭日图", component: "SunburstPlot", files: ["cases/gallery/SunburstPlot.tsx"] },
+  { group: "MindMapPlot", query: "思维导图", component: "MindMapPlot", files: ["cases/gallery/MindMapPlot.tsx"] },
+  { group: "PlotAppearScope", query: "入场动效", component: "PlotAppearScope", files: ["cases/gallery/PlotAppearScope.tsx"] },
+  { group: "explorer", query: "专业图表与联动分析", menu: true, component: "ComboPlot",
+    entry: { name: "ComboPlotExample" }, files: ["cases/plot-explorer.tsx"] },
   { group: "desktopStudio", query: "TransferItem", component: "TransferItem",
     section: "Transfers", entry: { name: "Transfers", props: " visible" },
     files: ["cases/desktop-studio.tsx", "cases/desktop-tools.tsx"] },
@@ -125,6 +131,46 @@ async function interact(group, screenshot) {
     await app.waitFor("id:details-glass", { state: "gone" });
     if (app.value("id:source") !== "  Hello, Maomi!  ") throw Error("Tool changed the source");
     console.log("GALLERY_EVENT ToolLauncher uppercase, trim, glass result");
+  } else if (group === "ComboPlot") {
+    const total = () => app.texts("id:combo-orders").join("");
+    const initial = total();
+    await press("combo-stack");
+    await app.drag("id:combo-orders-chart", { x: 180 });
+    await app.waitUntil(() => app.enabled("id:combo-clear") && total() !== initial);
+    await picture();
+    await press("combo-clear");
+    await app.waitUntil(() => total() === initial);
+    console.log("GALLERY_EVENT ComboPlot stack, brush, clear");
+  } else if (group === "WaterfallPlot") {
+    await press("stock-returns");
+    await app.waitFor("期末 · 41");
+    await picture();
+    await press("stock-returns");
+    await app.waitFor("期末 · 53");
+    console.log("GALLERY_EVENT WaterfallPlot returns off and back on");
+  } else if (group === "SunburstPlot") {
+    await press("budget-rd");
+    await app.waitUntil(() => app.texts("id:budget-current").join("") === "研发");
+    await picture();
+    await press("budget-all");
+    await app.waitUntil(() => !app.enabled("id:budget-all"));
+    console.log("GALLERY_EVENT SunburstPlot drill down and back");
+  } else if (group === "MindMapPlot") {
+    await press("tree-collapse");
+    await app.waitFor("已折叠 · 3");
+    await picture();
+    await press("tree-restore");
+    await app.waitFor("已折叠 · 0");
+    console.log("GALLERY_EVENT MindMapPlot collapse and expand");
+  } else if (group === "PlotAppearScope") {
+    await press("scope-visible");
+    await app.waitFor("id:scope-bars", { state: "gone" });
+    await press("scope-visible");
+    await app.waitFor("id:scope-bars");
+    await press("scope-replay");
+    await requireText("scope-generation", "2");
+    await picture();
+    console.log("GALLERY_EVENT PlotAppearScope hide, restore, replay");
   } else if (group === "explorer") {
     const gallery = app.shows("id:playground-search");
     if (gallery) await requireText("plot-volume", "1,115");
@@ -211,7 +257,7 @@ async function browse(sample, screenshot, capture) {
   await app.setViewport(1280, 940);
   await app.waitFor("id:playground-search");
   await app.type("id:playground-search", sample.query);
-  await app.press("id:playground-match-" + sample.component);
+  await app.press(sample.menu ? "id:gallery-nav-" + sample.group : "id:playground-match-" + sample.component);
   await app.waitUntil(() => app.accessibility("id:gallery-nav-" + sample.group)?.selected === true);
   await interact(sample.group, screenshot ? screenshot + "-live.png" : "");
   if (sample.group === "desktopStudio") {
