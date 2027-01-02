@@ -426,6 +426,9 @@ export interface DialogProps extends TailwindProps {
 
 export function Dialog(source: DialogProps) {
   const template = useTemplate("Dialog");
+  const action = useTemplate("DialogAction");
+  const cancel = computed(() => action()?.("cancel"));
+  const confirm = computed(() => action()?.("confirm"));
   const props = useComponentStyles("Dialog", source,
     "backdropClass", "titleClass", "descriptionClass", "footerClass", "confirmButtonClass", "cancelButtonClass");
   const theme = useTheme();
@@ -472,9 +475,10 @@ export function Dialog(source: DialogProps) {
       {template() ? template()!(props, content) : content()}
       <If when={!!props.onConfirm}>
         <View class={tw(props.footerClass)} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
-          <Button class={props.cancelButtonClass} appearance="secondary" label={props.cancelLabel ?? i18n.t("common.cancel")} onPress={() => close("cancelPress")} />
+          <Button class={props.cancelButtonClass} appearance="secondary" variant={cancel()?.variant} color={cancel()?.color}
+            label={props.cancelLabel ?? i18n.t("common.cancel")} onPress={() => close("cancelPress")} />
           <Button class={props.confirmButtonClass} appearance={props.destructive ? "danger" : "primary"}
-            color={props.confirmColor} disabled={props.confirmDisabled}
+            variant={confirm()?.variant} color={props.confirmColor ?? (props.destructive ? undefined : confirm()?.color)} disabled={props.confirmDisabled}
             label={props.confirmLabel ?? i18n.t("common.confirm")} onPress={() => close("confirm")} />
         </View>
       </If>

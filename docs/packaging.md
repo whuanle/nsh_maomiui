@@ -2,13 +2,13 @@
 
 ## 从 crates.io 安装
 
-使用 NSH 0.11.1 或更高版本。已有应用时，进入 `nsh.json` 所在目录。新项目先运行 `nsh init Counter --template ts`，再进入 `Counter` 目录。执行以下命令安装[主包预览版](https://crates.io/crates/maomi-ui/0.1.0-preview.6)。
+使用 NSH 0.11.1 或更高版本。已有应用时，进入 `nsh.json` 所在目录。新项目先运行 `nsh init Counter --template ts`，再进入 `Counter` 目录。执行以下命令安装[主包预览版](https://crates.io/crates/maomi-ui/0.1.0-preview.7)。
 
 ```sh
-nsh add maomi-ui@=0.1.0-preview.6
+nsh add maomi-ui@=0.1.0-preview.7
 ```
 
-`nsh add` 将版本写入 `nsh.json`，并在 `nsh.lock` 中记录来源和校验值。若之前使用本地包，请确认 `dependencies` 中的主包已改为 `"maomi-ui": "=0.1.0-preview.6"`，没有旧的 `path`。运行 `nsh check` 后，在 `nsh.lock` 中确认 `maomi-ui` 的 `source` 为 `crates.io`。
+`nsh add` 将版本写入 `nsh.json`，并在 `nsh.lock` 中记录来源和校验值。若之前使用本地包，请确认 `dependencies` 中的主包已改为 `"maomi-ui": "=0.1.0-preview.7"`，没有旧的 `path`。运行 `nsh check` 后，在 `nsh.lock` 中确认 `maomi-ui` 的 `source` 为 `crates.io`。
 
 ### 配置应用主题
 
@@ -19,14 +19,14 @@ nsh add maomi-ui@=0.1.0-preview.6
 ```powershell
 $nshHome = if ($env:NSH_HOME) { $env:NSH_HOME } else { Join-Path $HOME '.nsh' }
 if (!(Test-Path ./theme.json)) {
-  Copy-Item "$nshHome/nshms/maomi-ui/0.1.0-preview.6/theme.json" ./theme.json
+  Copy-Item "$nshHome/nshms/maomi-ui/0.1.0-preview.7/theme.json" ./theme.json
 }
 ```
 
 **macOS / Linux**
 
 ```sh
-test -e theme.json || cp "${NSH_HOME:-$HOME/.nsh}/nshms/maomi-ui/0.1.0-preview.6/theme.json" ./theme.json
+test -e theme.json || cp "${NSH_HOME:-$HOME/.nsh}/nshms/maomi-ui/0.1.0-preview.7/theme.json" ./theme.json
 ```
 
 在 `nsh.json` 顶层添加 `"theme": "theme.json"`。下面是新建的 `Counter` 应用配置。已有项目只需合并 `theme` 和 `dependencies`，保留原有应用标识、入口和其他依赖。
@@ -38,7 +38,7 @@ test -e theme.json || cp "${NSH_HOME:-$HOME/.nsh}/nshms/maomi-ui/0.1.0-preview.6
   "version": "1.0.0",
   "build": 1,
   "dependencies": {
-    "maomi-ui": "=0.1.0-preview.6"
+    "maomi-ui": "=0.1.0-preview.7"
   },
   "theme": "theme.json"
 }
@@ -86,7 +86,7 @@ Maomi UI 的自有代码采用 MIT 许可。主包的 JPEG 编码器还包含 BS
 ```powershell
 ./scripts/verify-package.ps1 -Targets headless,windows,web
 $starter = Join-Path ([IO.Path]::GetTempPath()) ("maomi-starter-" + [guid]::NewGuid())
-Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.6.zip -DestinationPath $starter
+Expand-Archive -LiteralPath output/verification/package/maomi-ui-0.1.0-preview.7.zip -DestinationPath $starter
 Set-Location "$starter/consumer"
 nsh check
 nsh build --release
@@ -103,7 +103,7 @@ nsh run
 ```powershell
 ./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web
 $dest = Join-Path ([IO.Path]::GetTempPath()) ("maomi-suite-" + [guid]::NewGuid())
-Expand-Archive output/verification/package/maomi-ui-suite-0.1.0-preview.6.zip -DestinationPath $dest
+Expand-Archive output/verification/package/maomi-ui-suite-0.1.0-preview.7.zip -DestinationPath $dest
 Set-Location "$dest/tools"
 nsh check
 nsh run
@@ -172,7 +172,7 @@ mount(() => {
 {
   "theme": "theme.json",
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../maomi-ui" }
+    "maomi-ui": { "version": "=0.1.0-preview.7", "path": "../maomi-ui" }
   }
 }
 ```
@@ -283,30 +283,30 @@ function WindowTools() {
 
 ## 按需添加扩展
 
-本轮预览版的九个包均为 `0.1.0-preview.6`。八个扩展按[版本规则](16-package-api-policy.md#版本策略)精确依赖同一个主包。在线安装和本地 ZIP 使用相同的公开入口。使用 crates.io 时，先按本文开头的步骤安装主包，再按需选择以下命令。
+本轮预览版的九个包均为 `0.1.0-preview.7`。八个扩展按[版本规则](16-package-api-policy.md#版本策略)精确依赖同一个主包。在线安装和本地 ZIP 使用相同的公开入口。使用 crates.io 时，先按本文开头的步骤安装主包，再按需选择以下命令。
 
 ```sh
-nsh add maomi-ui-chat@=0.1.0-preview.6
-nsh add maomi-ui-designs@=0.1.0-preview.6
-nsh add maomi-ui-editor@=0.1.0-preview.6
-nsh add maomi-ui-plot@=0.1.0-preview.6
-nsh add maomi-ui-shader@=0.1.0-preview.6
-nsh add maomi-ui-terminal@=0.1.0-preview.6
-nsh add maomi-ui-video@=0.1.0-preview.6
-nsh add maomi-ui-webview@=0.1.0-preview.6
+nsh add maomi-ui-chat@=0.1.0-preview.7
+nsh add maomi-ui-designs@=0.1.0-preview.7
+nsh add maomi-ui-editor@=0.1.0-preview.7
+nsh add maomi-ui-plot@=0.1.0-preview.7
+nsh add maomi-ui-shader@=0.1.0-preview.7
+nsh add maomi-ui-terminal@=0.1.0-preview.7
+nsh add maomi-ui-video@=0.1.0-preview.7
+nsh add maomi-ui-webview@=0.1.0-preview.7
 ```
 
 | 本地包 | 工作区版本 | 入口与组件 | 宿主特性 |
 | --- | --- | --- | --- |
-| `maomi-ui` | 0.1.0-preview.6 | 根入口提供默认 UI，`/app`、`/runtime`、`/platform`、`/experimental`、`/emoji` 随包提供 | 使用 EmojiPicker 时启用 `emoji-picker` |
-| `maomi-ui-editor` | 0.1.0-preview.6 | 根入口 Editor、DiffView、[EditorToolbar](editor-toolbar.md)，`/rich` 富文本编辑，`/view` Markdown 和 HTML | 分别使用 `editor`、`rich-editor`，只读无需这两项，可选 `highlight`、`math` |
-| `maomi-ui-chat` | 0.1.0-preview.6 | 根入口 ChatPanel，`/ai` 引擎，`/protocols` 协议，`/storage` 存储，`/runtime` NSH 集成 | 无额外编辑器特性 |
-| `maomi-ui-plot` | 0.1.0-preview.6 | Plot、Bar、Line | `plot` |
-| `maomi-ui-video` | 0.1.0-preview.6 | Video、canMountVideo | `media` |
-| `maomi-ui-shader` | 0.1.0-preview.6 | Shader、canMountShader | `shader` |
-| `maomi-ui-webview` | 0.1.0-preview.6 | WebView、canMountWebView，`/browser` 提供 BrowserTabs、BrowserAddressBar、BrowserViewport 和 createBrowser，`/bridge` 提供[网页与 Rust 双向调用](../examples/webview-rust/README.md) | `webview` |
-| `maomi-ui-terminal` | 0.1.0-preview.6 | Terminal、canMountTerminal | `term` |
-| `maomi-ui-designs` | 0.1.0-preview.6 | 通用交互组件与过渡，`/desktop` 工具套件、`/glass` 玻璃、`/fade` 淡入淡出、`/aurora` 极光、`/paper` 纸墨 | 无额外特性 |
+| `maomi-ui` | 0.1.0-preview.7 | 根入口提供默认 UI，`/app`、`/runtime`、`/platform`、`/experimental`、`/emoji` 随包提供 | 使用 EmojiPicker 时启用 `emoji-picker` |
+| `maomi-ui-editor` | 0.1.0-preview.7 | 根入口 Editor、DiffView、[EditorToolbar](editor-toolbar.md)，`/rich` 富文本编辑，`/view` Markdown 和 HTML | 分别使用 `editor`、`rich-editor`，只读无需这两项，可选 `highlight`、`math` |
+| `maomi-ui-chat` | 0.1.0-preview.7 | 根入口 ChatPanel，`/ai` 引擎，`/protocols` 协议，`/storage` 存储，`/runtime` NSH 集成 | 无额外编辑器特性 |
+| `maomi-ui-plot` | 0.1.0-preview.7 | Plot、Bar、Line | `plot` |
+| `maomi-ui-video` | 0.1.0-preview.7 | Video、canMountVideo | `media` |
+| `maomi-ui-shader` | 0.1.0-preview.7 | Shader、canMountShader | `shader` |
+| `maomi-ui-webview` | 0.1.0-preview.7 | WebView、canMountWebView，`/browser` 提供 BrowserTabs、BrowserAddressBar、BrowserViewport 和 createBrowser，`/bridge` 提供[网页与 Rust 双向调用](../examples/webview-rust/README.md) | `webview` |
+| `maomi-ui-terminal` | 0.1.0-preview.7 | Terminal、canMountTerminal | `term` |
+| `maomi-ui-designs` | 0.1.0-preview.7 | 通用交互组件与过渡，`/desktop` 工具套件、`/glass` 玻璃、`/fade` 淡入淡出、`/aurora` 极光、`/paper` 纸墨 | 无额外特性 |
 
 ### 从独立包迁移到合并版
 
@@ -329,8 +329,8 @@ nsh add maomi-ui-webview@=0.1.0-preview.6
 ```json
 {
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../maomi-ui" },
-    "maomi-ui-designs": { "version": "=0.1.0-preview.6", "path": "../maomi-ui-designs" }
+    "maomi-ui": { "version": "=0.1.0-preview.7", "path": "../maomi-ui" },
+    "maomi-ui-designs": { "version": "=0.1.0-preview.7", "path": "../maomi-ui-designs" }
   }
 }
 ```
@@ -377,7 +377,7 @@ export function Example() {
 
 ### 使用离线扩展包
 
-在仓库根目录运行 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`，从 `output/verification/package` 选择需要的 ZIP。例如编辑器的文件名是 `maomi-ui-editor-0.1.0-preview.6.zip`。解压后各包与核心目录并列。
+在仓库根目录运行 `./scripts/verify-package.ps1 -Extensions -Targets headless,windows,web`，从 `output/verification/package` 选择需要的 ZIP。例如编辑器的文件名是 `maomi-ui-editor-0.1.0-preview.7.zip`。解压后各包与核心目录并列。
 
 例如通过本地 ZIP 使用终端时，在应用的 `nsh.json` 中合并以下内容。保留已有特性和依赖。
 
@@ -385,8 +385,8 @@ export function Example() {
 {
   "features": ["term"],
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../maomi-ui" },
-    "maomi-ui-terminal": { "version": "=0.1.0-preview.6", "path": "../maomi-ui-terminal" }
+    "maomi-ui": { "version": "=0.1.0-preview.7", "path": "../maomi-ui" },
+    "maomi-ui-terminal": { "version": "=0.1.0-preview.7", "path": "../maomi-ui-terminal" }
   }
 }
 ```

@@ -48,7 +48,7 @@ nsh run
   "theme": "../../theme.json",
   "rust": "native",
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../../src/framework" }
+    "maomi-ui": { "version": "=0.1.0-preview.7", "path": "../../src/framework" }
   }
 }
 ```

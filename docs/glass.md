@@ -1,10 +1,38 @@
-# 玻璃面板与胶囊导航
+# 玻璃面板与应用导航
 
-从 `maomi-ui-designs/glass` 导入 `GlassSurface` 和 `GlassDock`。
+运行 `nsh run apps/glass-studio` 体验[带侧栏的本地专注应用](../apps/glass-studio)。在「日程安排」选一天，新建任务并点击播放图标。切换到其他页面时计时继续，结束后可在「专注记录」按日期查看。
 
 下载 [Maomi Glass 交互原型](./glass.html) 后，可在浏览器中离线打开。拖动面板观察背景变化，点击右上角“调节玻璃”切换五种材质，也可以在底部“图集”中切换壁纸。折射和色散需要 WebGL 2，浏览器不支持时会回退到磨砂效果。原型展示的设计目标由 [#11](https://github.com/whuanle/nsh_maomiui/issues/11) 跟踪，当前套件的用法见下文。
 
-运行 `nsh run cases/glass-case.tsx`，或在组件演练搜索 `GlassDock`。选择日出、午后、夜晚，调整填充不透明度和背景模糊。面板前的文字和图标应始终清晰。参见[完整演练](../cases/glass.tsx)和[本地安装](packaging.md#视觉扩展本地预览)。
+单独运行 `nsh run cases/glass-case.tsx`，或在组件演练搜索 `GlassSidebar`。切换「底部导航」和「左侧菜单」，两处共用当前时段。试试「下一景」、填充不透明度和背景模糊。参见[完整演练](../cases/glass.tsx)和[本地安装](packaging.md#视觉扩展本地预览)。
+
+## 用侧栏组织多个页面
+
+`GlassSidebar` 与 `GlassDock` 共用受控选项。将路由名传给 `value`，在 `onValueChange` 切换页面。侧栏的父容器需要有可用高度，菜单项在固定的 `header` 和 `footer` 之间滚动。按上下方向键、Home 或 End 可以切换，禁用项会跳过。紧凑模式隐藏角标，可用 `compactLabel` 保留短标签。
+
+```tsx
+import { signal, Text, View } from "nsh";
+import { GlassButton, GlassSidebar } from "maomi-ui-designs/glass";
+
+export function PlannerNavigation() {
+  const page = signal("tasks");
+  const small = signal(false);
+  return <View style={{ height: 360, flexDirection: "row", gap: 16 }}>
+    <GlassSidebar value={page()} onValueChange={page.set} compact={small()}
+      accessibilityLabel="主导航" items={[
+        { key: "tasks", label: "任务清单", compactLabel: "任务", icon: color => <Text style={{ color }}>✓</Text> },
+        { key: "week", label: "本周记录", compactLabel: "记录", icon: color => <Text style={{ color }}>▥</Text> },
+      ]}
+      footer={<GlassButton size="small" label={small() ? "展开" : "收起"} expanded={!small()}
+        onPress={() => small.set(!small())} />} />
+    <Text>{page() === "tasks" ? "任务清单" : "本周记录"}</Text>
+  </View>;
+}
+```
+
+`GlassButton` 支持主操作、次操作和无底色按钮。只显示图标时仍传入 `label` 供辅助功能朗读。`GlassSegmented` 适合时长和状态筛选，也可以通过 `itemHeight` 和 `renderItem(key, selected, color)` 绘制[可切换日期的柱状图](../apps/glass-studio/History.tsx)。两者共用父面板的背景，长列表里的每一行无需单独采样。
+
+[应用外框](../apps/glass-studio/App.tsx)组合了 `RouterView`、`usePersistentState` 和窗口服务。[清单与日程](../apps/glass-studio/Planner.tsx)复用核心包的日历、日期选择器、输入框、复选框和弹窗。任务结构、跨天计时与完成记录由[应用模型](../apps/glass-studio/Focus.ts)管理。
 
 ## 把背景和内容分开
 

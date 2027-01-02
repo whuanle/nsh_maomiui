@@ -1,6 +1,6 @@
 {
   "name": "maomi-ui-designs",
-  "version": "0.1.0-preview.6",
+  "version": "0.1.0-preview.7",
   "nsh": ">=0.11.1",
   "exports": {
     "maomi-ui-designs": "index.ts",
@@ -11,6 +11,6 @@
     "maomi-ui-designs/fade": "collections/fade.ts"
   },
   "dependencies": {
-    "maomi-ui": "=0.1.0-preview.6"
+    "maomi-ui": "=0.1.0-preview.7"
   }
 }

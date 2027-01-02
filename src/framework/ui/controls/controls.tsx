@@ -288,19 +288,19 @@ export function Switch(source: SwitchProps) {
   const i18n = useI18n();
   const palette = computed(() => componentPalette(props.color ?? "primary", theme.appearance === "highContrast"));
   const layout = useTemplate("SwitchLayout");
+  const draft = signal(props.defaultChecked ?? false);
+  const checked = () => props.checked ?? draft();
   const geometry = computed(() => {
     const normal = indicatorSize[props.size ?? "medium"];
-    const custom = layout()?.(props, theme.density);
+    const custom = layout()?.({ size: props.size, checked: checked() }, theme.density);
     const { width, height, thumbWidth, inset } = custom ?? {
       width: normal * 2 + 10, height: normal + 8, thumbWidth: normal, inset: 4,
     };
-    const stroke = custom ? 0 : 1;
+    const stroke = custom ? custom.borderWidth ?? 0 : 1;
     return { width, height, stroke, thumbWidth, thumbHeight: height - 2 * inset,
       offset: inset - stroke, travel: width - thumbWidth - 2 * inset };
   });
   const disabled = () => !!(props.loading || props.disabled);
-  const draft = signal(props.defaultChecked ?? false);
-  const checked = () => props.checked ?? draft();
   const field = fieldFeedback(props);
   const focus = useControlFocus(props, disabled);
   const content = () => (
@@ -484,6 +484,9 @@ export function TextField(source: TextFieldProps) {
   const props = bindControl(useComponentStyles("TextField", source, "labelClass", "descriptionClass", "countClass", "errorClass"), "");
   const { value, change, displayed } = stringField(props);
   const searchIcon = useTemplate("SearchIcon");
+  const floatingLabel = useTemplate("FloatingLabel");
+  const inlineLabel = () => !!props.label && props.type !== "search" && !!floatingLabel();
+  const focused = signal(false);
   const field = fieldFeedback(props);
   let composing = false;
   const commandInput = useCommandInput();
@@ -506,10 +509,12 @@ export function TextField(source: TextFieldProps) {
   });
   return (
     <View style={{ gap: 4 }}>
-      {props.label ? <Text class={tw(props.labelClass)} style={{ ...typography.body, fontWeight: "500", color: token("foreground") }}>{props.label}</Text> : null}
+      {props.label && !inlineLabel() ? <Text class={tw(props.labelClass)} style={{ ...typography.body, fontWeight: "500", color: token("foreground") }}>{props.label}</Text> : null}
       <View>
-        <BaseInput ref={node => { props.fieldRef?.(node); focus.ref(node); }} onFocus={focus.onFocus}
+        <BaseInput ref={node => { props.fieldRef?.(node); focus.ref(node); }}
+          onFocus={() => { focused.set(true); focus.onFocus(); }}
           onBlur={() => {
+            focused.set(false);
             focus.onBlur();
             composing = false;
             commandInput?.(false);
@@ -519,7 +524,7 @@ export function TextField(source: TextFieldProps) {
           autoFocus={props.autoFocus}
           value={displayed()}
           defaultValue={props.value === undefined ? props.defaultValue : undefined}
-          placeholder={props.placeholder}
+          placeholder={inlineLabel() && !focused() ? undefined : props.placeholder}
           masked={props.type === "password"}
           keyboardType={props.keyboardType ?? keyboardType()}
           returnKeyType={props.returnKeyType}
@@ -560,8 +565,13 @@ export function TextField(source: TextFieldProps) {
           }}
           style={style()}
         />
+        <If when={inlineLabel()}>
+          <View accessibilityElementsHidden style={{ position: "absolute", start: 0, end: 0, top: 0, bottom: 0, pointerEvents: "none" }}>
+            {floatingLabel()!(props, { focused: focused(), populated: displayed().length > 0, density: theme.density })}
+          </View>
+        </If>
         <If when={props.type === "search" && !!searchIcon()}>
-          <View accessibilityElementsHidden style={{ position: "absolute", start: 0, top: 0, bottom: 0, justifyContent: "center", pointerEvents: "none" }}>
+          <View accessibilityElementsHidden style={{ position: "absolute", start: 0, end: 0, top: 0, bottom: 0, justifyContent: "center", pointerEvents: "none" }}>
             {searchIcon()!(props)}
           </View>
         </If>
@@ -625,13 +635,28 @@ export interface SelectProps<T extends string = string> extends OptionFieldProps
   searchable?: boolean;
 }
 
+// Resolve expansion before applying style rules so an uncontrolled popup
+// exposes the same state to a kit as one controlled by the application.
+function withPopupState<P extends Pick<OptionFieldProps<string>, "open" | "defaultOpen" | "onOpenChange" | "disabled">>(source: P): P {
+  const draft = signal(source.defaultOpen ?? false);
+  return Object.defineProperties({}, {
+    ...Object.getOwnPropertyDescriptors(source),
+    open: { enumerable: true, get: () => !source.disabled && (source.open ?? draft()) },
+    onOpenChange: { enumerable: true, value: (next: boolean, reason: string) => {
+      if (source.open === undefined) draft.set(next);
+      source.onOpenChange?.(next, reason);
+    } },
+  }) as P;
+}
+
 function optionField<T extends string>(props: OptionFieldProps<T>) {
   const i18n = useI18n();
+  const content = useTemplate("OptionContent");
+  const renderItem = () => props.color ? undefined : content();
   const draftValue = signal<T | null>(props.defaultValue ?? null);
-  const draftOpen = signal(props.defaultOpen ?? false);
   const draftQuery = signal("");
   const value = () => props.value === undefined ? draftValue() : props.value;
-  const open = () => !props.disabled && (props.open ?? draftOpen());
+  const open = () => !props.disabled && !!props.open;
   const query = () => props.query ?? draftQuery();
   const change = (next: string | null) => {
     if (props.disabled) return;
@@ -640,7 +665,6 @@ function optionField<T extends string>(props: OptionFieldProps<T>) {
   };
   const changeOpen = ({ open: next, reason }: { open: boolean; reason: string }) => {
     if (props.disabled && next) return;
-    if (props.open === undefined) draftOpen.set(next);
     props.onOpenChange?.(next, reason);
   };
   const changeQuery = ({ query: next }: { query: string }) => {
@@ -659,16 +683,17 @@ function optionField<T extends string>(props: OptionFieldProps<T>) {
   const empty = () => props.empty === undefined
     ? <Text style={{ ...typography.body, padding: 8, color: token("muted-foreground") }}>{i18n.t("select.empty")}</Text>
     : props.empty;
-  return { value, open, query, change, changeOpen, changeQuery, theme, itemClass, clearLabel, clearButton, empty, i18n, field: fieldFeedback(props) };
+  return { value, open, query, change, changeOpen, changeQuery, theme, itemClass, renderItem, clearLabel, clearButton, empty, i18n, field: fieldFeedback(props) };
 }
 
 export function Select<T extends string>(source: SelectProps<T>) {
-  const props = bindControl(useComponentStyles("Select", source,
+  const props = bindControl(useComponentStyles("Select", withPopupState(source),
     "triggerClass", "labelClass", "arrowClass", "searchClass", "popupClass", "itemClass", "listClass", "groupClass", "clearButtonClass", "errorClass"), null);
-  const { value, open, query, change, changeOpen, changeQuery, theme, itemClass, field, clearLabel, clearButton, empty, i18n } = optionField(props);
+  const { value, open, query, change, changeOpen, changeQuery, theme, itemClass, renderItem, field, clearLabel, clearButton, empty, i18n } = optionField(props);
   const title = () => props.items.find((item) => item.value === value())?.title ?? props.placeholder ?? i18n.t("common.choose");
 
   const arrow = useTemplate("SelectArrow");
+  const popup = useTemplate("SelectPopup");
   const defaultArrow = () => <Text accessibilityElementsHidden class={tw(props.arrowClass)}
     style={{ ...typography.caption, color: token("muted-foreground") }}>▾</Text>;
 
@@ -676,6 +701,7 @@ export function Select<T extends string>(source: SelectProps<T>) {
     <View onFocusOut={props.onBlur} style={{ gap: 4 }}>
       <BaseSelect ref={node => props.fieldRef?.(node)}
         class={tw(props, focusRing + " flex-row items-center")}
+        cover={popup()?.cover} offset={popup()?.offset}
         items={[...props.items]}
         value={value()}
         open={open()}
@@ -714,7 +740,7 @@ export function Select<T extends string>(source: SelectProps<T>) {
         }
         popupClass={tw(props.popupClass)} popupStyle={{ backgroundColor: token("popover"), borderColor: token("border") }}
         itemStyle={{ ...typography.body, height: theme.metrics.row.medium, paddingHorizontal: theme.metrics.paddingX.medium, color: token("foreground") }}
-        itemClass={itemClass("focus:bg-accent selected:bg-accent")}
+        renderItem={renderItem()} itemClass={itemClass("focus:bg-accent selected:bg-accent")}
       />
       {field.message()}
     </View>
@@ -740,9 +766,9 @@ function editorStyle(props: FieldProps & FieldAppearance, theme: ReturnType<type
 }
 
 export function Combobox<T extends string>(source: ComboboxProps<T>) {
-  const props = bindControl(useComponentStyles("Combobox", source,
+  const props = bindControl(useComponentStyles("Combobox", withPopupState(source),
     "inputClass", "footerClass", "popupClass", "itemClass", "listClass", "groupClass", "clearButtonClass", "errorClass"), null);
-  const { value, open, query, change, changeOpen, changeQuery, theme, itemClass, field, clearLabel, clearButton, empty, i18n } = optionField(props);
+  const { value, open, query, change, changeOpen, changeQuery, theme, itemClass, renderItem, field, clearLabel, clearButton, empty, i18n } = optionField(props);
   const disclosure = useTemplate("ComboboxDisclosure");
   const suffix = () => props.suffix ?? disclosure()?.({
     open: open(), disabled: !!props.disabled, label: i18n.t("common.choose"),
@@ -772,7 +798,7 @@ export function Combobox<T extends string>(source: ComboboxProps<T>) {
         prefix={props.prefix} suffix={suffix()} footer={props.footer} footerClass={tw(props.footerClass)}
         inputClass={tw(props.inputClass, "flex-1")} inputTestID={props.inputTestID} inputStyle={editorStyle(props, theme, open())}
         popupClass={tw(props.popupClass)} popupStyle={{ backgroundColor: token("popover"), borderColor: token("border") }}
-        itemClass={itemClass()} itemStyle={{ ...typography.body, color: token("foreground") }}
+        renderItem={renderItem()} itemClass={itemClass()} itemStyle={{ ...typography.body, color: token("foreground") }}
       />
       {field.message()}
     </View>

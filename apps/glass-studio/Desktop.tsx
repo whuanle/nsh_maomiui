@@ -21,7 +21,7 @@ export function FocusDesktop(props: { focus: Focus; loaded: boolean; calendar():
   const win = isAvailable ? currentWindow() : null;
   const full = () => win?.state()?.mode === "fullScreen";
   const contrast = () => theme.appearance === "highContrast";
-  const tone = () => f.preset() === "smoke" ? "dark" : "light";
+  const tone = () => contrast() || f.preset() === "smoke" ? "dark" : "light";
   const ink = () => contrast() ? token("foreground") : tone() === "dark" ? "#ffffff" : "#111526";
   const frame = signal({ width: 800, height: 450 });
   const panel = signal({ width: 400, height: 380 });

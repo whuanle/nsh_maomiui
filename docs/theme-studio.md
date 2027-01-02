@@ -13,7 +13,7 @@
 | 想做什么 | 操作 | 预期效果 |
 | --- | --- | --- |
 | 只换控件外观 | 「风格」中选 Maomi、macOS、Fluent、Material、Minimal、Square 或已注册的团队风格 | 保留色板、密度、动作时长、组件族和局部修改。原页面和示例输入保留 |
-| 使用一整套主题 | 「颜色」上方的「新建」行选 macOS，窄窗口使用「新建主题」 | 两套色板、尺寸和风格一起切换，设为新的基准。撤销可恢复上一个项目 |
+| 使用一整套主题 | 「颜色」上方的「新建」行选 Material、Fluent、macOS 或 Minimal，窄窗口使用「新建主题」 | 两套色板、尺寸和风格一起切换，设为新的基准。撤销可恢复上一个项目 |
 | 统一一组组件 | 在「风格」底部选择组件族，设置圆角、边框、阴影和关联色 | 列出受影响组件和已有例外。单项点 ↺ 清除，整组点「恢复继承」 |
 | 为单个控件保留例外 | 「组件」中选择部位和状态，修改需要的属性 | 单项修改优先于组件族。「编辑同族」可直接查看公共设置 |
 | 从当前草稿派生 | 「文件」中选择「复制为副本」，修改名称，再导出完整项目或增量 | 副本以复制时的草稿为基准。原有撤销记录仍在 |
@@ -23,6 +23,22 @@
 macOS 的[组件规则和配色](../src/framework/ui/design/macos.tsx)涵盖 64 个内置组件。标准密度下，常规按钮、单行输入框和下拉框高 24 点，开关为 54 × 24 点。开关滑块两端各留 2 点，多行输入框按行数排版。普通下拉框有上下双箭头，可输入的组合框有独立的展开按钮。传入自定义 `suffix` 时，组合框保留该内容。标题栏设计器也使用这组基础控件，组件族和局部覆盖仅应用于示例与 Gallery 页面。
 
 输入框和常规按钮使用全局圆角，弹窗默认 16 像素，菜单面板默认 11 像素。切换明暗会改用对应的语义色。高对比度暂停视觉风格和自定义模板，切回后重新应用。窗口控件模板只装饰应用绘制的标题栏，原生按钮动作、输入、焦点、键盘操作和弹窗关闭仍由控件宿主管理。系统文件选择器及系统提供的窗口装饰由平台绘制。
+
+### Material Design 3
+
+在「颜色」里新建 Material 主题，载入浅色和深色基准色板。只想用当前配色看 Material 控件时，在「风格」中选 Material。点进「工作空间」的名称框，清空文字后移开焦点，再次点入可观察标签上浮和底线加粗。展开同步频率，选项会从字段边缘弹出。
+
+Material 的[组件规则和配色](../src/framework/ui/design/material.tsx)覆盖 64 个内置组件。默认宽松密度下，常规按钮高 40 个逻辑像素，单行输入框和下拉框高 56，开关为 52 × 32，滑块直径随开关状态从 16 变为 24。带 `label` 的普通文本框使用填充背景和底线，设置 `variant="outlined"` 可使用带标签缺口的描边。搜索框使用独立的圆角样式。
+
+尺寸和状态对照了 Google Material Web 的[按钮](https://material-web.dev/components/button/)、[文本框](https://material-web.dev/components/text-field/)、[下拉框](https://material-web.dev/components/select/)和[开关](https://material-web.dev/components/switch/)。文字沿用平台字体。高对比度模式会暂停风格模板，并保留正在编辑的内容。
+
+### Windows 11 与 Fluent
+
+在标题栏展开主题设计器，进入「颜色」，新建 Fluent 主题。要沿用现有主色，只需到「风格」选择 Fluent。切换后可以在「工作空间」中输入文字、展开选项、用方向键选中一项并按回车，或在侧栏打开 Dialog 查看确认操作。
+
+Fluent 的[组件规则和配色](../src/framework/ui/design/fluent.tsx)覆盖 64 个内置组件。标准密度下，常规按钮、输入框和下拉框高 32 个逻辑像素，紧凑密度下为 24。预设的控件圆角为 4，弹窗圆角为 8。输入框获得焦点时，底边加粗并切换为主色。开关轨道为 40 × 20，滑块在悬停时放大。高对比度模式会暂停风格模板。
+
+尺寸与状态参考微软的 [Windows 11 几何规范](https://learn.microsoft.com/windows/apps/design/signature-experiences/geometry)、[WinUI 控件模板](https://github.com/microsoft/microsoft-ui-xaml/tree/main/controls/dev/CommonStyles)、[ComboBox](https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/ComboBox/ComboBox_themeresources.xaml) 和[紧凑密度资源](https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/dll/DensityStyles/Compact.xaml)。Maomi 保留宿主的输入、焦点和窗口行为。系统字体、缩放与窗口装饰会随平台变化。
 
 ## 从主色生成浅色和深色
 

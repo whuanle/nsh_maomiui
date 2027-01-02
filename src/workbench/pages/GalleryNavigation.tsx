@@ -1,4 +1,4 @@
-import { computed, effect, Scroll, signal, Text, View, type JSX, type ScrollRef, type ViewRef } from "nsh";
+import { computed, effect, Scroll, signal, Text, token, View, type JSX, type ScrollRef, type ViewRef } from "nsh";
 import { Button as Row } from "nsh/base";
 import { Button, Icon, Select, Sheet, TextField, typography, useI18n, useTheme } from "maomi-ui";
 import { useGalleryTheme } from "../application/GalleryTheme";
@@ -24,7 +24,11 @@ export function GalleryNavigation(props: {
   const theme = useTheme();
   const gallery = useGalleryTheme();
   const mac = () => theme.hasKit("macos");
-  const surface = () => mac() ? theme.tokens.canvas : theme.tokens.base;
+  const fluent = () => theme.hasKit("fluent");
+  const material = () => theme.hasKit("material");
+  const platformSidebar = () => mac() || fluent() || material();
+  const surface = () => material() ? theme.tokens.raised : platformSidebar() ? theme.tokens.canvas : theme.tokens.base;
+  const hover = () => platformSidebar() ? theme.tokens.selected : theme.tokens.canvas;
   const copy = (pair: readonly [string, string]) => pair[i18n.locale().startsWith("zh") ? 0 : 1];
   const query = signal("");
   const key = () => query().trim().toLowerCase();
@@ -154,13 +158,15 @@ export function GalleryNavigation(props: {
 
   effect(() => { if (props.wide) drawer.set(false); });
   const ring = "focus-visible:outline-2! focus-visible:outline-ring!";
-  const row = () => ({ flexDirection: "row", alignItems: "center", borderRadius: 7, paddingHorizontal: 10,
-    gap: 8, minHeight: mac() ? theme.metrics.control.small : theme.metrics.row.medium } as const);
+  const row = () => ({ flexDirection: "row", alignItems: "center", borderRadius: material() ? 9999 : fluent() ? 4 : 7, paddingHorizontal: 10,
+    gap: 8, minHeight: material() ? theme.metrics.row.large + 4 : mac() ? theme.metrics.control.small : theme.metrics.row.medium } as const);
   const caption = () => ({ ...typography.caption, color: theme.tokens.textSecondary });
   // Keep the translated label together when it needs a second line.
   function componentLabel(group: ShowcaseGroup, selected: boolean, fallback: () => string) {
-    const style = () => ({ ...typography.body, fontWeight: selected ? "600" : "400",
-      color: selected ? mac() ? theme.tokens.accentText : theme.tokens.accent : theme.tokens.text } as const);
+    const style = () => ({ ...typography.body, fontSize: fluent() || material() ? 14 : typography.body.fontSize,
+      fontWeight: material() ? "500" : selected && !fluent() ? "600" : "400",
+      color: !selected || fluent() ? theme.tokens.text : material() ? token("secondary-foreground")
+        : mac() ? theme.tokens.accentText : theme.tokens.accent } as const);
     if (!componentPage(group)) return <Text style={{ ...style(), flexShrink: 1 }}>{fallback()}</Text>;
     const [chinese, name] = group.title;
     return (
@@ -178,9 +184,13 @@ export function GalleryNavigation(props: {
       ref={node => {
         if (nested && (props.wide || drawer()) && props.group.id === group.id) node.reveal({ vertical: "nearest", animated: false });
       }}
-      style={{ ...row(), paddingLeft: nested ? mac() ? 26 : 15 : 10, paddingVertical: mac() ? 4 : 6 }}
-      hoverStyle={{ backgroundColor: mac() ? theme.tokens.selected : theme.tokens.canvas }}
-      selectedStyle={{ backgroundColor: mac() ? theme.tokens.accent : theme.tokens.selected }}>
+      style={{ ...row(), paddingLeft: nested ? platformSidebar() ? 26 : 15 : 10, paddingVertical: mac() ? 4 : 6 }}
+      hoverStyle={{ backgroundColor: hover() }}
+      selectedStyle={{ backgroundColor: material() ? token("secondary") : mac() ? theme.tokens.accent : theme.tokens.selected }}>
+      <If when={fluent() && props.group.id === group.id}>
+        <View accessibilityElementsHidden style={{ position: "absolute", start: 0, width: 3, height: 16,
+          borderRadius: 1.5, backgroundColor: theme.tokens.accent, pointerEvents: "none" }} />
+      </If>
       {componentLabel(group, props.group.id === group.id, () => copy(group.title))}
     </Row>
   );
@@ -230,14 +240,15 @@ export function GalleryNavigation(props: {
         <View ref={node => { nodes.set(category.id, node); }} style={{ gap: 2 }}>
           <Row class={ring} testID={"gallery-category-" + category.id} expanded={expanded().includes(category.id)}
             accessibilityLabel={copy(category.title)} onPress={() => toggle(category.id)}
-            style={{ ...row(), height: mac() ? theme.metrics.row.small : theme.metrics.row.large }} hoverStyle={{ backgroundColor: mac() ? theme.tokens.selected : theme.tokens.canvas }}>
+            style={{ ...row(), height: mac() ? theme.metrics.row.small : theme.metrics.row.large }} hoverStyle={{ backgroundColor: hover() }}>
             <Icon glyph={expanded().includes(category.id) ? "▾" : "▸"} size={14} color={theme.tokens.textSecondary} />
             <Text style={{ ...typography.body, flex: 1, fontWeight: "600",
               fontSize: mac() ? 12 : 13, color: mac() ? theme.tokens.textSecondary : category.id === props.group.category ? theme.tokens.accent : theme.tokens.text }}>{copy(category.title)}</Text>
             <Text style={caption()}>{String(category.groups.length)}</Text>
           </Row>
           <If when={expanded().includes(category.id)}>
-            <View style={{ marginLeft: mac() ? 0 : 14, paddingLeft: mac() ? 0 : 7, gap: mac() ? 1 : 2, borderLeftWidth: mac() ? 0 : 1, borderColor: theme.tokens.border }}>
+            <View style={{ marginLeft: platformSidebar() ? 0 : 14, paddingLeft: platformSidebar() ? 0 : 7,
+              gap: mac() ? 1 : 2, borderLeftWidth: platformSidebar() ? 0 : 1, borderColor: theme.tokens.border }}>
               {category.groups.map(group => item(group, true))}
             </View>
           </If>

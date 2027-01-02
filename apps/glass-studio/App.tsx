@@ -1,5 +1,5 @@
-import { colorScheme, computed, mount, Scroll, signal, Text, token, View } from "nsh";
-import { Button, createRouter, createThemeEnvironment, Image, Svg, RouterView, Switch, ThemeProvider, useLayoutWidth } from "maomi-ui";
+import { batch, colorScheme, computed, effect, mount, Scroll, signal, Text, token, untracked, View } from "nsh";
+import { Button, createRouter, createThemeEnvironment, Image, Svg, RouterView, Switch, ThemeProvider, useLayoutWidth, usePersistentState } from "maomi-ui";
 import { WindowAdapter, WindowManagerProvider } from "maomi-ui/platform";
 import { CopyButton } from "maomi-ui-designs";
 import { GlassButton, GlassProvider, GlassSidebar, GlassSurface } from "maomi-ui-designs/glass";
@@ -8,10 +8,9 @@ import { FocusDesktop } from "./Desktop";
 import { duration, localDay, useFocus, type Focus } from "./Focus";
 import { Editor, Schedule, Tasks, usePlanner } from "./Planner";
 import { History } from "./History";
-import { grow, icon, lens, line, muted, panelSettings, white } from "./UI";
+import { grow, icon, lens, line, muted, panelSettings, row, white } from "./UI";
 import logo from "./icon.svg";
 
-const row = { flexDirection: "row", alignItems: "center", gap: 10 } as const;
 const caption = () => ({ fontSize: 13, lineHeight: 20, color: token("muted-foreground") });
 const heading = () => ({ color: token("foreground"), fontWeight: "600", fontSize: 16 } as const);
 
@@ -81,19 +80,64 @@ function Controls(props: {
 const routes = { home: "/", tasks: "/tasks", calendar: "/calendar", history: "/history", controls: "/controls" };
 type Page = keyof typeof routes;
 const menu: { key: Page; label: string; compactLabel: string }[] = [
-  { key: "home", label: "专注桌面", compactLabel: "专注" }, { key: "tasks", label: "任务清单", compactLabel: "任务" }, { key: "calendar", label: "日程安排", compactLabel: "日程" },
-  { key: "history", label: "专注记录", compactLabel: "记录" }, { key: "controls", label: "控制中心", compactLabel: "设置" },
+  { key: "home", label: "专注桌面", compactLabel: "专注" },
+  { key: "tasks", label: "任务清单", compactLabel: "任务" },
+  { key: "calendar", label: "日程安排", compactLabel: "日程" },
+  { key: "history", label: "专注记录", compactLabel: "记录" },
+  { key: "controls", label: "控制中心", compactLabel: "设置" },
 ];
+
+// Persist applied settings only. An uncommitted material preview belongs to the control center.
+function usePreferences(config: ReturnType<typeof settings>, f: Focus) {
+  const collapsed = signal(false);
+  const glass = f.global;
+  const snapshot = () => ({
+    collapsed: collapsed(), dark: config.dark(), contrast: config.contrast(), reduced: config.reduced(),
+    enabled: glass.enabled(), preset: glass.preset(), opacity: glass.opacity(),
+  });
+  const prefs = usePersistentState("maomi.glass.appearance.v1", snapshot(), {
+    sync: false,
+    validate(value) {
+      const v = value as ReturnType<typeof snapshot>;
+      return [v?.collapsed, v?.dark, v?.contrast, v?.reduced, v?.enabled].every(flag => typeof flag === "boolean")
+        && ["liquid", "mist", "smoke", "amber", "prism"].includes(v.preset)
+        && Number.isFinite(v.opacity) && v.opacity >= 0 && v.opacity <= 100;
+    },
+  });
+  let restored = false;
+  effect(() => {
+    if (!prefs.ready()) return;
+    if (!restored) {
+      restored = true;
+      const v = untracked(prefs.value);
+      batch(() => {
+        collapsed.set(v.collapsed);
+        config.dark.set(v.dark);
+        config.contrast.set(v.contrast);
+        config.reduced.set(v.reduced);
+        glass.update(v.preset, v.opacity);
+        glass.set(v.enabled);
+      });
+    }
+    const next = snapshot();
+    if (JSON.stringify(next) !== JSON.stringify(untracked(prefs.value))) prefs.set(next);
+  });
+  return { collapsed, ready: prefs.ready, error: prefs.error, retry: () => { prefs.set(snapshot()); void prefs.flush(); } };
+}
 
 function Workspace(props: ReturnType<typeof settings>) {
   const focus = useFocus();
   const router = createRouter({ routes, initial: "/" });
   const go = (name: Page) => { router.replace({ name }); };
   const home = () => go("home");
-  const planner = usePlanner(focus, home);
+  const planner = usePlanner(focus, home, () => {
+    if (router.current().name !== "calendar") go("tasks");
+  });
+  const readError = () => !!focus.state.error() && !focus.state.dirty();
   const layout = useLayoutWidth();
   const narrow = () => layout.width() < 900;
-  const collapsed = signal(false);
+  const prefs = usePreferences(props, focus);
+  const collapsed = prefs.collapsed;
   const compact = () => narrow() || collapsed();
   const loaded = signal(false);
   const pending = computed(() => focus.tasks().filter(t => !t.done).length);
@@ -109,7 +153,14 @@ function Workspace(props: ReturnType<typeof settings>) {
         onStatusChange={state => loaded.set(state === "loaded")}
         style={{ position: "absolute", width: "100%", height: "100%" }} />
     </If>
-    <If when={focus.state.ready()}>
+    <If when={focus.state.ready() && readError()}>
+      <View testID="storage-error" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 18,
+        backgroundColor: "#171132dc" }}>
+        <Text style={{ color: white, fontSize: 16 }}>无法读取本地数据，原有内容已保留。</Text>
+        <GlassButton tone="dark" label="重新读取" testID="storage-retry" onPress={() => void focus.state.reload()} />
+      </View>
+    </If>
+    <If when={focus.state.ready() && prefs.ready() && !readError()}>
       <View style={{ flex: 1, flexDirection: "row", padding: narrow() ? 14 : 22, gap: narrow() ? 16 : 26,
         backgroundColor: props.contrast() ? token("background") : "transparent",
         backgroundImage: props.contrast() ? "none" : "linear-gradient(155deg, #0b0a3555, #0b0a3500 52%, #0b0a3555)" }}>
@@ -141,16 +192,20 @@ function Workspace(props: ReturnType<typeof settings>) {
                 </Text>
               </View>
             </If>
-            <GlassButton tone="dark" label="新建任务" icon={icon("add")} iconOnly={compact()}
-              testID="quick-create" onPress={() => planner.create(router.current().name === "calendar" ? planner.date() : focus.today())} />
+            <If when={router.current().name !== "calendar" && router.current().name !== "tasks"}>
+              <GlassButton tone="dark" label="新建任务" icon={icon("add")} iconOnly={compact()}
+                testID="quick-create" onPress={() => planner.create()} />
+            </If>
           </View>} />
         <View style={{ ...grow, gap: 8 }}>
-          <If when={!!focus.state.error()}>
+          <If when={!!focus.state.error() || !!prefs.error()}>
             <View style={{ ...row, padding: 8, borderRadius: 12, backgroundColor: "#4a2634" }}>
-              <Text style={{ ...grow, fontSize: 13, color: white }}>本地数据读写失败，更改可能无法保存。</Text>
+              <Text style={{ ...grow, fontSize: 13, color: white }}>
+                {focus.state.error() ? "本地保存失败，请重试。" : "显示设置无法保存。"}
+              </Text>
               <GlassButton tone="dark" label="重试" size="small" onPress={() => {
-                if (focus.state.dirty()) void focus.state.flush();
-                else void focus.state.reload();
+                if (focus.state.error()) void focus.state.flush();
+                else prefs.retry();
               }} />
             </View>
           </If>
@@ -165,7 +220,9 @@ function Workspace(props: ReturnType<typeof settings>) {
           }} />
         </View>
       </View>
-      <Editor planner={planner} />
+      <ThemeProvider excludeKits={["liquid-glass"]}>
+        <Editor planner={planner} />
+      </ThemeProvider>
     </If>
   </View>;
 }

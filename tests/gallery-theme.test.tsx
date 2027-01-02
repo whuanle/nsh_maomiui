@@ -27,11 +27,11 @@ test("hover edits the visible example in place and leaving keeps the theme and u
   await app.press("id:theme-color-2");
   expect(color("app-logo")).toBe("#7845c9ff");
   expect(color("gallery-swatch")).toBe("#7845c9ff");
-  expect(app.viewStyle("id:playground-search")?.cornerRadii?.[0]).toBe(14);
+  expect(app.viewStyle("id:playground-search")?.cornerRadii?.[0]).toBe(9999);
   expect(color("button-primary-solid")).toBe("#7845c9ff");
   expect(app.viewStyle("id:button-primary-outlined")?.borderColors?.[0]).toBe("#7845c9ff");
   expect(color("button-cyan-solid")).toBe("#00787cff");
-  expect(color("button-danger-solid")).toBe("#be3040ff");
+  expect(color("button-danger-solid")).toBe("#b3261eff");
   expect(app.texts("id:button-selection")).toEqual(["danger · solid"]);
   await app.press("id:theme-section-override");
   await app.press("id:theme-target-Button");
@@ -42,7 +42,7 @@ test("hover edits the visible example in place and leaving keeps the theme and u
   await app.press("id:gallery-nav-Icon");
   await app.hover(trigger);
   await app.waitFor("id:theme-target-Button");
-  expect(app.texts("id:theme-current")).toEqual(["material"]);
+  expect(app.texts("id:theme-current")).toEqual(["Material"]);
   expect(app.accessibility("id:theme-target-Button")?.pressed).toBe("true");
   await app.press("id:theme-undo");
   expect(color("app-logo")).toBe("#6750a4ff");

@@ -15,7 +15,7 @@
 | [Maomi Browser](apps/webview-studio) | `nsh run apps/webview-studio` | 在地址栏搜索或跨站浏览，切换水平与垂直标签，管理历史和收藏 |
 | [Maomi Terminal](apps/terminal-studio) | `node apps/terminal-studio/start.mjs` | 本地终端、SSH 收藏与重连、多标签分屏。只读日志用 `nsh run apps/terminal-studio` |
 | [Maomi Transfer](apps/desktop-studio) | `nsh run apps/desktop-studio` | 浏览 73 个动效组件示例，直接交互、收藏和复制 TSX 代码 |
-| [Maomi Glass](apps/glass-studio) | `nsh run apps/glass-studio` | 拖动专注计时器，在控制中心调整玻璃材质与作用域 |
+| [Maomi Glass](apps/glass-studio) | `nsh run apps/glass-studio` | 在左侧菜单切换任务、日程和专注记录，调整桌面玻璃材质 |
 | [Maomi Prism](apps/shader-studio) | `nsh run apps/shader-studio` | 创作山湖壁纸、切换渲染方式、导出 SVG 和复制 TSX |
 
 ## 体验本地组件和主题
@@ -43,7 +43,7 @@
 使用 NSH 0.11.1 或更高版本。进入应用的  `nsh.json` 所在目录，从 [crates.io](https://crates.io/crates/maomi-ui) 安装主包。新项目可先运行 `nsh init Counter --template ts`，再进入 `Counter` 目录。
 
 ```sh
-nsh add maomi-ui@=0.1.0-preview.6
+nsh add maomi-ui@=0.1.0-preview.7
 ```
 
 将包内的 `theme.json` 复制或合并到应用目录，在 `nsh.json` 顶层设置 `"theme": "theme.json"`。以下入口都由主包提供。
@@ -57,12 +57,12 @@ import { Window } from "maomi-ui/platform";
 
 ### 按需安装扩展
 
-当前源码使用[一个主包和八个扩展包](docs/16-package-api-policy.md)。本次发布按[版本规则](docs/16-package-api-policy.md#版本策略)将九个包统一到 `0.1.0-preview.6`。安装主包后，按需选择以下命令。已有应用请同步更新清单中的精确版本。
+当前源码使用[一个主包和八个扩展包](docs/16-package-api-policy.md)。本次发布按[版本规则](docs/16-package-api-policy.md#版本策略)将九个包统一到 `0.1.0-preview.7`。安装主包后，按需选择以下命令。已有应用请同步更新清单中的精确版本。
 
 ```sh
-nsh add maomi-ui-designs@=0.1.0-preview.6
-nsh add maomi-ui-editor@=0.1.0-preview.6
-nsh add maomi-ui-chat@=0.1.0-preview.6
+nsh add maomi-ui-designs@=0.1.0-preview.7
+nsh add maomi-ui-editor@=0.1.0-preview.7
+nsh add maomi-ui-chat@=0.1.0-preview.7
 ```
 
 在 TSX 中按公开入口导入。
@@ -82,7 +82,7 @@ import { ChatPanel } from "maomi-ui-chat";
 
 ### 本地源码包
 
-用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.6.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。
+用 PowerShell 7 运行 `./scripts/verify-package.ps1 -Targets headless,windows,web`。验证成功后，解压 `output/verification/package/maomi-ui-0.1.0-preview.7.zip` 到仓库外的空目录，进入其中的 `consumer` 目录运行 `nsh run`。示例使用本地源码包，包含设置表单、订单搜索和确认发货。接入已有项目时请同时配置主题文件。
 
 在打包命令后附加 `-Extensions` 可验证 8 个独立扩展、旧版兼容工程和八个单独使用部分能力的工程。还会生成[九包离线合集](docs/packaging.md#九包离线合集)，解压后可直接进入 `tools` 目录运行 `nsh run`。
 
@@ -95,7 +95,7 @@ import { ChatPanel } from "maomi-ui-chat";
 | [个人桌面工具箱](cases/kits.tsx) | ToolLauncher、玻璃弹窗与淡入淡出，组合三个套件 | `nsh run cases/kits-case.tsx` |
 | [极光与纸墨](docs/widgets.md) | 点赞、收藏、复制、六种加载动画、进度环、输入指示器，支持局部换肤 | `nsh run cases/widgets-case.tsx` |
 | [进退场与切换](docs/motion.md) | MotionView、MotionSwitch、MotionGroup | `nsh run cases/motion-case.tsx` |
-| [玻璃系列](docs/glass.md) | GlassSurface、GlassDock | `nsh run cases/glass-case.tsx` |
+| [玻璃系列](docs/glass.md) | GlassSurface、GlassDock、GlassSidebar、GlassButton、GlassSegmented | `nsh run cases/glass-case.tsx` |
 
 [本地安装与组合](docs/packaging.md#视觉扩展本地预览) · [扩展边界与验证](docs/adr/008-design-extensions.md)
 

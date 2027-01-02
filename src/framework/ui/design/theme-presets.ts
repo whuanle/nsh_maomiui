@@ -2,12 +2,14 @@ import { colorScheme, computed } from "nsh";
 import { createThemeEnvironment, type ThemeSettings } from "./theme";
 import { composeComponentStyles } from "./component-styles";
 import { macOSPalette } from "./macos";
+import { fluentPalette } from "./fluent";
+import { materialPalette } from "./material";
 import { resolveStyle } from "./style-registry";
 
 const presets = {
-  fluent: { radius: 4, light: "#005fb8", dark: "#68b6ff" },
-  macos: { radius: 8, light: macOSPalette.light.primary, dark: macOSPalette.dark.primary },
-  material: { radius: 14, light: "#6750a4", dark: "#d0bcff" },
+  fluent: { radius: 4, palette: fluentPalette },
+  macos: { radius: 8, palette: macOSPalette },
+  material: { radius: 14, palette: materialPalette },
   minimal: { radius: 2, light: "#273344", dark: "#d6e1ef" },
 };
 
@@ -31,7 +33,7 @@ export function createPresetTheme(
       appearance, density, motion: "normal",
       palette: { cssVars: {
         theme: { radius: style.radius + "px" },
-        ...(name === "macos" ? macOSPalette : {
+        ...("palette" in style ? style.palette : {
           light: { primary: style.light, "primary-foreground": "#ffffff", ring: style.light },
           dark: { primary: style.dark, "primary-foreground": "#101623", ring: style.dark },
         }),

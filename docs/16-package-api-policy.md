@@ -6,15 +6,15 @@
 
 | 安装包 | 工作区版本 | 公开入口和使用场景 |
 | --- | --- | --- |
-| `maomi-ui` | 0.1.0-preview.6 | 根入口提供默认 UI 和主题。`/app` 负责装配，`/runtime` 提供无界面运行时，`/platform` 对接宿主，`/emoji` 提供表情选择器，`/experimental` 收纳实验 API |
-| `maomi-ui-designs` | 0.1.0-preview.6 | 根入口提供通用复合组件、交互和过渡。`/desktop`、`/glass`、`/fade`、`/aurora`、`/paper` 按系列选用 |
-| `maomi-ui-editor` | 0.1.0-preview.6 | 根入口负责代码编辑、[工具栏](editor-toolbar.md)与差异对比，`/rich` 编辑富文本，`/view` 阅读文档 |
-| `maomi-ui-chat` | 0.1.0-preview.6 | 根入口提供默认聊天界面，`/runtime` 绑定 NSH 会话，`/ai`、`/protocols`、`/storage` 供自定义界面使用 |
-| `maomi-ui-plot` | 0.1.0-preview.6 | 图表，共享应用的主题和语言 |
-| `maomi-ui-video` | 0.1.0-preview.6 | 视频播放 |
-| `maomi-ui-shader` | 0.1.0-preview.6 | 着色器与能力探测 |
-| `maomi-ui-webview` | 0.1.0-preview.6 | 内嵌网页与文档通信，`/browser` 提供标签栏、地址栏、网页视口和多标签控制器，`/bridge` 提供内置页面与宿主的双向命令 |
-| `maomi-ui-terminal` | 0.1.0-preview.6 | 终端 |
+| `maomi-ui` | 0.1.0-preview.7 | 根入口提供默认 UI 和主题。`/app` 负责装配，`/runtime` 提供无界面运行时，`/platform` 对接宿主，`/emoji` 提供表情选择器，`/experimental` 收纳实验 API |
+| `maomi-ui-designs` | 0.1.0-preview.7 | 根入口提供通用复合组件、交互和过渡。`/desktop`、`/glass`、`/fade`、`/aurora`、`/paper` 按系列选用 |
+| `maomi-ui-editor` | 0.1.0-preview.7 | 根入口负责代码编辑、[工具栏](editor-toolbar.md)与差异对比，`/rich` 编辑富文本，`/view` 阅读文档 |
+| `maomi-ui-chat` | 0.1.0-preview.7 | 根入口提供默认聊天界面，`/runtime` 绑定 NSH 会话，`/ai`、`/protocols`、`/storage` 供自定义界面使用 |
+| `maomi-ui-plot` | 0.1.0-preview.7 | 图表，共享应用的主题和语言 |
+| `maomi-ui-video` | 0.1.0-preview.7 | 视频播放 |
+| `maomi-ui-shader` | 0.1.0-preview.7 | 着色器与能力探测 |
+| `maomi-ui-webview` | 0.1.0-preview.7 | 内嵌网页与文档通信，`/browser` 提供标签栏、地址栏、网页视口和多标签控制器，`/bridge` 提供内置页面与宿主的双向命令 |
+| `maomi-ui-terminal` | 0.1.0-preview.7 | 终端 |
 
 子入口随所属包安装。例如只读文档应用声明主包与编辑器包，代码只导入 `maomi-ui-editor/view`。自绘聊天界面也可以只导入 `maomi-ui-chat/ai`。安装清单决定有哪些源文件，实际导入影响 Release 中的 JS，原生宿主功能还取决于目标平台与构建配置。三者要分别验证。
 

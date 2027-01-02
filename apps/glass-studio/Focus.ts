@@ -53,9 +53,10 @@ function valid(value: unknown) {
   const state = value as Planner;
   const t = state?.timer;
   return Number.isSafeInteger(state?.nextId) && state.nextId > 0 && typeof state.scene === "string"
-    && Array.isArray(state.tasks) && state.tasks.every(task => Number.isSafeInteger(task?.id) && task.id < state.nextId
+    && Array.isArray(state.tasks) && state.tasks.every(task => Number.isSafeInteger(task?.id) && task.id > 0 && task.id < state.nextId
       && typeof task.title === "string" && typeof task.done === "boolean" && durations.includes(task.minutes)
       && typeof task.date === "string" && /^\d{4}-\d\d-\d\d$/.test(task.date) && shiftDay(task.date, 0) === task.date)
+    && new Set(state.tasks.map(task => task.id)).size === state.tasks.length
     && Array.isArray(state.history) && state.history.every(s => typeof s?.title === "string" && Number.isFinite(s.ended)
       && Number.isInteger(s.seconds) && s.seconds > 0)
     && typeof t?.title === "string" && durations.includes(t.minutes)
@@ -89,7 +90,6 @@ export function useFocus() {
     state.update(s => ({ ...s, nextId: item.id ? s.nextId : s.nextId + 1,
       tasks: item.id ? s.tasks.map(t => t.id === item.id ? saved : t) : [saved, ...s.tasks],
       timer: s.timer.taskId === saved.id ? { ...s.timer, title: saved.title } : s.timer }));
-    return saved;
   }
   function remove(id: number) {
     state.update(s => ({ ...s, tasks: s.tasks.filter(t => t.id !== id),

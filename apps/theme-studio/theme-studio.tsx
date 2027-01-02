@@ -274,8 +274,14 @@ export function ThemeStudio(props: {
       </Text>
     </If>;
   }
-  const presets = ["fluent", "macos", "material", "minimal"] as const;
+  const editorPresets = ["fluent", "macos", "material"] as const;
+  const presets = [...editorPresets, "minimal"] as const;
   const presetNames = ["Fluent", "macOS", "Material", "Minimal"];
+  const projectTitle = () => {
+    const name = project().theme.name;
+    const index = presets.findIndex(preset => preset === name);
+    return index < 0 ? name : presetNames[index];
+  };
   function Presets() {
     return <>
       <Text style={help()}>{t("新建", "New")}</Text>
@@ -313,10 +319,14 @@ export function ThemeStudio(props: {
     </>;
   }
 
-  // Match the macOS chrome while keeping the editor usable during live component overrides.
-  const macEditor = computed(() => live && host.hasKit("macos"));
-  const editorKits = computed(() => macEditor() ? resolveStyle({ id: "macos", version: 1 },
-    { appearance: host.appearance, density: "standard", radius: 8 }) : []);
+  // Use the platform style, isolated from project overrides that might hide the editor.
+  const editorRadius = { fluent: 4, macos: 8, material: 14 };
+  const editorStyle = computed(() => live && editorPresets.find(id => host.hasKit(id)));
+  const editorKits = computed(() => {
+    const id = editorStyle();
+    return id ? resolveStyle({ id, version: 1 },
+      { appearance: host.appearance, density: id === "material" ? "compact" : "standard", radius: editorRadius[id] }) : [];
+  });
   if (live) return <ThemeProvider inheritKits={false} kits={editorKits()}>
     <View testID="theme-studio" style={{ ...css.panel, width: Math.min(i18n.locale().startsWith("zh") ? 444 : 474, availableWidth(10)), maxHeight: availableHeight() - 60 }}>
       <View style={css.panelHeader}>
@@ -328,7 +338,7 @@ export function ThemeStudio(props: {
               onOpenChange={props.onMenuChange} onChange={v => v && load(v === "default" ? undefined : v)} />
           ) : (
             <>
-              <Text testID="theme-current" role="header" style={{ ...css.panelTitle(), numberOfLines: 1 }}>{project().theme.name === "macos" ? "macOS" : project().theme.name}</Text>
+              <Text testID="theme-current" role="header" style={{ ...css.panelTitle(), numberOfLines: 1 }}>{projectTitle()}</Text>
               <Changes />
             </>
           )}

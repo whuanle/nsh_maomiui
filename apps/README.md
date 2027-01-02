@@ -19,7 +19,7 @@
 | [Maomi Terminal](terminal-studio) | `node apps/terminal-studio/start.mjs` | 本地终端与 SSH 多标签分屏，案例库入口 `nsh run apps/terminal-studio` 提供只读日志回放 |
 | [Maomi Theme Studio](../docs/theme-studio.md) | `nsh run apps/theme-studio` | 编辑主题、预览覆盖与导出配置 |
 | [Maomi Transfer](desktop-studio) | `nsh run apps/desktop-studio` | 按场景筛选 73 个动效组件示例，试用、收藏并复制 TSX 代码 |
-| [Maomi Glass](glass-studio) | `nsh run apps/glass-studio` | 专注时钟、拖动面板、切换材质与多窗口作用域 |
+| [Maomi Glass](glass-studio) | `nsh run apps/glass-studio` | 任务清单、日程安排、专注计时与记录、玻璃控制中心 |
 | [Maomi Prism](shader-studio) | `nsh run apps/shader-studio` | 创作山湖壁纸、调整构图、比较 WGSL 与静态预览、导出 SVG |
 
 ## 需要本机工具的模式

@@ -59,15 +59,24 @@ export function useGlass(props: GlassSurfaceProps) {
 
 export const GlassSurface = /* @__PURE__ */ defineStyledComponent<GlassSurfaceProps>("designs.GlassSurface", [], props => {
   const [options, native] = split(props, ["tone", "material", "settings", "blur", "fillOpacity", "interactive",
-    "style", "children", "renderBackdrop", "onMouseMove", "onMouseLeave"] as const);
+    "style", "children", "renderBackdrop", "onLayout", "onMouseMove", "onMouseLeave"] as const);
   const glass = useGlass(options);
   const pointer = signal("");
+  let size = { width: 0, height: 0 };
+  // NSH gradient centers take percentages. Mouse coordinates are local points.
+  const percent = (position: number, length: number) => Math.round(Math.max(0, Math.min(1, position / length)) * 1000) / 10 + "%";
   const highlight = () => glass().track && pointer()
     ? { backgroundImage: "radial-gradient(circle at " + pointer() + ", #ffffff30, #ffffff00 68%), " + glass().style.backgroundImage }
     : undefined;
   return <View {...native} style={[glass().style, highlight(), options.style]}
+    onLayout={options.interactive || options.onLayout ? e => {
+      size = e.bounds.size;
+      options.onLayout?.(e);
+    } : undefined}
     onMouseMove={options.interactive || options.onMouseMove ? e => {
-      if (glass().track) pointer.set(Math.round(e.position.x) + "px " + Math.round(e.position.y) + "px");
+      if (glass().track && size.width && size.height) {
+        pointer.set(percent(e.position.x, size.width) + " " + percent(e.position.y, size.height));
+      }
       options.onMouseMove?.(e);
     } : undefined}
     onMouseLeave={options.interactive || options.onMouseLeave ? e => {

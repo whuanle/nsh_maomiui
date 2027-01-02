@@ -1,7 +1,7 @@
 import * as css from "./theme-styles.css.ts";
 import { computed, Text, View, type JSX } from "nsh";
 import { Button, componentStyles, defineStyledComponent, familyMembers, isStyleTarget, registerStyleComponent,
-  Select, styleChain, styleFamilies, Switch, TextField, Toggle, useI18n, useStyleTrace,
+  Select, styleChain, styleFamilies, Switch, TextField, Toggle, useI18n, useStyleTrace, useTheme,
   type StyleFamily, type StyleReference, type TailwindProps, type ThemeAppearance } from "maomi-ui";
 import { dimensions, shadows } from "../../cases/theme-components";
 import { colors, familyKeys, partStyle, radius, switchStyle, updateFamily, type FamilyStyle } from "../../cases/theme-project";
@@ -34,6 +34,7 @@ type Session = ReturnType<typeof useThemeSession>;
 interface StyleProps { session: Session; mode: ThemeAppearance; live?: boolean; reduced?: boolean; onMenuChange?: (open: boolean) => void }
 function Sample(props: StyleProps) {
   const i18n = useI18n();
+  const theme = useTheme();
   const t = (zh: string, en: string) => i18n.locale().startsWith("zh") ? zh : en;
   const { title, saved, sync, rate } = props.session.sample;
   const trace = useStyleTrace("TextField", { type: "text" });
@@ -43,7 +44,8 @@ function Sample(props: StyleProps) {
   return <SettingsGroup title={t("工作空间", "Workspace") + (saved() === title() ? "" : "  •")}>
     <View style={css.row}>
       <View style={css.fill}>
-        <TextField testID="style-sample-input" value={title()} accessibilityLabel={t("名称", "Name")} onChange={title.set} />
+        <TextField testID="style-sample-input" value={title()} onChange={title.set}
+          label={theme.hasKit("material") ? t("名称", "Name") : undefined} accessibilityLabel={t("名称", "Name")} />
       </View>
       <View style={css.fill}>
         <Select testID="style-sample-select" value={rate()} triggerClass="min-w-0 w-full" onOpenChange={props.onMenuChange}

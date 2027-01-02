@@ -122,3 +122,57 @@ test("switching tasks asks first, early finish counts elapsed time and reset add
   await app.press("id:nav-history");
   expect(app.texts("id:day-total")).toEqual(["2 次   ·   32 秒"]);
 });
+
+test("quick add reveals the new task, and a missing title never commits", async () => {
+  const app = await workspace();
+  await app.press("id:quick-create");
+  await app.type("id:task-title", "  ");
+  expect(app.enabled("id:task-save")).toBe(false);
+  await app.type("id:task-title", "整理书架");
+  await app.press("id:task-save");
+  await app.waitFor("id:tasks-start-1");
+  expect(app.accessibility("id:nav-tasks")?.selected).toBe(true);
+  await app.press("id:nav-home");
+  await app.press("id:focus-controls");
+  await app.press("id:glass-contrast");
+  await app.press("id:nav-calendar");
+  expect(app.shows("整理书架")).toBe(true);
+});
+
+test("a failed initial read cannot overwrite the original data with an empty list", async () => {
+  const storage = { [key]: "incomplete" };
+  const app = await workspace(initial, storage);
+  await app.waitFor("id:storage-error");
+  await app.press("id:storage-retry");
+  await app.wait(40);
+  expect(app.shows("id:quick-create")).toBe(false);
+  expect(app.storage()[key]).toBe(storage[key]);
+});
+
+test("restoring applied glass, appearance and sidebar keeps the timer independent", async () => {
+  const app = await workspace();
+  await app.press("id:sidebar-toggle");
+  await app.press("id:focus-controls");
+  await app.press("id:material-amber");
+  await app.press("id:studio-global");
+  await app.press("id:glass-motion");
+  await app.wait(300);
+  const restored = await workspace(initial, app.storage());
+  expect(restored.accessibility("id:sidebar-toggle")?.expanded).toBe(false);
+  expect(restored.texts("id:focus-material")[0].includes("琥珀")).toBe(true);
+  await restored.press("id:focus-controls");
+  await restored.waitFor("text:/全局材质.*琥珀/");
+  expect(restored.accessibility("id:glass-motion")?.checked).toBe("true");
+});
+
+test("the main sidebar is a single tab stop and arrow keys change pages", async () => {
+  const app = await workspace();
+  await app.keyboard.press("tab"); // collapse
+  await app.keyboard.press("tab"); // current destination
+  await app.keyboard.press("down");
+  expect(app.accessibility("id:nav-tasks")?.selected).toBe(true);
+  await app.keyboard.press("down");
+  expect(app.accessibility("id:nav-calendar")?.selected).toBe(true);
+  await app.keyboard.press("home");
+  expect(app.accessibility("id:nav-home")?.selected).toBe(true);
+});

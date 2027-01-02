@@ -1,4 +1,5 @@
-import { Image, Text, token, View } from "nsh";
+import { Text, token, View } from "nsh";
+import { controlSymbol as symbol } from "./control-symbol";
 import { Button as BaseButton } from "nsh/base";
 import type { ControlSize } from "./variants";
 import type { ComponentTemplates } from "./templates";
@@ -194,14 +195,6 @@ export function macOSComponents({ density, radius, appearance }: StyleContextVal
     WindowTitleBar: p => ({ class: p.titleBarVariant || p.backgroundColor ? "" : dim ? "bg-card border-border" : "bg-muted border-border",
       titleClass: "text-[14px] font-semibold", subtitleClass: "text-[11px]", controlClass: "w-[22px]" }),
   } satisfies Required<Pick<ComponentStyles, BuiltinStyleTarget>>;
-}
-
-// Render the disclosure and search marks as vectors at the host scale.
-function symbol(path: string, size: number, ink: string) {
-  const xml = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">' +
-    '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="' + path + '"/></svg>';
-  return <Image accessibilityElementsHidden src={"data:image/svg+xml," + encodeURIComponent(xml)}
-    fadeDuration={0} style={{ width: size, height: size, tintColor: ink, pointerEvents: "none" }} />;
 }
 
 export const macOSTemplates: ComponentTemplates = {

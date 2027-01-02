@@ -3,6 +3,52 @@ import { expect, open, test } from "nsh/test";
 const gallery = "../Gallery.tsx";
 const desktop = { platform: "macos", width: 1360, height: 890, reducedMotion: true } as const;
 
+test("the Material designer restores the filled field and its contents on undo", async () => {
+  const app = await open(gallery, desktop);
+  const click = (key: string) => app.press("id:" + key);
+  const input = "id:style-sample-input";
+  await click("gallery-theme-trigger");
+  await click("theme-new-material");
+  await click("theme-section-style");
+  expect(app.texts("id:theme-style-chain")).toEqual(["Maomi  ›  Material"]);
+  expect(app.layout("id:button-primary-solid")?.height).toBe(40);
+  expect(app.layout(input)?.height).toBe(56);
+  expect(app.layout("id:style-sample-select")?.height).toBe(56);
+  await app.type(input, "Draft");
+  await click("theme-style-fluent");
+  expect(app.layout(input)!.height < 56).toBe(true);
+  await click("theme-undo");
+  expect(app.layout(input)?.height).toBe(56);
+  expect(app.value(input)).toContain("Draft");
+});
+
+test("the Fluent preset updates the Gallery, title bar and designer without replacing the edited controls", async () => {
+  const app = await open(gallery, { ...desktop, platform: "windows" });
+  const click = (key: string) => app.press("id:" + key);
+  const height = (key: string) => app.layout("id:" + key)?.height;
+  await click("gallery-theme-trigger");
+  await click("theme-new-fluent");
+  await click("theme-section-style");
+  expect(app.texts("id:theme-current")).toEqual(["Fluent"]);
+  expect(app.texts("id:theme-style-chain")).toEqual(["Maomi  ›  Fluent"]);
+  expect(height("button-primary-solid")).toBe(32);
+  expect(height("style-sample-input")).toBe(32);
+  expect(height("style-sample-select")).toBe(32);
+  if (!app.shows("id:main-fallback")) expect(app.layout("id:main-titlebar-close")?.width).toBe(46);
+  await app.type("id:style-sample-input", "Draft");
+  await click("style-sample-select");
+  await app.press("role:option[每小时]");
+  await click("theme-style-macos");
+  expect(height("style-sample-input")).toBe(24);
+  await click("theme-undo");
+  expect(height("style-sample-input")).toBe(32);
+  expect(app.value("id:style-sample-input")).toContain("Draft");
+  expect(app.shows("id:style-sample-select >> text:每小时")).toBe(true);
+  await click("theme-section-color");
+  await click("theme-mode-dark");
+  expect(app.viewStyle("id:app-logo")?.backgroundColor).toBe("#60cdffff");
+});
+
 test("style-only switching keeps palette, density, motion, text, switch and primary variants", async () => {
   const app = await open(gallery, desktop);
   const click = (key: string) => app.press("id:" + key);
@@ -37,7 +83,7 @@ test("style-only switching keeps palette, density, motion, text, switch and prim
   expect(radius("button-primary-solid")).toBe(9999);
   expect(radius("button-danger-solid")).toBe(14);
   expect(radius("button-primary-outlined")).toBe(14);
-  expect(app.viewStyle("id:button-danger-solid")?.backgroundColor).toBe("#be3040ff");
+  expect(app.viewStyle("id:button-danger-solid")?.backgroundColor).toBe("#b3261eff");
   expect(logo()).toBe("#7845c9ff");
   await click("theme-section-file");
   const patch = JSON.parse(app.value("id:theme-output")!).values;

@@ -3,6 +3,8 @@ import type { DesignKit, ThemeAppearance, ThemeDensity } from "./theme";
 import { composeComponentStyles, type ComponentStyles } from "./component-styles";
 import type { StyleTarget } from "./style-parts";
 import { macOSComponents, macOSTemplates, macOSRadii } from "./macos";
+import { fluentComponents, fluentRadii, fluentTemplates } from "./fluent";
+import { materialComponents, materialRadii, materialTemplates } from "./material";
 
 export interface StyleReference { readonly id: string; readonly version: number }
 export interface StyleContextValues {
@@ -21,28 +23,24 @@ export interface ComponentStyle extends StyleReference {
 }
 
 export const defaultStyle = { id: "maomi", version: 1 } as const;
-const presets = [
-  { id: "fluent", label: "Fluent", radius: 4, panel: 8, button: "" },
-  { id: "material", label: "Material", radius: 14, panel: 24, button: "rounded-full px-6" },
-  { id: "minimal", label: "Minimal", radius: 2, panel: 2, button: "shadow-none" },
-];
 const builtin: ComponentStyle[] = [
   { ...defaultStyle, label: "Maomi", create: () => ({}) },
   { id: "macos", version: 1, label: "macOS", extends: defaultStyle, radii: macOSRadii, create: context => ({
     components: macOSComponents(context), templates: macOSTemplates, transitions: { control: 160, easing: "easeOut" },
   }) },
-  ...presets.map(p => ({
-    id: p.id, label: p.label, version: 1, extends: defaultStyle,
-    radii: {
-      ...(p.id === "material" ? {} : { Button: { class: p.radius } }),
-      TextField: { class: p.radius },
-      ...(p.id === "minimal" ? {} : { Dialog: { class: p.panel }, Sheet: { class: p.panel } }),
-    },
+  { id: "fluent", version: 1, label: "Fluent", extends: defaultStyle, radii: fluentRadii, create: context => ({
+    components: fluentComponents(context), templates: fluentTemplates, transitions: { control: 120, easing: "easeOut" },
+  }) },
+  { id: "material", version: 1, label: "Material", extends: defaultStyle, radii: materialRadii, create: context => ({
+    components: materialComponents(context), templates: materialTemplates, transitions: { control: 200, easing: "easeOut" },
+  }) },
+  { id: "minimal", label: "Minimal", version: 1, extends: defaultStyle,
+    radii: { Button: { class: 2 }, TextField: { class: 2 } },
     create: () => ({ components: {
-      Button: { class: p.button }, Dialog: { titleClass: "font-semibold" },
+      Button: { class: "shadow-none" }, Dialog: { titleClass: "font-semibold" },
       WindowTitleBar: { titleClass: "font-semibold" },
     } }),
-  })),
+  },
   { id: "square", label: "Square", version: 1, extends: { id: "minimal", version: 1 },
     radii: { Button: { class: 0 }, TextField: { class: 0 }, TextArea: { class: 0 }, SearchBox: { inputClass: 0 },
       Select: { triggerClass: 0, popupClass: 0 }, Combobox: { inputClass: 0, popupClass: 0 }, NumberInput: { inputClass: 0 },

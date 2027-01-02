@@ -4,7 +4,7 @@ import { GlassButton, GlassSegmented } from "maomi-ui-designs/glass";
 import { dayTitle, duration, shiftDay, type Focus, type Task } from "./Focus";
 import { Empty, grow, heading, icon, Length, line, muted, row, white, WorkspaceSurface } from "./UI";
 
-export function usePlanner(f: Focus, home: () => void) {
+export function usePlanner(f: Focus, home: () => void, created: () => void) {
   const date = signal(f.today());
   const query = signal("");
   const filter = signal("all");
@@ -24,6 +24,7 @@ export function usePlanner(f: Focus, home: () => void) {
       if (!task.id) {
         filter.set("all");
         query.set("");
+        created();
       }
       draft.set(null);
     });
