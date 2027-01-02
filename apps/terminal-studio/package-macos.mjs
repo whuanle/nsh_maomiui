@@ -16,6 +16,10 @@ const name = "Maomi Terminal Shell";
 run("nsh", "package", "--target", "macos", "--name", name, "-o", out, "apps/terminal-studio/shell");
 const app = join(out, name + ".app");
 const resources = join(app, "Contents/Resources/nsh");
+// macOS attributes OpenSSH's local network request to its parent app.
+run("plutil", "-replace", "NSLocalNetworkUsageDescription", "-string",
+  "用于通过 SSH 连接你指定的局域网主机，以及运行需要访问本地网络的终端命令。",
+  join(app, "Contents/Info.plist"));
 // NSH resolves packaged programs relative to the installed assets. Drop the
 // development PATH grant and launcher marker before signing this local build.
 const permissions = join(resources, "capabilities.json");

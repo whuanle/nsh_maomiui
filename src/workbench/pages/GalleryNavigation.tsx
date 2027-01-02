@@ -1,8 +1,9 @@
 import { computed, effect, Scroll, signal, Text, View, type JSX, type ScrollRef, type ViewRef } from "nsh";
 import { Button as Row } from "nsh/base";
 import { Button, Icon, Select, Sheet, TextField, typography, useI18n, useTheme } from "maomi-ui";
+import { useGalleryTheme } from "../application/GalleryTheme";
 import {
-  findComponents, galleryMenu, galleryPackages, galleryPath, showcaseGroups, workbenchGroups, type ShowcaseCategory, type ShowcaseGroup,
+  findComponents, galleryMenu, galleryPackages, galleryPath, showcaseGroups, themeStudioGroup, workbenchGroups, type ShowcaseCategory, type ShowcaseGroup,
 } from "./showcaseCatalog";
 
 import { plotDemos, type PlotDemo } from "./gallerySources";
@@ -21,6 +22,9 @@ export function GalleryNavigation(props: {
 }) {
   const i18n = useI18n();
   const theme = useTheme();
+  const gallery = useGalleryTheme();
+  const mac = () => theme.hasKit("macos");
+  const surface = () => mac() ? theme.tokens.canvas : theme.tokens.base;
   const copy = (pair: readonly [string, string]) => pair[i18n.locale().startsWith("zh") ? 0 : 1];
   const query = signal("");
   const key = () => query().trim().toLowerCase();
@@ -46,11 +50,19 @@ export function GalleryNavigation(props: {
     (plotDemos[group.id] ?? []).filter(demo => demo.title.some(title => title.toLowerCase().includes(key()))
       || demo.id.toLowerCase() === key()).map(demo => ({group, demo}))));
   const empty = () => !menus().length && !components().length && !demos().length;
-  const choose = (group: ShowcaseGroup, name?: string, demo?: PlotDemo) => props.select(group, name, () => {
-    drawer.set(false);
-    if (!expanded().includes(group.category)) expanded.set([...expanded(), group.category]);
-    query.set("");
-  }, demo);
+  function choose(group: ShowcaseGroup, name?: string, demo?: PlotDemo) {
+    if (gallery && group === themeStudioGroup) {
+      drawer.set(false);
+      query.set("");
+      gallery.designer.set("open");
+      return;
+    }
+    props.select(group, name, () => {
+      drawer.set(false);
+      if (!expanded().includes(group.category)) expanded.set([...expanded(), group.category]);
+      query.set("");
+    }, demo);
+  }
   function submit() {
     const first = components()[0];
     const menu = menus()[0];
@@ -143,12 +155,12 @@ export function GalleryNavigation(props: {
   effect(() => { if (props.wide) drawer.set(false); });
   const ring = "focus-visible:outline-2! focus-visible:outline-ring!";
   const row = () => ({ flexDirection: "row", alignItems: "center", borderRadius: 7, paddingHorizontal: 10,
-    gap: 8, minHeight: theme.metrics.row.medium } as const);
+    gap: 8, minHeight: mac() ? theme.metrics.control.small : theme.metrics.row.medium } as const);
   const caption = () => ({ ...typography.caption, color: theme.tokens.textSecondary });
   // Keep the translated label together when it needs a second line.
   function componentLabel(group: ShowcaseGroup, selected: boolean, fallback: () => string) {
     const style = () => ({ ...typography.body, fontWeight: selected ? "600" : "400",
-      color: selected ? theme.tokens.accent : theme.tokens.text } as const);
+      color: selected ? mac() ? theme.tokens.accentText : theme.tokens.accent : theme.tokens.text } as const);
     if (!componentPage(group)) return <Text style={{ ...style(), flexShrink: 1 }}>{fallback()}</Text>;
     const [chinese, name] = group.title;
     return (
@@ -166,8 +178,9 @@ export function GalleryNavigation(props: {
       ref={node => {
         if (nested && (props.wide || drawer()) && props.group.id === group.id) node.reveal({ vertical: "nearest", animated: false });
       }}
-      style={{ ...row(), paddingLeft: nested ? 15 : 10, paddingVertical: 6 }}
-      hoverStyle={{ backgroundColor: theme.tokens.canvas }} selectedStyle={{ backgroundColor: theme.tokens.selected }}>
+      style={{ ...row(), paddingLeft: nested ? mac() ? 26 : 15 : 10, paddingVertical: mac() ? 4 : 6 }}
+      hoverStyle={{ backgroundColor: mac() ? theme.tokens.selected : theme.tokens.canvas }}
+      selectedStyle={{ backgroundColor: mac() ? theme.tokens.accent : theme.tokens.selected }}>
       {componentLabel(group, props.group.id === group.id, () => copy(group.title))}
     </Row>
   );
@@ -217,14 +230,14 @@ export function GalleryNavigation(props: {
         <View ref={node => { nodes.set(category.id, node); }} style={{ gap: 2 }}>
           <Row class={ring} testID={"gallery-category-" + category.id} expanded={expanded().includes(category.id)}
             accessibilityLabel={copy(category.title)} onPress={() => toggle(category.id)}
-            style={{ ...row(), height: theme.metrics.row.large }} hoverStyle={{ backgroundColor: theme.tokens.canvas }}>
+            style={{ ...row(), height: mac() ? theme.metrics.row.small : theme.metrics.row.large }} hoverStyle={{ backgroundColor: mac() ? theme.tokens.selected : theme.tokens.canvas }}>
             <Icon glyph={expanded().includes(category.id) ? "▾" : "▸"} size={14} color={theme.tokens.textSecondary} />
             <Text style={{ ...typography.body, flex: 1, fontWeight: "600",
-              color: category.id === props.group.category ? theme.tokens.accent : theme.tokens.text }}>{copy(category.title)}</Text>
+              fontSize: mac() ? 12 : 13, color: mac() ? theme.tokens.textSecondary : category.id === props.group.category ? theme.tokens.accent : theme.tokens.text }}>{copy(category.title)}</Text>
             <Text style={caption()}>{String(category.groups.length)}</Text>
           </Row>
           <If when={expanded().includes(category.id)}>
-            <View style={{ marginLeft: 14, paddingLeft: 7, gap: 2, borderLeftWidth: 1, borderColor: theme.tokens.border }}>
+            <View style={{ marginLeft: mac() ? 0 : 14, paddingLeft: mac() ? 0 : 7, gap: mac() ? 1 : 2, borderLeftWidth: mac() ? 0 : 1, borderColor: theme.tokens.border }}>
               {category.groups.map(group => item(group, true))}
             </View>
           </If>
@@ -235,7 +248,8 @@ export function GalleryNavigation(props: {
   const panel = () => (
     <View testID="gallery-sidebar" style={{ flex: 1, gap: 10 }}>
       <View style={{ paddingHorizontal: 12, paddingTop: 12, gap: 9 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between",
+          gap: 4, minHeight: theme.metrics.control.small }}>
           <Text style={{ ...typography.subtitle, fontWeight: "600", color: theme.tokens.text }}>{i18n.t("playground.title")}</Text>
           <If when={props.wide}>{props.tools()}</If>
           <If when={!props.wide}>
@@ -246,21 +260,24 @@ export function GalleryNavigation(props: {
         {search()}
         {packages()}
       </View>
-      <Scroll testID="gallery-navigation" ref={node => { list = node; }} style={{ flex: 1, borderTopWidth: 1, borderColor: theme.tokens.border }}
+      <Scroll testID="gallery-navigation" ref={node => { list = node; }}
+        style={{ flex: 1, marginBottom: 8, borderTopWidth: 1, borderColor: theme.tokens.border }}
         contentStyle={{ padding: 8 }}>
         {key() ? results() : tree()}
       </Scroll>
     </View>
   );
   return (
-    <View style={{ backgroundColor: theme.tokens.base, borderColor: theme.tokens.border,
+    <View style={{ backgroundColor: surface(), borderColor: theme.tokens.border,
       ...(props.wide ? { width: 252, borderEndWidth: 1 } : { borderBottomWidth: 1 }) }}>
       <If when={props.wide}>{panel()}</If>
       <If when={!props.wide}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 6 }}>
           <Button testID="gallery-open-navigation" size="small" label={copy(["☰  目录", "☰  Browse"])}
             expanded={drawer()} onPress={() => drawer.set(true)} appearance="secondary" />
-          <Text style={{ ...typography.body, color: theme.tokens.text, flex: 1, numberOfLines: 1 }}>{copy(props.group.title)}</Text>
+          <Text style={{ ...typography.body, color: theme.tokens.text, flex: 1, numberOfLines: 1 }}>
+            {copy(props.group.title)}
+          </Text>
           {props.tools()}
         </View>
         <Sheet testID="gallery-drawer" open={drawer()} onOpenChange={drawer.set} side="left">

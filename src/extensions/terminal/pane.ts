@@ -11,7 +11,11 @@ export type TerminalPhase = "idle" | "starting" | "running" | "exited" | "failed
  * real cell size before creating an owned transport. Hiding a tab keeps its
  * session alive. Dispose it when removing the tab or its parent.
  */
-export function createTerminalPane(create: (size: TerminalSize) => TerminalTransport, onOutput?: () => void) {
+export function createTerminalPane(
+  create: (size: TerminalSize) => TerminalTransport,
+  onOutput?: (data: string) => void,
+  onExit?: (result: TerminalExit) => void,
+) {
   const phase = signal<TerminalPhase>("idle");
   const grid = signal<TerminalSize>();
   const result = signal<TerminalExit>();
@@ -19,6 +23,7 @@ export function createTerminalPane(create: (size: TerminalSize) => TerminalTrans
   const snapshot = signal<string>();
   const changed = signal(false);
   const checkpoint = signal<string>();
+  const paused = signal<{ resume: () => void }>();
   let saving = 0;
   let ref: Pick<TerminalRef, "focus" | "write" | "reset" | "text"> | undefined;
   let session: TerminalSession | undefined;
@@ -49,11 +54,14 @@ export function createTerminalPane(create: (size: TerminalSize) => TerminalTrans
           writes++;
           ref?.write(data);
           if (snapshot() !== undefined) changed.set(true);
-          onOutput?.();
+          onOutput?.(data);
         },
+        paused(resume) { paused.set({ resume }); },
         exit(exit) {
+          paused.set(undefined);
           result.set(exit);
           phase.set("exited");
+          onExit?.(exit);
         },
         error(cause) { error.set(String(cause)); },
       });
@@ -104,17 +112,27 @@ export function createTerminalPane(create: (size: TerminalSize) => TerminalTrans
   }
   function close() {
     resume();
+    paused.set(undefined);
     session?.dispose();
     session = undefined;
     phase.set("closed");
   }
+  function interrupt() {
+    paused.set(undefined);
+    session?.interrupt();
+  }
+  function resumeOutput() {
+    const pending = paused();
+    paused.set(undefined);
+    pending?.resume();
+  }
   return {
     phase, grid, result, error, active, start, resize, close, clear, snapshot, changed, inspect, resume,
-    preserve, checkpoint,
+    preserve, checkpoint, paused: () => !!paused(), resumeOutput,
     bind(node: NonNullable<typeof ref>) { if (!disposed) { ref = node; connect(); } },
     focus() { if (active() && snapshot() === undefined) ref?.focus(); },
-    input(data: string) { session?.input(data); },
-    interrupt() { session?.interrupt(); },
+    input(data: string) { if (data === "\x03") interrupt(); else session?.input(data); },
+    interrupt,
     dispose() { disposed = true; saving++; checkpoint.set(undefined); close(); ref = undefined; },
   };
 }

@@ -1,139 +1,199 @@
-import { cleanup, colorScheme, mount, Scroll, signal, Text, token, View } from "nsh";
-import { Button as Row } from "nsh/base";
-import { Application } from "nsh/desktop";
-import { Button, createThemeEnvironment, Svg, Switch, ThemeProvider, useLayoutWidth } from "maomi-ui";
+import {
+  cleanup, computed, keymap, mount, reduceMotion, Scroll, signal, Storage, Text, token, View,
+  type InputRef, type ScrollRef,
+} from "nsh";
+import { Button, Input, Tab, Tabs } from "nsh/base";
+import { createThemeEnvironment, ThemeProvider, useLayoutWidth } from "maomi-ui";
 import { Window } from "maomi-ui/platform";
-import { ProgressRing } from "maomi-ui-designs";
-import { desktopTools, DesktopConnectionPanel } from "maomi-ui-designs/desktop";
-import { DesktopMotion } from "../../cases/desktop-motion";
-import { localDevice } from "../../cases/desktop-sources";
-import { desktopPreferences, DesktopSettings, DesktopWorkspace } from "../../cases/desktop-workspace";
+import { useDesktopMotionActive } from "maomi-ui-designs/desktop";
+import { catalog, categories, type Item } from "./Catalog";
 import { Icon } from "./Icons";
-import { Queue } from "./Queue";
-import { size, useTransfers } from "./Transfers";
-import icon from "./icon.svg";
+import { center, Detail, focus, IconButton, muted, row, text, Tile } from "./Preview";
 
-const pages = [
-  ["files", "传输队列"], ["notes", "交接便笺"], ["loop", "存储检测"], ["motion", "微交互"], ["settings", "偏好设置"],
-] as const;
-const row = { flexDirection: "row", alignItems: "center", gap: 10 } as const;
-const caption = () => ({ fontSize: 12, color: token("muted-foreground"), lineHeight: 18 });
-type Page = (typeof pages)[number][0];
+function useBookmarks() {
+  const key = "maomi.transfer.bookmarks";
+  const ids = signal<string[]>([]);
+  const error = signal(false);
+  const changed = new Set<string>();
+  // A slow initial read must not discard a click made while the app opens.
+  const ready = Storage.getItem(key).then(raw => {
+    if (!raw) return;
+    const stored = JSON.parse(raw);
+    if (Array.isArray(stored)) ids.set(catalog.map(item => item.key)
+      .filter(id => changed.has(id) ? ids().includes(id) : stored.includes(id)));
+  }).catch(() => error.set(true));
+  let writes = ready;
+  const has = (item: Item) => ids().includes(item.key);
+  function toggle(item: Item) {
+    changed.add(item.key);
+    ids.set(has(item) ? ids().filter(id => id !== item.key) : [...ids(), item.key]);
+    writes = writes.then(() => Storage.setItem(key, JSON.stringify(ids())))
+      .then(() => error.set(false)).catch(() => error.set(true));
+  }
+  return { has, toggle, error, count: () => ids().length };
+}
+
+function Library(props: { dark: boolean; toggleTheme: () => void; paused: boolean; toggleMotion: () => void }) {
+  const layout = useLayoutWidth();
+  const width = layout.width;
+  const height = signal(880);
+  const viewport = signal(750);
+  const compact = () => width() < 920;
+  const small = () => width() < 715;
+  const short = () => compact() || height() < 850;
+  const padding = () => compact() ? 18 : Math.min(48, Math.round(width() * .023));
+  const gap = () => compact() ? 10 : 12;
+  const page = useDesktopMotionActive();
+  const favorites = useBookmarks();
+  const favoritesOnly = signal(false);
+  const category = signal<string>("全部");
+  const query = signal("");
+  const detail = signal<Item | null>(null);
+  const offset = signal(0);
+  let scroll: ScrollRef | undefined;
+  let search: InputRef | undefined;
+  const results = computed(() => {
+    const terms = query().trim().toLowerCase().split(/\s+/);
+    return catalog.filter(item => (!favoritesOnly() || favorites.has(item)) &&
+      (category() === "全部" || item.category === category() || (category() === "加载动效" && item.skeleton)) &&
+      terms.every(q => item.search.includes(q) || item.number === q));
+  });
+  const largePreviews = computed(() => results().length > 0 && results().every(item => item.skeleton));
+  const columns = computed(() => largePreviews() ? (width() < 820 ? 2 : 3) :
+    Math.max(1, Math.floor((width() - padding() * 2 + gap()) / (145 + gap()))));
+  const cardWidth = computed(() => Math.floor((width() - padding() * 2 + gap()) / columns()) - gap());
+  const cardHeight = computed(() => {
+    if (largePreviews()) return Math.max(192, Math.min(288, Math.floor((viewport() - 24 - gap() * 2) / 3)));
+    const fourRows = Math.floor((viewport() - gap() * 4) / 4);
+    return Math.max(161, Math.min(196, Math.round(cardWidth() * 1.15), fourRows >= 158 ? fourRows : 196));
+  });
+  const motion = () => !props.paused && !reduceMotion();
+  function top() {
+    offset.set(0);
+    scroll?.scrollTo({ y: 0, animated: false });
+  }
+  function reset() {
+    category.set("全部");
+    favoritesOnly.set(false);
+    query.set("");
+    top();
+  }
+  function inView(index: number) {
+    const y = Math.floor(index / columns()) * (cardHeight() + gap());
+    return page() && !detail() && y < offset() + viewport() && y + cardHeight() > offset();
+  }
+  cleanup(keymap.bind("mod+k", () => {
+    if (!detail()) { search?.focus(); search?.selectAll(); }
+  }, { when: "always" }));
+
+  return <View style={{ flex: 1, backgroundColor: token("background") }}
+    onLayout={e => { layout.onLayout(e); height.set(e.bounds.size.height); }}>
+    <View style={{ ...row, gap: compact() ? 8 : 12, paddingHorizontal: padding(), height: short() ? 62 : 74,
+      borderBottomWidth: 1, borderColor: token("border") }}>
+      <Icon name="layers" color={token("primary")} size={compact() ? 26 : 31} />
+      <Text style={{ ...text(), fontSize: compact() ? 18 : 21, letterSpacing: -.45, fontWeight: "700" }}>Maomi Transfer</Text>
+      <If when={!compact()}>
+        <View style={{ height: 17, width: 1, marginHorizontal: 3, backgroundColor: token("input") }} />
+        <Text style={{ ...text(), color: muted(), fontSize: 14 }}>复合组件库</Text>
+      </If>
+      <View style={{ flex: 1 }} />
+      <View style={{ ...row, gap: 8, paddingLeft: 12, paddingRight: 8, height: 36, width: compact() ? 187 : 266,
+        backgroundColor: token("card"), borderWidth: 1, borderColor: token("border"), borderRadius: 10 }}
+        focusWithinStyle={{ borderColor: token("ring") }}>
+        <Icon name="search" size={17} />
+        <Input testID="component-search" ref={node => { search = node; }} accessibilityLabel="搜索组件"
+          placeholder="搜索组件" value={query()} onChange={e => { query.set(e.value); top(); }}
+          onSubmit={() => { if (results().length === 1) detail.set(results()[0]); }}
+          style={{ flex: 1, minWidth: 0, height: 32, fontSize: 13, color: token("foreground"),
+            caretColor: token("primary"), placeholderColor: muted() }} />
+        <If when={!!query()}>
+          <IconButton icon="close" small label="清空搜索" testID="clear-search" onPress={() => { query.set(""); top(); }} />
+        </If>
+        <If when={!query() && !compact()}>
+          <View style={{ ...center, borderWidth: 1, borderColor: token("input"), paddingHorizontal: 6, height: 21, borderRadius: 5 }}>
+            <Text style={{ ...text(), fontSize: 11, color: muted() }}>{keymap.label("mod+k")}</Text>
+          </View>
+        </If>
+      </View>
+      <Button testID="motion-toggle" class={focus} onPress={props.toggleMotion} disabled={reduceMotion()}
+        accessibilityLabel={motion() ? "暂停动效" : "开启动效"} hoverStyle={{ backgroundColor: token("secondary") }}
+        style={{ ...row, ...center, gap: 7, height: 36, paddingHorizontal: compact() ? 10 : 13, borderRadius: 10,
+          borderWidth: 1, borderColor: token("border"), backgroundColor: token("card"), cursor: "pointer" }}>
+        <Icon name={motion() ? "pause" : "play"} size={15} color={token("foreground")} fill />
+        <If when={!compact()}><Text style={text()}>{reduceMotion() ? "已减少动态效果" : motion() ? "暂停动效" : "开启动效"}</Text></If>
+      </Button>
+      <IconButton icon={props.dark ? "sun" : "moon"} label={props.dark ? "切换浅色" : "切换深色"} testID="theme-toggle" onPress={props.toggleTheme} />
+    </View>
+    <View style={{ ...row, gap: 10, paddingHorizontal: padding(), paddingVertical: short() ? 12 : 18 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Tabs orientation="horizontal" accessibilityLabel="组件分类" style={{ ...row, flexWrap: "wrap", gap: compact() ? 3 : 6 }}>
+          {categories.map((name, index) => {
+            const selected = () => category() === name;
+            return <Tab testID={"category-" + index} selected={selected()} class={focus}
+              onPress={() => { category.set(name); top(); }}
+              hoverStyle={{ backgroundColor: selected() ? token("foreground") : token("muted") }}
+              selectedStyle={{ backgroundColor: token("foreground") }}
+              style={{ ...row, ...center, height: 33, paddingHorizontal: small() ? 4 : compact() ? 8 : width() < 1030 ? 11 : 14,
+                gap: 6, borderRadius: 18, cursor: "pointer" }}>
+              <Text style={{ ...text(), fontSize: compact() ? 12 : 13.5, fontWeight: selected() ? "600" : "500",
+                color: selected() ? token("background") : muted() }}>{name}</Text>
+              <If when={index === 0}>
+                <Text style={{ ...text(), fontSize: 12, opacity: .78, color: selected() ? token("background") : muted() }}>{catalog.length}</Text>
+              </If>
+            </Tab>;
+          })}
+        </Tabs>
+      </View>
+      <Button testID="favorites" class={focus} selected={favoritesOnly()} accessibilityLabel="我的收藏"
+        hoverStyle={{ backgroundColor: token("muted") }} selectedStyle={{ backgroundColor: token("accent") }}
+        style={{ ...row, gap: 6, borderRadius: 9, height: 34, paddingHorizontal: 10, cursor: "pointer" }}
+        onPress={() => { favoritesOnly.set(!favoritesOnly()); top(); }}>
+        <Icon name="bookmark" size={16} fill={favoritesOnly()} color={favoritesOnly() ? token("primary") : muted()} />
+        <If when={!small()}><Text style={{ ...text(), color: favoritesOnly() ? token("primary") : muted() }}>
+          {compact() ? "收藏" : "我的收藏"}{favorites.count() ? " " + favorites.count() : ""}
+        </Text></If>
+      </Button>
+    </View>
+    <If when={favorites.error()}><Text role="alert" style={{ ...text(), paddingLeft: padding() }}>本机收藏暂时不可用</Text></If>
+    <Scroll ref={ref => { scroll = ref; }} style={{ flex: 1 }} testID="components-grid"
+      onLayout={({ bounds }) => viewport.set(bounds.size.height)} onScroll={e => offset.set(e.offset.y)}
+      contentStyle={{ width: "100%", paddingHorizontal: padding(), paddingBottom: 24 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: gap() }}>
+        <Each of={results()} key={(item: Item) => item.key}>{(read, index) => {
+          const item = read();
+          return <Tile item={item} width={cardWidth()} height={cardHeight()} active={inView(index())}
+            open={() => detail.set(item)} saved={favorites.has(item)} toggle={() => favorites.toggle(item)} />;
+        }}</Each>
+      </View>
+      <If when={!results().length}>
+        <View style={{ ...center, gap: 16, padding: 60 }}>
+          <Icon name={favoritesOnly() ? "bookmark" : "search"} size={32} />
+          <Text testID="empty-results" style={{ ...text(), color: muted(), fontSize: 15 }}>
+            {favoritesOnly() && !favorites.count() ? "还没有收藏的组件" : "没有匹配的组件"}
+          </Text>
+          <Button class={focus} testID="reset-search" style={{ padding: 10, borderRadius: 9, backgroundColor: token("secondary") }}
+            onPress={reset}><Text style={text()}>查看全部组件</Text></Button>
+        </View>
+      </If>
+    </Scroll>
+    <If when={detail()}>{read => {
+      const item = read();
+      return <Detail item={item} active={page()} height={height()}
+        saved={favorites.has(item)} toggle={() => favorites.toggle(item)} close={() => detail.set(null)} />;
+    }}</If>
+  </View>;
+}
 
 mount(() => {
-  const page = signal<Page>("files");
-  const layout = useLayoutWidth();
-  const narrow = () => layout.width() < 880;
-  const dark = signal(colorScheme() === "dark");
-  const reduced = signal(false);
+  const dark = signal(true);
+  const paused = signal(false);
   const theme = createThemeEnvironment(() => ({
-    appearance: dark() ? "dark" : "light", density: "standard", motion: reduced() ? "reduced" : "normal",
+    appearance: dark() ? "dark" : "light", density: "standard", motion: paused() ? "reduced" : "normal",
   }));
-  const preferences = desktopPreferences();
-  const device = localDevice(zh => zh);
-  const q = useTransfers();
-  const { summary } = q;
-  let notesGuard: (() => Promise<boolean>) | undefined;
-  let quitting = false;
-  async function quit() {
-    if (quitting) return;
-    quitting = true;
-    try {
-      if (await q.beforeQuit(notesGuard)) { Application.quit(); return; }
-    } catch { q.notice.set("未能确认退出，请先检查未保存的便笺。"); }
-    quitting = false;
-    Application.cancelQuitRequest();
-  }
-  cleanup(Application.on("quitRequest", quit));
-
-  return <Window id="main" title="Maomi Transfer" restoreBounds closeOnPress={false} onClosePress={quit}
-    defaultSize={{ width: 1050, height: 770 }} minSize={{ width: 680, height: 530 }}>
-    <ThemeProvider value={theme} kits={[desktopTools]}>
-      <View style={{ flex: 1, flexDirection: "row", backgroundColor: token("card") }} onLayout={layout.onLayout}>
-        <View style={{ width: narrow() ? 156 : 222, backgroundColor: token("background"),
-          borderRightWidth: 1, borderColor: token("border"), padding: narrow() ? 10 : 16, gap: 14 }}>
-          <View style={{ ...row, paddingHorizontal: 5, height: 52 }}>
-            <Svg src={icon} alt="" style={{ width: 34, height: 34 }} />
-            <Text style={{ fontSize: 17, fontWeight: "700", color: token("foreground") }}>
-              {narrow() ? "Transfer" : "Maomi Transfer"}
-            </Text>
-          </View>
-          <Scroll style={{ flex: 1 }} contentStyle={{ gap: 6 }}>
-            {pages.map(([id, title]) => {
-              const active = () => page() === id;
-              const color = () => token(active() ? "accent-foreground" : "foreground");
-              return <Row testID={"page-" + id} class="focus-visible:outline-2! focus-visible:outline-ring!"
-                accessibilityLabel={title} selected={active()} onPress={() => page.set(id)}
-                style={{ ...row, paddingHorizontal: 12, height: 42, borderRadius: 9 }}
-                selectedStyle={{ backgroundColor: token("accent") }} hoverStyle={{ backgroundColor: token("secondary") }}>
-                <Icon name={id} color={active() ? color() : token("muted-foreground")} />
-                <Text style={{ color: color(), fontWeight: active() ? "600" : "500", fontSize: 14, flex: 1 }}>{title}</Text>
-                <If when={id === "files" && q.entries().length > 0}>
-                  <Text style={{ color: color(), fontSize: 13 }}>{q.entries().length}</Text>
-                </If>
-              </Row>;
-            })}
-          </Scroll>
-          <View style={{ gap: 12, borderTopWidth: 1, paddingTop: 17, borderColor: token("border") }}>
-            <View style={{ ...row, flexWrap: "wrap" }}>
-              <ProgressRing size={narrow() ? 46 : 58} label="已核对进度" value={q.percent()} segments={24} />
-              <View style={{ gap: 4 }}>
-                <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "600" }}>
-                  {q.entries().length ? "已核对 " + size(summary().bytes) : "等待文件"}
-                </Text>
-                <Text style={caption()}>{"总计 " + size(summary().total ?? 0)}</Text>
-              </View>
-            </View>
-            <Switch testID="transfer-pace" label="演示限速" checked={q.paced()} onChange={q.paced.set} />
-            <Switch testID="transfer-theme" label="深色外观" checked={dark()} onChange={dark.set} />
-          </View>
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Scroll testID="transfer-scroll" style={{ flex: 1, display: page() === "files" ? "flex" : "none" }}
-            contentStyle={{ width: "100%", padding: narrow() ? 16 : 28 }}>
-            <Queue model={q} />
-          </Scroll>
-          <Scroll style={{ flex: 1, display: page() === "notes" ? "flex" : "none" }} contentStyle={{ width: "100%", padding: 20 }}>
-            <DesktopWorkspace preferences={preferences} visible={page() === "notes"} onGuard={next => { notesGuard = next; }} />
-          </Scroll>
-          <Scroll style={{ flex: 1, display: page() === "loop" ? "flex" : "none" }} contentStyle={{ width: "100%", padding: 20, gap: 16 }}>
-            <Text style={caption()}>连接后测量本机存储的读写延迟。测试消息读回后立即清除，不发送到网络。</Text>
-            <DesktopConnectionPanel source={device} testID="probe" visible={page() === "loop"}
-              intervalMs={1200} staleAfterMs={5000} alertMs={preferences.values().alert} />
-          </Scroll>
-          <If when={page() === "motion"}>
-            <Scroll style={{ flex: 1 }} contentStyle={{ width: "100%", padding: 20 }}><DesktopMotion /></Scroll>
-          </If>
-          <If when={page() === "settings"}>
-            <Scroll style={{ flex: 1 }} contentStyle={{ width: "100%", padding: 20, gap: 18 }}>
-              <Switch testID="transfer-motion" label="减少动效" checked={reduced()} onChange={reduced.set} />
-              <DesktopSettings preferences={preferences} />
-            </Scroll>
-          </If>
-          <If when={q.unread() > 0 || !!q.notice()}>
-            <View style={{ ...row, backgroundColor: token("accent"), paddingHorizontal: 18, paddingVertical: 8 }}>
-              <Text testID="transfer-notice" accessibilityLiveRegion="polite" style={{ flex: 1, color: token("accent-foreground") }}>
-                {q.notice() || "本机校验通过 " + q.unread() + " 项"}
-              </Text>
-              <Button label="知道了" testID="transfer-dismiss" size="small" variant="text"
-                onPress={() => q.notice() ? q.notice.set("") : q.unread.set(0)} />
-            </View>
-          </If>
-          <View style={{ ...row, borderTopWidth: 1, borderColor: token("border"), paddingHorizontal: 20, minHeight: 44 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: token(q.connected() ? "primary" : "destructive") }} />
-            <Text testID="transfer-state" style={{ ...caption(), flex: 1 }}>
-              {(q.connected() ? "本机校验" : "模拟离线") + "    ·    " + (q.paced() ? "演示限速" : "不限速")}
-            </Text>
-            <Text style={caption()}>{size(summary().speed) + "/s"}</Text>
-            <If when={summary().remainingSeconds !== undefined}>
-              <Text style={caption()}>{"剩余约 " + summary().remainingSeconds + " 秒"}</Text>
-            </If>
-            <If when={page() !== "files"}>
-              <Button size="small" variant="text" label={"查看队列 " + q.percent() + "%"} onPress={() => page.set("files")} />
-            </If>
-          </View>
-        </View>
-      </View>
+  return <Window id="main" title="Maomi Transfer" defaultSize={{ width: 1370, height: 904 }}
+    minSize={{ width: 620, height: 490 }} restoreBounds>
+    <ThemeProvider value={theme}>
+      <Library dark={dark()} toggleTheme={() => dark.set(!dark())} paused={paused()} toggleMotion={() => paused.set(!paused())} />
     </ThemeProvider>
   </Window>;
 });

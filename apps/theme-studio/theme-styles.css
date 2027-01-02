@@ -1,0 +1,10 @@
+.stack { gap: 10px; }
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; }
+.fill { flex: 1; min-width: 106px; }
+.between { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.group { gap: 7px; }
+.rule { border-top-width: 1px; border-color: var(--border); padding-top: 9px; gap: 8px; }
+.heading { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--foreground); }
+.hint { font-size: 12px; line-height: 17px; color: var(--muted-foreground); }
+.warning { font-size: 12px; line-height: 18px; color: var(--destructive); }
+.tiles { flex-direction: row; flex-wrap: wrap; gap: 5px; }

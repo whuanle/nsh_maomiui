@@ -53,7 +53,7 @@ export function useGlass(props: GlassSurfaceProps) {
       glassTintColor: liquid ? fill : undefined,
       transitionProperty: "background-color, border-color", transitionDuration: motion && !contrast ? settings.duration : 0,
     };
-    return { style, ink, selectedInk, settings, custom, track: !solid && motion && props.interactive };
+    return { style, ink, selectedInk, dark, settings, custom, track: !solid && motion && props.interactive };
   });
 }
 

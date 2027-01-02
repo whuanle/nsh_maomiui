@@ -25,6 +25,7 @@ export function UploadSteps() {
 | 组件 | 接口与操作 |
 | --- | --- |
 | TextField | `placeholderColor` 默认使用主题的 muted-foreground。在固定底色的自定义输入框中可单独设置提示文字颜色，示例见[浏览器新标签页](../apps/webview-studio/Home.tsx)。 |
+| TextField | 输入 JSON 等结构化文本时，可设置 `autoCorrect={false}` 和 `autoCapitalize="none"`，避免系统替换引号或自动大写。示例见[主题设计器的导入框](../apps/theme-studio/theme-studio.tsx)。 |
 | Toggle | `pressed`、`onPressedChange`、`label`、`icon`、`size`。空格或 Enter 反转状态，读屏值取原生按钮的 pressed。 |
 | ToggleGroup | `options` 中每项有 `value`、`label`，可单独禁用。单选再次按下返回 null，`multiple` 返回数组。用 `onValueChange` 接收。Tab 进入工具栏，按 `orientation` 对应的方向键移动，跳过禁用项，空格确认。 |
 | TextArea | 默认三行。支持 `rows`、`maxLength`、`readOnly`、`selectedRange`、`onPaste` 和组合输入事件。默认 Enter 换行，`submitBehavior="submit"` 时 Enter 提交，Shift+Enter 换行。粘贴、光标和输入法均由原生 Input 处理。 |

@@ -1,0 +1,33 @@
+// maomi-test is always the disposable sshd. The previous suite verified its host key.
+await app.setViewport(1080, 680)
+await app.waitFor("正在运行")
+const output = () => app.texts("id:terminal-screen-2").join("")
+async function line(text) {
+  for (const key of text) await app.keyboard.press(key)
+  await app.keyboard.press("enter")
+}
+await app.type("id:ssh-address", "maomi-test")
+await app.submit("id:ssh-address")
+await app.waitUntil(() => output().includes("passphrase"))
+await line("demo")
+await app.waitUntil(() => output().includes("REMOTE_READY"))
+await line("pid")
+await app.waitUntil(() => /SESSION_PID=\d+/.test(output()))
+const id = output().match(/SESSION_PID=(\d+)/)[1]
+for (const method of ["keyboard", "button"]) {
+  await line("flood")
+  await app.waitUntil(() => output().includes("MAOMI_REMOTE_OUTPUT") && !output().includes("SESSION_PID="))
+  await app.wait(180)
+  const start = Date.now()
+  if (method === "keyboard") await app.keyboard.press("ctrl+c")
+  else await app.press("id:terminal-break")
+  await app.waitUntil(() => output().includes("INTERRUPTED=" + id), {timeout: 1500})
+  const elapsed = Date.now() - start
+  // NSH resolves a press target only after waiting up to 2 s for layout to
+  // settle. Only the keyboard gesture starts immediately during a flood.
+  if (method === "keyboard" && elapsed > 1500) throw Error("Ctrl+C stalled for " + elapsed + " ms")
+  await line("pid")
+  await app.waitUntil(() => output().includes("SESSION_PID=" + id))
+  if (output().split("INTERRUPTED=" + id).pop().includes("MAOMI_REMOTE_OUTPUT")) throw Error("stale output after interrupt")
+  console.log("SSH_INTERRUPT_OK", method, method === "keyboard" ? elapsed + " ms" : "same session")
+}

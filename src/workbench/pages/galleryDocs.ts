@@ -14,7 +14,7 @@ const pages: Record<Exclude<Group, BasicPage | PlotPage>, string> = {
   chatStudio: "ai-chat", browser: "extensions", browserShell: "extensions", terminalStudio: "extensions", desktopStudio: "desktop",
   floating: "window-manager", native: "window-host", themeStudio: "theme-presets", kits: "component-styles",
   motion: "motion", widgets: "design-system", glass: "theme-presets", glassStudio: "theme-presets",
-  experimental: "ColorPicker", lab: "extensions", shader: "extensions",
+  experimental: "ColorPicker", lab: "extensions", shader: "extensions", desktopPalette: "desktop",
 };
 
 const demos: Partial<Record<Group, Record<string, string>>> = {

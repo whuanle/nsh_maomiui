@@ -29,3 +29,15 @@ test("glass and transitions share the core theme, selected tab and reduced motio
   await app.press("Contrast");
   expect(fill()).toBe(normal);
 });
+
+test("sidebar and segmented navigation keep the same scene as the dock", async () => {
+  const app = await open("../cases/glass-case.tsx", { width: 390, height: 800 });
+  await app.press("id:glass-next");
+  await app.press("id:glass-left");
+  await app.waitFor("id:glass-sidebar");
+  expect(app.accessibility("id:glass-noon")?.selected).toBe(true);
+  await app.press("id:glass-night");
+  await app.press("id:glass-bottom");
+  await app.waitFor("id:glass-dock");
+  expect(app.accessibility("id:glass-night")?.selected).toBe(true);
+});

@@ -47,13 +47,13 @@ test("Gallery builds a collapsible sidebar from all examples and keeps search ou
 test("each card has its own code and docs below the example and the reader preserves drafts", async () => {
   const app = await open("../Gallery.tsx", { width: 1200, height: 760 });
   const cards = [["TextField", "field-name"], ["TextFieldValidation", "field-email"]];
-  expect(app.count("id:gallery-code")).toBe(0);
   expect(app.count("id:component-showcase >> id:gallery-reset")).toBe(0);
   expect(app.count("id:component-showcase >> id:playground-styles")).toBe(0);
   expect(app.texts("id:app-root").some(text => /\d+\.\d+\.\d+/.test(text))).toBe(false);
   await app.type("id:playground-search", "TextField");
   await app.press("id:playground-match-TextField");
   await app.type("id:field-name", "draft");
+  expect(app.count("id:gallery-code")).toBe(0);
   for (const [name, input] of cards) {
     const card = "id:demo-TextField >> ";
     expect(app.count(card + "id:gallery-docs-" + name)).toBe(1);

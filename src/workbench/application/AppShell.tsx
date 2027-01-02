@@ -1,5 +1,5 @@
 import {
-  useTheme, typography, availableHeight, windowSize, useLayoutWidth, useLayoutMotion, Button, Dialog, Menu, Popover,
+  useTheme, typography, availableHeight, screenSize, windowSize, useLayoutWidth, useLayoutMotion, Button, Dialog, Menu, Popover,
   Command, CommandScope, defineCommand, OverlayProvider, RouterView, type RoutePages, useI18n,
   FeedbackProvider,
 } from "maomi-ui";
@@ -7,6 +7,7 @@ import { platform, reduceMotion, signal, Text, token, View } from "nsh";
 import { applicationPaths, applicationRoutes } from "../domain/Shell";
 import { canMount, CustomWindow, WindowTitleBar } from "maomi-ui/platform";
 import { Sidebar } from "./Sidebar";
+import { GalleryThemeMenu } from "./GalleryTheme";
 import { PlaygroundSettings } from "./PlaygroundSettings";
 import { WorkbenchBottomBar } from "./WorkbenchBottomBar";
 import { StatusBadge } from "./Workbench";
@@ -36,7 +37,7 @@ export function AppShell(props: AppShellProps) {
   const animateLayout = useLayoutMotion();
   const narrow = () => layout.width() < 600;
   // Leave room to drag the title even with the longest translated options and system hint.
-  const settingsWidth = () => i18n.locale().startsWith("zh") ? 920 : reduceMotion() ? 1080 : 960;
+  const settingsWidth = () => i18n.locale().startsWith("zh") ? 1060 : reduceMotion() ? 1230 : 1110;
   const bottomBar = () => narrow() || (platform.idiom === "phone" && windowSize().height < 600);
   const useMenu = () => layout.width() < 900 || bottomBar();
   const sidebarVisible = () => props.store.navigation().sidebarVisible;
@@ -79,6 +80,7 @@ export function AppShell(props: AppShellProps) {
             </Popover>
           )}
         </View>
+        <GalleryThemeMenu compact={layout.width() < 560} />
       </If>
       <If when={!useMenu() && !showingGallery()}>
         {historyButtons()}
@@ -110,7 +112,7 @@ export function AppShell(props: AppShellProps) {
   };
   const logo = () => (
     <If when={!narrow()}>
-      <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: "center",
+      <View testID="app-logo" style={{ width: theme.hasKit("macos") ? 26 : 34, height: theme.hasKit("macos") ? 26 : 34, borderRadius: theme.hasKit("macos") ? 7 : 10, alignItems: "center",
         justifyContent: "center", backgroundColor: token("primary") }}>
         <Text style={{ ...typography.subtitle, fontWeight: "800", color: token("primary-foreground") }}>M</Text>
       </View>
@@ -157,12 +159,14 @@ export function AppShell(props: AppShellProps) {
       </View>
     );
   }
+  // Leave room for the full button matrix beside the designer on larger displays.
+  const gallerySize = props.gallery ? { width: screenSize().width >= 1400 ? 1360 : 1200, height: 760 } : undefined;
   return (
     <CustomWindow beforeClose={props.canLeave}
       id="main" title={props.gallery ? "Maomi UI Gallery" : i18n.t("app.title")}
       subtitle={narrow() ? undefined : props.gallery ? undefined : i18n.t("app.subtitle")} logo={logo()}
       backdrop={backdrop()} borderWidth={border() ? 1 : 0} tintOpacity={0.64}
-      defaultSize={props.gallery ? { width: 1200, height: 760 } : undefined}
+      defaultSize={gallerySize}
       minSize={{ width: 320, height: 320 }}
       menu={<Menu items={menuItems()} onSelect={select} align="end"
         trigger={<Button testID="window-menu" appearance="subtle" size="small" label={i18n.t("app.view")} />} />}

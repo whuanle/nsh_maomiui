@@ -17,18 +17,43 @@
 
 .gradient-preview { height: 44px; border-radius: 8px; background-color: var(--secondary); }
 
+.heading { flex-grow: 1; gap: 2px; }
+
 .title {
   font-size: var(--type-heading-font-size);
   line-height: var(--type-heading-line-height);
   font-weight: 700;
   color: var(--foreground);
-  flex-grow: 1;
 }
 
 .toolbar-field { flex: 1; min-width: 146px; max-width: 280px; }
 
 .actions { flex-direction: row; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
 
-.settings { width: 424px; max-width: 100%; }
+.sections { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px; }
 
-.content { flex: 1; min-width: 300px; gap: 12px; }
+.content { flex: 1; min-width: 240px; gap: 12px; }
+
+.panel { gap: 10px; padding: 14px; }
+
+.panel-header { flex-direction: row; gap: 4px; align-items: center; }
+
+.panel-title {
+  font-size: var(--type-subtitle-font-size);
+  line-height: var(--type-subtitle-line-height);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.panel-tabs {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-block: 4px;
+  border-top-width: 1px;
+  border-bottom-width: 1px;
+  border-color: var(--border);
+}
+
+.panel-body { padding: 2px; gap: 10px; }

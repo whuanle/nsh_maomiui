@@ -22,8 +22,8 @@ const project = (name, deps) => {
     id: "org.maomi.theme." + name, name: "Maomi Theme", entry: "App.tsx", version: "1.0.0", build: 1, dependencies,
     theme: "theme.json", capabilities: { windows: true, fs: { read: [data], write: [data] } },
   }));
-  const files = ["theme.json", "cases/theme-project.ts", "cases/project-theme.tsx"];
-  if (name === "studio") files.push("apps/theme-studio/theme-studio.tsx", "apps/theme-studio/theme-session.ts", "apps/theme-studio/theme-preview.tsx",
+  const files = ["theme.json", "cases/theme-project.ts", "cases/theme-components.ts", "cases/project-theme.tsx"];
+  if (name === "studio") files.push("apps/theme-studio/theme-styles.tsx", "apps/theme-studio/theme-palette.ts", "apps/theme-studio/theme-colors.tsx", "apps/theme-studio/theme-studio.tsx", "apps/theme-studio/theme-components.tsx", "apps/theme-studio/theme-session.ts", "apps/theme-studio/theme-preview.tsx",
     "apps/theme-studio/theme-inputs.tsx", "cases/glass-lens.tsx", "apps/theme-studio/media/vista-1.jpg", "apps/theme-studio/media/vista-2.jpg");
   if (name === "studio") {
     for (const file of files.filter(file => file.endsWith(".tsx") && file !== "cases/project-theme.tsx")) {
@@ -92,7 +92,7 @@ const file = name => JSON.parse(readFileSync(join(data, name), "utf8"));
 const full = file("maomi.json");
 const patch = file("maomi.patch.json");
 assert.equal(full.values.design.glassDialog, true);
-assert.equal(full.values.design.overrides.Dialog.radius, 9);
+assert.equal(full.values.design.overrides.Dialog.radius, 17);
 assert.equal(full.values.design.speed, 1.25);
 assert.equal(full.values.design.stops[1].color.toLowerCase(), "#c87812");
 assert.equal(full.values.theme.cssVars.light.primary.toLowerCase(), "#7845c9");
@@ -109,7 +109,7 @@ await app.waitFor("id:theme-conflicts");
 await app.press("id:theme-replace");
 await app.press("id:theme-apply");
 await app.waitFor("已导入");
-if (!app.texts("id:draft-values")[0].includes("Dialog 9 px")) throw Error("Dialog override lost");
+if (!app.texts("id:draft-values")[0].includes("Dialog 17 px")) throw Error("Dialog override lost");
 await app.press("id:theme-output-full");
 if (!app.value("id:theme-output").includes("#c87812")) throw Error("Stop lost");
 `);
@@ -152,6 +152,6 @@ for (const color of ["#7845c9ff","#57745eff"]) {
 }
 await app.press("id:button");
 await app.waitFor("id:dialog-glass");
-if (app.viewStyle("id:dialog-glass").cornerRadii[0] !== 9) throw Error("Dialog corner lost");
+if (app.viewStyle("id:dialog-glass").cornerRadii[0] !== 17) throw Error("Dialog corner lost");
 `);
 }

@@ -1,4 +1,5 @@
 import { DesktopStudio } from "../../../cases/desktop-studio";
+import { DesktopPalette } from "../../../cases/desktop-palette";
 import * as componentExamples from "../../../cases/gallery/index";
 import { ChatStudio } from "../../../cases/chat-studio";
 import { ExperimentalGallery } from "../../../cases/experimental-gallery";
@@ -39,6 +40,7 @@ import { gallerySources } from "./gallerySources";
 // Construct just the selected view. Fixed-height hosts give the nested virtual list,
 // table and split panels a finite viewport inside the playground's outer Scroll.
 type ExampleProps = {
+  selectedComponent?: string;
   openOrders?: () => void;
   onGuard?: (guard?: () => Promise<boolean>) => void;
   footer?: (name: string, snippet?: () => string) => JSX.Element;
@@ -47,6 +49,7 @@ type ExampleProps = {
 const examples = {
   ...componentExamples,
   desktopStudio: DesktopStudio,
+  desktopPalette: DesktopPalette,
   chatStudio: () => <View style={{ height: 650 }}><ChatStudio /></View>,
   lab: ExperimentalGallery,
   native: NativeGallery,
@@ -140,7 +143,8 @@ export function ShowcaseExamples(props: ExampleProps & { group: ShowcaseGroup; c
     const Example = examples[id];
     const preview = framed.has(id) ? <ProfessionalFrame id={id}>
       <Example openOrders={props.openOrders} onGuard={props.onGuard} footer={props.footer} />
-    </ProfessionalFrame> : <Example openOrders={props.openOrders} onGuard={props.onGuard} footer={props.footer} />;
+    </ProfessionalFrame> : <Example openOrders={props.openOrders} selectedComponent={props.selectedComponent}
+      onGuard={props.onGuard} footer={props.footer} />;
     // Multi-example views place their own links immediately after each demo.
     if (Object.keys(gallerySources[id].sections).some(Boolean)) return preview;
     return <>{preview}{props.footer?.("")}</>;

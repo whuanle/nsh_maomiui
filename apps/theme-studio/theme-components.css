@@ -1,0 +1,5 @@
+.editor { gap: 10px; }
+.row { flex-direction: row; align-items: center; gap: 6px; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 114px; }
+.tools { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.group { gap: 7px; border-top-width: 1px; border-color: var(--border); padding-top: 10px; }

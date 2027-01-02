@@ -40,6 +40,7 @@ test("each family mounts on demand and the previous example leaves the tree", as
   const app = await playground();
   const cases = [
     ["TransferItem", "desktop-studio"],
+    ["QuantityStepper", "desktop-preview-QuantityStepper"],
     ["ChatPanel", "chat-send"],
     ["lab", "experimental-gallery"],
     ["native", "native-gallery"],

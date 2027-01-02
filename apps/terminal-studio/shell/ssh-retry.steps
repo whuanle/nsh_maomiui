@@ -1,0 +1,23 @@
+// The isolated loopback server is still running with the host key verified by ssh.steps.
+await app.setViewport(960, 510)
+await app.waitFor("正在运行")
+const output = id => app.texts("id:terminal-screen-" + id).join("")
+async function connect(host) {
+  await app.type("id:ssh-address", host)
+  await app.submit("id:ssh-address")
+}
+await connect("maomi-stop.local")
+await app.waitFor("id:ssh-cancel-retry-2")
+await app.press("id:ssh-cancel-retry-2")
+await app.waitUntil(() => app.texts("id:terminal-exit-2").join("").includes("隐私与安全性"))
+await connect("maomi-retry.local")
+await app.waitFor("id:ssh-cancel-retry-3")
+await app.waitUntil(() => output(3).includes("passphrase"), {timeout: 10000})
+for (const key of "demo") await app.keyboard.press(key)
+await app.keyboard.press("enter")
+await app.waitUntil(() => output(3).includes("REMOTE_READY"))
+if (output(3).includes("demo")) throw Error("key passphrase echoed after retry")
+for (const key of "hello") await app.keyboard.press(key)
+await app.keyboard.press("enter")
+await app.waitUntil(() => output(3).includes("远端回显成功"))
+console.log("SSH_PERMISSION_RETRY_OK")

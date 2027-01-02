@@ -51,7 +51,7 @@ export function ColorDialog(p: { desk: Workspace }) {
             </Text>
           </Press>)}
       </View>
-      <View style={{ padding: 15, backgroundColor: token("background"), borderRadius: 7 }}>
+      <View style={{ padding: 14, borderWidth: 1, borderColor: token("border"), backgroundColor: token("background"), borderRadius: 7 }}>
         <Terminal testID="color-preview" accessibilityLabel="控制台输出预览" readOnly palette={s.palette()}
           ref={ref => { grid = ref; }} onResize={() => { grid?.reset(); grid?.write(preview); }}
           fontSize={13} lineHeight={21} style={{ height: 212 }} />

@@ -3,7 +3,8 @@ import {
   createContext, ThemeProvider, useTheme, type ButtonColor, type ButtonVariant, type ComponentStyles,
 } from "maomi-ui";
 
-export type LoaderVariant = "orbit" | "arcs" | "infinity" | "cube" | "hourglass" | "morph";
+export type LoaderVariant = "orbit" | "arcs" | "infinity" | "cube" | "hourglass" | "morph"
+  | "dots" | "spokes" | "sweep" | "wave" | "tiles" | "ripple";
 export type ReactionEffect = "burst" | "bounce" | "none";
 
 export interface DesignPreset {

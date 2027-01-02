@@ -5,5 +5,7 @@ export {
 } from "./actions";
 export {
   Loader, ProgressRing, TypingIndicator, type LoaderProps, type ProgressRingProps, type TypingIndicatorProps,
+  LoadingBar, LoadingText, type LoadingBarProps, type LoadingTextProps,
 } from "./indicators";
+export { Spin, type SpinProps } from "./spin";
 export * from "./transitions";

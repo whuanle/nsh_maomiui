@@ -1,0 +1,33 @@
+// Use finite producers so a failed test cannot leave an infinite writer behind.
+await app.setViewport(1060, 690)
+await app.waitFor("正在运行")
+const output = () => app.texts("id:terminal-screen-1").join("")
+async function command(text) {
+  await app.type("id:terminal-command-1", text)
+  await app.submit("id:terminal-command-1")
+}
+await app.waitUntil(() => output().includes("❯"))
+await command("echo SESSION_PID=$$")
+await app.waitUntil(() => /SESSION_PID=\d+/.test(output()))
+const id = output().match(/SESSION_PID=(\d+)/)[1]
+await command("yes MAOMI_LOCAL_OUTPUT | head -c 134217728")
+await app.waitUntil(() => output().includes("MAOMI_LOCAL_OUTPUT") && !output().includes("❯"))
+const start = Date.now()
+await app.keyboard.press("ctrl+c")
+await app.waitUntil(() => output().includes("❯"), {timeout: 1500})
+const elapsed = Date.now() - start
+if (elapsed > 1500) throw Error("unresponsive local interrupt")
+await command("echo SESSION_PID=$$")
+await app.waitUntil(() => output().includes("SESSION_PID=" + id))
+console.log("LOCAL_INTERRUPT_OK", elapsed + " ms")
+await command("sh -c 'trap \"\" INT; yes SIGNAL_IGNORED | head -c 16777216'; echo DO'NE_READING'")
+await app.waitUntil(() => output().includes("SIGNAL_IGNORED") && !output().includes("❯"))
+await app.keyboard.press("ctrl+c")
+await app.waitFor("id:terminal-continue-1")
+await app.wait(150) // allow the native grid to settle after the command bar changes
+const stopped = output()
+await app.wait(200)
+if (stopped !== output()) throw Error("output did not stop")
+await app.press("id:terminal-continue-1")
+await app.waitUntil(() => output().includes("DONE_READING"), {timeout: 10000})
+console.log("IGNORED_INTERRUPT_PAUSE_OK")

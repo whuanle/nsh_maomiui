@@ -3,13 +3,16 @@ import { usePersistentState } from "maomi-ui";
 import { createTerminalPane, isTerminalPaste, terminalAnsiColors, type TerminalColorPreset, type TerminalPalette } from "maomi-ui-terminal";
 import { openDesktopPty } from "../../../examples/terminal/bridge";
 import { blank, destination, endpoint, issue, validProfiles, type Profile } from "./Profiles";
+import { createSshStartup } from "./SshStartup";
 
 export const shell = platform.os === "macos" ? "zsh" : platform.os === "windows" ? "CMD" : "sh";
 function createTab(id: number, profile: Profile | undefined, selected: () => boolean) {
   const unread = signal(false);
-  const pane = createTerminalPane(size => openDesktopPty(size, profile), () => {
+  const ssh = profile && createSshStartup(profile, platform.os === "macos");
+  const pane = createTerminalPane(size => openDesktopPty(size, profile), data => {
+    ssh?.output(data);
     if (!selected()) unread.set(true);
-  });
+  }, ssh?.exit);
   const commands = signal(!profile);
   const draft = signal("");
   const title = profile ? profile.name || endpoint(profile) : "本地终端 " + id;
@@ -18,16 +21,21 @@ function createTab(id: number, profile: Profile | undefined, selected: () => boo
     draft.set("");
     unread.set(false);
     commands.set(!profile);
+    ssh?.begin();
     pane.start();
   }
   function status() {
     const result = pane.result();
     if (pane.phase() === "failed") return "启动失败";
     if (pane.phase() === "closed") return "已断开";
+    if (pane.paused()) return "输出已暂停";
+    if (ssh?.pending()) return "等待重连";
     if (result) return result.signal || (profile && result.code === 255 ? "SSH 连接失败 · " : "") + "退出码 " + result.code;
+    if (ssh?.phase() === "connecting") return "正在连接 SSH";
+    if (ssh?.phase() === "fingerprint") return "等待核对主机指纹";
     return pane.phase() === "running" ? (profile ? "SSH 客户端运行中" : "正在运行") : "正在启动";
   }
-  return { id, profile, title, pane, draft, unread, commands, status, start, selected };
+  return { id, profile, title, pane, ssh, draft, unread, commands, status, start, selected };
 }
 export type Tab = ReturnType<typeof createTab>;
 type Prompt = { title: string; description: string; confirm: () => void };
@@ -125,6 +133,7 @@ export function useWorkspace() {
   function submit(tab: Tab, data: string, command = false) {
     const pane = tab.pane;
     if (!data || !visible(tab) || modal() || pane.phase() !== "running" || pane.snapshot() !== undefined) return;
+    if (pane.paused() && data !== "\x03") return;
     const send = () => {
       if (pane.phase() !== "running") return;
       let payload = data;
@@ -133,6 +142,7 @@ export function useWorkspace() {
         if (!payload.endsWith("\r")) payload += "\r";
         tab.draft.set("");
       }
+      tab.ssh?.input(/[\r\n]/.test(payload));
       pane.input(payload);
       if (command) select(tab);
     };

@@ -1,7 +1,7 @@
 import * as css from "./glass.css.ts";
 import { computed, signal, Text, token, View } from "nsh";
 import { Select, Slider, Svg, Switch, useI18n, useTheme } from "maomi-ui";
-import { GlassDock, GlassSurface, type GlassMaterial } from "maomi-ui-designs/glass";
+import { GlassButton, GlassDock, GlassSegmented, GlassSidebar, GlassSurface, type GlassMaterial } from "maomi-ui-designs/glass";
 
 const scenes = [
   { key: "dawn", name: ["日出", "Dawn"], title: ["晨光海岸", "First light"], time: "06:18",
@@ -45,6 +45,8 @@ export function GlassExample() {
   const blur = signal(22);
   const fill = signal(54);
   const selected = signal("dawn");
+  const placement = signal("bottom");
+  const sidebar = () => placement() === "left";
   const scene = computed(() => scenes.find(s => s.key === selected())!);
   const solid = () => material() === "solid" || theme.appearance === "highContrast";
   const ink = () => theme.appearance === "highContrast" ? token("foreground") : dark() ? "#ffffff" : "#141936";
@@ -59,18 +61,35 @@ export function GlassExample() {
         <Svg xml={landscape(scene())} alt="" fadeDuration={0} objectFit="cover"
           style={css.backdrop} />
         <View style={css.inset}>
-          <Text style={css.title}>MAOMI   /   VISTA</Text>
-          <GlassSurface testID="glass-panel" material={material()} tone={dark() ? "dark" : "light"}
-            fillOpacity={fill() / 100} blur={blur()} style={css.glassPanel}>
-            <Text style={{ ...css.eyebrow, color: ink() }}>{copy("海岸观景台", "Coastal lookout")}</Text>
-            <Text style={{ ...css.reading, color: ink() }}>{scene().time}</Text>
-            <Text style={{ ...css.label, color: ink() }}>{copy(scene().title[0], scene().title[1])}</Text>
-          </GlassSurface>
-          <GlassDock testID="glass-dock" items={items()} value={selected()} onValueChange={selected.set}
-            material={material()} tone={dark() ? "dark" : "light"} blur={blur()} fillOpacity={fill() / 100}
-            accessibilityLabel={copy("时段", "Time of day")} />
+          <View style={css.heading}>
+            <Text style={css.title}>MAOMI   /   VISTA</Text>
+            <GlassButton testID="glass-next" tone="dark" size="small" label={copy("下一景", "Next")}
+              onPress={() => selected.set(scenes[(scenes.indexOf(scene()) + 1) % scenes.length].key)} />
+          </View>
+          <View style={css.stage}>
+            <If when={sidebar()}>
+              <GlassSidebar compact testID="glass-sidebar" items={items()} value={selected()} onValueChange={selected.set}
+                material={material()} tone={dark() ? "dark" : "light"} blur={blur()} fillOpacity={fill() / 100}
+                accessibilityLabel={copy("时段", "Time of day")} />
+            </If>
+            <GlassSurface testID="glass-panel" material={material()} tone={dark() ? "dark" : "light"}
+              fillOpacity={fill() / 100} blur={blur()} style={css.glassPanel}>
+              <Text style={{ ...css.eyebrow, color: ink() }}>{copy("海岸观景台", "Coastal lookout")}</Text>
+              <Text style={{ ...css.reading, color: ink() }}>{scene().time}</Text>
+              <Text style={{ ...css.label, color: ink() }}>{copy(scene().title[0], scene().title[1])}</Text>
+            </GlassSurface>
+          </View>
+          <If when={!sidebar()}>
+            <GlassDock testID="glass-dock" items={items()} value={selected()} onValueChange={selected.set}
+              material={material()} tone={dark() ? "dark" : "light"} blur={blur()} fillOpacity={fill() / 100}
+              accessibilityLabel={copy("时段", "Time of day")} />
+          </If>
         </View>
       </View>
+      <GlassSegmented testID="glass-placement" value={placement()} onValueChange={placement.set}
+        accessibilityLabel={copy("导航位置", "Navigation")}
+        items={[{ key: "bottom", testID: "glass-bottom", label: copy("底部导航", "Bottom dock") },
+          { key: "left", testID: "glass-left", label: copy("左侧菜单", "Sidebar") }]} />
       <View style={css.actions}>
         <View style={css.column}>
           <Select testID="glass-material" accessibilityLabel={copy("材质", "Material")} value={material()}

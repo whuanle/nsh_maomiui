@@ -1,6 +1,6 @@
 # Gallery 组件覆盖
 
-由 `node scripts/check-gallery.mjs --write` 从实际目录生成。按公开组件去重，共 239 项。同名控件使用导入别名，多个入口对同一控件的重复导出只计一次。主题设计器和系统对话服务单列在[使用说明](gallery.md)中。
+由 `node scripts/check-gallery.mjs --write` 从实际目录生成。按公开组件去重，共 297 项。同名控件使用导入别名，多个入口对同一控件的重复导出只计一次。主题设计器和系统对话服务单列在[使用说明](gallery.md)中。
 
 `maomi-ui` 的 135 个组件各有独立的菜单项和示例页面，共 168 个案例。
 
@@ -14,7 +14,7 @@
 | --- | ---: |
 | `maomi-ui` | 135 |
 | `maomi-ui-chat` | 13 |
-| `maomi-ui-designs` | 21 |
+| `maomi-ui-designs` | 79 |
 | `maomi-ui-editor` | 5 |
 | `maomi-ui-plot` | 52 |
 | `maomi-ui-shader` | 5 |
@@ -213,15 +213,16 @@
 | [文档编辑器](../cases/editor-studio.tsx) | `maomi-ui-editor` | `EditorToolbar` |
 | [桌面终端](../cases/terminal-studio.tsx) | `maomi-ui-terminal` | `Terminal` |
 | [桌面交互与传输](../cases/desktop-studio.tsx) | `maomi-ui-designs/desktop` | `TransferItem` · `AsyncActionButton` · `DesktopGauge` · `DesktopConnectionPanel` |
+| [桌面控件配色](../cases/desktop-palette.tsx) | `maomi-ui-designs/desktop` | `ThemeSwitch` · `BurstReaction` · `CartButton` · `AnimatedSubmit` · `LockSwitch` · `PlayToggle` · `UndoAction` · `CopyFeedback` · `DiscardTarget` · `TiltSlider` · `CheckTags` · `QuantityStepper` · `VolumeSlider` · `StarRating` · `PinDots` · `RevealField` · `StrengthField` · `ExpandingSearch` · `SlidingTabs` · `StepTrack` · `PageStepper` · `SlideDeck` · `CompactAccordion` · `ScrollCue` · `FlipCard` · `FlipCalendar` · `ChatTyping` · `NoticeStack` · `AvatarStack` · `InboxBadge` · `Presence` · `DecodeText` · `VoicePulse` · `SegmentedRing` · `TransferProgress` · `BatteryLevel` · `SignalStrength` · `FingerprintScan` · `TrendLine` · `RollingNumber` · `WaveMeter` · `Countdown` · `SweepClock` · `TableSkeleton` · `ListSkeleton` · `CardSkeleton` · `ArticleSkeleton` · `FormSkeleton` · `DashboardSkeleton` · `ChatSkeleton` · `GallerySkeleton` · `ProfileSkeleton` |
 | [AI 对话与工具](../examples/ai-assistant/Studio.tsx) | `maomi-ui-chat` | `ChatPanel` · `ChatMessage` · `ChatTimeline` · `ChatComposer` · `MarkdownPart` · `ToolCallCard` · `ApprovalCard` · `ThinkingDots` · `ContextNotice` · `ConversationList` · `VersionPicker` · `AttachmentTray` · `SourceList` |
 | [着色器与屏幕转场](../cases/shader-gallery.tsx) | `maomi-ui-shader` | `Shader` · `ShaderEffect` · `ShaderTransition` · `ScreenEffect` · `ScreenTransition` |
 | [网页与离线文档](../cases/webview-studio.tsx) | `maomi-ui-webview` | `WebView` |
 | [多标签浏览器](../cases/browser.tsx) | `maomi-ui-webview/browser` | `BrowserTabs` · `BrowserAddressBar` · `BrowserViewport` |
 | [FileUpload 文件上传](../src/workbench/pages/ControlExamples.tsx) | `maomi-ui` | `FileUpload` |
 | [桌面工具与设计套件](../cases/kits.tsx) | `maomi-ui-designs/desktop` | `ToolLauncher` |
-| [设计集 · 极光与纸墨](../cases/widgets.tsx) | `maomi-ui-designs` | `DesignProvider` · `LikeButton` · `FavoriteButton` · `CopyButton` · `Loader` · `ProgressRing` · `TypingIndicator` |
+| [设计集 · 极光与纸墨](../cases/widgets.tsx) | `maomi-ui-designs` | `DesignProvider` · `LikeButton` · `FavoriteButton` · `CopyButton` · `Loader` · `ProgressRing` · `TypingIndicator` · `Spin` · `LoadingBar` · `LoadingText` |
 | [玻璃控制中心](../cases/glass-studio.tsx) | `maomi-ui-designs/glass` | `GlassProvider` · `GlassPanel` · `GlassFan` · `GlassFrame` |
-| [玻璃拟态](../cases/glass.tsx) | `maomi-ui-designs/glass` | `GlassSurface` · `GlassDock` |
+| [玻璃拟态](../cases/glass.tsx) | `maomi-ui-designs/glass` | `GlassSurface` · `GlassDock` · `GlassSidebar` · `GlassButton` · `GlassSegmented` |
 | [组件动效与布局](../cases/motion.tsx) | `maomi-ui-designs` | `MotionView` · `MotionSwitch` · `MotionGroup` |
 | [RouterView 页面路由](../cases/router.tsx) | `maomi-ui` | `RouterView` |
 | [BottomNavigation 底部导航](../src/workbench/pages/ControlExamples.tsx) | `maomi-ui` | `BottomNavigation` |

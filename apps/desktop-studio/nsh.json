@@ -5,11 +5,20 @@
   "build": 1,
   "entry": "App.tsx",
   "icon": "icon.svg",
-  "appearance": "system",
+  "appearance": "dark",
   "theme": "theme.json",
-  "capabilities": { "windows": true, "application": true, "picker": true, "clipboard": true },
+  "capabilities": {
+    "windows": true,
+    "clipboard": true
+  },
   "dependencies": {
-    "maomi-ui": { "version": "=0.1.0-preview.6", "path": "../../src/framework" },
-    "maomi-ui-designs": { "version": "=0.1.0-preview.6", "path": "../../src/extensions/designs" }
+    "maomi-ui": {
+      "version": "=0.1.0-preview.6",
+      "path": "../../src/framework"
+    },
+    "maomi-ui-designs": {
+      "version": "=0.1.0-preview.6",
+      "path": "../../src/extensions/designs"
+    }
   }
 }

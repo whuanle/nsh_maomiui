@@ -43,7 +43,7 @@ const rows = [];
 for (const group of showcaseGroups) {
   if (!examples[group.id]) throw Error("Gallery group has no source: " + group.id);
   const code = examples[group.id][0];
-  if (group.id === "themeStudio" || group.id === "SystemDialog") continue;
+  if (group.id === "SystemDialog") continue;
   const paths = new Map();
   for (const name of group.names) {
     const spec = galleryPath(group, name);

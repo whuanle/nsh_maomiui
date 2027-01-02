@@ -287,8 +287,17 @@ export function Switch(source: SwitchProps) {
   const theme = useTheme();
   const i18n = useI18n();
   const palette = computed(() => componentPalette(props.color ?? "primary", theme.appearance === "highContrast"));
-  const diameter = () => indicatorSize[props.size ?? "medium"];
-  const travel = () => diameter() + 2;
+  const layout = useTemplate("SwitchLayout");
+  const geometry = computed(() => {
+    const normal = indicatorSize[props.size ?? "medium"];
+    const custom = layout()?.(props, theme.density);
+    const { width, height, thumbWidth, inset } = custom ?? {
+      width: normal * 2 + 10, height: normal + 8, thumbWidth: normal, inset: 4,
+    };
+    const stroke = custom ? 0 : 1;
+    return { width, height, stroke, thumbWidth, thumbHeight: height - 2 * inset,
+      offset: inset - stroke, travel: width - thumbWidth - 2 * inset };
+  });
   const disabled = () => !!(props.loading || props.disabled);
   const draft = signal(props.defaultChecked ?? false);
   const checked = () => props.checked ?? draft();
@@ -318,10 +327,10 @@ export function Switch(source: SwitchProps) {
       trackClass={tw(props.trackClass)} trackStyle={{
         transitionProperty: "colors",
         transitionDuration: theme.motion === "normal" ? (theme.transitions.control ?? motionTokens.control) : 0,
-        width: diameter() + 8 + travel(),
-        height: diameter() + 8,
-        borderRadius: diameter() / 2 + 4,
-        borderWidth: 1,
+        width: geometry().width,
+        height: geometry().height,
+        borderRadius: geometry().height / 2,
+        borderWidth: geometry().stroke,
         borderColor: checked() ? palette().ink : token("border"),
         backgroundColor: checked() ? palette().ink : token("secondary"),
       }}
@@ -330,13 +339,13 @@ export function Switch(source: SwitchProps) {
         transitionDuration: theme.motion === "normal" ? (theme.transitions.control ?? motionTokens.control) : 0,
         transitionTimingFunction: "ease-out",
         position: "absolute",
-        left: 3,
-        top: 3,
-        width: diameter(),
-        height: diameter(),
-        borderRadius: diameter() / 2,
+        left: geometry().offset,
+        top: geometry().offset,
+        width: geometry().thumbWidth,
+        height: geometry().thumbHeight,
+        borderRadius: geometry().thumbHeight / 2,
         backgroundColor: checked() ? palette().onSolid : token("foreground"),
-        transform: [{ translateX: checked() ? travel() : 0 }],
+        transform: [{ translateX: checked() ? geometry().travel : 0 }],
       }}
     >
       {template() ? template()!(Object.create(props, { checked: { get: checked } }), content) : content()}
@@ -447,7 +456,8 @@ export function RadioGroup<T extends string>(source: RadioGroupProps<T>) {
 
 export interface TextFieldProps extends FieldProps, FieldAppearance, FocusItemOptions, Pick<InputHostProps,
   "autoFocus" | "submitBehavior" | "pasteBehavior" | "onPaste" | "selectedRange" | "onSelectionChange" |
-  "onCompositionChange" | "onContentSizeChange" | "returnKeyType" | "keyboardType" | "autoComplete" | "selectTextOnFocus"> {
+  "onCompositionChange" | "onContentSizeChange" | "returnKeyType" | "keyboardType" | "autoComplete" |
+  "autoCapitalize" | "autoCorrect" | "selectTextOnFocus"> {
   inputAccessoryViewID?: string;
   pasteMaxSize?: number;
   labelClass?: string;
@@ -473,6 +483,7 @@ export interface TextFieldProps extends FieldProps, FieldAppearance, FocusItemOp
 export function TextField(source: TextFieldProps) {
   const props = bindControl(useComponentStyles("TextField", source, "labelClass", "descriptionClass", "countClass", "errorClass"), "");
   const { value, change, displayed } = stringField(props);
+  const searchIcon = useTemplate("SearchIcon");
   const field = fieldFeedback(props);
   let composing = false;
   const commandInput = useCommandInput();
@@ -496,56 +507,65 @@ export function TextField(source: TextFieldProps) {
   return (
     <View style={{ gap: 4 }}>
       {props.label ? <Text class={tw(props.labelClass)} style={{ ...typography.body, fontWeight: "500", color: token("foreground") }}>{props.label}</Text> : null}
-      <BaseInput ref={node => { props.fieldRef?.(node); focus.ref(node); }} onFocus={focus.onFocus}
-        onBlur={() => {
-          focus.onBlur();
-          composing = false;
-          commandInput?.(false);
-          props.onBlur?.();
-        }}
-        class={tw(props, (field.state().invalid ? focusRing : focusBorder) + " disabled:opacity-50!")}
-        autoFocus={props.autoFocus}
-        value={displayed()}
-        defaultValue={props.value === undefined ? props.defaultValue : undefined}
-        placeholder={props.placeholder}
-        masked={props.type === "password"}
-        keyboardType={props.keyboardType ?? keyboardType()}
-        returnKeyType={props.returnKeyType}
-        autoComplete={props.autoComplete}
-        selectTextOnFocus={props.selectTextOnFocus}
-        ios={{ inputAccessoryViewID: props.inputAccessoryViewID }}
-        multiline={props.multiline}
-        onContentSizeChange={props.onContentSizeChange}
-        submitBehavior={props.submitBehavior}
-        selectedRange={props.selectedRange}
-        onSelectionChange={props.onSelectionChange}
-        onCompositionChange={event => {
-          composing = event.composing;
-          commandInput?.(composing);
-          props.onCompositionChange?.(event);
-        }}
-        pasteBehavior={props.pasteBehavior}
-        pasteMaxSize={props.pasteMaxSize}
-        onPaste={props.onPaste}
-        maxLength={props.maxLength}
-        readonly={props.readOnly}
-        disabled={props.disabled}
-        testID={props.testID}
-        accessibilityLabel={props.accessibilityLabel ?? props.label}
-        accessibilityHint={props.description}
-        accessibilityDescribedBy={field.describedBy()}
-        accessibilityState={field.state()}
-        onChange={({ value: next }) => {
-          if (!props.disabled && !props.readOnly) change(next);
-        }}
-        onSubmit={() => {
-          if (composing || props.disabled || props.readOnly || !props.onSubmit) return;
-          const submit = () => props.onSubmit?.(value());
-          if (props.validateSubmit) props.validateSubmit(submit);
-          else submit();
-        }}
-        style={style()}
-      />
+      <View>
+        <BaseInput ref={node => { props.fieldRef?.(node); focus.ref(node); }} onFocus={focus.onFocus}
+          onBlur={() => {
+            focus.onBlur();
+            composing = false;
+            commandInput?.(false);
+            props.onBlur?.();
+          }}
+          class={tw(props, (field.state().invalid ? focusRing : focusBorder) + " disabled:opacity-50!")}
+          autoFocus={props.autoFocus}
+          value={displayed()}
+          defaultValue={props.value === undefined ? props.defaultValue : undefined}
+          placeholder={props.placeholder}
+          masked={props.type === "password"}
+          keyboardType={props.keyboardType ?? keyboardType()}
+          returnKeyType={props.returnKeyType}
+          autoComplete={props.autoComplete}
+          autoCapitalize={props.autoCapitalize}
+          autoCorrect={props.autoCorrect}
+          selectTextOnFocus={props.selectTextOnFocus}
+          ios={{ inputAccessoryViewID: props.inputAccessoryViewID }}
+          multiline={props.multiline}
+          onContentSizeChange={props.onContentSizeChange}
+          submitBehavior={props.submitBehavior}
+          selectedRange={props.selectedRange}
+          onSelectionChange={props.onSelectionChange}
+          onCompositionChange={event => {
+            composing = event.composing;
+            commandInput?.(composing);
+            props.onCompositionChange?.(event);
+          }}
+          pasteBehavior={props.pasteBehavior}
+          pasteMaxSize={props.pasteMaxSize}
+          onPaste={props.onPaste}
+          maxLength={props.maxLength}
+          readonly={props.readOnly}
+          disabled={props.disabled}
+          testID={props.testID}
+          accessibilityLabel={props.accessibilityLabel ?? props.label}
+          accessibilityHint={props.description}
+          accessibilityDescribedBy={field.describedBy()}
+          accessibilityState={field.state()}
+          onChange={({ value: next }) => {
+            if (!props.disabled && !props.readOnly) change(next);
+          }}
+          onSubmit={() => {
+            if (composing || props.disabled || props.readOnly || !props.onSubmit) return;
+            const submit = () => props.onSubmit?.(value());
+            if (props.validateSubmit) props.validateSubmit(submit);
+            else submit();
+          }}
+          style={style()}
+        />
+        <If when={props.type === "search" && !!searchIcon()}>
+          <View accessibilityElementsHidden style={{ position: "absolute", start: 0, top: 0, bottom: 0, justifyContent: "center", pointerEvents: "none" }}>
+            {searchIcon()!(props)}
+          </View>
+        </If>
+      </View>
       {props.description ? <Text class={tw(props.descriptionClass)} style={{ ...typography.caption, color: token("muted-foreground") }}>{props.description}</Text> : null}
       {props.showCount ? <Text class={tw(props.countClass)} style={{ ...typography.caption, color: token("muted-foreground"), alignSelf: "flex-end" }}>{count()}</Text> : null}
       {field.message()}
@@ -648,6 +668,10 @@ export function Select<T extends string>(source: SelectProps<T>) {
   const { value, open, query, change, changeOpen, changeQuery, theme, itemClass, field, clearLabel, clearButton, empty, i18n } = optionField(props);
   const title = () => props.items.find((item) => item.value === value())?.title ?? props.placeholder ?? i18n.t("common.choose");
 
+  const arrow = useTemplate("SelectArrow");
+  const defaultArrow = () => <Text accessibilityElementsHidden class={tw(props.arrowClass)}
+    style={{ ...typography.caption, color: token("muted-foreground") }}>▾</Text>;
+
   return (
     <View onFocusOut={props.onBlur} style={{ gap: 4 }}>
       <BaseSelect ref={node => props.fieldRef?.(node)}
@@ -685,7 +709,7 @@ export function Select<T extends string>(source: SelectProps<T>) {
           >
             <Text testID={props.testID ? props.testID + ":value" : undefined}
               class={tw(props.labelClass)} style={{ flex: 1, ...typography.body, color: value() === null ? token("muted-foreground") : token("foreground") }}>{title()}</Text>
-            <Text accessibilityElementsHidden class={tw(props.arrowClass)} style={{ ...typography.caption, color: token("muted-foreground") }}>▾</Text>
+            {arrow() ? arrow()!({ size: props.size, arrowClass: props.arrowClass, disabled: props.disabled, open: open() }, defaultArrow) : defaultArrow()}
           </View>
         }
         popupClass={tw(props.popupClass)} popupStyle={{ backgroundColor: token("popover"), borderColor: token("border") }}
@@ -718,7 +742,13 @@ function editorStyle(props: FieldProps & FieldAppearance, theme: ReturnType<type
 export function Combobox<T extends string>(source: ComboboxProps<T>) {
   const props = bindControl(useComponentStyles("Combobox", source,
     "inputClass", "footerClass", "popupClass", "itemClass", "listClass", "groupClass", "clearButtonClass", "errorClass"), null);
-  const { value, open, query, change, changeOpen, changeQuery, theme, itemClass, field, clearLabel, clearButton, empty } = optionField(props);
+  const { value, open, query, change, changeOpen, changeQuery, theme, itemClass, field, clearLabel, clearButton, empty, i18n } = optionField(props);
+  const disclosure = useTemplate("ComboboxDisclosure");
+  const suffix = () => props.suffix ?? disclosure()?.({
+    open: open(), disabled: !!props.disabled, label: i18n.t("common.choose"),
+    testID: props.testID ? props.testID + ":disclosure" : undefined,
+    toggle: () => changeOpen({ open: !open(), reason: "trigger" }),
+  });
   return (
     <View onFocusOut={props.onBlur} style={{ gap: 4 }}>
       <BaseCombobox ref={node => props.fieldRef?.(node)}
@@ -739,7 +769,7 @@ export function Combobox<T extends string>(source: ComboboxProps<T>) {
         listClass={tw(props.listClass)} groupClass={tw(props.groupClass)} empty={empty()}
         clearButtonClass={tw(props.clearButtonClass, "size-7 items-center justify-center")}
         clearButtonAccessibilityLabel={clearLabel()} clearButton={clearButton()}
-        prefix={props.prefix} suffix={props.suffix} footer={props.footer} footerClass={tw(props.footerClass)}
+        prefix={props.prefix} suffix={suffix()} footer={props.footer} footerClass={tw(props.footerClass)}
         inputClass={tw(props.inputClass, "flex-1")} inputTestID={props.inputTestID} inputStyle={editorStyle(props, theme, open())}
         popupClass={tw(props.popupClass)} popupStyle={{ backgroundColor: token("popover"), borderColor: token("border") }}
         itemClass={itemClass()} itemStyle={{ ...typography.body, color: token("foreground") }}

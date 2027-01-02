@@ -1,3 +1,5 @@
+import { desktopControlNames } from "../../../cases/desktop-palette-data.ts";
+
 export const showcaseCategories = [
   { id: "controls", title: ["通用", "General"] },
   { id: "flow", title: ["布局与滚动", "Layout & scrolling"] },
@@ -220,6 +222,12 @@ export const componentPages = [
   ...plotPages.map(([name, label, category]) => [name, label, category, "maomi-ui-plot"] as const),
 ];
 
+// The workbench hosts a full example. In Gallery, search opens the title bar tool.
+export const themeStudioGroup = {
+  id: "themeStudio", category: "design", title: ["主题设计器", "Theme studio"], names: ["ThemeStudio"],
+  hint: ["预览组件、局部覆盖与动效。文件面板可导入现有主题或导出增量。", "Edit styles, overrides and motion. Import a theme or export a patch in Files."],
+} as const;
+
 // Composite chart examples stay in the menu but don't own component search results.
 export const showcaseGroups = [
   {
@@ -262,6 +270,11 @@ export const showcaseGroups = [
     hint: ["拖入文件或添加样本，试用暂停、重试和撤销。", "Drop files or try the samples. Pause, retry or undo."],
   },
   {
+    id: "desktopPalette", category: "design", title: ["桌面控件配色", "Desktop control colors"],
+    names: desktopControlNames,
+    hint: ["选择预览背景，在标题栏调整全局色板。", "Pick a surface and edit the palette in the title bar."],
+  },
+  {
     id: "chatStudio", category: "services", title: ["AI 对话与工具", "Chat & tools"], names: ["ChatPanel", "ChatMessage", "ChatTimeline", "ChatComposer", "MarkdownPart", "ToolCallCard", "ApprovalCard", "ThinkingDots", "ContextNotice", "ConversationList", "VersionPicker", "AttachmentTray", "SourceList"],
     hint: ["让助手调整图表，确认修改后再试试撤销。", "Ask the assistant to edit a chart, approve the change and try undoing it."],
   },
@@ -284,10 +297,6 @@ export const showcaseGroups = [
     hint: ["输入网址，再打开一个标签页，在两页之间切换。", "Enter a URL, open a new tab and switch between tabs."],
   },
   {
-    id: "themeStudio", category: "design", title: ["主题设计器", "Theme studio"], names: ["ThemeStudio"],
-    hint: ["预览组件、局部覆盖与动效。文件面板可导入现有主题或导出增量。", "Edit styles, overrides and motion. Import a theme or export a patch in Files."],
-  },
-  {
     id: "files", category: "fields", title: ["FileUpload 文件上传", "FileUpload"],
     names: ["FileUpload"],
     keywords: ["文件上传", "选择文件", "文件选择", "附件", "filepicker", "图片压缩", "图片裁剪", "compressimage"],
@@ -301,7 +310,8 @@ export const showcaseGroups = [
   },
   {
     id: "widgets", category: "design", title: ["设计集 · 极光与纸墨", "Designs · Aurora & Paper"],
-    names: ["DesignProvider", "LikeButton", "FavoriteButton", "CopyButton", "Loader", "ProgressRing", "TypingIndicator"],
+    names: ["DesignProvider", "LikeButton", "FavoriteButton", "CopyButton", "Loader", "ProgressRing", "TypingIndicator",
+      "Spin", "LoadingBar", "LoadingText"],
     keywords: ["创意", "复合组件", "风格", "加载动画", "设计集", "极光", "纸墨", "aurora", "paper", "widgets", "reactions"],
     hint: ["先点赞和收藏，再切换风格。拖动滑块调整进度。", "Like and save, then change the style. Drag the slider to adjust progress."],
   },
@@ -313,9 +323,9 @@ export const showcaseGroups = [
   },
   {
     id: "glass", category: "design", title: ["玻璃拟态", "Glass surfaces"],
-    names: ["GlassSurface", "GlassDock"],
-    keywords: ["玻璃", "毛玻璃", "磨砂", "胶囊导航", "液态", "glass", "blur", "frosted"],
-    hint: ["切换时段和深浅色，调节背景模糊与填充不透明度。", "Change the time of day, then adjust the tone, blur and tint opacity."],
+    names: ["GlassSurface", "GlassDock", "GlassSidebar", "GlassButton", "GlassSegmented"],
+    keywords: ["玻璃", "毛玻璃", "磨砂", "胶囊导航", "玻璃侧栏", "分段选择", "液态", "glass", "blur", "frosted"],
+    hint: ["切换底部导航和左侧菜单，调节背景模糊与填充不透明度。", "Switch between dock and sidebar, then adjust the tone, blur and tint opacity."],
   },
   {
     id: "motion", category: "design", title: ["组件动效与布局", "Motion & layout"],
@@ -468,6 +478,7 @@ export const workbenchGroups = [
     id: "lab", category: "design", title: ["实验 · 调色与轮播", "Experimental · color & carousel"], names: ["Carousel", "CarouselContent", "CarouselItem", "CarouselNext", "CarouselPagination", "CarouselPaginationItem", "CarouselPrevious", "ColorArea", "ColorEyeDropper", "ColorField", "ColorSlider", "DockArea", "EmojiPicker"],
     hint: ["实验组件。选颜色、表情，切换轮播与停靠布局，系统取色依赖宿主。", "Try the picker, emoji, carousel and dock. The eyedropper needs host support."],
   },
+  themeStudioGroup,
   ...showcaseGroups,
 ] as const;
 
@@ -478,7 +489,7 @@ export const galleryMenu = showcaseCategories.map(category => ({
 }));
 
 export const showcaseIndex = showcaseGroups.flatMap(group =>
-  group.id === "themeStudio" || group.id === "SystemDialog" ? [] : group.names.map(name => ({ name, group }))).sort((a, b) => a.name.localeCompare(b.name));
+  group.id === "SystemDialog" ? [] : group.names.map(name => ({ name, group }))).sort((a, b) => a.name.localeCompare(b.name));
 
 const componentKeywords: Record<string, string[]> = {
   View: ["容器", "布局容器"], Spacer: ["间距", "弹性间距", "占位"], Separator: ["分隔线", "分割线"],
@@ -518,7 +529,7 @@ const componentKeywords: Record<string, string[]> = {
 
 // Services have demos but do not count as exported JSX components.
 const searchable = [...showcaseIndex, {
-  name: "ThemeStudio", group: showcaseGroups.find(group => group.id === "themeStudio")!,
+  name: "ThemeStudio", group: themeStudioGroup,
 }, {
   name: "systemDialog", group: showcaseGroups.find(group => group.id === "SystemDialog")!,
 }];
@@ -537,6 +548,7 @@ export function findComponents(query: string) {
 
 const paths: Partial<Record<ShowcaseGroup["id"], string>> = {
   desktopStudio: "maomi-ui-designs/desktop",
+  desktopPalette: "maomi-ui-designs/desktop",
   chatStudio: "maomi-ui-chat",
   lab: "maomi-ui/experimental",
   native: "maomi-ui/platform",

@@ -3,6 +3,7 @@ import { computed, signal, Text, token, View, type JSX } from "nsh";
 import { Slider, ToggleGroup, useI18n, useTheme } from "maomi-ui";
 import {
   CopyButton, FavoriteButton, LikeButton, Loader, ProgressRing, TypingIndicator, DesignProvider,
+  LoadingBar, LoadingText, Spin,
   type LoaderVariant, type DesignPreset,
 } from "maomi-ui-designs";
 
@@ -63,6 +64,15 @@ export function WidgetsExample(props: { footer?: (name: string) => JSX.Element }
             ))}
           </View>
           {props.footer?.("Loader")}
+          {/* @demo */}
+          <View style={css.settings}>
+            <Spin size="small" inline tip={copy("加载中", "Loading")} />
+            <View style={css.setting}>
+              <LoadingBar label={copy("正在同步", "Syncing")} />
+            </View>
+            <LoadingText text={copy("请稍候", "Please wait")} color={ink()} />
+          </View>
+          {props.footer?.("Spin")}
           {/* @demo */}
           <View style={css.settings}>
             <ProgressRing testID="widgets-progress" segments={design().segments ?? 24} size={66} value={level()} />

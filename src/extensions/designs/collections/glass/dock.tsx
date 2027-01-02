@@ -12,7 +12,7 @@ export interface GlassDockItem<T extends string = string> {
 }
 
 export interface GlassDockProps<T extends string = string> extends Pick<GlassSurfaceProps,
-  "tone" | "settings" | "material" | "blur" | "fillOpacity" | "class" | "classList" | "style" | "accessibilityLabel" | "testID"> {
+  "tone" | "settings" | "material" | "renderBackdrop" | "blur" | "fillOpacity" | "class" | "classList" | "style" | "accessibilityLabel" | "testID"> {
   items: readonly GlassDockItem<T>[];
   value: T;
   onValueChange: (key: T) => void;
@@ -25,7 +25,7 @@ export function GlassDock<T extends string>(props: GlassDockProps<T>) {
   const layout = useLayoutMotion();
   return (
     <GlassSurface class={props.class} classList={props.classList} material={props.material}
-      interactive settings={props.settings} tone={props.tone} fillOpacity={props.fillOpacity} blur={props.blur}
+      interactive renderBackdrop={props.renderBackdrop} settings={props.settings} tone={props.tone} fillOpacity={props.fillOpacity} blur={props.blur}
       style={[{ padding: 5, borderRadius: 32 }, props.style]}>
       <Tabs testID={props.testID} orientation="horizontal" accessibilityLabel={props.accessibilityLabel}
         indicatorStyle={{ top: 0, bottom: 0, borderRadius: 24, backgroundColor: glass().ink }}

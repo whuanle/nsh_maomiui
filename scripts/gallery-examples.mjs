@@ -9,6 +9,7 @@ export const examples = {
   basics: [pages + "BasicsExample.tsx", "BasicsExample"],
   ...Object.fromEntries(componentPages.map(([name]) => [name, ["cases/gallery/" + name + ".tsx", name + "Example"]])),
   desktopStudio: ["cases/desktop-studio.tsx", "DesktopStudio"],
+  desktopPalette: ["cases/desktop-palette.tsx", "DesktopPalette"],
   chatStudio: ["examples/ai-assistant/Studio.tsx", "Studio", 650],
   lab: ["cases/experimental-gallery.tsx", "ExperimentalGallery"],
   native: ["cases/native-gallery.tsx", "NativeGallery"],

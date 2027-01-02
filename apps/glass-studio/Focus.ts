@@ -1,5 +1,5 @@
-import { batch, effect, lifecycle, signal } from "nsh";
-import { useWindowInfo } from "maomi-ui";
+import { batch, computed, effect, lifecycle, signal, untracked } from "nsh";
+import { usePersistentState, useWindowInfo } from "maomi-ui";
 import { useGlassWorkspace } from "../../cases/glass-studio";
 import dawn from "./media/vista-0.jpg";
 import night from "./media/vista-1.jpg";
@@ -18,51 +18,151 @@ export const scenes = [
 ];
 const names = { liquid: "液态", mist: "冰雾", smoke: "烟晶", amber: "琥珀", prism: "幻彩" };
 
+export const durations = [5, 25, 45];
+export interface Task { id: number; title: string; date: string; minutes: number; done: boolean }
+export interface Session { title: string; seconds: number; ended: number }
+interface Timer { title: string; taskId: number | null; minutes: number; left: number; deadline: number | null }
+interface Planner {
+  nextId: number;
+  tasks: Task[];
+  history: Session[];
+  timer: Timer;
+  scene: string;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+export function localDay(time = Date.now()) {
+  const d = new Date(time);
+  return [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
+}
+export function shiftDay(day: string, offset: number) {
+  const [year, month, date] = day.split("-").map(Number);
+  return localDay(new Date(year, month - 1, date + offset, 12).getTime());
+}
+export function dayTitle(day: string) {
+  const [year, month, date] = day.split("-").map(Number);
+  return month + "月" + date + "日  周" + "日一二三四五六"[new Date(year, month - 1, date).getDay()];
+}
+export function duration(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  return [minutes ? minutes + " 分钟" : "", seconds % 60 || !minutes ? seconds % 60 + " 秒" : ""].filter(Boolean).join(" ");
+}
+export const timestamp = (time: number) => pad(new Date(time).getHours()) + ":" + pad(new Date(time).getMinutes());
+
+function valid(value: unknown) {
+  const state = value as Planner;
+  const t = state?.timer;
+  return Number.isSafeInteger(state?.nextId) && state.nextId > 0 && typeof state.scene === "string"
+    && Array.isArray(state.tasks) && state.tasks.every(task => Number.isSafeInteger(task?.id) && task.id < state.nextId
+      && typeof task.title === "string" && typeof task.done === "boolean" && durations.includes(task.minutes)
+      && typeof task.date === "string" && /^\d{4}-\d\d-\d\d$/.test(task.date) && shiftDay(task.date, 0) === task.date)
+    && Array.isArray(state.history) && state.history.every(s => typeof s?.title === "string" && Number.isFinite(s.ended)
+      && Number.isInteger(s.seconds) && s.seconds > 0)
+    && typeof t?.title === "string" && durations.includes(t.minutes)
+    && (t.taskId === null || state.tasks.some(task => task.id === t.taskId))
+    && Number.isInteger(t.left) && t.left >= 0 && t.left <= t.minutes * 60
+    && (t.deadline === null || Number.isFinite(t.deadline) && t.left > 0);
+}
+
 export function useFocus() {
-  const scene = signal(scenes[0]);
-  const minutes = signal(25);
-  const task = signal("");
-  const remaining = signal(minutes() * 60);
-  const deadline = signal<number | null>(null);
+  const state = usePersistentState<Planner>("maomi.glass.planner.v1", {
+    nextId: 1, tasks: [], history: [], scene: scenes[0].id,
+    timer: { title: "", taskId: null, minutes: 25, left: 1500, deadline: null },
+  }, { validate: valid, debounce: 0 });
+  const timer = computed(() => state.value().timer);
+  const tasks = computed(() => state.value().tasks);
+  const history = computed(() => state.value().history);
+  const linked = computed(() => tasks().find(item => item.id === timer().taskId));
+  const scene = computed(() => scenes.find(s => s.id === state.value().scene) ?? scenes[0]);
+  const minutes = () => timer().minutes;
+  const task = () => timer().title;
+  const today = signal(localDay());
   const win = useWindowInfo();
   const global = useGlassWorkspace()!;
   const preset = () => global.enabled() ? global.preset() : "smoke";
   const opacity = () => global.enabled() ? global.opacity() : 51;
   const material = () => names[preset()] + "  ·  " + opacity() + "%";
 
-  // Recompute from the wall-clock deadline on wake, without accumulating timer drift.
-  function sync(end: number) {
-    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-    remaining.set(left);
-    if (!left) deadline.set(null);
+  function save(item: Task) {
+    const saved = { ...item, title: item.title.trim(), id: item.id || state.value().nextId };
+    if (!saved.title) return;
+    state.update(s => ({ ...s, nextId: item.id ? s.nextId : s.nextId + 1,
+      tasks: item.id ? s.tasks.map(t => t.id === item.id ? saved : t) : [saved, ...s.tasks],
+      timer: s.timer.taskId === saved.id ? { ...s.timer, title: saved.title } : s.timer }));
+    return saved;
+  }
+  function remove(id: number) {
+    state.update(s => ({ ...s, tasks: s.tasks.filter(t => t.id !== id),
+      timer: s.timer.taskId === id ? { ...s.timer, taskId: null } : s.timer }));
+  }
+  function update(patch: Partial<Timer>) {
+    state.update(s => ({ ...s, timer: { ...s.timer, ...patch } }));
+  }
+
+  // Persist a deadline, never a stream of ticks. Completion and its history row are one write.
+  const now = signal(Date.now());
+  const deadline = computed(() => timer().deadline);
+  const running = () => deadline() !== null;
+  function secondsLeft(time: number) {
+    const t = timer();
+    return t.deadline === null ? t.left : Math.max(0, Math.min(t.left, Math.ceil((t.deadline - time) / 1000)));
+  }
+  const remaining = computed(() => secondsLeft(now()));
+  const active = () => running() || remaining() > 0 && remaining() < minutes() * 60;
+  const elapsed = () => minutes() * 60 - remaining();
+  function finish() {
+    const time = Date.now();
+    const t = timer();
+    const seconds = t.minutes * 60 - secondsLeft(time);
+    if (t.left === 0 || !seconds) return;
+    const entry = { title: t.title.trim() || "自由专注", seconds, ended: Math.min(time, t.deadline ?? time) };
+    state.update(s => ({ ...s, timer: { ...t, deadline: null, left: 0 }, history: [entry, ...s.history] }));
   }
   effect(() => {
     const end = deadline();
     const host = win.state;
-    if (end === null || lifecycle() === "background" || host && host.minimized) return;
-    sync(end);
-    const interval = setInterval(() => sync(end), 500);
+    if (lifecycle() === "background" || host?.minimized) return;
+    const tick = () => untracked(() => {
+      const time = Date.now();
+      today.set(localDay(time));
+      if (end === null || deadline() !== end) return;
+      now.set(time);
+      if (time >= end) finish();
+    });
+    tick();
+    const interval = setInterval(tick, end === null ? 30000 : 500);
     return () => clearInterval(interval);
   });
   function reset(length = minutes()) {
-    batch(() => {
-      deadline.set(null);
-      minutes.set(length);
-      remaining.set(length * 60);
-    });
+    update({ minutes: length, deadline: null, left: length * 60 });
   }
   function toggle() {
-    const end = deadline();
-    if (end !== null) { sync(end); deadline.set(null); }
-    else {
-      if (!remaining()) reset();
-      deadline.set(Date.now() + remaining() * 1000);
+    const time = Date.now();
+    if (running()) {
+      const left = secondsLeft(time);
+      if (!left) finish();
+      else update({ deadline: null, left });
+    } else {
+      const left = remaining() || minutes() * 60;
+      batch(() => {
+        now.set(time);
+        update({ left, deadline: time + left * 1000 });
+      });
     }
   }
-  const running = () => deadline() !== null;
-  const time = () => [Math.floor(remaining() / 60), remaining() % 60].map(n => String(n).padStart(2, "0")).join(":");
-  const status = () => !remaining() ? "计时结束" : running() ? "专注中" : remaining() === minutes() * 60 ? "专注计时" : "已暂停";
-  return { scene, minutes, task, remaining, running, status, time, reset, toggle, preset, opacity, material, global };
+  function start(item: Task) {
+    const time = Date.now();
+    batch(() => {
+      now.set(time);
+      update({ minutes: item.minutes, title: item.title, taskId: item.id, left: item.minutes * 60,
+        deadline: time + item.minutes * 60000 });
+    });
+  }
+  const time = () => pad(Math.floor(remaining() / 60)) + ":" + pad(remaining() % 60);
+  const status = () => !remaining() ? "已记录" : running() ? "专注中" : active() ? "已暂停" : "专注计时";
+  return { state, scene, chooseScene: (id: string) => state.update(s => ({ ...s, scene: id })),
+    tasks, save, remove, history, linked, today, minutes, task, changeTitle: (title: string) => update({ title, taskId: null }),
+    remaining, active, elapsed, running, status, time, reset, toggle, finish, start, preset, opacity, material, global };
 }
 
 export type Focus = ReturnType<typeof useFocus>;

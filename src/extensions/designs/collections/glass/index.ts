@@ -6,3 +6,6 @@ export {
   type GlassPreset, type GlassSettings,
 } from "./material";
 export { GlassPanel, GlassFan, type GlassPanelProps, type GlassFanProps } from "./panels";
+export {
+  GlassButton, GlassSegmented, GlassSidebar, type GlassButtonProps, type GlassSegmentedProps, type GlassSidebarProps,
+} from "./controls";

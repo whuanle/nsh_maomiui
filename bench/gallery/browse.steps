@@ -7,8 +7,7 @@ const pages = [
   ["editorStudio", "studio-open"], ["plotStudio", "plot-studio"],
   ["terminalStudio", "terminal-studio"], ["browser", "web-address"],
   ["video", "media-studio"], ["desktopStudio", "desktop-studio"],
-  ["glassStudio", "glass-studio"], ["themeStudio", "theme-studio"],
-  ["dialogDemo", "dialog-gallery"]
+  ["glassStudio", "glass-studio"], ["dialogDemo", "dialog-gallery"]
 ];
 let previous = null;
 for (let round = 1; round <= 3; round++) {
@@ -22,6 +21,16 @@ for (let round = 1; round <= 3; round++) {
     previous = component;
     await app.wait(280);
   }
+  const start = Date.now();
+  await app.hover("id:gallery-theme-trigger");
+  await app.waitFor("id:theme-studio");
+  if (!app.shows("id:dialog-gallery")) throw Error("Lost Dialog while editing the theme");
+  times.push(Date.now() - start);
+  await app.hover("id:theme-color-area");
+  await app.wait(400);
+  if (!app.shows("id:theme-studio")) throw Error("Designer closed while hovering its controls");
+  await app.hover("id:demo-open");
+  await app.waitFor("id:theme-studio", { state: "gone" });
   console.log("GALLERY", round, times);
   await app.setViewport(740, 770);
   await app.waitFor("id:demo-open");

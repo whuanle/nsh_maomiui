@@ -1,5 +1,6 @@
 import { reduceMotion, Text, token, View } from "nsh";
 import { Select, Switch, typography, useI18n } from "maomi-ui";
+import { useGalleryTheme } from "./GalleryTheme";
 import type { ApplicationAppearance, ApplicationDensity, ApplicationLocale, createAppStore } from "../stores/appStore";
 
 export function PlaygroundSettings(props: {
@@ -8,6 +9,8 @@ export function PlaygroundSettings(props: {
 }) {
   const i18n = useI18n();
   const environment = props.store.environment;
+  const session = useGalleryTheme()?.session;
+  const setDensity = session?.setDensity ?? props.store.setDensity;
   const inline = props.placement === "titlebar";
   const stacked = props.placement === "popover";
   const size = inline ? "small" : "medium";
@@ -32,7 +35,8 @@ export function PlaygroundSettings(props: {
       {caption("density.title")}
       <Select<ApplicationDensity> size={size} triggerClass={trigger("min-w-[88px]", "min-w-[128px]")}
         testID="playground-density" accessibilityLabel={i18n.t("density.title")}
-        value={environment().density} onChange={value => { if (value) props.store.setDensity(value); }}
+        value={session?.project().design.density ?? environment().density}
+        onChange={value => { if (value) setDensity(value); }}
         items={[
           { value: "compact", title: i18n.t("density.compact") },
           { value: "standard", title: i18n.t("density.standard") },

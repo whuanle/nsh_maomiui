@@ -58,6 +58,27 @@ function resolveStyles(sheets: readonly Sheet[], name: string, props: object) {
   return result;
 }
 
+/** Compose partial sheets when a single ComponentStyles value is needed.
+ * Overlapping rules receive the same instance and merge per slot, like provider layers. */
+export function composeComponentStyles(...sources: (ComponentStyles | undefined)[]): ComponentStyles {
+  const result: Record<string, unknown> = {};
+  const sheets = sources.filter((value): value is ComponentStyles => !!value);
+  for (const name of new Set(sheets.flatMap(sheet => Object.keys(sheet)))) {
+    const matched = sheets.filter(sheet => sheet[name as keyof ComponentStyles]);
+    if (matched.length < 2) {
+      result[name] = matched[0]?.[name as keyof ComponentStyles];
+      continue;
+    }
+    result[name] = (props: object) => {
+      const rules = matched.map(sheet => resolveRule(sheet, name, props)).filter(Boolean) as Style[];
+      if (!rules.length) return undefined;
+      const slots = new Set(rules.flatMap(rule => Object.keys(rule)).filter(key => key !== "class" && key !== "classList"));
+      return styledProps({}, [...slots], () => rules);
+    };
+  }
+  return result as ComponentStyles;
+}
+
 /** Inspect the actual matched rules in cascade order, without changing the component. */
 export function useStyleTrace(name: string, instance: object) {
   const sheets = StyleContext() ?? (() => []);
@@ -72,7 +93,7 @@ export function defineStyledComponent<P extends TailwindProps>(
   name: string, slots: readonly ClassKeys<P>[], render: (props: P) => JSX.Element,
 ) {
   if (!name.trim()) throw new Error("A styled component needs a name");
-  const key = "custom:" + name;
+  const key = ("custom:" + name) as `custom:${string}`;
   function Component(props: P) {
     const sheets = StyleContext();
     if (!sheets) return render(props);
@@ -81,6 +102,7 @@ export function defineStyledComponent<P extends TailwindProps>(
   return Object.assign(Component, {
     styles: (rule: Rule<"custom", P>): ComponentStyles => ({ [key]: rule }),
     styleKey: key,
+    styleSlots: ["class", ...slots] as const,
   });
 }
 
@@ -101,7 +123,7 @@ export function feedbackProps<P extends object>(
 }
 
 /** Preserve lazy children, refs and controlled getters. Only declared style slots are replaced. */
-function styledProps<P extends object>(props: P, slots: readonly ClassKeys<P>[], layers: () => Style[]): P {
+function styledProps<P extends object>(props: P, slots: readonly string[], layers: () => Style[]): P {
   const own = props as Style;
   const descriptors: PropertyDescriptorMap = Object.getOwnPropertyDescriptors(props);
   const keys: string[] = ["class", ...slots];

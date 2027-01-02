@@ -54,6 +54,46 @@ test("borrowed terminals detach without killing the process and drain output bef
   expect(isTerminalPaste("\x1b[200~test\x1b[201~")).toBe(true);
 });
 
+test("Ctrl+C preempts a large queued write, while literal embedded ETX and other panes stay intact", () => {
+  const left = fixture(true);
+  const right = fixture(true);
+  left.listener.output("unpainted".repeat(100000));
+  right.listener.output("right");
+  left.session.input("\x03");
+  left.session.flush();
+  right.session.flush();
+  expect(left.actions).toEqual(["write \x03"]);
+  expect(right.actions).toEqual(["output right"]);
+  left.listener.output("next prompt");
+  left.session.input("\x1b[200~literal\x03\x1b[201~");
+  left.session.flush();
+  expect(left.actions).toEqual(["write \x03", "write \x1b[200~literal\x03\x1b[201~", "output next prompt"]);
+  left.session.dispose();
+  right.session.dispose();
+});
+
+test("a flow-controlled session cancels pending frames before ETX without erasing a synchronous reply", () => {
+  let listener!: TerminalEvents;
+  const actions: string[] = [];
+  const transport: TerminalTransport = {
+    subscribe(events) { listener = events; return () => {}; },
+    write() { throw Error("interrupt used normal input"); },
+    resize() {}, close() {},
+    interrupt() { actions.push("interrupt"); listener.output("prompt", () => actions.push("ack prompt")); },
+  };
+  const session = createTerminalSession({ transport }, { cols: 90, rows: 28 }, {
+    output(text) { actions.push(text); }, exit() {}, error(cause) { throw cause; },
+  });
+  listener.output("one", () => actions.push("ack one"));
+  expect(actions).toEqual([]);
+  session.flush();
+  listener.output("stale", () => actions.push("discard stale"));
+  session.interrupt();
+  session.flush();
+  expect(actions).toEqual(["one", "ack one", "interrupt", "discard stale", "prompt", "ack prompt"]);
+  session.dispose();
+});
+
 test("studio uses local logs without a shell and keeps pane buffers separate", async () => {
   const app = await open("../cases/terminal-studio-case.tsx", { platform: "windows", width: 940, height: 720 });
   if (!app.shows("id:terminal-studio")) {

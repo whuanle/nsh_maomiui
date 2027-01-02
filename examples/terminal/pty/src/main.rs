@@ -1,12 +1,16 @@
 //! One PTY per process, attached to a local shell or the system SSH client.
-//! stdin carries framed input/resize requests.
-//! stdout is exclusively terminal output. There is no listener or remote API.
+//! stdin carries input, resize, output credits and interrupt requests.
+//! --flow frames terminal output for the GUI. No listener or remote API.
+mod flow;
 use anyhow::{bail, ensure, Context, Result};
 use portable_pty::{native_pty_system, CommandBuilder, PtySize};
 use serde::Deserialize;
 use std::{
     io::{self, BufRead, Read, Write},
-    sync::mpsc::{sync_channel, RecvTimeoutError},
+    sync::{
+        mpsc::{sync_channel, RecvTimeoutError},
+        Arc,
+    },
     thread,
     time::Duration,
 };
@@ -16,6 +20,8 @@ use std::{
 enum Message {
     Input { data: String },
     Resize { cols: u16, rows: u16 },
+    Ack { ack: u64 },
+    Interrupt { interrupt: u64 },
 }
 
 fn size(cols: u16, rows: u16) -> Result<PtySize> {
@@ -174,9 +180,12 @@ fn run() -> Result<u32> {
         }
         requested
     };
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
     let cols = args.next().unwrap_or_else(|| "80".into()).parse()?;
     let rows = args.next().unwrap_or_else(|| "24".into()).parse()?;
+    let window = args
+        .next_if_eq("--flow")
+        .map(|_| Arc::new(flow::Window::default()));
     let command = program(&args.collect::<Vec<_>>())?;
     let pair = native_pty_system().openpty(size(cols, rows)?)?;
     let mut reader = pair.master.try_clone_reader()?;
@@ -202,17 +211,22 @@ fn run() -> Result<u32> {
         }
     });
     let (finished, drain) = sync_channel(1);
+    let output_window = window.clone();
     thread::spawn(move || {
-        let mut output = io::stdout().lock();
-        let mut buf = [0; 16384];
-        while let Ok(n) = reader.read(&mut buf) {
-            if n == 0
-                || output
-                    .write_all(&buf[..n])
-                    .and_then(|_| output.flush())
-                    .is_err()
-            {
-                break;
+        if let Some(flow) = output_window {
+            let _ = flow.stream(reader);
+        } else {
+            let mut output = io::stdout().lock();
+            let mut buf = [0; 16384];
+            while let Ok(n) = reader.read(&mut buf) {
+                if n == 0
+                    || output
+                        .write_all(&buf[..n])
+                        .and_then(|_| output.flush())
+                        .is_err()
+                {
+                    break;
+                }
             }
         }
         let _ = finished.send(());
@@ -231,6 +245,19 @@ fn run() -> Result<u32> {
                 Ok(request) => match request? {
                     Message::Input { data } => writer.write_all(data.as_bytes())?,
                     Message::Resize { cols, rows } => pair.master.resize(size(cols, rows)?)?,
+                    Message::Ack { ack } => {
+                        if let Some(flow) = &window {
+                            flow.ack(ack);
+                        }
+                    }
+                    Message::Interrupt { interrupt } => {
+                        if let Some(flow) = &window {
+                            flow.interrupt(interrupt);
+                        }
+                        // Send the terminal's interrupt character. Signalling the local
+                        // ssh process directly would tear down the remote session.
+                        writer.write_all(b"\x03")?;
+                    }
                 },
                 Err(RecvTimeoutError::Timeout) => continue,
                 Err(RecvTimeoutError::Disconnected) => return Ok(None),
@@ -248,6 +275,9 @@ fn run() -> Result<u32> {
     }
     drop(writer);
     drop(pair.master);
+    if let Some(flow) = window {
+        flow.finish();
+    }
     // Drain the trailing prompt/output, without hanging on a detached program.
     let _ = drain.recv_timeout(Duration::from_millis(500));
     Ok(result?.unwrap_or(0))

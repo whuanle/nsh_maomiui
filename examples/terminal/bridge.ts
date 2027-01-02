@@ -26,13 +26,36 @@ export function openDesktopPty(size: TerminalSize, ssh?: SshTarget): TerminalTra
 }
 
 function spawnPty(helper: string, { cols, rows }: TerminalSize, args: string[]): TerminalTransport {
-  const child = process.spawn(helper, [String(cols), String(rows), ...args], { stdin: "pipe" });
+  const child = process.spawn(helper, [String(cols), String(rows), "--flow", ...args], { stdin: "pipe", lines: true });
   const listeners = new Set<TerminalEvents>();
   let closing = false;
   let exit: TerminalExit | undefined;
   let kill: ReturnType<typeof setTimeout> | undefined;
   let error = "";
-  child.on("stdout", data => { for (const listener of listeners) listener.output(data); });
+  let generation = 0;
+  child.on("stdout", line => {
+    if (closing || exit) return;
+    const [frame, data]: [number, string | null] = JSON.parse(line);
+    // A frame already queued in the native process runner can arrive after Ctrl+C.
+    if (frame !== generation) return;
+    let remaining = listeners.size;
+    function consumed() {
+      if (--remaining > 0 || frame !== generation || closing || exit) return;
+      try { send({ ack: frame }); }
+      catch (cause) {
+        // The last output and process exit may already be on their way.
+        if ((cause as { code?: string }).code !== "EPIPE") {
+          for (const listener of listeners) listener.error(cause);
+        }
+      }
+    }
+    if (!remaining) consumed();
+    for (const listener of listeners) {
+      if (data !== null) listener.output(data, consumed);
+      else if (listener.paused) listener.paused(consumed);
+      else consumed();
+    }
+  });
   child.on("stderr", detail => { error = (error + detail).slice(-512); });
   child.on("exit", result => {
     if (kill !== undefined) clearTimeout(kill);
@@ -41,7 +64,7 @@ function spawnPty(helper: string, { cols, rows }: TerminalSize, args: string[]):
     listeners.clear();
     child.dispose();
   });
-  function send(message: TerminalSize | { data: string }) {
+  function send(message: TerminalSize | { data: string } | { ack: number } | { interrupt: number }) {
     if (!closing && !exit) child.write(JSON.stringify(message) + "\n");
   }
   return {
@@ -51,6 +74,11 @@ function spawnPty(helper: string, { cols, rows }: TerminalSize, args: string[]):
       return () => listeners.delete(listener);
     },
     write(data) { send({ data }); },
+    interrupt() {
+      const next = generation + 1;
+      send({ interrupt: next });
+      generation = next;
+    },
     resize(size) { send(size); },
     close() {
       if (closing || exit) return;

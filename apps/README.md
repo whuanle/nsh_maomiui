@@ -9,7 +9,7 @@
 | 应用 | 从仓库根目录直接运行 | 可以动手试的流程 |
 | --- | --- | --- |
 | [Maomi Workbench](../docs/26-workbench-trial.md) | `nsh run App.tsx` | 筛选订单、编辑、保存、切换设置 |
-| [Maomi UI Gallery](../docs/gallery.md) | `nsh run Gallery.tsx` | 按包查组件、操作变体、复制 TSX 和样式 |
+| [Maomi UI Gallery](../docs/gallery.md) | `nsh run Gallery.tsx` | 在标题栏调整主题，按包查看组件效果，复制 TSX 和样式 |
 | [Maomi Floating](../docs/floating-window.md) | `nsh run examples/floating` | 桌面宠物、工具栏、悬浮助手与托盘 |
 | [Maomi Chat](chat-studio) | `nsh run apps/chat-studio` | 多轮对话、工具审批、图表与撤销 |
 | [Maomi Editor](../docs/editor-studio.md) | `nsh run apps/editor-studio` | 图文、代码、分栏阅读与差异审阅 |
@@ -18,7 +18,7 @@
 | [Maomi Browser](webview-studio) | `nsh run apps/webview-studio` | 地址栏搜索、跨站浏览、垂直标签、历史记录、收藏和阅读便签 |
 | [Maomi Terminal](terminal-studio) | `node apps/terminal-studio/start.mjs` | 本地终端与 SSH 多标签分屏，案例库入口 `nsh run apps/terminal-studio` 提供只读日志回放 |
 | [Maomi Theme Studio](../docs/theme-studio.md) | `nsh run apps/theme-studio` | 编辑主题、预览覆盖与导出配置 |
-| [Maomi Transfer](desktop-studio) | `nsh run apps/desktop-studio` | 本地分块写入与校验、暂停、断线重试和撤销 |
+| [Maomi Transfer](desktop-studio) | `nsh run apps/desktop-studio` | 按场景筛选 73 个动效组件示例，试用、收藏并复制 TSX 代码 |
 | [Maomi Glass](glass-studio) | `nsh run apps/glass-studio` | 专注时钟、拖动面板、切换材质与多窗口作用域 |
 | [Maomi Prism](shader-studio) | `nsh run apps/shader-studio` | 创作山湖壁纸、调整构图、比较 WGSL 与静态预览、导出 SVG |
 

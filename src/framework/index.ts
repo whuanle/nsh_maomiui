@@ -8,8 +8,16 @@ export { captureContext, createContext, useContext, type ContextSnapshot } from 
 export type { Context } from "nsh";
 export { useWindowContext, type WindowContextValue } from "./shell/window-context";
 export {
-  defineStyledComponent, useComponentStyles, useStyleTrace, withComponentStyles, type ComponentStyles,
+  composeComponentStyles, defineStyledComponent, useComponentStyles, useStyleTrace, withComponentStyles, type ComponentStyles,
 } from "./ui/design/component-styles";
+export {
+  familyMembers, familyStyles, isStyleTarget, registerStyleComponent, styleFamilies, stylePart, styleParts, styleTargets,
+  type BuiltinStyleTarget, type StyleFamily, type StylePart, type StylePartKind, type StyleTarget,
+} from "./ui/design/style-parts";
+export {
+  componentStyles, defaultStyle, findStyle, registerStyle, resolveStyle, styleChain, validStyleReference,
+  type ComponentStyle, type StyleContextValues, type StyleRadii, type StyleReference,
+} from "./ui/design/style-registry";
 export { createPresetTheme, type ThemePreset } from "./ui/design/theme-presets";
 export type { ComponentTemplates } from "./ui/design/templates";
 export { OverlayProvider, useDialog, type ConfirmOptions } from "./ui/composites/overlay-manager";

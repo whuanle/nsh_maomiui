@@ -14,7 +14,7 @@
 | [Maomi Player](apps/video-studio) | `nsh run apps/video-studio`（源码版需 Rust） | 播放本地视频、在线 HLS 和 MP4，拖动定位、发本地弹幕、做时间笔记 |
 | [Maomi Browser](apps/webview-studio) | `nsh run apps/webview-studio` | 在地址栏搜索或跨站浏览，切换水平与垂直标签，管理历史和收藏 |
 | [Maomi Terminal](apps/terminal-studio) | `node apps/terminal-studio/start.mjs` | 本地终端、SSH 收藏与重连、多标签分屏。只读日志用 `nsh run apps/terminal-studio` |
-| [Maomi Transfer](apps/desktop-studio) | `nsh run apps/desktop-studio` | 在本机分块传输和校验文件，模拟断线、重试与撤销 |
+| [Maomi Transfer](apps/desktop-studio) | `nsh run apps/desktop-studio` | 浏览 73 个动效组件示例，直接交互、收藏和复制 TSX 代码 |
 | [Maomi Glass](apps/glass-studio) | `nsh run apps/glass-studio` | 拖动专注计时器，在控制中心调整玻璃材质与作用域 |
 | [Maomi Prism](apps/shader-studio) | `nsh run apps/shader-studio` | 创作山湖壁纸、切换渲染方式、导出 SVG 和复制 TSX |
 
@@ -27,7 +27,7 @@
 | [Maomi Chat](apps/chat-studio) | `nsh run apps/chat-studio` | 流式对话、工具审批与撤销。在「模型连接」[添加远程 AI](apps/chat-studio/README.md#连接兼容网关) 后可[调节思考深度、粘贴图片并追问](apps/chat-studio/README.md#思考深度和视觉输入)。Mac 上用 `node apps/chat-studio/start.mjs --device` 启用本机模型 |
 | [Maomi Editor](apps/editor-studio) | `nsh run apps/editor-studio` | 打开[多文档编辑器](docs/editor-studio.md)，试用图文、代码、Markdown、HTML 和差异审阅，查看各页源码 |
 | [Maomi Theme Studio](apps/theme-studio) | `nsh run apps/theme-studio` | 直接打开主题设计器，编辑、预览、保存草稿及导入导出主题 |
-| [Maomi UI Gallery](Gallery.tsx) | `nsh run Gallery.tsx` | 浏览[组件清单](docs/gallery-coverage.md)、打开示例并复制源码，也可在「主题设计器」中试用同一编辑器 |
+| [Maomi UI Gallery](Gallery.tsx) | `nsh run Gallery.tsx` | 浏览[组件示例](docs/gallery-coverage.md)，悬停标题栏的主题设计器实时调色，复制示例源码 |
 | [Maomi Floating](examples/floating) | `nsh run examples/floating` | 拖动桌面宠物，切换悬浮工具栏和助手，用托盘恢复交互 |
 | [Maomi Workbench](App.tsx) | `nsh run App.tsx` | 用基础组件、路由和表格完成订单查询与编辑 |
 | [主题接入示例](examples/theme-studio) | `nsh run examples/theme-studio` | 在另一个项目中核对完整主题和增量配置 |

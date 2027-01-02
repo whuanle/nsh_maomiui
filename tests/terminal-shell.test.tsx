@@ -1,6 +1,62 @@
 import { expect, test } from "nsh/test";
 import { createTerminalPane, terminalAnsiColors, type TerminalEvents } from "maomi-ui-terminal";
 import { blank, destination, endpoint, issue, validProfiles } from "../apps/terminal-studio/shell/Profiles";
+import { createSshStartup } from "../apps/terminal-studio/shell/SshStartup";
+
+test("macOS LAN retry only applies to a first, unprompted network failure", () => {
+  const host = "192.168.0.10";
+  const route = "ssh: connect to host " + host + " port 22: No route to host\r\n";
+  const failed = { code: 255 };
+  const ssh = createSshStartup({ ...blank, host }, true);
+  ssh.begin();
+  ssh.output("ss");
+  ssh.output(route.slice(2));
+  ssh.exit(failed);
+  expect(ssh.pending()).toBe(true);
+  ssh.begin();
+  ssh.output(route);
+  ssh.exit(failed);
+  expect(ssh.pending()).toBe(false);
+  expect(ssh.hint()).toContain("本地网络");
+  for (const first of ["The authenticity of host 'test' can't be established.", "Enter passphrase for key",
+    "Permission denied", "banner\n", "ssh: connect to host 192.168.0.10 port 22: Connection refused\n"]) {
+    const blocked = createSshStartup({ ...blank, host }, true);
+    blocked.begin();
+    blocked.output(first);
+    blocked.output(route);
+    blocked.exit(failed);
+    expect(blocked.pending()).toBe(false);
+  }
+  for (const [target, mac, typed] of [[host, false, false], [host, true, true], ["203.0.113.1", true, false]] as const) {
+    const other = createSshStartup({ ...blank, host: target }, mac);
+    other.begin();
+    if (typed) other.input(false);
+    other.output(route.replace(host, target));
+    other.exit(failed);
+    expect(other.pending()).toBe(false);
+  }
+});
+
+test("host verification, DNS, and refused connections have distinct SSH startup feedback", () => {
+  const ssh = createSshStartup({ ...blank, host: "station.local" }, true);
+  ssh.begin();
+  ssh.output("\rThe authent");
+  ssh.output("icity of host 'station.local' can't be established.");
+  expect(ssh.phase()).toBe("fingerprint");
+  ssh.input(false);
+  expect(ssh.phase()).toBe("fingerprint");
+  ssh.input(true);
+  expect(ssh.phase()).toBe("interactive");
+  ssh.begin();
+  ssh.output("ssh: connect to host station.local port 22: Connection refused\r\n");
+  ssh.exit({ code: 255 });
+  expect(ssh.hint()).toContain("拒绝连接");
+  expect(ssh.pending()).toBe(false);
+  ssh.begin();
+  ssh.output("ssh: Could not resolve hostname station.local: Unknown host\r\n");
+  ssh.exit({ code: 255 });
+  expect(ssh.hint()).toContain("DNS");
+});
 
 test("adaptive ANSI palettes keep all 16 foregrounds readable on the shell's default backgrounds", () => {
   function luminance(hex: string) {

@@ -1,6 +1,8 @@
 import { Scroll, signal, token, type ScrollRef } from "nsh";
 import { Button, Menu, Select, Text, View, useTheme, useI18n, useLayoutWidth, typography } from "maomi-ui";
 import { useGlassWorkspace } from "../../../cases/glass-studio";
+import { isTarget } from "../../../cases/theme-components";
+import { useGalleryTheme } from "../application/GalleryTheme";
 import { PlaygroundSettings } from "../application/PlaygroundSettings";
 import type { createAppStore } from "../stores/appStore";
 import { useBasicsExample } from "./BasicsExample";
@@ -27,6 +29,8 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
   const rail = () => !!props.gallery && layout.width() >= 930;
   const revision = signal(0);
   const group = signal<ShowcaseGroup>(props.gallery ? showcaseGroups[0] : workbenchGroups[0]);
+  const session = useGalleryTheme()?.session;
+  session?.showExample(group().names.find(isTarget));
   const workspace = useGlassWorkspace();
   const lab = signal(false);
   const reader = signal<string | null>(null);
@@ -65,6 +69,7 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
       component.set(name ?? "");
       focusedDemo.set(demo);
       group.set(next);
+      session?.showExample(name && isTarget(name) ? name : next.names.find(isTarget));
       confirmed?.();
       content?.scrollTo({ y: 0, animated: false });
     }, group() !== next);
@@ -143,7 +148,8 @@ export function ShowcasePage(props: ShowcasePageProps = {}) {
           </If>
           <useExampleFilter.Provider value={() => focusedDemo()?.title[0] ?? ""}>
           <Each of={[revision()]} key={n => n}>{() =>
-            <ShowcaseExamples footer={footer} onGuard={onGuard} group={group()} openOrders={props.store ? () => props.store?.navigate("orders") : undefined}>
+            <ShowcaseExamples footer={footer} onGuard={onGuard} group={group()} selectedComponent={component()}
+              openOrders={props.store ? () => props.store?.navigate("orders") : undefined}>
               <BasicsExample footer={footer} />
             </ShowcaseExamples>
           }</Each>

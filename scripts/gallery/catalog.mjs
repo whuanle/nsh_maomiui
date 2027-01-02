@@ -12,7 +12,8 @@ const resolve = (file, name) => {
   const target = path.normalize(path.join(path.dirname(file), name));
   const match = target.endsWith(".css.ts") ? target
     : [target, target + ".ts", target + ".tsx"].find(candidate => existsSync(path.join(root, candidate)));
-  if (!match || match !== "theme.json" && !/^(?:apps\/(?:theme|editor|glass)-studio|cases|examples|src\/workbench)\//.test(match)) throw Error("Invalid source " + target);
+  if (!match || match !== "theme.json" && match !== "apps/desktop-studio/Examples.tsx" &&
+    !/^(?:apps\/(?:theme|editor|glass)-studio|cases|examples|src\/workbench)\//.test(match)) throw Error("Invalid source " + target);
   return match;
 };
 

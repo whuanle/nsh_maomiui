@@ -4,7 +4,9 @@
 
 在仓库根目录运行 `node apps/terminal-studio/start.mjs`。默认打开本地终端，点「新建 SSH」输入主机及可选的端口、用户名和私钥路径。用标签栏右侧的分屏按钮对照本机与远端。macOS 下运行 `node apps/terminal-studio/start.mjs --verify` 可用一次性密钥在回环地址上验证 SSH。详见[操作、打包与复测](../apps/terminal-studio/README.md)。
 
-工具通过 `maomi-ui-terminal` 的 `createTerminalPane(create, onOutput?)` 管理每个标签的原生视图。把 `pane.bind` 交给 `Terminal.ref`，把可见面板的 `onResize` 交给 `pane.resize`。显式调用 `pane.start()` 后，会等视图和行列数都就绪才创建连接。`pane.close()` 断开后可再启动，删除标签或关闭窗口时调用 `pane.dispose()`。标签按稳定 ID 挂载，隐藏期间继续接收输出。输入确认、SSH 收藏和进程授权由[应用层](../apps/terminal-studio/shell/Workspace.ts)管理。
+工具通过 `maomi-ui-terminal` 的 `createTerminalPane(create, onOutput?, onExit?)` 管理每个标签的原生视图。把 `pane.bind` 交给 `Terminal.ref`，把可见面板的 `onResize` 交给 `pane.resize`。显式调用 `pane.start()` 后，会等视图和行列数都就绪才创建连接。`pane.close()` 断开后可再启动，删除标签或关闭窗口时调用 `pane.dispose()`。标签按稳定 ID 挂载，隐藏期间继续接收输出。输入确认、SSH 收藏和进程授权由[应用层](../apps/terminal-studio/shell/Workspace.ts)管理。
+
+`onOutput(data)` 可观察写入视图的输出批次，`onExit(result)` 在最后一批输出完成后收到退出状态。[SSH 启动提示](../apps/terminal-studio/shell/SshStartup.ts)只检查开头的 OpenSSH 提示，收到交互输入后停止检查。macOS 本地网络授权期间的重试由当前标签管理，详情见[连接说明](../apps/terminal-studio/README.md#macos-首次连接局域网主机)。
 
 `pane.inspect()` 读出可搜索的当前文本快照，`pane.changed()` 标记后续输出，`pane.resume()` 关闭查找。NSH 0.11.1 在列数变小时会裁剪当前屏幕上的长行，恢复宽度无法恢复行尾。[终端面板](../apps/terminal-studio/shell/Screen.tsx)在布局缩窄或字号放大时尝试提前调用 `pane.preserve()`。查找时可切换到 `pane.checkpoint()` 查看最近的缩窄前快照，最多保留末尾 512 Ki 个 UTF-16 单元。原生网格仍有此限制，快照会被下次采集替换。用[缩窄用例](../apps/terminal-studio/shell/resize.steps)可分别检查原生行尾和快照。
 
@@ -36,7 +38,7 @@ import { Terminal, terminalAnsiColors } from "maomi-ui-terminal";
 node examples/terminal/launch.mjs
 ```
 
-首次运行 Cargo 需要下载锁文件指定的依赖。启动器只为当前进程树临时设置 PATH。点击“启动 Shell”后，独立应用才会用 NSH [process.spawn](https://nsh.dev/modules/standard-modules/) 启动已编译的 `maomi-pty`。每个面板各自持有一个进程，使用 stdin 传送 JSON 输入和行列数，stdout 传送终端字节，stderr 保留最后 512 个字符的桥接错误。无本地网络监听。普通工程不需要 Rust 或进程授权。
+首次运行 Cargo 需要下载锁文件指定的依赖。启动器只为当前进程树临时设置 PATH。点击“启动 Shell”后，独立应用才会用 NSH [process.spawn](https://nsh.dev/modules/standard-modules/) 启动已编译的 `maomi-pty`。每个面板各自持有一个进程。图形界面启用 `--flow`，stdin 传送 JSON 输入、行列数、输出确认和中断请求，stdout 按行传送 JSON 输出帧，stderr 保留最后 512 个字符的桥接错误。无本地网络监听。普通工程不需要 Rust 或进程授权。
 
 **命令拥有当前用户权限。** 初始目录为示例应用的数据目录，不能把它当作沙箱。只运行信任的本地命令，禁止把网页、剪贴板、模型输出等内容直接绑定到 input。示例权限仅授予窗口、指定程序及启动标识。部署时应随软件分发经过验证的本机可执行文件，并将开发用 PATH 查找改为固定可信路径。不可把此示例的进程权限复制到加载第三方脚本的工程。
 
@@ -64,7 +66,13 @@ export function attach(ref: TerminalRef, transport: TerminalTransport, size: Ter
 }
 ```
 
-将 `onResize` 的格数交给 session.resize，将用户批准的 `onData` 内容交给 session.input。`{ transport }` 借用已有连接，dispose 只撤销订阅。`{ create: openLocalPty }` 由组件创建，dispose 同时关闭。exit 前会写完剩余输出，主动卸载则丢弃未刷新的内容并忽略迟到事件。重复尺寸和无效尺寸不会转发。输出等待最多一个 12 ms 定时周期，积累到 64 Ki 个 UTF-16 单元提前写入。示例每个终端保留 2,048 行滚动历史。
+将 `onResize` 的格数交给 session.resize，将用户批准的 `onData` 内容交给 session.input。`{ transport }` 借用已有连接，dispose 只撤销订阅。`{ create: openLocalPty }` 由组件创建，dispose 同时关闭。exit 前会写完剩余输出，主动卸载则丢弃未刷新的内容并忽略迟到事件。重复尺寸和无效尺寸不会转发。示例每个终端保留 2,048 行滚动历史。
+
+### 输出限流与 Ctrl+C
+
+常规显示每 12 毫秒调度一批，每批最多 32 Ki 个 UTF-16 单元。适配器可调用 `events.output(data, consumed)`，等 `consumed()` 回调后再发送下一帧。适配器还需要限制自己在等待期间积累的数据。[PTY 助手](../examples/terminal/pty/src/flow.rs)只允许一帧未确认，最多预读 32 KiB 到待发送缓冲区，读满后等待。UTF-8 跨帧时保留未完成的字符。
+
+`session.input("\x03")` 与 `session.interrupt()` 使用同一路径。会话撤销待显示的内容，调用适配器的 `interrupt()`，未提供时直接写入 ETX。桌面助手在独立于输出的控制路径上发送 ETX，并切换输出序号，忽略旧帧及其迟到的确认。大量输出中断时会短暂排空已在途的数据，保留提示符所在的末尾片段。流量持续约 1 秒或累计约 8 MiB 仍未平息时，助手暂停读取，触发 `paused(resume)`。桌面应用用 `pane.paused()` 显示暂停状态，用 `pane.resumeOutput()` 恢复。
 
 ## 验证与平台
 

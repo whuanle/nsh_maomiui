@@ -51,7 +51,7 @@ export function ThemePreview(props: {
   const advanced = () => props.mode !== "highContrast" && canMountShader() && design().optics;
   const font = () => ({ color: fg(), fontSize: design().fontSize, lineHeight: design().lineHeight, fontWeight: design().weight });
   const rounded = () => radius(props.project);
-  return <ProjectTheme mode={props.mode} project={props.project} reduced={props.reduced} renderLens={advanced() ? lens : undefined}>
+  return <ProjectTheme scoped mode={props.mode} project={props.project} reduced={props.reduced} renderLens={advanced() ? lens : undefined}>
     <View testID={id("preview")} style={{ ...css.panel, gap: design().gap, backgroundColor: bg(), borderColor: color("border") }}>
       <View style={row}>
         <Text style={{ ...font(), ...css.grow }}>{props.project.theme.name}</Text>

@@ -1,11 +1,14 @@
 import { readFile, writeFile } from "fs/promises";
 import { FileDialog } from "nsh/desktop";
 import { signal } from "nsh";
-import { usePersistentState } from "maomi-ui";
+import { usePersistentState, type ThemeAppearance, type ThemeDensity, type ThemePreset, type StyleFamily } from "maomi-ui";
 import {
   checkProject, differences, exportProject, importProject, newProject, validDraft,
-  type Draft, type Output, type Project,
+  type Draft, type Output, type Project, type Target,
 } from "../../cases/theme-project";
+import { colorSlots, mainPart, type ColorSlot } from "../../cases/theme-components";
+
+import type { Mood } from "./theme-palette";
 
 const filters = [{ name: "JSON", extensions: ["json"] }];
 export interface ThemeFiles {
@@ -75,9 +78,54 @@ export function themeHistory(read: () => Draft, set: (value: Draft) => void) {
   };
 }
 
-export function useThemeSession() {
-  const initial = newProject();
-  const state = usePersistentState<Draft>("maomi.theme.editor.v1", { baseline: initial, current: initial },
+type Section = "style" | "color" | "shape" | "override" | "glass" | "gradient" | "motion" | "file";
+
+export function useThemeSession(preview?: ThemePreset) {
+  // A preset showcase has its own storage so a preview cannot overwrite the user's working draft.
+  const initial = newProject(preview);
+  const key = "maomi.theme.editor.v1" + (preview ? ".preview." + preview : "");
+  const state = usePersistentState<Draft>(key, { baseline: initial, current: initial },
     { version: 1, debounce: 280, validate: validDraft, sync: false });
-  return { state, ...themeHistory(state.value, state.set) };
+  const history = themeHistory(state.value, state.set);
+  const project = () => state.value().current;
+  function setDensity(density: ThemeDensity) {
+    const current = project();
+    history.edit({ ...current, design: { ...current.design, density } });
+  }
+  // Return to the same control after inspecting another page. These selections
+  // are local to this session and never appear in saved or exported themes.
+  const sample = { title: signal("Studio"), saved: signal("Studio"), sync: signal(true), rate: signal("auto") };
+  const selection = {
+    section: signal<Section>(preview ? "style" : "color"), family: signal<StyleFamily>("fields"), color: signal("primary"), target: signal<Target>("Dialog"),
+    part: signal(mainPart("Dialog")), slot: signal<ColorSlot>("background"), stopIndex: signal(1),
+    follow: signal(true), current: signal<Target>(),
+    mood: signal<Mood>("balanced"), both: signal(true), locked: signal<string[]>([]),
+  };
+  function selectPart(part: string) {
+    selection.part.set(part);
+    selection.slot.set(colorSlots(selection.target(), part)[0]);
+  }
+  function selectTarget(target: Target) {
+    if (selection.target() === target) return;
+    selection.target.set(target);
+    selectPart(mainPart(target));
+  }
+  function showExample(target?: Target) {
+    selection.current.set(target);
+    if (target && selection.follow()) selectTarget(target);
+  }
+  // The title bar panel is transient. Keep even an unconfirmed import across openings.
+  const files = {
+    input: signal(""), format: signal<Output>("patch"), busy: signal(false), status: signal(""),
+    pending: signal<ReturnType<typeof history.preview> | null>(null),
+  };
+  return { state, project, setDensity, sample, selection, selectPart, selectTarget, showExample, files, ...history };
+}
+
+/** An embedding app can own the draft and share its display preferences with the editor. */
+export interface LiveTheme {
+  session: ReturnType<typeof useThemeSession>;
+  setAppearance(value: ThemeAppearance): void;
+  reduced(): boolean;
+  setReduced(value: boolean): void;
 }

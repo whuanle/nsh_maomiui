@@ -170,8 +170,9 @@ export function Connections(p: { desk: Workspace; hide: () => void }) {
         <Text style={{ ...label(), fontWeight: "600" }}>快捷命令</Text>
       </View>
       {snippets.map(([name, command], i) =>
-        <Press testID={"snippet-" + i} class={ring} tooltip={<Tooltip label={"填入命令栏   " + command} />}
-          disabled={!s.current()?.pane.active() || !!s.current()?.draft() || s.current()?.pane.snapshot() !== undefined}
+        <Press testID={"snippet-" + i} class={ring}
+          tooltip={<Tooltip label={command.length > 64 ? "填入「" + name + "」示例，确认后发送" : "填入命令栏   " + command} />}
+          disabled={!s.current()?.pane.active() || !!s.current()?.draft() || s.current()?.pane.snapshot() !== undefined || s.current()?.pane.paused()}
           style={{ ...row, paddingHorizontal: 7, height: 30, borderRadius: 5, gap: 10 }}
           disabledStyle={{ opacity: 0.45 }} hoverStyle={{ backgroundColor: token("secondary") }} onPress={() => stage(command)}>
           <Text style={{ color: token("foreground"), flex: 1, fontSize: 13 }}>{name}</Text>

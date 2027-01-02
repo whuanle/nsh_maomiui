@@ -1,6 +1,7 @@
 import { cleanup, createAnimatedValue, effect, keymap, signal, Text, View, type JSX, type Point } from "nsh";
 import { Tab, Tabs } from "nsh/base";
-import { Button, useI18n, useTheme } from "maomi-ui";
+import { GlassButton } from "./controls";
+import { useI18n, useTheme } from "maomi-ui";
 import { GlassSurface, useGlass, type GlassSurfaceProps } from "./surface";
 
 export interface GlassPanelProps extends Pick<GlassSurfaceProps, "tone" | "settings" | "material" | "fillOpacity" |
@@ -54,7 +55,7 @@ export function GlassPanel(props: GlassPanelProps) {
           <Text style={{ color: glass().ink, fontSize: 15, fontWeight: "600", numberOfLines: 1 }}>{props.title}</Text>
         </View>
         {props.actions}
-        <Button size="small" testID={props.testID && props.testID + "-toggle"} appearance="secondary"
+        <GlassButton size="small" testID={props.testID && props.testID + "-toggle"} tone={props.tone}
           expanded={props.expanded} onPress={() => props.onExpandedChange(!props.expanded)}
           label={props.expanded ? zh() ? "收起" : "Collapse" : zh() ? "展开" : "Expand"} />
       </View>

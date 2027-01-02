@@ -1,4 +1,4 @@
-import { Clipboard, computed, effect, signal, token } from "nsh";
+import { Clipboard, cleanup, computed, effect, signal, token } from "nsh";
 import { Input } from "nsh/base";
 import { Scroll, Text, View } from "maomi-ui";
 import { Terminal } from "maomi-ui-terminal";
@@ -65,7 +65,10 @@ function CommandBar(p: Props) {
     borderTopWidth: 1, borderColor: token("border"), backgroundColor: token("card") }}>
     <If when={tab.commands()} else={<>
       <Icon name="key" color={muted()} />
-      <Text style={{ ...label(), flex: 1 }}>请直接在终端输入口令</Text>
+      <Text testID={"ssh-instruction-" + tab.id} style={{ fontSize: 12, lineHeight: 17, color: muted(), flex: 1 }}>
+        {tab.ssh?.phase() === "fingerprint" ? "请向管理员核对主机指纹，匹配后在终端输入 yes。" :
+          tab.ssh?.phase() === "connecting" && tab.ssh.local ? "如系统询问，请允许访问本地网络。" : "请直接在终端输入口令"}
+      </Text>
       <Tool id={"commands-open-" + tab.id} icon="terminal" title="显示命令栏" text="命令栏" press={() => tab.commands.set(true)} />
     </>}>
       <View style={{ ...row, gap: 9, flex: 1, minWidth: 0, borderRadius: 6, backgroundColor: token("background"),
@@ -95,6 +98,16 @@ export function Screen(p: Props) {
   const history = () => pane.snapshot() !== undefined;
   const visible = () => s.visible(tab);
   const detail = () => pane.error() || pane.result()?.error;
+  const pending = () => !!tab.ssh?.pending();
+  effect(() => {
+    if (!pending()) return;
+    if (!tab.selected() || s.modal() || history()) {
+      tab.ssh?.pending.set(false);
+      return;
+    }
+    const timer = setTimeout(() => tab.start(), 5000);
+    cleanup(() => clearTimeout(timer));
+  });
   let width = 0;
   let font = s.font();
   // One capture per pending layout, even while the user drags the window.
@@ -147,16 +160,33 @@ export function Screen(p: Props) {
     <If when={detail()}>
       <View selectable style={{ padding: 11 }}><Text style={{ color: token("destructive"), fontSize: 13 }}>{detail()}</Text></View>
     </If>
+    <If when={pane.paused() && !history()}>
+      <View style={{ ...row, gap: 8, paddingHorizontal: 10, minHeight: tab.commands() ? 52 : 49,
+        borderTopWidth: 1, borderColor: token("border"), backgroundColor: token("card") }}>
+        <Icon name="bolt" color={token("primary")} />
+        <Text role="alert" style={{ flex: 1, fontSize: 13, lineHeight: 18, color: token("foreground") }}>
+          中断后仍有大量输出，已暂停读取。可以再次按 Ctrl+C。
+        </Text>
+        <Tool id={"terminal-continue-" + tab.id} title="恢复输出" text="恢复输出" icon="restart"
+          press={() => { pane.resumeOutput(); pane.focus(); }} />
+      </View>
+    </If>
     <If when={!pane.active()}>
       <View style={{ ...row, gap: 8, padding: 10, backgroundColor: token("card") }}>
-        <Text style={{ flex: 1, color: token("foreground"), fontSize: 13 }}>{tab.status()}</Text>
+        <Text testID={"terminal-exit-" + tab.id} style={{ flex: 1, lineHeight: 18,
+          color: token(tab.ssh?.hint() && !pending() ? "destructive" : "foreground"), fontSize: 13 }}>
+          {pending() ? "如系统询问，请允许访问本地网络。5 秒后自动重连一次。" : tab.ssh?.hint() || tab.status()}
+        </Text>
+        <If when={pending()}>
+          <Tool id={"ssh-cancel-retry-" + tab.id} title="取消自动重连" icon="close" press={() => tab.ssh?.pending.set(false)} />
+        </If>
         <If when={!!tab.profile}>
           <Tool id={"terminal-adjust-" + tab.id} title="修改连接参数" icon="edit" press={() => s.edit(undefined, tab.profile)} />
         </If>
-        <Tool id={"terminal-start-" + tab.id} icon="restart" text={tab.profile ? "重连" : "重新启动"} title="重新启动会话"
+        <Tool id={"terminal-start-" + tab.id} icon="restart" text={pending() ? "立即重连" : tab.profile ? "重连" : "重新启动"} title="重新启动会话"
           primary press={() => { s.select(tab); tab.start(); }} />
       </View>
     </If>
-    <If when={pane.active() && !history()}><CommandBar desk={s} tab={tab} /></If>
+    <If when={pane.active() && !history() && !pane.paused()}><CommandBar desk={s} tab={tab} /></If>
   </View>;
 }

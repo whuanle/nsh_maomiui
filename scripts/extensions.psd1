@@ -9,9 +9,12 @@
         check = @('id:like','id:loader','id:glass-demo','id:motion-demo','id:tools-search')
         files = @('actions.tsx','behavior.ts','design.tsx','indicators.tsx',
                   'transitions/index.ts','transitions/shared.ts','transitions/transitions.tsx','transitions/view.tsx',
-                  'collections/glass/surface.tsx','collections/glass/dock.tsx','collections/glass/kit.tsx',
+                  'collections/glass/surface.tsx','collections/glass/dock.tsx','collections/glass/controls.tsx','collections/glass/kit.tsx',
                   'collections/desktop/transfer.ts','collections/desktop/actions.tsx',
                   'collections/desktop/channel.ts','collections/desktop/connection.tsx',
+                  'collections/desktop/motion.tsx','collections/desktop/reactions.tsx',
+                  'collections/desktop/readings.tsx','collections/desktop/fields.tsx',
+                  'collections/desktop/navigation.tsx','collections/desktop/social.tsx',
                   'collections/glass/material.tsx','collections/glass/panels.tsx')
     }
     # Design kits may declare unquoted component style keys. Match runtime

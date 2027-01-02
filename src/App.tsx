@@ -2,7 +2,7 @@ import { GlassWorkspace } from "../cases/glass-studio";
 import { dataTableReport } from "../bench/data-table/windows-results";
 import { signal } from "nsh";
 import manifest from "../nsh.json";
-import { useAppLifecycle, useRouterHost, createPlatformEnvironment, PlatformProvider, createThemeEnvironment } from "maomi-ui";
+import { useAppLifecycle, useRouterHost, createPlatformEnvironment, PlatformProvider, createThemeEnvironment, type ThemePreset } from "maomi-ui";
 import { Window, WindowManagerProvider, useDesktopNotifications, usePlatformServices } from "maomi-ui/platform";
 import { applicationMessages } from "./workbench/application/ApplicationI18n";
 import {
@@ -10,6 +10,7 @@ import {
 } from "maomi-ui/app";
 import { applicationPaths } from "./workbench/domain/Shell";
 import { AppShell } from "./workbench/application/AppShell";
+import { GalleryTheme } from "./workbench/application/GalleryTheme";
 import { createAppStore } from "./workbench/stores/appStore";
 import { createOrdersStore, createMemoryOrdersRepository, type OrdersRepository } from "./workbench/stores/ordersStore";
 import { createSettingsStore, type SettingsStorage } from "./workbench/stores/settingsStore";
@@ -29,6 +30,7 @@ const Settings = createServiceToken<ReturnType<typeof createSettingsStore>>("wor
 export function App(props: {
   standalone?: boolean;
   gallery?: boolean;
+  galleryPreset?: ThemePreset;
   settingsStorage?: SettingsStorage;
   ordersRepository?: OrdersRepository;
   performanceReport?: PerformanceReport | null;
@@ -42,7 +44,7 @@ export function App(props: {
   const { orders, settings, ...workspace } = applicationPaths;
   const app: ApplicationRuntime = createApplication({
     initial: props.gallery ? workspace.showcase : workspace.overview,
-    theme: createThemeEnvironment(() => appStore.environment()),
+    theme: props.gallery ? undefined : createThemeEnvironment(() => appStore.environment()),
     beforeEach({ from, retry }) {
       if (from.name === "showcase" && guard) return guard();
       if (from.name !== "settings") return true;
@@ -119,7 +121,7 @@ export function App(props: {
     },
   });
 
-  return (
+  const application = () => (
     <ApplicationProvider app={app}>
       <PlatformProvider value={createPlatformEnvironment()}>
         <GlassWorkspace>
@@ -130,4 +132,5 @@ export function App(props: {
       </PlatformProvider>
     </ApplicationProvider>
   );
+  return props.gallery ? <GalleryTheme store={appStore} preview={props.galleryPreset}>{application()}</GalleryTheme> : application();
 }

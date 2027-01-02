@@ -33,8 +33,8 @@ export const demos = [
     steps: ["载入日志，在快照中查找关键字。", "并排回放，点「仅告警」筛选警告和错误。", "点「本地终端与 SSH」查看独立工具的启动方式。"],
   },
   {
-    id: "desktop", name: "Maomi Transfer", title: "文件传输与失败恢复", category: "办公协作",
-    steps: ["添加示例文件，暂停其中一项。", "模拟断线，恢复后只重试失败项。", "校验本地副本，移除记录后撤销。文件不会上传。"],
+    id: "desktop", name: "Maomi Transfer", title: "动效复合组件库", category: "设计工具",
+    steps: ["按分类浏览 73 个示例，或搜索组件名称。", "打开加载动效，试试四点旋转、局部遮罩和进度切换。", "点击组件名称查看用法，复制 TSX 代码或收藏组件。"],
   },
   {
     id: "glass", name: "Maomi Glass", title: "专注时钟与玻璃材质", category: "设计工具",
@@ -46,15 +46,15 @@ export const demos = [
   },
   {
     id: "theme", name: "Maomi Theme Studio", title: "主题预设与样式覆盖", category: "设计工具",
-    steps: ["选择主题预设，编辑主色和圆角。", "单独调整一个组件的样式，看看预览效果。", "保存草稿，导出完整主题或增量配置。"],
+    steps: ["选择主色，一键生成明暗两套配色。", "检查文字对比度，调整组件样式。", "保存草稿，导出完整主题或增量配置。"],
   },
   {
     id: "floating", name: "Maomi Floating", title: "桌面宠物与悬浮助手", category: "办公协作",
     steps: ["拖动桌面宠物，切换到悬浮工具栏。", "展开助手输入草稿，收起后重新打开。", "打开鼠标穿透，从主窗口或托盘恢复交互。"],
   },
   {
-    id: "gallery", name: "Maomi UI Gallery", title: "交互组件预览", category: "实用工具",
-    steps: ["搜索 Dialog，打开弹窗并按 Esc 关闭。", "切换主题和密度，试用不同组件变体。", "在「图表组件」或「绘图与图元」里查看示例和代码。"],
+    id: "gallery", name: "Maomi UI Gallery", title: "主题设计与组件预览", category: "实用工具",
+    steps: ["把鼠标移到标题栏的「主题设计器」，在「风格」中选择 macOS。", "在「颜色」点「松绿」，切换浅色和深色查看效果。", "搜索 Switch，在「组件」里分别调整轨道和滑块。"],
   },
   {
     id: "workbench", name: "Maomi Workbench", title: "订单管理与工作台设置", category: "办公协作",

@@ -11,9 +11,25 @@ nsh run Gallery.tsx
 nsh run App.tsx
 ```
 
+## 在当前示例上调整主题
+
+独立 Gallery 默认打开「Button 按钮」。将鼠标移到标题栏右侧的「主题设计器」，面板会向下展开。点「松绿」或调好主色后点「主色一键配色」，观察标题栏、侧栏和主色按钮的变化。点击「浅色」和「深色」切换预览。关闭「明暗双套」可以只生成当前模式。示例中单独指定颜色的按钮保留原有配色。
+
+在「风格」页选择 **macOS**，当前配色、密度、控件输入和单独修改都会保留。试试编辑工作空间名称，切换到 Square 再切回来。调整「输入控件」的圆角，观察侧栏搜索框、下拉框和示例输入框。若想同时采用 macOS 配色和尺寸，在「颜色」页的「新建」行选择 macOS。这会建立新的项目基准，可以撤销。
+
+在「颜色」页可以逐个调整或锁定 24 个颜色，检查并修复文字对比度。「组件」页默认跟随当前支持的示例，能为 64 个内置组件和已注册业务组件的不同部位设定固定颜色或关联色板。试试把 Switch 的「轨道」勾选背景关联到主色，再单独给「滑块」调色。
+
+在「主题与动效」里打开「桌面控件配色」，可以在卡片、页面、浮层等六种背景上预览 44 个桌面控件。搜索 `QuantityStepper` 等组件名会将对应示例排在第一位。先操作控件，再切换背景或调整色板，控件会保留当前输入。此页复用[桌面示例](../apps/desktop-studio/Examples.tsx)，供检查全局配色。
+
+移开鼠标即可收起。点击标题栏入口可让面板保持展开，再点一次、按 Esc 或点击面板外部即可关闭。窄窗口用标题栏的彩色色块打开。切换示例后再展开，可以继续调整上次选择的参数，撤销或重做之前的修改。
+
+草稿自动保存在本机，下次启动会恢复。「恢复原始」回到当前基准，「默认」载入 Gallery 的初始主题。「文件」里可以修改主题名称、保存副本和导入导出。详见[主题设计器指南](theme-studio.md)。
+
+## 浏览组件
+
 独立 Gallery 按示例的分类自动生成两级菜单。点击左侧分类可展开或收起子菜单，数字表示该分类下的示例数。顶部可按包筛选，也可以搜索中文、英文菜单名或组件名。选择搜索结果会展开对应分类并高亮当前示例。窗口窄于 930 点时，点击「目录」打开同一侧栏。工作台通过「组件演练」访问这些示例。
 
-Gallery 默认打开「Button 按钮」。基础包及其子入口和图表包的每个公开组件都有独立菜单和示例页。搜索组件时，中文名和英文名指向同一个页面。像 GridItem、CarouselPaginationItem 这样的子组件，示例会保留运行所需的父容器。要看多个组件配合的完整流程，请在工作台「组件演练」的分组选择器中打开「基础与状态」「表单与选择」等综合示例。
+基础包及其子入口和图表包的每个公开组件都有独立菜单和示例页。搜索组件时，中文名和英文名指向同一个页面。像 GridItem、CarouselPaginationItem 这样的子组件，示例会保留运行所需的父容器。要看多个组件配合的完整流程，请在工作台「组件演练」的分组选择器中打开「基础与状态」「表单与选择」等综合示例。
 
 | 分类 | 可以动手试的案例 |
 | --- | --- |
@@ -127,7 +143,7 @@ node scripts/check-gallery.mjs --write
 node scripts/check-gallery.mjs --compile
 node scripts/check-layers.mjs
 nsh check
-nsh test tests/gallery.test.tsx tests/gallery-coverage.test.tsx tests/gallery-pages.test.tsx tests/gallery-basics.test.tsx tests/gallery-plots.test.tsx
+nsh test tests/gallery.test.tsx tests/gallery-theme.test.tsx tests/gallery-coverage.test.tsx tests/gallery-pages.test.tsx tests/gallery-basics.test.tsx tests/gallery-plots.test.tsx
 nsh package --target windows --name "Maomi UI Gallery" --id org.maomi.gallery -o output/gallery-win Gallery.tsx
 ```
 
@@ -135,6 +151,6 @@ nsh package --target windows --name "Maomi UI Gallery" --id org.maomi.gallery -o
 
 ## 连续浏览与宽度切换
 
-在桌面宿主执行 `node bench/gallery/browse.mjs`。每轮按顺序进入编辑器、大屏、终端、网页、播放器、传输、玻璃、主题和弹窗。每步等待目标控件出现，检查上一组已经离开组件树。每轮将 1250 × 860 的窗口缩为 740 × 770 再恢复，确认侧栏折叠且当前组不变。终端输出每轮的 9 个耗时及 NSH 性能行，耗时从驱动按下导航到找到目标控件，含自动化同步等待。
+在桌面宿主执行 `node bench/gallery/browse.mjs`。每轮依次进入编辑器、大屏、终端、网页、播放器、传输、玻璃和弹窗。每步等待目标控件出现，检查上一组已经离开组件树。最后悬停标题栏的主题设计器，检查弹窗示例仍在原位。每轮将 1250 × 860 的窗口缩为 740 × 770 再恢复，确认侧栏折叠且当前组不变。终端输出每轮的 9 个耗时及 NSH 性能行，耗时从点击导航或悬停入口到找到目标控件，含自动化同步等待。
 
 macOS arm64 隐藏 AppKit 窗口、NSH 0.11.1 的一次测量中，27 次操作的中位数是 477 ms，范围 243–2028 ms。进入播放器及随后离开播放器的步骤最慢，约 1.9–2.0 秒。进程内存读数起点 64.9 MB，峰值 151.3 MB，结束 135.1 MB。第二轮与第三轮结束附近分别约 140、136 MB。运行时还有构建和回归任务。该短测检查卸载与交互连续性，无法排除长期内存增长。独立的网页进程及媒体解码器还需分别测量。

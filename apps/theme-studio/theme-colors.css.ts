@@ -1,0 +1,22 @@
+// Generated from theme-colors.css by node scripts/check-gallery.mjs --write.
+import { token } from "nsh";
+import { typography } from "maomi-ui";
+export const stack = { gap: 9 } as const;
+export const row = { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 } as const;
+export const inline = { flexDirection: "row", alignItems: "center", gap: 5 } as const;
+export const grow = { flex: 1, minWidth: 88 } as const;
+export const fill = { flex: 1 } as const;
+export const caption = () => ({ fontSize: typography.caption.fontSize, lineHeight: typography.caption.lineHeight, color: token("muted-foreground") } as const);
+export const preview = () => ({ flex: 1, minWidth: 96, height: 42, flexDirection: "row", alignItems: "center", paddingHorizontal: 8, gap: 7, borderWidth: 1, borderRadius: 9, borderColor: token("border") } as const);
+export const sample = { width: 26, height: 26, borderRadius: 7, alignItems: "center", justifyContent: "center" } as const;
+export const previewLabel = { fontSize: 12, fontWeight: "600" } as const;
+export const seed = () => ({ flex: 1, minWidth: 39, alignItems: "center", paddingVertical: 5, borderRadius: 7, borderWidth: 1, borderColor: token("border"), gap: 4 } as const);
+export const seedColor = { height: 6, borderRadius: 3, width: "78%" } as const;
+export const seedLabel = () => ({ fontSize: 11, lineHeight: 15, fontWeight: "500", color: token("foreground") } as const);
+export const chips = { gap: 4 } as const;
+export const strip = { flexDirection: "row", gap: 3 } as const;
+export const chip = { flex: 1, height: 24, padding: 1, borderWidth: 1, borderRadius: 6, borderColor: "transparent" } as const;
+export const swatch = { flex: 1, borderRadius: 4, borderWidth: 1, borderColor: "#80808035", alignItems: "center", justifyContent: "center" } as const;
+export const lock = { width: 7, height: 7, borderRadius: 4, borderWidth: 1, borderColor: "#fff", backgroundColor: "#172033" } as const;
+export const report = () => ({ gap: 5, padding: 8, borderWidth: 1, borderColor: token("border"), borderRadius: 8 } as const);
+export const result = { minWidth: 70, flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, borderRadius: 5, paddingVertical: 4 } as const;

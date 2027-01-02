@@ -1,11 +1,15 @@
-import { colorScheme, mount, Scroll, signal, Text, token, View } from "nsh";
-import { Button, createRouter, createThemeEnvironment, Image, RouterView, Switch, ThemeProvider, useLayoutWidth } from "maomi-ui";
+import { colorScheme, computed, mount, Scroll, signal, Text, token, View } from "nsh";
+import { Button, createRouter, createThemeEnvironment, Image, Svg, RouterView, Switch, ThemeProvider, useLayoutWidth } from "maomi-ui";
 import { WindowAdapter, WindowManagerProvider } from "maomi-ui/platform";
 import { CopyButton } from "maomi-ui-designs";
-import { GlassProvider, GlassSurface } from "maomi-ui-designs/glass";
+import { GlassButton, GlassProvider, GlassSidebar, GlassSurface } from "maomi-ui-designs/glass";
 import { GlassStudio, GlassWorkspace } from "../../cases/glass-studio";
 import { FocusDesktop } from "./Desktop";
-import { useFocus, type Focus } from "./Focus";
+import { duration, localDay, useFocus, type Focus } from "./Focus";
+import { Editor, Schedule, Tasks, usePlanner } from "./Planner";
+import { History } from "./History";
+import { grow, icon, lens, line, muted, panelSettings, white } from "./UI";
+import logo from "./icon.svg";
 
 const row = { flexDirection: "row", alignItems: "center", gap: 10 } as const;
 const caption = () => ({ fontSize: 13, lineHeight: 20, color: token("muted-foreground") });
@@ -46,8 +50,8 @@ function Controls(props: {
   onContrast(value: boolean): void; onDark(value: boolean): void; onReduced(value: boolean): void;
 }) {
   const layout = useLayoutWidth();
-  const narrow = () => layout.width() < 940;
-  return <View style={{ flex: 1, backgroundColor: token("background") }} onLayout={layout.onLayout}>
+  const narrow = () => layout.width() < 790;
+  return <View style={{ flex: 1, borderRadius: 26, overflow: "hidden", backgroundColor: token("background") }} onLayout={layout.onLayout}>
     <View style={{ ...row, paddingHorizontal: 24, height: 62, borderBottomWidth: 1, borderColor: token("border"),
       backgroundColor: token("card") }}>
       <Text style={{ ...heading(), flex: 1, fontSize: 19 }}>玻璃控制中心</Text>
@@ -59,7 +63,7 @@ function Controls(props: {
         <View style={{ flex: narrow() ? undefined : 1, minWidth: 0 }}>
           <GlassStudio />
         </View>
-        <View style={{ width: narrow() ? "100%" : 306, gap: 18, alignSelf: "flex-start", borderRadius: 20, padding: 18,
+        <View style={{ width: narrow() ? "100%" : 272, gap: 18, alignSelf: "flex-start", borderRadius: 20, padding: 18,
           backgroundColor: token("card"), borderWidth: 1, borderColor: token("border") }}>
           <Preview focus={props.focus} contrast={props.contrast} />
           <View style={{ height: 1, backgroundColor: token("border") }} />
@@ -74,15 +78,96 @@ function Controls(props: {
   </View>;
 }
 
+const routes = { home: "/", tasks: "/tasks", calendar: "/calendar", history: "/history", controls: "/controls" };
+type Page = keyof typeof routes;
+const menu: { key: Page; label: string; compactLabel: string }[] = [
+  { key: "home", label: "专注桌面", compactLabel: "专注" }, { key: "tasks", label: "任务清单", compactLabel: "任务" }, { key: "calendar", label: "日程安排", compactLabel: "日程" },
+  { key: "history", label: "专注记录", compactLabel: "记录" }, { key: "controls", label: "控制中心", compactLabel: "设置" },
+];
+
 function Workspace(props: ReturnType<typeof settings>) {
   const focus = useFocus();
-  const router = createRouter({ routes: { home: "/", controls: "/controls" }, initial: "/" });
-  return <RouterView router={router} keepAlive transition="none" pages={{
-    home: () => <FocusDesktop focus={focus} controls={() => router.replace("/controls")} />,
-    controls: () => <Controls focus={focus} back={() => router.replace("/")}
-      dark={props.dark()} contrast={props.contrast()} reduced={props.reduced()}
-      onDark={props.dark.set} onContrast={props.contrast.set} onReduced={props.reduced.set} />,
-  }} />;
+  const router = createRouter({ routes, initial: "/" });
+  const go = (name: Page) => { router.replace({ name }); };
+  const home = () => go("home");
+  const planner = usePlanner(focus, home);
+  const layout = useLayoutWidth();
+  const narrow = () => layout.width() < 900;
+  const collapsed = signal(false);
+  const compact = () => narrow() || collapsed();
+  const loaded = signal(false);
+  const pending = computed(() => focus.tasks().filter(t => !t.done).length);
+  const today = computed(() => focus.history().reduce((n, s) => n + (localDay(s.ended) === focus.today() ? s.seconds : 0), 0));
+  const nav = computed(() => menu.map(m => ({ ...m, icon: icon(m.key, 20),
+    testID: m.key === "controls" ? "focus-controls" : "nav-" + m.key,
+    badge: m.key === "tasks" && pending() ? String(pending()) : undefined })));
+  const toggle = () => collapsed.set(!collapsed());
+  const calendar = () => { planner.date.set(focus.today()); go("calendar"); };
+  return <View testID="glass-workspace" onLayout={layout.onLayout} style={{ flex: 1, backgroundColor: "#171a36" }}>
+    <If when={!props.contrast()}>
+      <Image src={focus.scene().image} alt="" fadeDuration={0} objectFit="cover" shape="square"
+        onStatusChange={state => loaded.set(state === "loaded")}
+        style={{ position: "absolute", width: "100%", height: "100%" }} />
+    </If>
+    <If when={focus.state.ready()}>
+      <View style={{ flex: 1, flexDirection: "row", padding: narrow() ? 14 : 22, gap: narrow() ? 16 : 26,
+        backgroundColor: props.contrast() ? token("background") : "transparent",
+        backgroundImage: props.contrast() ? "none" : "linear-gradient(155deg, #0b0a3555, #0b0a3500 52%, #0b0a3555)" }}>
+        <GlassSidebar tone="dark" testID="glass-nav" accessibilityLabel="主导航" value={router.current().name}
+          material="frosted" settings={panelSettings(focus, true)} renderBackdrop={loaded() ? lens : undefined}
+          items={nav()} onValueChange={go} compact={compact()}
+          header={<View style={{ ...row, gap: 7, justifyContent: "center", paddingTop: 6, paddingLeft: compact() ? 0 : 4 }}>
+            <If when={!collapsed() || narrow()}>
+              <Svg src={logo} alt="Maomi Glass" style={{ width: 32, height: 32 }} />
+            </If>
+            <If when={!compact()}>
+              <Text style={{ ...grow, color: white, fontWeight: "700", fontSize: 15, numberOfLines: 1 }}>Maomi Glass</Text>
+            </If>
+            <If when={!narrow()}>
+              <GlassButton tone="dark" label={collapsed() ? "展开侧栏" : "收起侧栏"} testID="sidebar-toggle"
+                iconOnly icon={icon("sidebar")} expanded={!collapsed()} variant="ghost" size="small" onPress={toggle} />
+            </If>
+          </View>}
+          footer={<View style={{ gap: 12, paddingBottom: 5, alignItems: compact() ? "center" : "stretch" }}>
+            <If when={focus.active() && router.current().name !== "home"}>
+              <GlassButton tone="dark" testID="active-focus" label={focus.status() + "  " + focus.time()}
+                icon={icon("home", 16)} iconOnly={compact()} onPress={home} />
+            </If>
+            <If when={!compact()}>
+              <View style={{ padding: 10, gap: 7, borderTopWidth: 1, borderColor: line, paddingTop: 18 }}>
+                <Text style={muted()}>今日专注</Text>
+                <Text testID="today-total" style={{ fontSize: 20, fontWeight: "600", color: white }}>
+                  {today() ? duration(today()) : "0 分钟"}
+                </Text>
+              </View>
+            </If>
+            <GlassButton tone="dark" label="新建任务" icon={icon("add")} iconOnly={compact()}
+              testID="quick-create" onPress={() => planner.create(router.current().name === "calendar" ? planner.date() : focus.today())} />
+          </View>} />
+        <View style={{ ...grow, gap: 8 }}>
+          <If when={!!focus.state.error()}>
+            <View style={{ ...row, padding: 8, borderRadius: 12, backgroundColor: "#4a2634" }}>
+              <Text style={{ ...grow, fontSize: 13, color: white }}>本地数据读写失败，更改可能无法保存。</Text>
+              <GlassButton tone="dark" label="重试" size="small" onPress={() => {
+                if (focus.state.dirty()) void focus.state.flush();
+                else void focus.state.reload();
+              }} />
+            </View>
+          </If>
+          <RouterView router={router} keepAlive transition="none" pages={{
+            home: () => <FocusDesktop focus={focus} loaded={loaded()} calendar={calendar} tasks={() => go("tasks")} />,
+            tasks: () => <Tasks planner={planner} />,
+            calendar: () => <Schedule planner={planner} />,
+            history: () => <History focus={focus} home={home} />,
+            controls: () => <Controls focus={focus} back={home}
+              dark={props.dark()} contrast={props.contrast()} reduced={props.reduced()}
+              onDark={props.dark.set} onContrast={props.contrast.set} onReduced={props.reduced.set} />,
+          }} />
+        </View>
+      </View>
+      <Editor planner={planner} />
+    </If>
+  </View>;
 }
 
 function settings() {

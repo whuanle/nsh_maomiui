@@ -26,6 +26,7 @@ if (mode === "--verify") {
     const colors = readFileSync(file("./shell/colors.steps"), "utf8");
     run(process.execPath, test, colors.replace("__DEMO__", () => JSON.stringify(demo)));
     run(process.execPath, test, readFileSync(file("./shell/resize.steps")));
+    run(process.execPath, test, readFileSync(file("./shell/interrupt.steps")));
     run(process.execPath, [file("./verify-ssh.mjs")]);
   } else console.log("Skipped macOS-specific resize and OpenSSH loopback tests.");
 } else {

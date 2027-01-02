@@ -1,12 +1,14 @@
-import { computed } from "nsh";
+import { colorScheme, computed } from "nsh";
 import { createThemeEnvironment, type ThemeSettings } from "./theme";
-import type { ComponentStyles } from "./component-styles";
+import { composeComponentStyles } from "./component-styles";
+import { macOSPalette } from "./macos";
+import { resolveStyle } from "./style-registry";
 
 const presets = {
-  fluent: { radius: 4, light: "#005fb8", dark: "#68b6ff", button: "rounded", panel: "rounded-lg" },
-  macos: { radius: 8, light: "#0066cc", dark: "#72baff", button: "rounded-lg", panel: "rounded-2xl" },
-  material: { radius: 14, light: "#6750a4", dark: "#d0bcff", button: "rounded-full px-6", panel: "rounded-3xl" },
-  minimal: { radius: 2, light: "#273344", dark: "#d6e1ef", button: "rounded-sm shadow-none", panel: "rounded-sm" },
+  fluent: { radius: 4, light: "#005fb8", dark: "#68b6ff" },
+  macos: { radius: 8, light: macOSPalette.light.primary, dark: macOSPalette.dark.primary },
+  material: { radius: 14, light: "#6750a4", dark: "#d0bcff" },
+  minimal: { radius: 2, light: "#273344", dark: "#d6e1ef" },
 };
 
 export type ThemePreset = keyof typeof presets;
@@ -20,22 +22,22 @@ export function createPresetTheme(
     const name = typeof preset === "function" ? preset() : preset;
     const style = presets[name];
     const settings = read();
-    const components: ComponentStyles = {
-      Button: { class: style.button },
-      TextField: { class: name === "material" ? "rounded-xl" : style.button.split(" ")[0] },
-      Dialog: { class: style.panel, titleClass: "font-semibold" },
-      Sheet: { class: style.panel },
-      WindowTitleBar: { titleClass: "font-semibold" },
-      ...settings.components,
-    };
+    const density = settings.density ?? (name === "material" ? "comfortable" : "standard");
+    const appearance = settings.appearance ?? "system";
+    const rules = appearance === "highContrast" ? [] : resolveStyle({ id: name, version: 1 }, {
+      density, radius: style.radius, appearance: appearance === "system" ? colorScheme() : appearance,
+    });
     return {
-      appearance: "system", density: name === "material" ? "comfortable" : "standard", motion: "normal",
+      appearance, density, motion: "normal",
       palette: { cssVars: {
         theme: { radius: style.radius + "px" },
-        light: { primary: style.light, "primary-foreground": "#ffffff", ring: style.light },
-        dark: { primary: style.dark, "primary-foreground": "#101623", ring: style.dark },
+        ...(name === "macos" ? macOSPalette : {
+          light: { primary: style.light, "primary-foreground": "#ffffff", ring: style.light },
+          dark: { primary: style.dark, "primary-foreground": "#101623", ring: style.dark },
+        }),
       } },
-      ...settings, components,
+      ...settings, templates: Object.assign({}, ...rules.map(kit => kit.templates), settings.templates),
+      components: composeComponentStyles(...rules.map(kit => kit.components), settings.components),
     };
   }));
 }

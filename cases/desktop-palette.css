@@ -1,0 +1,11 @@
+.page { gap: 14px; }
+.toolbar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+.grid { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+.item {
+  border-width: 1px;
+  border-radius: 12px;
+  padding: 14px;
+  gap: 8px;
+}
+.title { font-size: 13px; font-weight: 600; }
+.preview { min-height: 144px; align-items: center; justify-content: center; }

@@ -1,31 +1,31 @@
 {
   "name": "Maomi Transfer",
   "cssVars": {
-    "theme": { "radius": "8px" },
+    "theme": { "radius": "10px" },
     "light": {
-      "background": "#f3f7f8", "foreground": "#192e34",
+      "background": "#f4f5f6", "foreground": "#17191c",
       "card": "#ffffff", "card-foreground": "var(--foreground)",
       "popover": "#ffffff", "popover-foreground": "var(--foreground)",
-      "primary": "#00766e", "primary-foreground": "#ffffff",
-      "secondary": "#e9f1f1", "secondary-foreground": "var(--foreground)",
-      "muted": "#f1f7f7", "muted-foreground": "#586f76",
-      "accent": "#d7f1ed", "accent-foreground": "#00655f",
-      "border": "#dae6e6", "input": "#c2d3d3", "ring": "#158a81",
-      "destructive": "#bd3248", "destructive-foreground": "#ffffff",
+      "primary": "#007857", "primary-foreground": "#ffffff",
+      "secondary": "#e8eaed", "secondary-foreground": "var(--foreground)",
+      "muted": "#f3f4f5", "muted-foreground": "#686d76",
+      "accent": "#d7f3e9", "accent-foreground": "#076047",
+      "border": "#e1e3e6", "input": "#d5d8de", "ring": "#088967",
+      "destructive": "#af3245", "destructive-foreground": "#ffffff",
       "chart-1": "#177995", "chart-2": "#14795e", "chart-3": "#745ac1",
       "chart-4": "#a15b19", "chart-5": "#c33d5c"
     },
     "dark": {
-      "background": "#121e22", "foreground": "#e4f0f1",
-      "card": "#18272c", "card-foreground": "var(--foreground)",
-      "popover": "#223339", "popover-foreground": "var(--foreground)",
-      "primary": "#66e0ca", "primary-foreground": "#06322c",
-      "secondary": "#2b4046", "secondary-foreground": "var(--foreground)",
-      "muted": "#1e3037", "muted-foreground": "#a2babf",
-      "accent": "#184840", "accent-foreground": "#92efda",
-      "border": "#32494e", "input": "#52696e", "ring": "#82ebd7",
+      "background": "#0b0c0e", "foreground": "#f4f5f6",
+      "card": "#18191c", "card-foreground": "var(--foreground)",
+      "popover": "#1b1c20", "popover-foreground": "var(--foreground)",
+      "primary": "#77ebc5", "primary-foreground": "#0b2520",
+      "secondary": "#313237", "secondary-foreground": "var(--foreground)",
+      "muted": "#202125", "muted-foreground": "#999da6",
+      "accent": "#1a3731", "accent-foreground": "#98f2d8",
+      "border": "#2b2c30", "input": "#3c3e44", "ring": "#77ebc5",
       "destructive": "#ff8f99", "destructive-foreground": "#111111",
-      "chart-1": "#64c6ea", "chart-2": "#65d9ac", "chart-3": "#c6a0ff",
+      "chart-1": "#83caff", "chart-2": "#78e6b9", "chart-3": "#c6a0ff",
       "chart-4": "#f9b169", "chart-5": "#ff93b1"
     }
   }

@@ -2,7 +2,10 @@
 export interface TerminalSize { cols: number; rows: number }
 export interface TerminalExit { code: number | null; signal?: string | null; error?: string | null }
 export interface TerminalEvents {
-  output(data: string): void;
+  /** A flow-controlled producer waits for consumed before sending another frame. */
+  output(data: string, consumed?: () => void): void;
+  /** A producer that kept flooding after Ctrl+C has stopped reading the PTY. */
+  paused?(resume: () => void): void;
   exit(result: TerminalExit): void;
   error(error: unknown): void;
 }
@@ -11,6 +14,8 @@ export interface TerminalEvents {
 export interface TerminalTransport {
   subscribe(events: TerminalEvents): () => void;
   write(data: string): void;
+  /** Drop queued output at its source and deliver ETX to the current PTY. */
+  interrupt?(): void;
   resize(size: TerminalSize): void;
   close(): void;
 }
@@ -51,17 +56,36 @@ export function createTerminalSession(
   let unsubscribe: (() => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending = "";
-  function flush() {
+  let receipt: (() => void) | undefined;
+  function discard() {
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
-    const chunk = pending;
     pending = "";
-    if (chunk) events.output(chunk);
+    const consumed = receipt;
+    receipt = undefined;
+    return consumed;
+  }
+  function flush() {
+    const chunk = pending;
+    const consumed = discard();
+    try { if (chunk) events.output(chunk); }
+    finally { consumed?.(); }
+  }
+  function paint() {
+    // Non-credit transports can still hand us a very large string. Yield
+    // between slices, keeping any surrogate pair in the same native write.
+    let n = 32 * 1024;
+    if (pending.length <= n) return flush();
+    const last = pending.charCodeAt(n - 1);
+    if (last >= 0xd800 && last <= 0xdbff) n--;
+    const part = pending.slice(0, n);
+    pending = pending.slice(n);
+    timer = setTimeout(paint, 12);
+    events.output(part);
   }
   function end(result?: TerminalExit) {
     if (!active) return;
     active = false;
-    if (timer !== undefined) clearTimeout(timer);
     try {
       unsubscribe?.();
     } finally {
@@ -69,13 +93,24 @@ export function createTerminalSession(
         flush();
         events.exit(result);
       } else {
-        pending = "";
+        discard()?.();
         if (source.create) transport.close();
       }
     }
   }
+  function interrupt() {
+    if (!active) return;
+    // Discard before dispatch: a transport can deliver a new prompt synchronously.
+    const cancelled = discard();
+    try {
+      if (transport.interrupt) transport.interrupt();
+      else transport.write("\x03");
+    } catch (error) { events.error(error); }
+    finally { cancelled?.(); }
+  }
   function send(data: string) {
     if (!active || !data) return;
+    if (data === "\x03") return interrupt();
     try { transport.write(data); }
     catch (error) { events.error(error); }
   }
@@ -88,12 +123,16 @@ export function createTerminalSession(
   }
   try {
     unsubscribe = transport.subscribe({
-      output(chunk) {
-        if (!active || !chunk) return;
+      paused(resume) {
+        if (active && events.paused) events.paused(resume);
+        else resume();
+      },
+      output(chunk, consumed) {
+        if (!active || !chunk) { consumed?.(); return; }
+        if (receipt) flush();
+        receipt = consumed;
         pending += chunk;
-        // Drain early under load, preserving escape sequences and all bytes.
-        if (pending.length >= 64 * 1024) flush();
-        else timer ??= setTimeout(flush, 12);
+        timer ??= setTimeout(paint, 12);
       },
       error(error) { if (active) events.error(error); },
       exit: end,
@@ -107,6 +146,6 @@ export function createTerminalSession(
   }
   return {
     get active() { return active; },
-    input: send, interrupt: () => send("\x03"), resize, flush, dispose: () => end(),
+    input: send, interrupt, resize, flush, dispose: () => end(),
   };
 }

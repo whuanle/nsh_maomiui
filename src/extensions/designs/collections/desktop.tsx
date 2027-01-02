@@ -76,3 +76,19 @@ export { AsyncActionButton, TransferItem, DesktopGauge, useDesktopMotionActive, 
 export { createDesktopConnection, useDesktopConnection, type DesktopConnectionOptions, type DesktopSource, type DesktopLink, type DesktopMessage,
   type DesktopSample } from "./desktop/channel";
 export { DesktopConnectionPanel, type DesktopConnectionPanelProps } from "./desktop/connection";
+
+// Compact controls and animated indicators for desktop surfaces.
+export type { MotionControl } from "./desktop/motion";
+export { BurstReaction, CartButton, ThemeSwitch, LockSwitch, CopyFeedback, DiscardTarget, AnimatedSubmit,
+  PlayToggle, UndoAction, type BurstReactionProps } from "./desktop/reactions";
+export { SegmentedRing, BatteryLevel, SignalStrength, WaveMeter, SweepClock, FingerprintScan, VoicePulse,
+  TransferProgress, RollingNumber, TrendLine, type ReadingProps } from "./desktop/readings";
+export { TiltSlider, PinDots, RevealField, ExpandingSearch, StrengthField, VolumeSlider, QuantityStepper,
+  StarRating, CheckTags } from "./desktop/fields";
+export { SlidingTabs, CompactAccordion, StepTrack, ScrollCue, FlipCard, FlipCalendar, PageStepper,
+  SlideDeck } from "./desktop/navigation";
+export { ChatTyping, NoticeStack, DecodeText, AvatarStack, InboxBadge, Presence,
+  Countdown } from "./desktop/social";
+export { TableSkeleton, ListSkeleton, CardSkeleton, ArticleSkeleton, FormSkeleton, DashboardSkeleton,
+  ChatSkeleton, GallerySkeleton, ProfileSkeleton, type SkeletonAnimation, type SkeletonScreenProps,
+  type TableSkeletonProps, type ListSkeletonProps, type ContentSkeletonProps, type GridSkeletonProps } from "./desktop/skeletons";

@@ -1,4 +1,5 @@
 import { useComponentStyles } from "../ui/design/component-styles";
+import { useTemplate } from "../ui/design/templates";
 import { tw, type TailwindProps } from "../ui/design/tailwind";
 import { platform, safeAreaInsets, signal, split, Text, token, View, type JSX, type ViewStyle } from "nsh";
 import { TitleBar } from "nsh/base";
@@ -42,7 +43,8 @@ export interface WindowTitleBarProps extends TitleContent {
   backgroundColor?: string;
 }
 
-function CaptionButton(props: { control: WindowControl; restore?: boolean; testID?: string; class?: string }) {
+function CaptionButton(props: { control: WindowControl; restore?: boolean; testID?: string; class?: string;
+  icon?: (hovered: () => boolean) => JSX.Element }) {
   const i18n = useI18n();
   const close = props.control === "close";
   const hovered = signal(false);
@@ -61,26 +63,28 @@ function CaptionButton(props: { control: WindowControl; restore?: boolean; testI
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
       style={{ width: 44, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}
-      hoverStyle={{ backgroundColor: close ? token("destructive") : token("accent") }}
+      hoverStyle={props.icon ? undefined : { backgroundColor: close ? token("destructive") : token("accent") }}
     >
-      <If when={close}>
-        <Text accessibilityElementsHidden style={{
-          color: token(hovered() ? "destructive-foreground" : "foreground"), fontSize: 21,
-        }}>×</Text>
-      </If>
-      <If when={props.control === "minimize"}>
-        <View style={{ width: 11, height: 1, backgroundColor: token("foreground") }} />
-      </If>
-      <If when={props.control === "maximize"}>
-        <View style={{ width: 12, height: 12, justifyContent: "flex-end" }}>
-          <If when={props.restore}>
-            <View style={{ position: "absolute", top: 0, right: 0, width: 9, height: 9,
-              borderTopWidth: 1, borderRightWidth: 1, borderColor: token("foreground") }} />
-          </If>
-          <View style={{ width: props.restore ? 9 : 11, height: props.restore ? 9 : 11,
-            borderWidth: 1, borderColor: token("foreground"), borderRadius: 1 }} />
-        </View>
-      </If>
+      {props.icon ? props.icon(hovered) : <>
+        <If when={close}>
+          <Text accessibilityElementsHidden style={{
+            color: token(hovered() ? "destructive-foreground" : "foreground"), fontSize: 21,
+          }}>×</Text>
+        </If>
+        <If when={props.control === "minimize"}>
+          <View style={{ width: 11, height: 1, backgroundColor: token("foreground") }} />
+        </If>
+        <If when={props.control === "maximize"}>
+          <View style={{ width: 12, height: 12, justifyContent: "flex-end" }}>
+            <If when={props.restore}>
+              <View style={{ position: "absolute", top: 0, right: 0, width: 9, height: 9,
+                borderTopWidth: 1, borderRightWidth: 1, borderColor: token("foreground") }} />
+            </If>
+            <View style={{ width: props.restore ? 9 : 11, height: props.restore ? 9 : 11,
+              borderWidth: 1, borderColor: token("foreground"), borderRadius: 1 }} />
+          </View>
+        </If>
+      </>}
     </View>
   );
 }
@@ -97,19 +101,20 @@ export function WindowTitleBar(source: WindowTitleBarProps) {
   const win = desktop ? currentWindow() : null;
   const mac = platform.os === "macos";
   const id = () => props.testID ?? "window-titlebar";
-  const buttons = () => (
+  const template = useTemplate("WindowControls");
+  const button = (control: WindowControl, icon?: (hovered: () => boolean) => JSX.Element) => (
+    <If when={control === "minimize" ? props.minimizable !== false : control === "maximize"
+      ? props.maximizable !== false && win?.state()?.mode !== "fullScreen" : props.closable !== false}>
+      <CaptionButton class={props.controlClass} control={control} testID={id() + "-" + control}
+        icon={icon} restore={control === "maximize" && win?.state()?.mode === "maximized"} />
+    </If>
+  );
+  const standard = () => (
     <View style={{ flexDirection: mac ? "row-reverse" : "row", alignSelf: "stretch" }}>
-      <If when={props.minimizable !== false}>
-        <CaptionButton class={props.controlClass} control="minimize" testID={id() + "-minimize"} />
-      </If>
-      <If when={props.maximizable !== false && win?.state()?.mode !== "fullScreen"}>
-        <CaptionButton class={props.controlClass} control="maximize" testID={id() + "-maximize"} restore={win?.state()?.mode === "maximized"} />
-      </If>
-      <If when={props.closable !== false}>
-        <CaptionButton class={props.controlClass} control="close" testID={id() + "-close"} />
-      </If>
+      {button("minimize")}{button("maximize")}{button("close")}
     </View>
   );
+  const buttons = () => <>{template() ? template()!({ button }, standard) : standard()}</>;
   const row = () => (
     <View
       testID={id()} class={tw(props)}
